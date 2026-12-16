@@ -1,0 +1,5 @@
+# Instructions de développement — Invocation
+Projet ABYSSARIUM. Lire README.md, docs/GAME_DESIGN.md, docs/CONTENT_PACKS.md, docs/TECHNICAL_DESIGN.md et docs/systems/ avant toute modification.
+Priorité : boucle jouable dans une demeure limitée, manipulation, rituel fictif, génome reproductible, habitat, IA, sauvegarde. Unreal Engine 5 est proposé, non encore validé par prototype.
+Conserver IDs stables et distinguer contenu proposé, intégré, testé, validé. Ne jamais annoncer un asset ou test inexistant. Ne pas écraser les catalogues précédents ; vérifier doublons et références. Les packs sont optionnels et les sauvegardes réversibles. Chibi non sexualisé ; contenu sensuel uniquement pour adultes clairement identifiés et consentants, séparé de la violence graphique. Caméos exacts soumis aux droits.
+Avant modification : inspecter branche et état du dépôt. Après modification : exécuter tests disponibles, documenter résultats et limites, fournir fichiers et commit. Ne pas inventer de résultats UE5 si moteur absent. Éviter les binaires volumineux dans Git standard ; définir pipeline LFS avant import.
