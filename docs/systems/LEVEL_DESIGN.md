@@ -1,0 +1,6 @@
+# Demeure
+Plan fonctionnel initial : entrée/livraisons → bureau → réserve → atelier → sas → salle rituelle → sas de transfert → deux habitats. Chambre personnelle et accès technique en périphérie. Éviter les trajets répétitifs : stockage près de l'atelier, lavage près des sas.
+Extensions par modules : bibliothèque, laboratoire de réanimation, quarantaine, vivarium, aquarium, spectres, observatoire, biomécanique, serveurs, salon, musée, serre, crypte. Chaque module a alimentation, accès, ventilation fictive, sécurité et points d'interaction. Les salles spécialisées sont des configurations, non des bâtiments obligatoires.
+Flux séparés : joueur, livraison, spécimens, déchets, énergie. Portes et couloirs dimensionnés selon enveloppe de créature ; transfert alternatif pour colosses. Sas avec état lisible, possibilité de retour en cas d'incident.
+Progression : restaurer pièces existantes puis extensions souterraines. Portails instanciés facultatifs. Pas de monde ouvert.
+Validation : parcours complet sans chargement bloquant, navigation de toutes tailles compatibles, visibilité des alarmes, accès de secours, placement mobilier sans obstruction, persistance des objets.
