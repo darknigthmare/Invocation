@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "family",
+    "pack",
+    "rig",
+    "presentation",
+    "status"
+  ],
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "family": {
+      "type": "string"
+    },
+    "pack": {
+      "type": "string"
+    },
+    "rig": {
+      "enum": [
+        "biped",
+        "quadruped",
+        "arachnid",
+        "serpentine",
+        "flying",
+        "floating",
+        "amorphous",
+        "articulated_object"
+      ]
+    },
+    "presentation": {
+      "enum": [
+        "neutral",
+        "adult_stylized",
+        "chibi"
+      ]
+    },
+    "adultConfirmed": {
+      "type": "boolean"
+    },
+    "sensualEligible": {
+      "type": "boolean"
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "specified",
+        "integrated",
+        "tested",
+        "validated"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "presentation": {
+            "const": "chibi"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "sensualEligible": {
+            "const": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "sensualEligible"
+        ],
+        "properties": {
+          "sensualEligible": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "adultConfirmed"
+        ],
+        "properties": {
+          "adultConfirmed": {
+            "const": true
+          },
+          "presentation": {
+            "not": {
+              "const": "chibi"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
