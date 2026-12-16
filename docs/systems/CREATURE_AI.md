@@ -1,0 +1,6 @@
+# IA des entités
+Architecture : perception → mémoire → besoins → choix utilitaire → plan d'action → animation. Besoins normalisés : nutrition, repos, température, énergie, sécurité, territoire, stimulation, sociabilité. Chaque famille active uniquement les besoins pertinents.
+Actions : dormir, manger, explorer, jouer, se cacher, communiquer, défendre, chercher une ressource, construire un nid, coopérer, négocier, tenter une évasion. Préconditions, coût, durée, interruption et cooldown pour chacune. Priorité aux urgences, hystérésis pour éviter oscillations.
+Mémoire : événements horodatés, acteur, lieu, valence, intensité, décroissance. Relations dirigées par individu : confiance, peur, respect, affection, rivalité. Romance réservée aux adultes clairement identifiés et consentants, jamais liée au confinement forcé ; Chibi exclu.
+Simulation distante : pas de rendu ni IK hors écran ; ticks agrégés, événements critiques conservés. Reprise sans téléportation visible. Budget par habitat, limitation des actions simultanées.
+Tests : faim, panne, conflit, fuite, refus, routine, changement d'habitat, sauvegarde, simulation distante, absence de blocage. Journal de décision accessible en debug.
