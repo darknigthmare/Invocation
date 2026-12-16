@@ -1,0 +1,141 @@
+[
+  {
+    "id": "CORE",
+    "name": "Core",
+    "required": true,
+    "defaultEnabled": true,
+    "dependencies": [],
+    "status": "proposed",
+    "tags": []
+  },
+  {
+    "id": "DLC01",
+    "name": "Flesh & Blood",
+    "required": false,
+    "defaultEnabled": false,
+    "dependencies": [
+      "CORE"
+    ],
+    "status": "proposed",
+    "tags": [
+      "graphic_violence"
+    ]
+  },
+  {
+    "id": "DLC02",
+    "name": "Infernal Temptation",
+    "required": false,
+    "defaultEnabled": false,
+    "dependencies": [
+      "CORE"
+    ],
+    "status": "proposed",
+    "tags": [
+      "adult_only"
+    ]
+  },
+  {
+    "id": "DLC03",
+    "name": "Body Horror",
+    "required": false,
+    "defaultEnabled": false,
+    "dependencies": [
+      "CORE"
+    ],
+    "status": "proposed",
+    "tags": []
+  },
+  {
+    "id": "DLC04",
+    "name": "Extreme Horror",
+    "required": false,
+    "defaultEnabled": false,
+    "dependencies": [
+      "CORE"
+    ],
+    "status": "proposed",
+    "tags": []
+  },
+  {
+    "id": "DLC05",
+    "name": "Infernal",
+    "required": false,
+    "defaultEnabled": false,
+    "dependencies": [
+      "CORE"
+    ],
+    "status": "proposed",
+    "tags": []
+  },
+  {
+    "id": "DLC06",
+    "name": "Cosmic Horror",
+    "required": false,
+    "defaultEnabled": false,
+    "dependencies": [
+      "CORE"
+    ],
+    "status": "proposed",
+    "tags": []
+  },
+  {
+    "id": "DLC07",
+    "name": "Sweet Temptation",
+    "required": false,
+    "defaultEnabled": false,
+    "dependencies": [
+      "CORE"
+    ],
+    "status": "proposed",
+    "tags": [
+      "adult_only"
+    ]
+  },
+  {
+    "id": "DLC08",
+    "name": "Little Nightmares",
+    "required": false,
+    "defaultEnabled": false,
+    "dependencies": [
+      "CORE"
+    ],
+    "status": "proposed",
+    "tags": [
+      "chibi",
+      "nonsexual"
+    ]
+  },
+  {
+    "id": "DLC09",
+    "name": "Hell.exe",
+    "required": false,
+    "defaultEnabled": false,
+    "dependencies": [
+      "CORE"
+    ],
+    "status": "proposed",
+    "tags": []
+  },
+  {
+    "id": "DLC10",
+    "name": "What the Hell?!",
+    "required": false,
+    "defaultEnabled": false,
+    "dependencies": [
+      "CORE"
+    ],
+    "status": "proposed",
+    "tags": []
+  },
+  {
+    "id": "DLC11",
+    "name": "Multiverse Breach",
+    "required": false,
+    "defaultEnabled": false,
+    "dependencies": [
+      "CORE"
+    ],
+    "status": "proposed",
+    "tags": []
+  }
+]
