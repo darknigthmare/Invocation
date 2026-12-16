@@ -1,0 +1,2 @@
+# Catalogues
+Les CSV data/ingredients/catalog.csv et data/creatures/catalog.csv sont des registres initiaux, non exhaustifs. IDs stables, statut proposed. Cible ingrédients 1760, archétypes Core 500+, DLC selon bible. Ajouter propriétés numériques, affinités, états, disponibilité, assets, rig, habitat, locomotion et tests après validation. Ne pas compter les variantes chromatiques comme espèces. Les caméos exacts sont conditionnés aux droits. Chibi non sexualisé. Aucun asset produit.
