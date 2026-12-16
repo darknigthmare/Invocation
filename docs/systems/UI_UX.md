@@ -1,0 +1,6 @@
+# UI/UX
+Écrans : accueil, création de partie, profils de packs, accessibilité, pause, inventaire, grimoire, bestiaire 3D, recettes, atelier, plan, construction, surveillance, marché, relations, journal, sauvegardes.
+HUD minimal : réticule contextuel, objet tenu, quantité, danger immédiat. Mode assisté optionnel : objectifs, diagnostics, besoins, navigation. Interactions souris/manette remappables, maintien ou bascule, taille texte, contraste, sous-titres, réduction mouvement.
+Grimoire : recherche, filtres famille/pack/rareté, recettes connues, hypothèses distinctes des faits, comparaison de résultats, historique. Bestiaire : individu/espèce, rotation, besoins, habitat, généalogie, photos, sons, notes.
+Packs : installé/actif distincts, avertissement de contenu, aperçu des conséquences, confirmation de désactivation, alternatives et restauration. Aucun aperçu adulte lorsque filtre désactivé.
+Tests UX : première invocation sans aide externe, récupération d'erreur, transfert, recherche d'ingrédient, désactivation pack, navigation clavier/manette, lisibilité à 1080p.
