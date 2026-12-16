@@ -1,0 +1,5 @@
+# Sauvegarde et compatibilité
+Séparer manifeste de partie, monde, inventaire, entités, habitats, événements, recettes, paramètres et registre de packs. UUID stables et versions de schéma. Écriture atomique avec sauvegarde précédente, contrôle d'intégrité et migrations testées. Ne jamais régénérer un phénotype existant uniquement depuis sa seed après mise à jour.
+Packs : installed, enabled, filtered, missing. Désactivation transactionnelle : vérifier dépendances, bloquer nouvelles invocations, remplacer assets par alternatives neutres, conserver données originales, adapter habitats et recettes, enregistrer rapport. Réactivation restaure les données compatibles. Si aucune alternative valide, placer le spécimen en réserve dimensionnelle réversible.
+Tags de contenu par asset, dialogue, animation et événement. Chibi toujours non sexualisé ; scènes sexualisées et violence graphique séparées. Filtres appliqués avant chargement des aperçus, pas uniquement au rendu final.
+Tests : onze packs isolés, paires compatibles, tous actifs, désinstallation, retour version, corruption de fichier, sauvegarde pendant incident, restauration des UUID et historique.
