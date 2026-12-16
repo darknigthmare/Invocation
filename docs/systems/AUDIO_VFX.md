@@ -1,0 +1,6 @@
+# Audio et effets visuels
+Chaque manifestation possède quatre phases : anticipation, apparition, stabilisation, résidu. Définir événements synchronisés avec animation, éclairage, audio, particules, caméra et physique. Les effets ne déterminent pas seuls la réussite du rituel.
+Signatures : cosmique distorsion et nappes graves ; infernal braises et chaleur ; spectral transparence et murmures ; nécrobiologie pulsations organiques ; cyber glitch et synthèse ; kawaii adulte scintillements stylisés ; Chibi rebonds et sons de mascotte ; Joke contraste comique.
+Voix procédurales : bibliothèque originale de couches souffle, tonalité, texture, intensité, distance. Pas de clonage non autorisé. Sous-titres pour indices sonores importants.
+Budgets par pièce et distance : limiter particules, lumières dynamiques, sources audio et decals. Pooling, LOD, culling, durée de vie. Réglages flash, mouvement, gore, volume, jumpscares. Alternatives neutres pour chaque effet filtrable.
+Tests : synchronisation, saturation audio, 10 manifestations successives, interruption, sauvegarde, accessibilité, filtrage et profilage.
