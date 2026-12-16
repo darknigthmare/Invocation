@@ -1,0 +1,6 @@
+# Roadmap et portes qualité
+M0 : dépôt, conventions, schémas de données, tests automatiques. M1 : prototype gris avec atelier, rituel, habitat, réserve ; manipulation et sauvegarde. M2 : vertical slice trois rigs, ingrédients distincts, manifestation, IA, incident, transfert. M3 : extension anatomique et catalogue, économie, construction, réanimation. M4 : packs et filtres, automatisation, mutations. M5 : optimisation, accessibilité, QA, distribution.
+Critères de sortie M2 : boucle jouable de bout en bout, résultat reproductible, trois silhouettes réellement distinctes, aucun blocage de sauvegarde, incident récupérable, profilage sur matériel cible. Cible indicative 60 fps à 1080p sur configuration à définir ; ne pas promettre avant mesure.
+Priorités P0 : rituel, génome, manipulation, IA, habitat, persistance. P1 : mutation, réanimation, artefacts, économie, construction, gore. P2 : assistants, automatisation, exploration. P3 : multijoueur facultatif.
+Risques : explosion combinatoire, coût rig/animation, clipping, simulation hors écran, compatibilité packs, droits tiers, classification adulte. Réduction : familles de rigs, budgets de contenu, validation automatique, alternatives Core, revue juridique avant crossover exact.
+Statuts : proposé, spécifié, prototypé, intégré, testé, validé. Ne jamais assimiler une ligne de catalogue à un asset produit.
