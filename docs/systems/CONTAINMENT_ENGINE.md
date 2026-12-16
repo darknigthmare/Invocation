@@ -1,0 +1,5 @@
+# Confinement et habitats
+Un habitat déclare volume, accès, enveloppe maximale, température, humidité, lumière, énergie, barrières, enrichissements, capacité sociale et tags dimensionnels. Une entité déclare exigences et tolérances ; score de compatibilité explicable. Les êtres intelligents autonomes disposent d'espaces résidentiels et de possibilités de départ.
+États : libre, transfert, résident, quarantaine, instable, échappé, retour dimensionnel. Transfert avec réservation de destination, contrôle des accès et annulation récupérable. Pas de disparition silencieuse. Les entités immatérielles utilisent des ancres fictives ; colosses via habitat dimensionnel.
+Incidents : surcharge, panne, conflit, contamination, mutation, rupture de barrière, disparition. Alertes graduées, diagnostic, isolation, récupération et journal. Automatisation : distributeur, régulation, capteurs, assistants, maintenance ; possibilité de reprendre la main.
+Tests : destination pleine, coupure énergétique, changement de taille, sauvegarde pendant transfert, habitat incompatible, simulation distante, désactivation d'un pack.
