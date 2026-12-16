@@ -1,0 +1,45 @@
+id,family,name,pack,status
+COS-1,Cosmique,observateur multicéphale,CORE,proposed
+COS-2,Cosmique,léviathan abyssal,CORE,proposed
+COS-3,Cosmique,dévoreur de rêves,CORE,proposed
+COS-4,Cosmique,avatar géométrique,CORE,proposed
+INF-1,Infernal,succube adulte,CORE,proposed
+INF-2,Infernal,incube adulte,CORE,proposed
+INF-3,Infernal,diablotin,CORE,proposed
+INF-4,Infernal,cerbère,CORE,proposed
+INF-5,Infernal,archidémon,CORE,proposed
+LAB-1,Labyrinthe,prêtre du labyrinthe,CORE,proposed
+LAB-2,Labyrinthe,gardien masqué,CORE,proposed
+LAB-3,Labyrinthe,architecte dimensionnel,CORE,proposed
+NEC-1,Nécrobiologie,réanimé,CORE,proposed
+NEC-2,Nécrobiologie,ossuaire vivant,CORE,proposed
+NEC-3,Nécrobiologie,golem organique,CORE,proposed
+NEC-4,Nécrobiologie,revenant,CORE,proposed
+MUT-1,Assimilation,mimétique,CORE,proposed
+MUT-2,Assimilation,parasite,CORE,proposed
+MUT-3,Assimilation,colonie,CORE,proposed
+MUT-4,Assimilation,organisme amorphe,CORE,proposed
+BIO-1,Biomécanique,machine vivante,CORE,proposed
+BIO-2,Biomécanique,automate possédé,CORE,proposed
+BIO-3,Biomécanique,golem biomécanique,CORE,proposed
+SPE-1,Spectral,fantôme,CORE,proposed
+SPE-2,Spectral,ombre autonome,CORE,proposed
+SPE-3,Spectral,poltergeist,CORE,proposed
+FON-1,Fongique,colonie mycélienne,CORE,proposed
+FON-2,Fongique,champignon vivant,CORE,proposed
+VEG-1,Végétal,arbre conscient,CORE,proposed
+VEG-2,Végétal,plante prédatrice,CORE,proposed
+CHI-1,Chibi,mini cerbère,DLC08,proposed
+CHI-2,Chibi,mini dragon,DLC08,proposed
+CHI-3,Chibi,mini avatar cosmique,DLC08,proposed
+CYB-1,Cyber,techno liche,DLC09,proposed
+CYB-2,Cyber,spectre numérique,DLC09,proposed
+CYB-3,Cyber,mecha cerbère,DLC09,proposed
+JOK-1,Joke,canard satanique,DLC10,proposed
+JOK-2,Joke,grille-pain possédé,DLC10,proposed
+JOK-3,Joke,démon bureaucratique,DLC10,proposed
+KAW-1,Kawaii adulte,oni adulte,DLC07,proposed
+KAW-2,Kawaii adulte,kitsune adulte,DLC07,proposed
+KAW-3,Kawaii adulte,succube stylisée adulte,DLC07,proposed
+CAM-1,Cameo original,chasseur extradimensionnel,DLC11,proposed
+CAM-2,Cameo original,visiteur biomécanique,DLC11,proposed
