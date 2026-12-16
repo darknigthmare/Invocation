@@ -1,0 +1,6 @@
+# Dimensions et manifestations
+Une dimension est une définition de règles, pas nécessairement une carte. Champs : ID, affinités, gravité locale, éclairage, audio, matériaux, familles compatibles, manifestation, ressources, risques, pack.
+Modes : superposition locale, portail visuel, avatar partiel, micro-instance facultative. Chaque effet possède un volume borné et un état de restauration. Les transformations ne doivent jamais bloquer définitivement les accès essentiels.
+Cycle : dormant, résonance, ouverture, manifestation, maintien, fermeture, résidu. Une interruption doit restaurer les collisions et la navigation. Les créatures déjà matérialisées conservent leur identité.
+Dimensions initiales : abysse cosmique, labyrinthe, enfer organique, ombres, mycélium, biomécanique, néant, rêves, volcanique, aquatique, spectral, temporel. Extensions cyber, kawaii, humoristique et multivers selon packs.
+Tests : fermeture pendant transfert, sauvegarde pendant superposition, effets imbriqués, désactivation pack, restauration des volumes, budget VFX.
