@@ -1,0 +1,65 @@
+id,category,name,status
+MIN-001,Minéraux,obsidienne spectrale,proposed
+MIN-002,Minéraux,cristal abyssal,proposed
+MIN-003,Minéraux,quartz onirique,proposed
+MIN-004,Minéraux,ambre nocturne,proposed
+POU-001,Poudres,cendre du Néant,proposed
+POU-002,Poudres,poussière stellaire,proposed
+POU-003,Poudres,poudre d'ossuaire,proposed
+POU-004,Poudres,cendre infernale,proposed
+LIQ-001,Liquides,ichor primordial,proposed
+LIQ-002,Liquides,essence ectoplasmique,proposed
+LIQ-003,Liquides,gel morphogène,proposed
+LIQ-004,Liquides,condensat onirique,proposed
+VEG-001,Végétaux,racine hurlante,proposed
+VEG-002,Végétaux,fleur nocturne,proposed
+VEG-003,Végétaux,rose noire,proposed
+VEG-004,Végétaux,sakura infernal,proposed
+FON-001,Champignons,mycélium infernal,proposed
+FON-002,Champignons,spore stellaire,proposed
+FON-003,Champignons,spore nécrotique,proposed
+FON-004,Champignons,lichen spectral,proposed
+ORG-001,Organiques,biomasse instable,proposed
+ORG-002,Organiques,chitine évolutive,proposed
+ORG-003,Organiques,membrane abyssale,proposed
+ORG-004,Organiques,fibre nécrotique,proposed
+ANA-001,Anatomie,croc volcanique,proposed
+ANA-002,Anatomie,écaille du Néant,proposed
+ANA-003,Anatomie,plume corrompue,proposed
+ANA-004,Anatomie,glande dimensionnelle,proposed
+SER-001,Sérums fictifs,sérum de réactivation,proposed
+SER-002,Sérums fictifs,gel de cohésion,proposed
+SER-003,Sérums fictifs,essence régénérative,proposed
+SER-004,Sérums fictifs,matrice polymorphe,proposed
+REL-001,Reliques,maillon du labyrinthe,proposed
+REL-002,Reliques,sceau de condamnation,proposed
+REL-003,Reliques,miroir enchanté,proposed
+REL-004,Reliques,porcelaine maudite,proposed
+BIO-001,Biomécanique,métal vivant,proposed
+BIO-002,Biomécanique,circuit maudit,proposed
+BIO-003,Biomécanique,fibre neuronale,proposed
+BIO-004,Biomécanique,alliage organique,proposed
+DIM-001,Dimensionnels,fragment de réalité,proposed
+DIM-002,Dimensionnels,ancre dimensionnelle,proposed
+DIM-003,Dimensionnels,fragment géométrique impossible,proposed
+DIM-004,Dimensionnels,cristal de convergence,proposed
+ENE-001,Énergies,batterie spectrale,proposed
+ENE-002,Énergies,chaleur spectrale,proposed
+ENE-003,Énergies,condensateur d'âme,proposed
+ENE-004,Énergies,résonateur collectif,proposed
+PAR-001,Paranormaux,résidu spirituel,proposed
+PAR-002,Paranormaux,mémoire fantôme,proposed
+PAR-003,Paranormaux,tissu spectral,proposed
+PAR-004,Paranormaux,essence de sommeil,proposed
+INF-001,Infernaux,cœur magmatique,proposed
+INF-002,Infernaux,pétale de Lilith,proposed
+INF-003,Infernaux,soie infernale,proposed
+INF-004,Infernaux,essence de fascination,proposed
+COS-001,Cosmiques,cendre d'étoile morte,proposed
+COS-002,Cosmiques,cristal d'observation,proposed
+COS-003,Cosmiques,écho du multivers,proposed
+COS-004,Cosmiques,perle abyssale,proposed
+SYN-001,Synthétiques,processeur possédé,proposed
+SYN-002,Synthétiques,silicium infernal,proposed
+SYN-003,Synthétiques,optique démoniaque,proposed
+SYN-004,Synthétiques,noyau de machine,proposed
