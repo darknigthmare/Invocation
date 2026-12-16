@@ -1,0 +1,6 @@
+# Économie et progression
+Ressources : monnaie, ingrédients, connaissances, capacité d'habitat, énergie et temps. Sources : commandes, contrats d'étude, échanges volontaires, culture, sous-produits, récupération. Dépenses : équipements, consommables, entretien, agrandissement, recherche. Pas de gacha ni microtransactions nécessaires.
+Contrats : objectif vérifiable, délai facultatif, récompense annoncée, conditions et annulation. Aucun contrat ne doit exiger un pack désactivé. Les fournisseurs proposent un stock commun garanti et un assortiment variable reproductible.
+Progression par découvertes et maîtrise : initiation, alchimie, confinement, spécialisation, hybridation, automatisation, primordiaux. Déblocages sous forme de graphe de prérequis, avec plusieurs chemins. Aucun verrou basé uniquement sur le temps réel.
+Équilibrage : suivre coût moyen d'une invocation, temps de préparation, coût d'entretien, rendement de ressources, fréquence des incidents. Prévoir un filet de sécurité sans duplication exploitable. Sandbox permet de neutraliser les contraintes.
+Tests : faillite, rupture de stock, annulation de commande, livraison pleine, contrat impossible, sauvegarde, changement de pack.
