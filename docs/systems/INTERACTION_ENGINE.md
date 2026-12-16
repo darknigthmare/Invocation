@@ -1,0 +1,6 @@
+# Manipulation immersive
+Composants : interactable, grabbable, container, tool, surface, socket, station. Chaque interaction expose préconditions, action, durée, feedback et annulation. Priorité au contexte et à la lisibilité.
+Saisie à une ou deux mains selon masse et taille ; objets lourds déplacés avec assistance. Placement libre ou aimantation optionnelle. Les contenants gèrent capacité, fermeture, orientation et quantité. Les outils déclarent opérations compatibles.
+Le dessin rituel stocke traits vectoriels et projection sur surface ; reconnaissance de glyphes fictifs avec tolérance et correction. Les commandes manette et clavier offrent une précision équivalente via assistance réglable.
+Physique : éviter tunneling, duplication, objets coincés et perte sous le sol. Récupération des objets essentiels via registre de secours. Les interactions longues sont interrompables.
+Tests : saisir/déposer, rotation, versement, collision, inventaire plein, sauvegarde en main, changement de pièce, manette, accessibilité.
