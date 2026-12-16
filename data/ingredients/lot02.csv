@@ -1,0 +1,129 @@
+id,category,name,status
+MIN-005,Minéraux,basalte chantant,proposed
+MIN-006,Minéraux,pyrite des ombres,proposed
+MIN-007,Minéraux,calcite mémorielle,proposed
+MIN-008,Minéraux,grenat de stase,proposed
+MIN-009,Minéraux,jade des rêves,proposed
+MIN-010,Minéraux,mica gravitationnel,proposed
+MIN-011,Minéraux,opaline spectrale,proposed
+MIN-012,Minéraux,sel du labyrinthe,proposed
+POU-005,Poudres,suie des portails,proposed
+POU-006,Poudres,farine de spores,proposed
+POU-007,Poudres,sable temporel,proposed
+POU-008,Poudres,poussière de miroir,proposed
+POU-009,Poudres,cendre de phénix,proposed
+POU-010,Poudres,poudre de silence,proposed
+POU-011,Poudres,pollen fantôme,proposed
+POU-012,Poudres,limaille vivante,proposed
+LIQ-005,Liquides,encre consciente,proposed
+LIQ-006,Liquides,rosée lunaire,proposed
+LIQ-007,Liquides,nectar écarlate,proposed
+LIQ-008,Liquides,huile de stase,proposed
+LIQ-009,Liquides,eau inversée,proposed
+LIQ-010,Liquides,bile prismatique,proposed
+LIQ-011,Liquides,sève spectrale,proposed
+LIQ-012,Liquides,fluide conducteur,proposed
+VEG-005,Végétaux,lierre des cryptes,proposed
+VEG-006,Végétaux,orchidée abyssale,proposed
+VEG-007,Végétaux,mandragore fictive,proposed
+VEG-008,Végétaux,mousse de veille,proposed
+VEG-009,Végétaux,graine de cauchemar,proposed
+VEG-010,Végétaux,ronce de verre,proposed
+VEG-011,Végétaux,lotus des ombres,proposed
+VEG-012,Végétaux,fougère de gravité,proposed
+FON-005,Champignons,levure onirique,proposed
+FON-006,Champignons,truffe de stase,proposed
+FON-007,Champignons,agaric lumineux,proposed
+FON-008,Champignons,spore de mémoire,proposed
+FON-009,Champignons,moisissure de portail,proposed
+FON-010,Champignons,lichen métallique,proposed
+FON-011,Champignons,mycélium collectif,proposed
+FON-012,Champignons,champignon de silence,proposed
+ORG-005,Organiques,gel de recomposition,proposed
+ORG-006,Organiques,fibre de liaison,proposed
+ORG-007,Organiques,œuf symbiotique,proposed
+ORG-008,Organiques,matrice cellulaire fictive,proposed
+ORG-009,Organiques,mue prismatique,proposed
+ORG-010,Organiques,cocon de veille,proposed
+ORG-011,Organiques,résine vivante,proposed
+ORG-012,Organiques,cellule adaptative,proposed
+ANA-005,Anatomie,cartilage évolutif,proposed
+ANA-006,Anatomie,noyau synaptique,proposed
+ANA-007,Anatomie,membrane régénératrice,proposed
+ANA-008,Anatomie,œil de veille,proposed
+ANA-009,Anatomie,carapace de stase,proposed
+ANA-010,Anatomie,antenne spectrale,proposed
+ANA-011,Anatomie,tendon cristallin,proposed
+ANA-012,Anatomie,branchie abyssale,proposed
+SER-005,Sérums fictifs,catalyseur adaptatif,proposed
+SER-006,Sérums fictifs,fluide neuroactif fictif,proposed
+SER-007,Sérums fictifs,sérum de dormance,proposed
+SER-008,Sérums fictifs,solution de stase,proposed
+SER-009,Sérums fictifs,gel de symbiose,proposed
+SER-010,Sérums fictifs,essence morphogène,proposed
+SER-011,Sérums fictifs,matrice de croissance,proposed
+SER-012,Sérums fictifs,sérum de mémoire,proposed
+REL-005,Reliques,couronne de cendre,proposed
+REL-006,Reliques,masque de veille,proposed
+REL-007,Reliques,orbe de silence,proposed
+REL-008,Reliques,cloche du labyrinthe,proposed
+REL-009,Reliques,aiguille temporelle,proposed
+REL-010,Reliques,clef des rêves,proposed
+REL-011,Reliques,reliquaire vide,proposed
+REL-012,Reliques,prisme de pacte,proposed
+BIO-005,Biomécanique,chitine métallique,proposed
+BIO-006,Biomécanique,cellule architecturale,proposed
+BIO-007,Biomécanique,câble synaptique,proposed
+BIO-008,Biomécanique,joint organique,proposed
+BIO-009,Biomécanique,plaque autoréparante,proposed
+BIO-010,Biomécanique,membrane conductrice,proposed
+BIO-011,Biomécanique,rotor vivant,proposed
+BIO-012,Biomécanique,optique organique,proposed
+DIM-005,Dimensionnels,fragment de portail,proposed
+DIM-006,Dimensionnels,coordonnée impossible,proposed
+DIM-007,Dimensionnels,pli spatial,proposed
+DIM-008,Dimensionnels,nœud temporel,proposed
+DIM-009,Dimensionnels,éclat de frontière,proposed
+DIM-010,Dimensionnels,poche de gravité,proposed
+DIM-011,Dimensionnels,écho de convergence,proposed
+DIM-012,Dimensionnels,fil de réalité,proposed
+ENE-005,Énergies,charge onirique,proposed
+ENE-006,Énergies,impulsion de stase,proposed
+ENE-007,Énergies,résonance lunaire,proposed
+ENE-008,Énergies,flux abyssal,proposed
+ENE-009,Énergies,lueur captive,proposed
+ENE-010,Énergies,champ de cohésion,proposed
+ENE-011,Énergies,étincelle mémorielle,proposed
+ENE-012,Énergies,vibration collective,proposed
+PAR-005,Paranormaux,reflet autonome,proposed
+PAR-006,Paranormaux,murmure condensé,proposed
+PAR-007,Paranormaux,empreinte fantôme,proposed
+PAR-008,Paranormaux,ombre solidifiée,proposed
+PAR-009,Paranormaux,souvenir cristallisé,proposed
+PAR-010,Paranormaux,silence captif,proposed
+PAR-011,Paranormaux,écho de possession,proposed
+PAR-012,Paranormaux,brume de veille,proposed
+INF-005,Infernaux,cristal de domination,proposed
+INF-006,Infernaux,membrane ignifugée,proposed
+INF-007,Infernaux,essence souveraine,proposed
+INF-008,Infernaux,ambre de fascination,proposed
+INF-009,Infernaux,cendre de pénitence,proposed
+INF-010,Infernaux,résine du labyrinthe,proposed
+INF-011,Infernaux,nectar de braise,proposed
+INF-012,Infernaux,sel infernal,proposed
+COS-005,Cosmiques,pollen de nébuleuse,proposed
+COS-006,Cosmiques,éclat de lune morte,proposed
+COS-007,Cosmiques,gel de vide,proposed
+COS-008,Cosmiques,sable non euclidien,proposed
+COS-009,Cosmiques,prisme stellaire,proposed
+COS-010,Cosmiques,filament de constellation,proposed
+COS-011,Cosmiques,écume du cosmos,proposed
+COS-012,Cosmiques,poussière de comète,proposed
+SYN-005,Synthétiques,mémoire corrompue,proposed
+SYN-006,Synthétiques,fibre synthétique,proposed
+SYN-007,Synthétiques,condensateur spectral,proposed
+SYN-008,Synthétiques,alliage régénératif,proposed
+SYN-009,Synthétiques,donnée fantôme,proposed
+SYN-010,Synthétiques,nanites fictives,proposed
+SYN-011,Synthétiques,puce de résonance,proposed
+SYN-012,Synthétiques,gel diélectrique fictif,proposed
