@@ -1,0 +1,6 @@
+# Évolution et généalogie
+Distinguer croissance (échelle), maturation (capacités), mutation (traits), métamorphose (forme), hybridation (héritage), fusion (nouvel individu), division (descendants), régénération (état physique). Chaque événement possède un identifiant, cause, date, parents, traits avant/après et version de règles.
+Une mutation est préparée hors état actif, validée par le résolveur anatomique, puis appliquée atomiquement. Vérifier habitat, locomotion, besoins, collision, modules et filtres. En cas d'échec conserver l'individu initial et produire un diagnostic. Les transformations de taille peuvent demander un transfert préalable.
+Héritage : traits dominants, récessifs et incompatibles définis par données ; pas de mélange arbitraire. Les formes Chibi ne peuvent jamais recevoir de traits sexualisés. Les interactions romantiques sont indépendantes de la reproduction et réservées aux adultes consentants.
+Bestiaire : arbre de filiation, comparaison, historique des mutations, recettes et conditions. Aucun changement de seed rétroactif.
+Tests : filiation sans cycle, mutation annulée, fusion avec sauvegarde, division, mort et réanimation, changement de rig, désactivation pack.
