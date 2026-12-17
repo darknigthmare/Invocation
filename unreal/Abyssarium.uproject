@@ -1,0 +1,13 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.6",
+  "Category": "Games",
+  "Description": "Abyssarium experimental UE5 foundation",
+  "Modules": [
+    {
+      "Name": "Abyssarium",
+      "Type": "Runtime",
+      "LoadingPhase": "Default"
+    }
+  ]
+}
