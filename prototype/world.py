@@ -50,11 +50,14 @@ class World:
         from packs import available
         return available(self.enabled_packs)
 
-    def transform(self, recipe_id, batches=1):
-        from alchemy import RECIPES
-        if recipe_id not in RECIPES or type(batches) is not int or batches <= 0:
+    def transform(self, recipe_id, batches=1, *, experimental=False):
+        from alchemy import RECIPES, experimental_recipes
+        if type(experimental) is not bool:
+            raise ValueError("Invalid experimental setting")
+        recipes = {**RECIPES, **experimental_recipes()} if experimental else RECIPES
+        if recipe_id not in recipes or type(batches) is not int or batches <= 0:
             raise ValueError("Invalid recipe or batch count")
-        recipe = RECIPES[recipe_id]
+        recipe = recipes[recipe_id]
         required = {k:v*batches for k,v in recipe["inputs"].items()}
         if any(self.inventory.get(k,0) < v for k,v in required.items()):
             raise ValueError("Insufficient ingredients")
