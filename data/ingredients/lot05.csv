@@ -1,0 +1,49 @@
+id,category,name,status
+VEG-013,Végétaux,orchidée de cuivre,proposed
+VEG-014,Végétaux,lierre à impulsions,proposed
+VEG-015,Végétaux,racine de verre bleu,proposed
+VEG-016,Végétaux,fleur de circuit,proposed
+VEG-017,Végétaux,graine de mangrove astrale,proposed
+VEG-018,Végétaux,ronce conductrice,proposed
+VEG-019,Végétaux,lotus de néon,proposed
+VEG-020,Végétaux,fougère de stase,proposed
+VEG-021,Végétaux,mousse de vitrail,proposed
+VEG-022,Végétaux,pétale de basalte,proposed
+VEG-023,Végétaux,sève de saule spectral,proposed
+VEG-024,Végétaux,bulbe de lumière froide,proposed
+FON-013,Champignons,mycélium de cuivre,proposed
+FON-014,Champignons,spore de réseau,proposed
+FON-015,Champignons,lichen de silicium,proposed
+FON-016,Champignons,levure de cristal noir,proposed
+FON-017,Champignons,truffe de mémoire bleue,proposed
+FON-018,Champignons,agaric de brume,proposed
+FON-019,Champignons,champignon à impulsions,proposed
+FON-020,Champignons,colonie de spores miroir,proposed
+FON-021,Champignons,moisissure de vitrail,proposed
+FON-022,Champignons,lichen de pression,proposed
+FON-023,Champignons,mycélium de rêve lucide,proposed
+FON-024,Champignons,spore de circuit dormant,proposed
+BIO-013,Biomécanique,rotule de métal vivant,proposed
+BIO-014,Biomécanique,membrane optique adaptative,proposed
+BIO-015,Biomécanique,fibre de cuivre organique,proposed
+BIO-016,Biomécanique,plaque de chitine conductrice,proposed
+BIO-017,Biomécanique,cœur à engrenages fictif,proposed
+BIO-018,Biomécanique,tendon hydraulique vivant,proposed
+BIO-019,Biomécanique,capteur de résonance organique,proposed
+BIO-020,Biomécanique,joint de céramique souple,proposed
+BIO-021,Biomécanique,noyau de symbiose mécanique,proposed
+BIO-022,Biomécanique,carapace à circuits vivants,proposed
+BIO-023,Biomécanique,filament de réparation autonome,proposed
+BIO-024,Biomécanique,cellule de vitrail biomécanique,proposed
+SYN-013,Synthétiques,puce de mémoire astrale,proposed
+SYN-014,Synthétiques,module de glitch fictif,proposed
+SYN-015,Synthétiques,circuit de portail dormant,proposed
+SYN-016,Synthétiques,matrice holographique,proposed
+SYN-017,Synthétiques,condensateur de plasma froid,proposed
+SYN-018,Synthétiques,fibre de données spectrales,proposed
+SYN-019,Synthétiques,processeur de rêve simulé,proposed
+SYN-020,Synthétiques,alliage de néon noir,proposed
+SYN-021,Synthétiques,capteur de gravité fictif,proposed
+SYN-022,Synthétiques,noyau de drone occulte,proposed
+SYN-023,Synthétiques,optique de réalité inversée,proposed
+SYN-024,Synthétiques,gel de nanites luminescentes,proposed
