@@ -37,6 +37,30 @@ class World:
     outages: dict = field(default_factory=dict)
     events: list = field(default_factory=list)
 
+    credits: int = 100
+    market_stock: dict = field(default_factory=lambda: {"MIN-001":10,"MIN-002":10,"LIQ-001":10,"LIQ-002":10,"LIQ-003":10,"ANA-001":10,"POU-004":10,"ORG-002":10})
+
+    def trade(self, ingredient, quantity, buy=True):
+        from economy import PRICES
+        if ingredient not in PRICES or type(quantity) is not int or quantity <= 0 or type(buy) is not bool:
+            raise ValueError("Invalid trade")
+        price = PRICES[ingredient] if buy else PRICES[ingredient]//2
+        total = price*quantity
+        if buy:
+            if self.credits < total or self.market_stock.get(ingredient,0) < quantity:
+                raise ValueError("Insufficient credits or market stock")
+            self.credits -= total
+            self.market_stock[ingredient] -= quantity
+            self.inventory[ingredient] = self.inventory.get(ingredient,0)+quantity
+        else:
+            if self.inventory.get(ingredient,0) < quantity:
+                raise ValueError("Insufficient inventory")
+            self.inventory[ingredient] -= quantity
+            self.credits += total
+            self.market_stock[ingredient] = self.market_stock.get(ingredient,0)+quantity
+        self.events.append({"type":"purchase" if buy else "sale","ingredient":ingredient,"quantity":quantity,"total":total})
+        return total
+
     def ability(self, uid):
         entity = self.entities[uid]
         return {"biped":"ember","quadruped":"resonance","floating":"spectral_echo"}[entity.genome.rig]
@@ -207,4 +231,4 @@ class World:
     def load(cls,payload):
         d = json.loads(payload)
         entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False), stress=v.get("stress",0), contamination=v.get("contamination",0), age=v.get("age",0), products=v.get("products",0), mutations=v.get("mutations",[]), parents=v.get("parents",[]), cooldown=v.get("cooldown",0)) for k,v in d["entities"].items()}
-        return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]))
+        return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]),d.get("credits",100),d.get("market_stock",cls().market_stock))
