@@ -22,3 +22,16 @@ bool AInvocationCreature::InitializeCreature(const FString& Id,int32 Seed) {
  Mesh->SetRelativeScale3D(Shape*SizeFactor);
  return true;
 }
+
+void AInvocationCreature::SimulateCycle(bool Powered,bool Suitable) {
+ ++Age;
+ Energy=FMath::Max(0,Energy-1);
+ Stress=FMath::Clamp(Stress+((!Powered||!Suitable||Energy<25)?3:-1),0,100);
+ Behavior=Energy<25?TEXT("seeking_energy"):Stress>=60?TEXT("agitated"):TEXT("resting");
+ if(Powered&&Suitable&&Energy>=50&&Stress<40&&Age%10==0) Products=FMath::Min(5,Products+1);
+}
+void AInvocationCreature::ReceiveCare() {
+ Energy=FMath::Min(100,Energy+10);
+ Stress=FMath::Max(0,Stress-10);
+ Trust=FMath::Min(100,Trust+2);
+}
