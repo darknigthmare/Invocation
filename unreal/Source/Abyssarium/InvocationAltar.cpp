@@ -1,4 +1,5 @@
 #include "InvocationAltar.h"
+#include "InvocationCreature.h"
 #include "InvocationInventory.h"
 #include "InvocationCatalogSubsystem.h"
 #include "Components/StaticMeshComponent.h"
@@ -22,7 +23,14 @@ bool AInvocationAltar::Invoke(const FString& ArchetypeId,const TArray<FString>& 
  if(Glyphs.Num()!=3 || !Glyphs.Contains(TEXT("origin")) || !Glyphs.Contains(TEXT("form")) || !Glyphs.Contains(TEXT("stability"))) return false;
  auto* GI=GetWorld()?GetWorld()->GetGameInstance():nullptr;
  auto* Catalog=GI?GI->GetSubsystem<UInvocationCatalogSubsystem>():nullptr;
- if(!Catalog || !Catalog->HasId(TEXT("creatures"),ArchetypeId) || !Inventory->Consume(Required)) return false;
+ if(!Catalog || !Catalog->HasId(TEXT("creatures"),ArchetypeId)) return false;
+ FActorSpawnParameters Params;
+ Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::DontSpawnIfColliding;
+ auto* Creature=GetWorld()->SpawnActor<AInvocationCreature>(AInvocationCreature::StaticClass(),GetActorLocation()+GetActorForwardVector()*200.f+FVector(0,0,80),GetActorRotation(),Params);
+ if(!Creature) return false;
+ if(!Creature->InitializeCreature(ArchetypeId,Seed) || !Inventory->Consume(Required)) {
+  Creature->Destroy(); return false;
+ }
  Result.ArchetypeId=ArchetypeId;
  Result.Seed=Seed;
  Result.Version=1;
