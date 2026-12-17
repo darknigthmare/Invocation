@@ -18,6 +18,8 @@ class Entity:
     behavior: str = "idle"
     memory: list = field(default_factory=list)
     escaped: bool = False
+    stress: int = 0
+    contamination: int = 0
 
 @dataclass
 class World:
@@ -28,6 +30,13 @@ class World:
     power: dict = field(default_factory=lambda: {"physical":True,"spectral":True})
     outages: dict = field(default_factory=dict)
     events: list = field(default_factory=list)
+
+    def clean(self, habitat):
+        if habitat not in self.habitats:
+            raise ValueError("Unknown habitat")
+        for entity in self.entities.values():
+            if entity.habitat == habitat:
+                entity.contamination = max(0,entity.contamination-40)
 
     def set_power(self, habitat, enabled):
         if habitat not in self.habitats or type(enabled) is not bool:
@@ -72,8 +81,14 @@ class World:
                 entity.behavior = "escaped"
                 continue
             entity.energy = max(0,entity.energy-1)
+            if entity.habitat is not None:
+                entity.contamination = min(100,entity.contamination+1)
+            adverse = entity.energy < 25 or entity.contamination >= 60 or (entity.habitat is not None and not self.power.get(entity.habitat,True))
+            entity.stress = max(0,min(100,entity.stress+(3 if adverse else -1)))
             if entity.energy < 25:
                 entity.behavior = "seeking_energy"
+            elif entity.stress >= 60:
+                entity.behavior = "agitated"
             elif entity.habitat is None:
                 entity.behavior = "awaiting_transfer"
             else:
@@ -85,6 +100,7 @@ class World:
             raise ValueError("Transfer required")
         entity.energy = min(100,entity.energy+10)
         entity.trust = min(100,entity.trust+2)
+        entity.stress = max(0,entity.stress-10)
         entity.memory = (entity.memory + ["care_received"])[-32:]
 
     def dump(self):
@@ -93,5 +109,5 @@ class World:
     @classmethod
     def load(cls,payload):
         d = json.loads(payload)
-        entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False)) for k,v in d["entities"].items()}
+        entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False), stress=v.get("stress",0), contamination=v.get("contamination",0)) for k,v in d["entities"].items()}
         return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]))
