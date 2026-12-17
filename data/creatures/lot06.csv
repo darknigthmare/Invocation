@@ -1,0 +1,61 @@
+id,family,name,pack,status
+DIM-101,Dimensionnel,gardien du seuil fracturé,CORE,proposed
+DIM-102,Dimensionnel,arpenteur des plis,CORE,proposed
+DIM-103,Dimensionnel,oracle des portes jumelles,CORE,proposed
+DIM-104,Dimensionnel,colosse hypercubique,CORE,proposed
+DIM-105,Dimensionnel,messager des angles morts,CORE,proposed
+DIM-106,Dimensionnel,tisseur de passages,CORE,proposed
+DIM-107,Dimensionnel,sentinelle du plan inverse,CORE,proposed
+DIM-108,Dimensionnel,voyageur sans horizon,CORE,proposed
+DIM-109,Dimensionnel,mimétique de portail,CORE,proposed
+DIM-110,Dimensionnel,choriste des réalités,CORE,proposed
+TMP-101,Temporel,veilleur des secondes perdues,CORE,proposed
+TMP-102,Temporel,golem de sable immobile,CORE,proposed
+TMP-103,Temporel,oracle des futurs effacés,CORE,proposed
+TMP-104,Temporel,chronophage de cristal,CORE,proposed
+TMP-105,Temporel,sentinelle du crépuscule figé,CORE,proposed
+TMP-106,Temporel,marcheur des boucles,CORE,proposed
+TMP-107,Temporel,gardien des heures creuses,CORE,proposed
+TMP-108,Temporel,messager du lendemain,CORE,proposed
+TMP-109,Temporel,colosse des ères,CORE,proposed
+TMP-110,Temporel,spectre du passé alternatif,CORE,proposed
+ONI-101,Onirique,berger des rêves,CORE,proposed
+ONI-102,Onirique,papillon des cauchemars,CORE,proposed
+ONI-103,Onirique,gardien du sommeil bleu,CORE,proposed
+ONI-104,Onirique,oracle des songes lucides,CORE,proposed
+ONI-105,Onirique,marcheur de nuages noirs,CORE,proposed
+ONI-106,Onirique,tisseur de souvenirs imaginaires,CORE,proposed
+ONI-107,Onirique,masque du dormeur,CORE,proposed
+ONI-108,Onirique,sentinelle des rêves oubliés,CORE,proposed
+ONI-109,Onirique,colosse de brume rose,CORE,proposed
+ONI-110,Onirique,messager des nuits blanches,CORE,proposed
+ELE-101,Élémentaire,golem de foudre,CORE,proposed
+ELE-102,Élémentaire,salamandre de givre,CORE,proposed
+ELE-103,Élémentaire,sentinelle de vapeur,CORE,proposed
+ELE-104,Élémentaire,danseur des tempêtes,CORE,proposed
+ELE-105,Élémentaire,gardien de lave bleue,CORE,proposed
+ELE-106,Élémentaire,colosse de cendre froide,CORE,proposed
+ELE-107,Élémentaire,esprit de sable,CORE,proposed
+ELE-108,Élémentaire,oracle des vents,CORE,proposed
+ELE-109,Élémentaire,serpent de plasma,CORE,proposed
+ELE-110,Élémentaire,marcheur de pluie inversée,CORE,proposed
+MIN-101,Minéral,golem de quartz noir,CORE,proposed
+MIN-102,Minéral,sentinelle de pyrite,CORE,proposed
+MIN-103,Minéral,araignée de fluorite,CORE,proposed
+MIN-104,Minéral,colosse de sel spectral,CORE,proposed
+MIN-105,Minéral,oracle de géode,CORE,proposed
+MIN-106,Minéral,gardien de malachite,CORE,proposed
+MIN-107,Minéral,serpent de mica,CORE,proposed
+MIN-108,Minéral,marcheur de jade fissuré,CORE,proposed
+MIN-109,Minéral,essaim de cristaux flottants,CORE,proposed
+MIN-110,Minéral,statue de granite chantante,CORE,proposed
+ART-101,Artificiel,marionnette de porcelaine,CORE,proposed
+ART-102,Artificiel,automate de papier,CORE,proposed
+ART-103,Artificiel,armure autonome,CORE,proposed
+ART-104,Artificiel,masque à ressorts,CORE,proposed
+ART-105,Artificiel,golem de cire,CORE,proposed
+ART-106,Artificiel,sentinelle de vitrail,CORE,proposed
+ART-107,Artificiel,poupée mécanique gardienne,CORE,proposed
+ART-108,Artificiel,oracle de rubans magnétiques,CORE,proposed
+ART-109,Artificiel,colosse de textile,CORE,proposed
+ART-110,Artificiel,instrument musical possédé,CORE,proposed
