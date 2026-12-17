@@ -25,6 +25,7 @@ class Entity:
     products: int = 0
     mutations: list = field(default_factory=list)
     parents: list = field(default_factory=list)
+    cooldown: int = 0
 
 @dataclass
 class World:
@@ -35,6 +36,29 @@ class World:
     power: dict = field(default_factory=lambda: {"physical":True,"spectral":True})
     outages: dict = field(default_factory=dict)
     events: list = field(default_factory=list)
+
+    def ability(self, uid):
+        entity = self.entities[uid]
+        return {"biped":"ember","quadruped":"resonance","floating":"spectral_echo"}[entity.genome.rig]
+
+    def activate_ability(self, uid):
+        entity = self.entities[uid]
+        if entity.escaped or entity.habitat is None or not self.power.get(entity.habitat,True):
+            raise ValueError("Powered habitat required")
+        if entity.cooldown or entity.energy < 15 or entity.stress >= 60:
+            raise ValueError("Ability unavailable")
+        ability = self.ability(uid)
+        entity.energy -= 15
+        entity.cooldown = 5
+        if ability == "ember":
+            entity.contamination = max(0,entity.contamination-20)
+        elif ability == "resonance":
+            entity.stress = max(0,entity.stress-15)
+        else:
+            entity.memory = (entity.memory + ["spectral_echo"])[-32:]
+        event = {"type":"ability","entity":uid,"ability":ability}
+        self.events.append(event)
+        return event.copy()
 
     def hybridize(self, first, second, seed):
         if first == second or type(seed) is not int:
@@ -149,6 +173,7 @@ class World:
             if entity.escaped:
                 entity.behavior = "escaped"
                 continue
+            entity.cooldown = max(0,entity.cooldown-1)
             entity.age += 1
             entity.energy = max(0,entity.energy-1)
             if entity.habitat is not None:
@@ -181,5 +206,5 @@ class World:
     @classmethod
     def load(cls,payload):
         d = json.loads(payload)
-        entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False), stress=v.get("stress",0), contamination=v.get("contamination",0), age=v.get("age",0), products=v.get("products",0), mutations=v.get("mutations",[]), parents=v.get("parents",[])) for k,v in d["entities"].items()}
+        entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False), stress=v.get("stress",0), contamination=v.get("contamination",0), age=v.get("age",0), products=v.get("products",0), mutations=v.get("mutations",[]), parents=v.get("parents",[]), cooldown=v.get("cooldown",0)) for k,v in d["entities"].items()}
         return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]))
