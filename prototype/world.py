@@ -40,6 +40,24 @@ class World:
     credits: int = 100
     market_stock: dict = field(default_factory=lambda: {"MIN-001":10,"MIN-002":10,"LIQ-001":10,"LIQ-002":10,"LIQ-003":10,"ANA-001":10,"POU-004":10,"ORG-002":10})
 
+    def transform(self, recipe_id, batches=1):
+        from alchemy import RECIPES
+        if recipe_id not in RECIPES or type(batches) is not int or batches <= 0:
+            raise ValueError("Invalid recipe or batch count")
+        recipe = RECIPES[recipe_id]
+        required = {k:v*batches for k,v in recipe["inputs"].items()}
+        if any(self.inventory.get(k,0) < v for k,v in required.items()):
+            raise ValueError("Insufficient ingredients")
+        remaining = self.inventory.copy()
+        for k,v in required.items():
+            remaining[k] -= v
+        outputs = {k:v*batches for k,v in recipe["outputs"].items()}
+        for k,v in outputs.items():
+            remaining[k] = remaining.get(k,0)+v
+        self.inventory = remaining
+        self.events.append({"type":"alchemy","recipe":recipe_id,"batches":batches,"inputs":required,"outputs":outputs})
+        return outputs
+
     def trade(self, ingredient, quantity, buy=True):
         from economy import PRICES
         if ingredient not in PRICES or type(quantity) is not int or quantity <= 0 or type(buy) is not bool:
