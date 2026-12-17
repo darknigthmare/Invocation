@@ -16,6 +16,14 @@ public:
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) int32 EyeCount=2;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) int32 LimbCount=2;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) float SizeFactor=1.f;
+ UPROPERTY(VisibleAnywhere,BlueprintReadOnly) int32 Energy=100;
+ UPROPERTY(VisibleAnywhere,BlueprintReadOnly) int32 Stress=0;
+ UPROPERTY(VisibleAnywhere,BlueprintReadOnly) int32 Trust=50;
+ UPROPERTY(VisibleAnywhere,BlueprintReadOnly) FString Behavior=TEXT("idle");
+ UPROPERTY(VisibleAnywhere,BlueprintReadOnly) int32 Products=0;
+ UFUNCTION(BlueprintCallable) void SimulateCycle(bool Powered,bool Suitable);
+ UFUNCTION(BlueprintCallable) void ReceiveCare();
 private:
+ int32 Age=0;
  UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Mesh;
 };
