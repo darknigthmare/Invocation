@@ -1,0 +1,73 @@
+id,category,name,status
+COS-013,Cosmiques,fragment de pulsar silencieux,proposed
+COS-014,Cosmiques,écaille de nébuleuse,proposed
+COS-015,Cosmiques,perle de galaxie fossile,proposed
+COS-016,Cosmiques,cendre de constellation inversée,proposed
+COS-017,Cosmiques,fil de comète noire,proposed
+COS-018,Cosmiques,cristal de vide chantant,proposed
+COS-019,Cosmiques,goutte de nuit stellaire,proposed
+COS-020,Cosmiques,prisme de l'horizon mort,proposed
+COS-021,Cosmiques,poussière de lune jumelle,proposed
+COS-022,Cosmiques,ambre de supernova fictive,proposed
+COS-023,Cosmiques,écume de gravité,proposed
+COS-024,Cosmiques,grain de ciel fracturé,proposed
+DIM-013,Dimensionnels,charnière hypercubique,proposed
+DIM-014,Dimensionnels,éclat de seuil inversé,proposed
+DIM-015,Dimensionnels,ruban de topologie,proposed
+DIM-016,Dimensionnels,fragment de couloir infini,proposed
+DIM-017,Dimensionnels,nœud de passage miroir,proposed
+DIM-018,Dimensionnels,prisme de réalité jumelle,proposed
+DIM-019,Dimensionnels,ancre de plan oblique,proposed
+DIM-020,Dimensionnels,pli de frontière mobile,proposed
+DIM-021,Dimensionnels,perle de distance nulle,proposed
+DIM-022,Dimensionnels,fil de portail dormant,proposed
+DIM-023,Dimensionnels,sceau de convergence froide,proposed
+DIM-024,Dimensionnels,écho de géométrie vivante,proposed
+INF-013,Infernaux,braise de fournaise bleue,proposed
+INF-014,Infernaux,résine de basalte infernal,proposed
+INF-015,Infernaux,écaille de sphinx de soufre,proposed
+INF-016,Infernaux,cendre de forge maudite,proposed
+INF-017,Infernaux,cristal de pénombre ardente,proposed
+INF-018,Infernaux,fil de manteau infernal,proposed
+INF-019,Infernaux,perle de lave froide,proposed
+INF-020,Infernaux,ambre de pacte oublié,proposed
+INF-021,Infernaux,sel de volcan spectral,proposed
+INF-022,Infernaux,nectar de flamme noire,proposed
+INF-023,Infernaux,pierre de cloche ardente,proposed
+INF-024,Infernaux,fragment de couronne volcanique,proposed
+PAR-013,Paranormaux,murmure de bibliothèque,proposed
+PAR-014,Paranormaux,reflet de lanterne éteinte,proposed
+PAR-015,Paranormaux,souvenir de marée spectrale,proposed
+PAR-016,Paranormaux,empreinte de clocher,proposed
+PAR-017,Paranormaux,écho de rêve lucide,proposed
+PAR-018,Paranormaux,ombre de miroir brisé,proposed
+PAR-019,Paranormaux,brume de seuil nocturne,proposed
+PAR-020,Paranormaux,silhouette condensée,proposed
+PAR-021,Paranormaux,fragment de voix lointaine,proposed
+PAR-022,Paranormaux,lueur de veille fantôme,proposed
+PAR-023,Paranormaux,trace de sommeil inversé,proposed
+PAR-024,Paranormaux,souvenir de porte close,proposed
+ENE-013,Énergies,charge de foudre froide,proposed
+ENE-014,Énergies,impulsion de gravité bleue,proposed
+ENE-015,Énergies,résonance de corail,proposed
+ENE-016,Énergies,flux de plasma spectral,proposed
+ENE-017,Énergies,vibration de quartz noir,proposed
+ENE-018,Énergies,étincelle de portail dormant,proposed
+ENE-019,Énergies,champ de stase lunaire,proposed
+ENE-020,Énergies,lueur de pression hadale,proposed
+ENE-021,Énergies,onde de mémoire fictive,proposed
+ENE-022,Énergies,charge de vapeur inversée,proposed
+ENE-023,Énergies,pulsation de cristal vivant,proposed
+ENE-024,Énergies,flux de tempête captive,proposed
+REL-013,Reliques,clef de couloir inversé,proposed
+REL-014,Reliques,masque de juge astral,proposed
+REL-015,Reliques,cloche sans battant,proposed
+REL-016,Reliques,fragment de vitrail conscient,proposed
+REL-017,Reliques,boussole des plans obliques,proposed
+REL-018,Reliques,anneau de stase,proposed
+REL-019,Reliques,sablier des heures creuses,proposed
+REL-020,Reliques,médaillon de rêve oublié,proposed
+REL-021,Reliques,charnière de porte impossible,proposed
+REL-022,Reliques,sceau de marée noire,proposed
+REL-023,Reliques,reliquaire de brume,proposed
+REL-024,Reliques,aiguille de miroir vivant,proposed
