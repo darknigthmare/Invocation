@@ -1,0 +1,2150 @@
+[
+  {
+    "id": "COS-1",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "COS-2",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "COS-3",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "COS-4",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INF-1",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INF-2",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INF-3",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INF-4",
+    "rig": "quadruped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INF-5",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-1",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-2",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-3",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-1",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-2",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-3",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-4",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-1",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-2",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-3",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-4",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "BIO-1",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "BIO-2",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "BIO-3",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "SPE-1",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "SPE-2",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "SPE-3",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "FON-1",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "FON-2",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "VEG-1",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "VEG-2",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "CHI-1",
+    "rig": "quadruped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "CHI-2",
+    "rig": "flying",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "CHI-3",
+    "rig": "biped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "CYB-1",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "CYB-2",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "CYB-3",
+    "rig": "quadruped",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "JOK-1",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "JOK-2",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "JOK-3",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "KAW-1",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "KAW-2",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "KAW-3",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "CAM-1",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "CAM-2",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-A1",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-A2",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-A3",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-A4",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-A5",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-A6",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-A1",
+    "rig": "biped",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-A2",
+    "rig": "biped",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-A3",
+    "rig": "biped",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-A4",
+    "rig": "biped",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-A5",
+    "rig": "biped",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-A6",
+    "rig": "serpentine",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-A1",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-A2",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-A3",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-A4",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-A5",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-A6",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-A1",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-A2",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-A3",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-A4",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-A5",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-A6",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-A1",
+    "rig": "flying",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-A2",
+    "rig": "biped",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-A3",
+    "rig": "biped",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-A4",
+    "rig": "biped",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-A5",
+    "rig": "biped",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-A6",
+    "rig": "flying",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-A1",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-A2",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-A3",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-A4",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-A5",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-A6",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-A1",
+    "rig": "serpentine",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-A2",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-A3",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-A4",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-A5",
+    "rig": "flying",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-A6",
+    "rig": "flying",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-A1",
+    "rig": "biped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-A2",
+    "rig": "serpentine",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-A3",
+    "rig": "biped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-A4",
+    "rig": "biped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-A5",
+    "rig": "biped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-A6",
+    "rig": "biped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-A1",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-A2",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-A3",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-A4",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-A5",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-A6",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-A1",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-A2",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-A3",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-A4",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-A5",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-A6",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-A1",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-A2",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-A3",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-A4",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-A5",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-A6",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "COS-101",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "COS-102",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "COS-103",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "COS-104",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "COS-105",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "COS-106",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INF-101",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INF-102",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INF-103",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INF-104",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INF-105",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INF-106",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "SPE-101",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "SPE-102",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "SPE-103",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "SPE-104",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "SPE-105",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "SPE-106",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "BIO-101",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "BIO-102",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "BIO-103",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "BIO-104",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "BIO-105",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "BIO-106",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "FON-101",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "FON-102",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "FON-103",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "FON-104",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "FON-105",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "FON-106",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "VEG-101",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "VEG-102",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "VEG-103",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "VEG-104",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "VEG-105",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "VEG-106",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-101",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-102",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-103",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-104",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-105",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-106",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-107",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-108",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-109",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-110",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-111",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "NEC-112",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-101",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-102",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-103",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-104",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-105",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-106",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-107",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-108",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-109",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-110",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-111",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "LAB-112",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-101",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-102",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-103",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-104",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-105",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-106",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-107",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-108",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-109",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-110",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-111",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MUT-112",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "AQU-101",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "AQU-102",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "AQU-103",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "AQU-104",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "AQU-105",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "AQU-106",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "AQU-107",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "AQU-108",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "AQU-109",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "AQU-110",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INS-101",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INS-102",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INS-103",
+    "rig": "flying",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INS-104",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INS-105",
+    "rig": "flying",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INS-106",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INS-107",
+    "rig": "flying",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INS-108",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INS-109",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "INS-110",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ARA-101",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ARA-102",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ARA-103",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ARA-104",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ARA-105",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ARA-106",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ARA-107",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ARA-108",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ARA-109",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ARA-110",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "REP-101",
+    "rig": "quadruped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "REP-102",
+    "rig": "quadruped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "REP-103",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "REP-104",
+    "rig": "quadruped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "REP-105",
+    "rig": "quadruped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "REP-106",
+    "rig": "quadruped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "REP-107",
+    "rig": "quadruped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "REP-108",
+    "rig": "quadruped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "REP-109",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "REP-110",
+    "rig": "flying",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ABY-101",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ABY-102",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ABY-103",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ABY-104",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ABY-105",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ABY-106",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ABY-107",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ABY-108",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ABY-109",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ABY-110",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "DIM-101",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "DIM-102",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "DIM-103",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "DIM-104",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "DIM-105",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "DIM-106",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "DIM-107",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "DIM-108",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "DIM-109",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "DIM-110",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "TMP-101",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "TMP-102",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "TMP-103",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "TMP-104",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "TMP-105",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "TMP-106",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "TMP-107",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "TMP-108",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "TMP-109",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "TMP-110",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ONI-101",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ONI-102",
+    "rig": "flying",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ONI-103",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ONI-104",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ONI-105",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ONI-106",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ONI-107",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ONI-108",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ONI-109",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ONI-110",
+    "rig": "floating",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ELE-101",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ELE-102",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ELE-103",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ELE-104",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ELE-105",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ELE-106",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ELE-107",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ELE-108",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ELE-109",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ELE-110",
+    "rig": "amorphous",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MIN-101",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MIN-102",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MIN-103",
+    "rig": "arachnid",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MIN-104",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MIN-105",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MIN-106",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MIN-107",
+    "rig": "serpentine",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MIN-108",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MIN-109",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "MIN-110",
+    "rig": "biped",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ART-101",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ART-102",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ART-103",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ART-104",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ART-105",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ART-106",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ART-107",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ART-108",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ART-109",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "ART-110",
+    "rig": "articulated_object",
+    "pack": "CORE",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-B1",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-B2",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-B3",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-B4",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-B5",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC01-B6",
+    "rig": "biped",
+    "pack": "DLC01",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-B1",
+    "rig": "biped",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-B2",
+    "rig": "biped",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-B3",
+    "rig": "biped",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-B4",
+    "rig": "biped",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-B5",
+    "rig": "biped",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC02-B6",
+    "rig": "biped",
+    "pack": "DLC02",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-B1",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-B2",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-B3",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-B4",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-B5",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC03-B6",
+    "rig": "amorphous",
+    "pack": "DLC03",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-B1",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-B2",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-B3",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-B4",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-B5",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC04-B6",
+    "rig": "floating",
+    "pack": "DLC04",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-B1",
+    "rig": "biped",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-B2",
+    "rig": "biped",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-B3",
+    "rig": "biped",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-B4",
+    "rig": "biped",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-B5",
+    "rig": "serpentine",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC05-B6",
+    "rig": "biped",
+    "pack": "DLC05",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-B1",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-B2",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-B3",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-B4",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-B5",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC06-B6",
+    "rig": "floating",
+    "pack": "DLC06",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-B1",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-B2",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-B3",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-B4",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-B5",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC07-B6",
+    "rig": "biped",
+    "pack": "DLC07",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-B1",
+    "rig": "biped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-B2",
+    "rig": "biped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-B3",
+    "rig": "quadruped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-B4",
+    "rig": "biped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-B5",
+    "rig": "flying",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC08-B6",
+    "rig": "biped",
+    "pack": "DLC08",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-B1",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-B2",
+    "rig": "arachnid",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-B3",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-B4",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-B5",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC09-B6",
+    "rig": "articulated_object",
+    "pack": "DLC09",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-B1",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-B2",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-B3",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-B4",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-B5",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC10-B6",
+    "rig": "articulated_object",
+    "pack": "DLC10",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-B1",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-B2",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-B3",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-B4",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-B5",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  },
+  {
+    "id": "DLC11-B6",
+    "rig": "biped",
+    "pack": "DLC11",
+    "status": "proposed"
+  }
+]
