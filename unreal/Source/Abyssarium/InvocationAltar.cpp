@@ -1,0 +1,31 @@
+#include "InvocationAltar.h"
+#include "InvocationInventory.h"
+#include "InvocationCatalogSubsystem.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "UObject/ConstructorHelpers.h"
+AInvocationAltar::AInvocationAltar() {
+ Mesh=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("AltarMesh"));
+ RootComponent=Mesh;
+ Inventory=CreateDefaultSubobject<UInvocationInventory>(TEXT("AltarInventory"));
+ static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
+ if(Cube.Succeeded()) Mesh->SetStaticMesh(Cube.Object);
+ Mesh->SetRelativeScale3D(FVector(1.2f,.8f,.9f));
+ Mesh->SetCollisionProfileName(TEXT("BlockAll"));
+}
+void AInvocationAltar::Interact_Implementation(AActor* InstigatorActor) { if(IsValid(InstigatorActor)) OpenAltar(InstigatorActor); }
+bool AInvocationAltar::Invoke(const FString& ArchetypeId,const TArray<FString>& Glyphs,const TMap<FString,int32>& Required,int32 Seed,FInvocationResult& Result) {
+ // Only legacy CORE archetypes until pack and genome parity are implemented.
+ if(ArchetypeId!=TEXT("INF-3") && ArchetypeId!=TEXT("INF-4") && ArchetypeId!=TEXT("SPE-1")) return false;
+ if(Glyphs.Num()!=3 || !Glyphs.Contains(TEXT("origin")) || !Glyphs.Contains(TEXT("form")) || !Glyphs.Contains(TEXT("stability"))) return false;
+ auto* GI=GetWorld()?GetWorld()->GetGameInstance():nullptr;
+ auto* Catalog=GI?GI->GetSubsystem<UInvocationCatalogSubsystem>():nullptr;
+ if(!Catalog || !Catalog->HasId(TEXT("creatures"),ArchetypeId) || !Inventory->Consume(Required)) return false;
+ Result.ArchetypeId=ArchetypeId;
+ Result.Seed=Seed;
+ Result.Version=1;
+ InvocationCompleted(Result);
+ return true;
+}
