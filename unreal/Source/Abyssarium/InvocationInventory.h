@@ -9,6 +9,7 @@ public:
  UFUNCTION(BlueprintPure) int32 Quantity(const FString& Id) const;
  UFUNCTION(BlueprintCallable) bool Add(const FString& Id,int32 Count);
  UFUNCTION(BlueprintCallable) bool TransferTo(UInvocationInventory* Target,const FString& Id,int32 Count);
+ UFUNCTION(BlueprintCallable) bool Consume(const TMap<FString,int32>& Required);
  UFUNCTION(BlueprintPure) TMap<FString,int32> Snapshot() const { return Items; }
 private:
  UPROPERTY(SaveGame) TMap<FString,int32> Items;
