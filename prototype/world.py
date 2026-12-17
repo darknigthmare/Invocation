@@ -6,6 +6,7 @@ from affinity import invoke_affinity
 from simulation import Genome
 from anatomy import resolve, MODULES
 import random
+import hashlib
 
 @dataclass
 class Entity:
@@ -23,6 +24,7 @@ class Entity:
     age: int = 0
     products: int = 0
     mutations: list = field(default_factory=list)
+    parents: list = field(default_factory=list)
 
 @dataclass
 class World:
@@ -33,6 +35,38 @@ class World:
     power: dict = field(default_factory=lambda: {"physical":True,"spectral":True})
     outages: dict = field(default_factory=dict)
     events: list = field(default_factory=list)
+
+    def hybridize(self, first, second, seed):
+        if first == second or type(seed) is not int:
+            raise ValueError("Two distinct donors and integer seed required")
+        ids = sorted([first,second])
+        donors = [self.entities[k] for k in ids]
+        if donors[0].genome.rig != donors[1].genome.rig:
+            raise ValueError("Incompatible donor rigs")
+        if any(e.escaped or e.habitat is None or not self.power.get(e.habitat,True) or e.energy < 50 or e.stress >= 40 for e in donors):
+            raise ValueError("Donors not ready")
+        if self.inventory.get("LIQ-003",0) < 2:
+            raise ValueError("Two morphogenic gel units required")
+        payload = json.dumps([1,seed,[(k,asdict(e.genome),e.anatomy) for k,e in zip(ids,donors)]],sort_keys=True)
+        digest = int.from_bytes(hashlib.sha256(payload.encode()).digest()[:8],"big")
+        rng = random.Random(digest)
+        base = rng.choice(donors).genome
+        anatomy = {}
+        for trait,allowed in MODULES[base.rig].items():
+            candidates = [e.anatomy.get(trait) for e in donors if e.anatomy.get(trait) in allowed]
+            if not candidates:
+                raise ValueError("Missing compatible inherited trait")
+            anatomy[trait] = rng.choice(candidates)
+        genome = Genome(base.family,base.rig,digest,round(sum(e.genome.stability for e in donors)/2,3),3)
+        uid = str(uuid4())
+        child = Entity(genome,anatomy=anatomy,personality=rng.choice([e.personality for e in donors]),parents=ids)
+        self.entities[uid] = child
+        self.inventory["LIQ-003"] -= 2
+        for e in donors:
+            e.energy -= 20
+            e.stress = min(100,e.stress+10)
+        self.events.append({"type":"hybridization","entity":uid,"parents":ids})
+        return uid
 
     def mutate(self, uid, trait, value):
         entity = self.entities[uid]
@@ -147,5 +181,5 @@ class World:
     @classmethod
     def load(cls,payload):
         d = json.loads(payload)
-        entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False), stress=v.get("stress",0), contamination=v.get("contamination",0), age=v.get("age",0), products=v.get("products",0), mutations=v.get("mutations",[])) for k,v in d["entities"].items()}
+        entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False), stress=v.get("stress",0), contamination=v.get("contamination",0), age=v.get("age",0), products=v.get("products",0), mutations=v.get("mutations",[]), parents=v.get("parents",[])) for k,v in d["entities"].items()}
         return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]))
