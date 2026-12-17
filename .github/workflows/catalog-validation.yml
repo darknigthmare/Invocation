@@ -12,3 +12,4 @@ jobs:
           python-version: '3.12'
       - run: python tools/validate_catalogs.py
       - run: python tools/validate_abilities.py
+      - run: python tools/validate_recipes.py
