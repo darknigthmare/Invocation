@@ -22,4 +22,6 @@ class PackTests(unittest.TestCase):
     def test_all(self):
         w=World()
         for pack in manifest(): w.set_pack(pack,True)
-        self.assertEqual(len(w.available_archetypes()),110)
+        from packs import available
+        self.assertEqual(w.available_archetypes(),available(manifest()))
+        self.assertGreaterEqual(len(w.available_archetypes()),146)
