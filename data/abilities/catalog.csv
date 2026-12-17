@@ -1,0 +1,106 @@
+id,family,name,type,status
+ABL-INF-1,Infernal,Braise purificatrice,active,proposed
+ABL-INF-2,Infernal,Aura thermique,active,proposed
+ABL-INF-3,Infernal,Absorption de chaleur,passive,proposed
+ABL-INF-4,Infernal,Peau ignifuge,resistance,proposed
+ABL-INF-5,Infernal,Lueur des braises,passive,proposed
+ABL-COS-1,Cosmique,Pli gravitationnel,active,proposed
+ABL-COS-2,Cosmique,Ancrage astral,active,proposed
+ABL-COS-3,Cosmique,Perception des étoiles,passive,proposed
+ABL-COS-4,Cosmique,Résistance au vide,resistance,proposed
+ABL-COS-5,Cosmique,Écho de constellation,passive,proposed
+ABL-SPE-1,Spectral,Écho spectral,active,proposed
+ABL-SPE-2,Spectral,Voile de brume,active,proposed
+ABL-SPE-3,Spectral,Traversée spectrale,passive,proposed
+ABL-SPE-4,Spectral,Détection de présence,resistance,proposed
+ABL-SPE-5,Spectral,Résistance immatérielle,passive,proposed
+ABL-NEC-1,Nécrobiologie,Régénération lente,active,proposed
+ABL-NEC-2,Nécrobiologie,Cohésion organique,active,proposed
+ABL-NEC-3,Nécrobiologie,Mémoire tissulaire,passive,proposed
+ABL-NEC-4,Nécrobiologie,Résistance à la fatigue,resistance,proposed
+ABL-NEC-5,Nécrobiologie,Dormance réparatrice,passive,proposed
+ABL-LAB-1,Labyrinthe,Ancre de seuil,active,proposed
+ABL-LAB-2,Labyrinthe,Lecture des portes,active,proposed
+ABL-LAB-3,Labyrinthe,Projection de clef,passive,proposed
+ABL-LAB-4,Labyrinthe,Résistance spatiale,resistance,proposed
+ABL-LAB-5,Labyrinthe,Cartographie impossible,passive,proposed
+ABL-MUT-1,Assimilation,Mimétisme de surface,active,proposed
+ABL-MUT-2,Assimilation,Adaptation de carapace,active,proposed
+ABL-MUT-3,Assimilation,Résonance collective,passive,proposed
+ABL-MUT-4,Assimilation,Tolérance morphologique,resistance,proposed
+ABL-MUT-5,Assimilation,Mémoire de forme,passive,proposed
+ABL-BIO-1,Biomécanique,Autoréparation,active,proposed
+ABL-BIO-2,Biomécanique,Recharge inductive,active,proposed
+ABL-BIO-3,Biomécanique,Diagnostic interne,passive,proposed
+ABL-BIO-4,Biomécanique,Résistance mécanique,resistance,proposed
+ABL-BIO-5,Biomécanique,Interface organique,passive,proposed
+ABL-FON-1,Fongique,Nuage de spores fictif,active,proposed
+ABL-FON-2,Fongique,Réseau mycélien,active,proposed
+ABL-FON-3,Fongique,Croissance symbiotique,passive,proposed
+ABL-FON-4,Fongique,Tolérance à l'humidité,resistance,proposed
+ABL-FON-5,Fongique,Mémoire collective,passive,proposed
+ABL-VEG-1,Végétal,Enracinement,active,proposed
+ABL-VEG-2,Végétal,Photosynthèse occulte,active,proposed
+ABL-VEG-3,Végétal,Production de nectar,passive,proposed
+ABL-VEG-4,Végétal,Tolérance lumineuse,resistance,proposed
+ABL-VEG-5,Végétal,Perception des vibrations,passive,proposed
+ABL-AQU-1,Aquatique,Respiration aquatique,active,proposed
+ABL-AQU-2,Aquatique,Filtration naturelle,active,proposed
+ABL-AQU-3,Aquatique,Écho des courants,passive,proposed
+ABL-AQU-4,Aquatique,Tolérance saline,resistance,proposed
+ABL-AQU-5,Aquatique,Lueur subaquatique,passive,proposed
+ABL-INS-1,Insectoïde,Mue accélérée,active,proposed
+ABL-INS-2,Insectoïde,Signal de colonie,active,proposed
+ABL-INS-3,Insectoïde,Production de chitine,passive,proposed
+ABL-INS-4,Insectoïde,Résistance de carapace,resistance,proposed
+ABL-INS-5,Insectoïde,Perception antennaire,passive,proposed
+ABL-ARA-1,Arachnide,Tissage spectral,active,proposed
+ABL-ARA-2,Arachnide,Adhérence murale,active,proposed
+ABL-ARA-3,Arachnide,Détection vibratoire,passive,proposed
+ABL-ARA-4,Arachnide,Résistance aux chutes,resistance,proposed
+ABL-ARA-5,Arachnide,Production de soie,passive,proposed
+ABL-REP-1,Reptilien,Résonance apaisante,active,proposed
+ABL-REP-2,Reptilien,Camouflage chromatique,active,proposed
+ABL-REP-3,Reptilien,Thermorégulation,passive,proposed
+ABL-REP-4,Reptilien,Résistance thermique,resistance,proposed
+ABL-REP-5,Reptilien,Régénération de mue,passive,proposed
+ABL-ABY-1,Abyssal,Adaptation hadale,active,proposed
+ABL-ABY-2,Abyssal,Bioluminescence,active,proposed
+ABL-ABY-3,Abyssal,Écholocalisation,passive,proposed
+ABL-ABY-4,Abyssal,Résistance à la pression,resistance,proposed
+ABL-ABY-5,Abyssal,Dormance profonde,passive,proposed
+ABL-DIM-1,Dimensionnel,Pli spatial,active,proposed
+ABL-DIM-2,Dimensionnel,Ancrage de réalité,active,proposed
+ABL-DIM-3,Dimensionnel,Détection de faille,passive,proposed
+ABL-DIM-4,Dimensionnel,Résistance dimensionnelle,resistance,proposed
+ABL-DIM-5,Dimensionnel,Cartographie des seuils,passive,proposed
+ABL-TMP-1,Temporel,Stase locale fictive,active,proposed
+ABL-TMP-2,Temporel,Perception des cycles,active,proposed
+ABL-TMP-3,Temporel,Mémoire chronologique,passive,proposed
+ABL-TMP-4,Temporel,Résistance à la stase,resistance,proposed
+ABL-TMP-5,Temporel,Rythme accéléré,passive,proposed
+ABL-ONI-1,Onirique,Projection de rêve,active,proposed
+ABL-ONI-2,Onirique,Voile d'illusion,active,proposed
+ABL-ONI-3,Onirique,Lecture des songes,passive,proposed
+ABL-ONI-4,Onirique,Résistance aux cauchemars,resistance,proposed
+ABL-ONI-5,Onirique,Repos lucide,passive,proposed
+ABL-ELE-1,Élémentaire,Conversion thermique,active,proposed
+ABL-ELE-2,Élémentaire,Charge statique,active,proposed
+ABL-ELE-3,Élémentaire,Condensation,passive,proposed
+ABL-ELE-4,Élémentaire,Résistance élémentaire,resistance,proposed
+ABL-ELE-5,Élémentaire,Résonance de tempête,passive,proposed
+ABL-MIN-1,Minéral,Cristallisation,active,proposed
+ABL-MIN-2,Minéral,Résonance minérale,active,proposed
+ABL-MIN-3,Minéral,Croissance de géode,passive,proposed
+ABL-MIN-4,Minéral,Résistance à la pression minérale,resistance,proposed
+ABL-MIN-5,Minéral,Stockage vibratoire,passive,proposed
+ABL-ART-1,Artificiel,Animation d'objet,active,proposed
+ABL-ART-2,Artificiel,Réparation de surface,active,proposed
+ABL-ART-3,Artificiel,Mémoire de matériau,passive,proposed
+ABL-ART-4,Artificiel,Résistance à la corrosion,resistance,proposed
+ABL-ART-5,Artificiel,Résonance mécanique,passive,proposed
+ABL-CYB-1,Cyber,Projection holographique,active,proposed
+ABL-CYB-2,Cyber,Diagnostic numérique,active,proposed
+ABL-CYB-3,Cyber,Synchronisation de réseau fictif,passive,proposed
+ABL-CYB-4,Cyber,Résistance aux glitches,resistance,proposed
+ABL-CYB-5,Cyber,Recharge de données,passive,proposed
