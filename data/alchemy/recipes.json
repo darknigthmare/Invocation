@@ -1,0 +1,578 @@
+[
+  {
+    "id": "ALC-1-1",
+    "station": "resonator",
+    "inputs": {
+      "MIN-013": 1,
+      "POU-013": 1
+    },
+    "outputs": {
+      "MIN-019": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-1-2",
+    "station": "resonator",
+    "inputs": {
+      "MIN-014": 1,
+      "POU-014": 1
+    },
+    "outputs": {
+      "MIN-020": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-1-3",
+    "station": "resonator",
+    "inputs": {
+      "MIN-015": 1,
+      "POU-015": 1
+    },
+    "outputs": {
+      "MIN-021": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-1-4",
+    "station": "resonator",
+    "inputs": {
+      "MIN-016": 1,
+      "POU-016": 1
+    },
+    "outputs": {
+      "MIN-022": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-1-5",
+    "station": "resonator",
+    "inputs": {
+      "MIN-017": 1,
+      "POU-017": 1
+    },
+    "outputs": {
+      "MIN-023": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-1-6",
+    "station": "resonator",
+    "inputs": {
+      "MIN-018": 1,
+      "POU-018": 1
+    },
+    "outputs": {
+      "MIN-024": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-2-1",
+    "station": "mixer",
+    "inputs": {
+      "ORG-013": 1,
+      "LIQ-013": 1
+    },
+    "outputs": {
+      "SER-019": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-2-2",
+    "station": "mixer",
+    "inputs": {
+      "ORG-014": 1,
+      "LIQ-014": 1
+    },
+    "outputs": {
+      "SER-020": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-2-3",
+    "station": "mixer",
+    "inputs": {
+      "ORG-015": 1,
+      "LIQ-015": 1
+    },
+    "outputs": {
+      "SER-021": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-2-4",
+    "station": "mixer",
+    "inputs": {
+      "ORG-016": 1,
+      "LIQ-016": 1
+    },
+    "outputs": {
+      "SER-022": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-2-5",
+    "station": "mixer",
+    "inputs": {
+      "ORG-017": 1,
+      "LIQ-017": 1
+    },
+    "outputs": {
+      "SER-023": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-2-6",
+    "station": "mixer",
+    "inputs": {
+      "ORG-018": 1,
+      "LIQ-018": 1
+    },
+    "outputs": {
+      "SER-024": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-3-1",
+    "station": "mixer",
+    "inputs": {
+      "ANA-013": 1,
+      "ORG-013": 1
+    },
+    "outputs": {
+      "SER-019": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-3-2",
+    "station": "mixer",
+    "inputs": {
+      "ANA-014": 1,
+      "ORG-014": 1
+    },
+    "outputs": {
+      "SER-020": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-3-3",
+    "station": "mixer",
+    "inputs": {
+      "ANA-015": 1,
+      "ORG-015": 1
+    },
+    "outputs": {
+      "SER-021": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-3-4",
+    "station": "mixer",
+    "inputs": {
+      "ANA-016": 1,
+      "ORG-016": 1
+    },
+    "outputs": {
+      "SER-022": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-3-5",
+    "station": "mixer",
+    "inputs": {
+      "ANA-017": 1,
+      "ORG-017": 1
+    },
+    "outputs": {
+      "SER-023": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-3-6",
+    "station": "mixer",
+    "inputs": {
+      "ANA-018": 1,
+      "ORG-018": 1
+    },
+    "outputs": {
+      "SER-024": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-4-1",
+    "station": "resonator",
+    "inputs": {
+      "COS-013": 1,
+      "MIN-013": 1
+    },
+    "outputs": {
+      "DIM-019": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-4-2",
+    "station": "resonator",
+    "inputs": {
+      "COS-014": 1,
+      "MIN-014": 1
+    },
+    "outputs": {
+      "DIM-020": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-4-3",
+    "station": "resonator",
+    "inputs": {
+      "COS-015": 1,
+      "MIN-015": 1
+    },
+    "outputs": {
+      "DIM-021": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-4-4",
+    "station": "resonator",
+    "inputs": {
+      "COS-016": 1,
+      "MIN-016": 1
+    },
+    "outputs": {
+      "DIM-022": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-4-5",
+    "station": "resonator",
+    "inputs": {
+      "COS-017": 1,
+      "MIN-017": 1
+    },
+    "outputs": {
+      "DIM-023": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-4-6",
+    "station": "resonator",
+    "inputs": {
+      "COS-018": 1,
+      "MIN-018": 1
+    },
+    "outputs": {
+      "DIM-024": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-5-1",
+    "station": "transmuter",
+    "inputs": {
+      "INF-013": 1,
+      "POU-013": 1
+    },
+    "outputs": {
+      "ENE-019": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-5-2",
+    "station": "transmuter",
+    "inputs": {
+      "INF-014": 1,
+      "POU-014": 1
+    },
+    "outputs": {
+      "ENE-020": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-5-3",
+    "station": "transmuter",
+    "inputs": {
+      "INF-015": 1,
+      "POU-015": 1
+    },
+    "outputs": {
+      "ENE-021": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-5-4",
+    "station": "transmuter",
+    "inputs": {
+      "INF-016": 1,
+      "POU-016": 1
+    },
+    "outputs": {
+      "ENE-022": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-5-5",
+    "station": "transmuter",
+    "inputs": {
+      "INF-017": 1,
+      "POU-017": 1
+    },
+    "outputs": {
+      "ENE-023": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-5-6",
+    "station": "transmuter",
+    "inputs": {
+      "INF-018": 1,
+      "POU-018": 1
+    },
+    "outputs": {
+      "ENE-024": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-6-1",
+    "station": "resonator",
+    "inputs": {
+      "PAR-013": 1,
+      "LIQ-013": 1
+    },
+    "outputs": {
+      "ENE-019": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-6-2",
+    "station": "resonator",
+    "inputs": {
+      "PAR-014": 1,
+      "LIQ-014": 1
+    },
+    "outputs": {
+      "ENE-020": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-6-3",
+    "station": "resonator",
+    "inputs": {
+      "PAR-015": 1,
+      "LIQ-015": 1
+    },
+    "outputs": {
+      "ENE-021": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-6-4",
+    "station": "resonator",
+    "inputs": {
+      "PAR-016": 1,
+      "LIQ-016": 1
+    },
+    "outputs": {
+      "ENE-022": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-6-5",
+    "station": "resonator",
+    "inputs": {
+      "PAR-017": 1,
+      "LIQ-017": 1
+    },
+    "outputs": {
+      "ENE-023": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-6-6",
+    "station": "resonator",
+    "inputs": {
+      "PAR-018": 1,
+      "LIQ-018": 1
+    },
+    "outputs": {
+      "ENE-024": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-7-1",
+    "station": "mixer",
+    "inputs": {
+      "VEG-013": 1,
+      "FON-013": 1
+    },
+    "outputs": {
+      "LIQ-019": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-7-2",
+    "station": "mixer",
+    "inputs": {
+      "VEG-014": 1,
+      "FON-014": 1
+    },
+    "outputs": {
+      "LIQ-020": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-7-3",
+    "station": "mixer",
+    "inputs": {
+      "VEG-015": 1,
+      "FON-015": 1
+    },
+    "outputs": {
+      "LIQ-021": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-7-4",
+    "station": "mixer",
+    "inputs": {
+      "VEG-016": 1,
+      "FON-016": 1
+    },
+    "outputs": {
+      "LIQ-022": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-7-5",
+    "station": "mixer",
+    "inputs": {
+      "VEG-017": 1,
+      "FON-017": 1
+    },
+    "outputs": {
+      "LIQ-023": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-7-6",
+    "station": "mixer",
+    "inputs": {
+      "VEG-018": 1,
+      "FON-018": 1
+    },
+    "outputs": {
+      "LIQ-024": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-8-1",
+    "station": "assembler",
+    "inputs": {
+      "BIO-013": 1,
+      "SYN-013": 1
+    },
+    "outputs": {
+      "BIO-019": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-8-2",
+    "station": "assembler",
+    "inputs": {
+      "BIO-014": 1,
+      "SYN-014": 1
+    },
+    "outputs": {
+      "BIO-020": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-8-3",
+    "station": "assembler",
+    "inputs": {
+      "BIO-015": 1,
+      "SYN-015": 1
+    },
+    "outputs": {
+      "BIO-021": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-8-4",
+    "station": "assembler",
+    "inputs": {
+      "BIO-016": 1,
+      "SYN-016": 1
+    },
+    "outputs": {
+      "BIO-022": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-8-5",
+    "station": "assembler",
+    "inputs": {
+      "BIO-017": 1,
+      "SYN-017": 1
+    },
+    "outputs": {
+      "BIO-023": 1
+    },
+    "status": "proposed"
+  },
+  {
+    "id": "ALC-8-6",
+    "station": "assembler",
+    "inputs": {
+      "BIO-018": 1,
+      "SYN-018": 1
+    },
+    "outputs": {
+      "BIO-024": 1
+    },
+    "status": "proposed"
+  }
+]
