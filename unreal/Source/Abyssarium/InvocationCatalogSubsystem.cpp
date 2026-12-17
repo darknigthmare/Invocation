@@ -40,6 +40,7 @@ bool UInvocationCatalogSubsystem::LoadCatalog(FString& Error) {
   if (A.Num()!=B.Num()) { Error=TEXT("Profile count mismatch"); return false; }
   for (const FString& Id : A) if (!B.Contains(Id)) { Error=TEXT("Missing profile: ")+Id; return false; }
  }
+ CatalogRoot = Root;
  Ids = MoveTemp(Pending);
  return true;
 }
@@ -48,4 +49,28 @@ int32 UInvocationCatalogSubsystem::GetCount(const FString& Section) const {
 }
 bool UInvocationCatalogSubsystem::HasId(const FString& Section,const FString& Id) const {
  const auto* Set = Ids.Find(Section); return Set && Set->Contains(Id);
+}
+
+bool UInvocationCatalogSubsystem::GetRecipe(const FString& Id,FString& Station,TMap<FString,int32>& Inputs,TMap<FString,int32>& Outputs) const {
+ if(!CatalogRoot.IsValid() || !HasId(TEXT("recipes"),Id)) return false;
+ for(const auto& Row:CatalogRoot->GetArrayField(TEXT("recipes"))) {
+  const auto Obj=Row->AsObject();
+  if(Obj->GetStringField(TEXT("id"))!=Id) continue;
+  FString S;
+  TMap<FString,int32> In,Out;
+  if(!Obj->TryGetStringField(TEXT("station"),S)||S.IsEmpty()) return false;
+  auto Read=[&](const FString& Field,TMap<FString,int32>& Dest){
+   const TSharedPtr<FJsonObject>* Map=nullptr;
+   if(!Obj->TryGetObjectField(Field,Map)||!Map||!Map->IsValid()||(*Map)->Values.IsEmpty()) return false;
+   for(const auto& P:(*Map)->Values) {
+    double N=0;
+    if(!HasId(TEXT("ingredients"),P.Key)||!P.Value->TryGetNumber(N)||N<1||N>MAX_int32||N!=static_cast<int32>(N)) return false;
+    Dest.Add(P.Key,static_cast<int32>(N));
+   }
+   return true;
+  };
+  if(!Read(TEXT("inputs"),In)||!Read(TEXT("outputs"),Out)) return false;
+  Station=S; Inputs=MoveTemp(In); Outputs=MoveTemp(Out); return true;
+ }
+ return false;
 }
