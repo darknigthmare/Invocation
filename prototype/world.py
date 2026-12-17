@@ -40,6 +40,16 @@ class World:
     credits: int = 100
     market_stock: dict = field(default_factory=lambda: {"MIN-001":10,"MIN-002":10,"LIQ-001":10,"LIQ-002":10,"LIQ-003":10,"ANA-001":10,"POU-004":10,"ORG-002":10})
 
+    enabled_packs: list = field(default_factory=lambda:["CORE"])
+
+    def set_pack(self, pack, enabled):
+        from packs import configure
+        self.enabled_packs = configure(self.enabled_packs,pack,enabled)
+
+    def available_archetypes(self):
+        from packs import available
+        return available(self.enabled_packs)
+
     def transform(self, recipe_id, batches=1):
         from alchemy import RECIPES
         if recipe_id not in RECIPES or type(batches) is not int or batches <= 0:
@@ -249,4 +259,4 @@ class World:
     def load(cls,payload):
         d = json.loads(payload)
         entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False), stress=v.get("stress",0), contamination=v.get("contamination",0), age=v.get("age",0), products=v.get("products",0), mutations=v.get("mutations",[]), parents=v.get("parents",[]), cooldown=v.get("cooldown",0)) for k,v in d["entities"].items()}
-        return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]),d.get("credits",100),d.get("market_stock",cls().market_stock))
+        return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]),d.get("credits",100),d.get("market_stock",cls().market_stock),d.get("enabled_packs",["CORE"]))
