@@ -44,14 +44,28 @@ class World:
 
     environment: dict = field(default_factory=dict)
 
-    def build_habitat(self, name, rig):
+    def build_habitat(self, name, rig, *, paid=False):
         from habitats import defaults
         if not isinstance(name,str) or not name.strip() or name in self.habitats or rig not in MODULES:
             raise ValueError("Invalid habitat")
+        from economy import BUILD_COST
+        if type(paid) is not bool:
+            raise ValueError("Invalid payment setting")
+        cost=BUILD_COST[rig] if paid else 0
+        if self.credits<cost:
+            raise ValueError("Insufficient credits")
         conditions=defaults(rig)
+        self.credits-=cost
         self.habitats[name]=[rig]
         self.power[name]=True
         self.environment[name]=conditions
+        if paid:
+            self.events.append({"type":"construction","habitat":name,"cost":cost})
+
+    def unlock_market(self):
+        from economy import market_catalog
+        for key,row in market_catalog().items():
+            self.market_stock.setdefault(key,row["stock"])
 
     def tune_habitat(self, name, **changes):
         from habitats import validate
@@ -90,8 +104,12 @@ class World:
         self.events.append({"type":"alchemy","recipe":recipe_id,"batches":batches,"inputs":required,"outputs":outputs})
         return outputs
 
-    def trade(self, ingredient, quantity, buy=True):
-        from economy import PRICES
+    def trade(self, ingredient, quantity, buy=True, *, experimental=False):
+        from economy import PRICES,market_catalog
+        if type(experimental) is not bool:
+            raise ValueError("Invalid experimental setting")
+        if experimental:
+            PRICES={k:v['price'] for k,v in market_catalog().items()}
         if ingredient not in PRICES or type(quantity) is not int or quantity <= 0 or type(buy) is not bool:
             raise ValueError("Invalid trade")
         price = PRICES[ingredient] if buy else PRICES[ingredient]//2
