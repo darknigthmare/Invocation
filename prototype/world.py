@@ -4,7 +4,7 @@ from uuid import uuid4
 import json
 from affinity import invoke_affinity
 from simulation import Genome
-from anatomy import resolve
+from anatomy import resolve, MODULES
 import random
 
 @dataclass
@@ -22,6 +22,7 @@ class Entity:
     contamination: int = 0
     age: int = 0
     products: int = 0
+    mutations: list = field(default_factory=list)
 
 @dataclass
 class World:
@@ -32,6 +33,27 @@ class World:
     power: dict = field(default_factory=lambda: {"physical":True,"spectral":True})
     outages: dict = field(default_factory=dict)
     events: list = field(default_factory=list)
+
+    def mutate(self, uid, trait, value):
+        entity = self.entities[uid]
+        if entity.escaped or entity.habitat is None or not self.power.get(entity.habitat,True):
+            raise ValueError("Stable habitat required")
+        if entity.energy < 30 or entity.stress >= 60:
+            raise ValueError("Specimen not ready")
+        allowed = MODULES[entity.genome.rig].get(trait,[])
+        if type(value) not in {str,int} or value not in allowed or entity.anatomy.get(trait) == value:
+            raise ValueError("Invalid or unchanged trait")
+        if self.inventory.get("LIQ-003",0) < 1:
+            raise ValueError("Morphogenic gel required")
+        previous = entity.anatomy[trait]
+        record = {"trait":trait,"before":previous,"after":value,"age":entity.age}
+        entity.anatomy = {**entity.anatomy,trait:value}
+        entity.mutations.append(record)
+        entity.energy -= 20
+        entity.stress = min(100,entity.stress+15)
+        self.inventory["LIQ-003"] -= 1
+        self.events.append({"type":"mutation","entity":uid,**record})
+        return record.copy()
 
     def harvest(self, uid):
         entity = self.entities[uid]
@@ -125,5 +147,5 @@ class World:
     @classmethod
     def load(cls,payload):
         d = json.loads(payload)
-        entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False), stress=v.get("stress",0), contamination=v.get("contamination",0), age=v.get("age",0), products=v.get("products",0)) for k,v in d["entities"].items()}
+        entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False), stress=v.get("stress",0), contamination=v.get("contamination",0), age=v.get("age",0), products=v.get("products",0), mutations=v.get("mutations",[])) for k,v in d["entities"].items()}
         return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]))
