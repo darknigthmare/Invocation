@@ -1,0 +1,37 @@
+id,family,name,pack,status
+NEC-101,Nécrobiologie,archiviste des os,CORE,proposed
+NEC-102,Nécrobiologie,golem de sutures,CORE,proposed
+NEC-103,Nécrobiologie,veilleur de la morgue,CORE,proposed
+NEC-104,Nécrobiologie,sentinelle de moelle,CORE,proposed
+NEC-105,Nécrobiologie,colosse de cartilage,CORE,proposed
+NEC-106,Nécrobiologie,réanimé à cœur double,CORE,proposed
+NEC-107,Nécrobiologie,marcheur de membranes,CORE,proposed
+NEC-108,Nécrobiologie,gardien des sarcophages,CORE,proposed
+NEC-109,Nécrobiologie,oracle de tissus fossiles,CORE,proposed
+NEC-110,Nécrobiologie,collecteur de reliques organiques,CORE,proposed
+NEC-111,Nécrobiologie,automate de tendons,CORE,proposed
+NEC-112,Nécrobiologie,chimère de laboratoire,CORE,proposed
+LAB-101,Labyrinthe,gardien des portes inversées,CORE,proposed
+LAB-102,Labyrinthe,arpenteur des couloirs sans fin,CORE,proposed
+LAB-103,Labyrinthe,juge aux masques multiples,CORE,proposed
+LAB-104,Labyrinthe,architecte des cages flottantes,CORE,proposed
+LAB-105,Labyrinthe,veilleur des cloches muettes,CORE,proposed
+LAB-106,Labyrinthe,scribe des labyrinthes,CORE,proposed
+LAB-107,Labyrinthe,sentinelle des chaînes astrales,CORE,proposed
+LAB-108,Labyrinthe,pèlerin des seuils,CORE,proposed
+LAB-109,Labyrinthe,oracle des salles closes,CORE,proposed
+LAB-110,Labyrinthe,gardien des clefs impossibles,CORE,proposed
+LAB-111,Labyrinthe,choriste des murs vivants,CORE,proposed
+LAB-112,Labyrinthe,maître des escaliers infinis,CORE,proposed
+MUT-101,Assimilation,mimétique de pierre,CORE,proposed
+MUT-102,Assimilation,colonie à carapace mobile,CORE,proposed
+MUT-103,Assimilation,symbiote de verre,CORE,proposed
+MUT-104,Assimilation,essaim à mémoire collective,CORE,proposed
+MUT-105,Assimilation,organisme à peau miroir,CORE,proposed
+MUT-106,Assimilation,parasite de cristal fictif,CORE,proposed
+MUT-107,Assimilation,métamorphe à silhouette variable,CORE,proposed
+MUT-108,Assimilation,colonie de filaments,CORE,proposed
+MUT-109,Assimilation,imitateur de mobilier,CORE,proposed
+MUT-110,Assimilation,organisme à noyaux multiples,CORE,proposed
+MUT-111,Assimilation,symbiote de brume,CORE,proposed
+MUT-112,Assimilation,masse à géométrie adaptative,CORE,proposed
