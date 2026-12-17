@@ -181,3 +181,53 @@ MUT-109,Assimilation,imitateur de mobilier,CORE,proposed
 MUT-110,Assimilation,organisme à noyaux multiples,CORE,proposed
 MUT-111,Assimilation,symbiote de brume,CORE,proposed
 MUT-112,Assimilation,masse à géométrie adaptative,CORE,proposed
+AQU-101,Aquatique,sirène des eaux noires,CORE,proposed
+AQU-102,Aquatique,golem de corail,CORE,proposed
+AQU-103,Aquatique,gardien des marais,CORE,proposed
+AQU-104,Aquatique,méduse cuirassée,CORE,proposed
+AQU-105,Aquatique,raie spectrale,CORE,proposed
+AQU-106,Aquatique,oracle des lagunes,CORE,proposed
+AQU-107,Aquatique,anguille luminescente,CORE,proposed
+AQU-108,Aquatique,crabe des reliques,CORE,proposed
+AQU-109,Aquatique,sentinelle amphibie,CORE,proposed
+AQU-110,Aquatique,choriste des récifs,CORE,proposed
+INS-101,Insectoïde,mante de verre,CORE,proposed
+INS-102,Insectoïde,scarabée des runes,CORE,proposed
+INS-103,Insectoïde,guêpe de cendre,CORE,proposed
+INS-104,Insectoïde,colosse de chitine,CORE,proposed
+INS-105,Insectoïde,papillon des songes,CORE,proposed
+INS-106,Insectoïde,fourmi architecte,CORE,proposed
+INS-107,Insectoïde,luciole du néant,CORE,proposed
+INS-108,Insectoïde,phasme mimétique,CORE,proposed
+INS-109,Insectoïde,cigale des cryptes,CORE,proposed
+INS-110,Insectoïde,sphinx à élytres,CORE,proposed
+ARA-101,Arachnide,tisseuse de brume,CORE,proposed
+ARA-102,Arachnide,scorpion de basalte,CORE,proposed
+ARA-103,Arachnide,araignée des horloges,CORE,proposed
+ARA-104,Arachnide,gardien à huit pattes,CORE,proposed
+ARA-105,Arachnide,tisseur de cristal,CORE,proposed
+ARA-106,Arachnide,tarentule spectrale,CORE,proposed
+ARA-107,Arachnide,oracle des toiles,CORE,proposed
+ARA-108,Arachnide,solifuge des dunes noires,CORE,proposed
+ARA-109,Arachnide,acarien colossal,CORE,proposed
+ARA-110,Arachnide,sentinelle à pinces,CORE,proposed
+REP-101,Reptilien,basilic de jade,CORE,proposed
+REP-102,Reptilien,varan des fournaises,CORE,proposed
+REP-103,Reptilien,serpent à crête astrale,CORE,proposed
+REP-104,Reptilien,crocodile d'obsidienne,CORE,proposed
+REP-105,Reptilien,gecko des ombres,CORE,proposed
+REP-106,Reptilien,tortue des runes,CORE,proposed
+REP-107,Reptilien,caméléon dimensionnel,CORE,proposed
+REP-108,Reptilien,iguane de cuivre,CORE,proposed
+REP-109,Reptilien,hydre des marécages,CORE,proposed
+REP-110,Reptilien,dragon des failles,CORE,proposed
+ABY-101,Abyssal,pêcheur des ténèbres,CORE,proposed
+ABY-102,Abyssal,calmar des fosses,CORE,proposed
+ABY-103,Abyssal,gardien hydrothermal,CORE,proposed
+ABY-104,Abyssal,siphonophore astral,CORE,proposed
+ABY-105,Abyssal,colosse de pression,CORE,proposed
+ABY-106,Abyssal,poisson-lanterne oracle,CORE,proposed
+ABY-107,Abyssal,ver des abysses,CORE,proposed
+ABY-108,Abyssal,nautile des ruines,CORE,proposed
+ABY-109,Abyssal,mâchoire du silence,CORE,proposed
+ABY-110,Abyssal,sentinelle hadale,CORE,proposed
