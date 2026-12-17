@@ -193,10 +193,15 @@ class World:
         if enabled:
             self.outages[habitat] = 0
 
-    def summon(self, glyphs, ingredients, seed, *, experimental=False):
+    def summon(self, glyphs, ingredients, seed, *, experimental=False, archetype=None):
         if type(experimental) is not bool:
             raise ValueError("Invalid experimental setting")
-        if experimental:
+        if archetype is not None:
+            if not experimental:
+                raise ValueError("Experimental catalog required")
+            from catalog_invocation import invoke_catalog
+            genome = invoke_catalog(archetype,glyphs,ingredients,seed,self.enabled_packs)
+        elif experimental:
             from invocation_v3 import invoke_v3
             genome = invoke_v3(glyphs, ingredients, seed)
         else:
@@ -207,7 +212,8 @@ class World:
         remaining = self.inventory.copy()
         for k,v in ingredients.items():
             remaining[k] -= v
-        self.entities[uid] = Entity(genome, anatomy=resolve(genome), personality=random.Random(genome.seed).choice(["curious","docile","solitary","territorial"]))
+        from anatomy import resolve_extended
+        self.entities[uid] = Entity(genome, anatomy=resolve_extended(genome) if genome.version == 5 else resolve(genome), personality=random.Random(genome.seed).choice(["curious","docile","solitary","territorial"]))
         self.inventory = remaining
         return uid
 
