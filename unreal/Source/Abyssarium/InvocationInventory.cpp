@@ -31,3 +31,20 @@ bool UInvocationInventory::Consume(const TMap<FString,int32>& Required) {
  }
  return true;
 }
+
+bool UInvocationInventory::Transform(const TMap<FString,int32>& Inputs,const TMap<FString,int32>& Outputs,int32 Batches) {
+ if(Batches<=0||Inputs.IsEmpty()||Outputs.IsEmpty()) return false;
+ auto Pending=Items;
+ for(const auto& P:Inputs) {
+  const int64 N=static_cast<int64>(P.Value)*Batches;
+  if(P.Value<=0||!ValidId(P.Key)||N>Pending.FindRef(P.Key)) return false;
+  const int32 Left=Pending.FindRef(P.Key)-static_cast<int32>(N);
+  if(Left==0) Pending.Remove(P.Key); else Pending.Add(P.Key,Left);
+ }
+ for(const auto& P:Outputs) {
+  const int64 N=static_cast<int64>(P.Value)*Batches+Pending.FindRef(P.Key);
+  if(P.Value<=0||!ValidId(P.Key)||N>MAX_int32) return false;
+  Pending.Add(P.Key,static_cast<int32>(N));
+ }
+ Items=MoveTemp(Pending); return true;
+}
