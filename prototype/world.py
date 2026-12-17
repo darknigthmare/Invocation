@@ -17,12 +17,24 @@ class Entity:
     trust: int = 50
     behavior: str = "idle"
     memory: list = field(default_factory=list)
+    escaped: bool = False
 
 @dataclass
 class World:
     inventory: dict = field(default_factory=dict)
     entities: dict = field(default_factory=dict)
     habitats: dict = field(default_factory=lambda: {"physical":["biped","quadruped"],"spectral":["floating"]})
+
+    power: dict = field(default_factory=lambda: {"physical":True,"spectral":True})
+    outages: dict = field(default_factory=dict)
+    events: list = field(default_factory=list)
+
+    def set_power(self, habitat, enabled):
+        if habitat not in self.habitats or type(enabled) is not bool:
+            raise ValueError("Invalid habitat or power state")
+        self.power[habitat] = enabled
+        if enabled:
+            self.outages[habitat] = 0
 
     def summon(self, glyphs, ingredients, seed):
         genome = invoke_affinity(glyphs, ingredients, seed)
@@ -38,14 +50,27 @@ class World:
 
     def transfer(self, uid, habitat):
         entity = self.entities[uid]
+        if not self.power.get(habitat,True):
+            raise ValueError("Habitat unpowered")
         if entity.genome.rig not in self.habitats.get(habitat,[]):
             raise ValueError("Incompatible habitat")
         if any(k != uid and e.habitat == habitat for k,e in self.entities.items()):
             raise ValueError("Habitat occupied")
         entity.habitat = habitat
+        entity.escaped = False
+        entity.behavior = "idle"
 
     def tick(self):
-        for entity in self.entities.values():
+        for habitat in self.habitats:
+            self.outages[habitat] = 0 if self.power.get(habitat,True) else self.outages.get(habitat,0)+1
+        for uid, entity in self.entities.items():
+            if entity.habitat is not None and self.outages.get(entity.habitat,0) >= 3:
+                self.events.append({"type":"escape","entity":uid,"habitat":entity.habitat})
+                entity.habitat = None
+                entity.escaped = True
+            if entity.escaped:
+                entity.behavior = "escaped"
+                continue
             entity.energy = max(0,entity.energy-1)
             if entity.energy < 25:
                 entity.behavior = "seeking_energy"
@@ -68,5 +93,5 @@ class World:
     @classmethod
     def load(cls,payload):
         d = json.loads(payload)
-        entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[])) for k,v in d["entities"].items()}
-        return cls(d["inventory"],entities,d["habitats"])
+        entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False)) for k,v in d["entities"].items()}
+        return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]))
