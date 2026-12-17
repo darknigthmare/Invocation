@@ -42,6 +42,25 @@ class World:
 
     enabled_packs: list = field(default_factory=lambda:["CORE"])
 
+    environment: dict = field(default_factory=dict)
+
+    def build_habitat(self, name, rig):
+        from habitats import defaults
+        if not isinstance(name,str) or not name.strip() or name in self.habitats or rig not in MODULES:
+            raise ValueError("Invalid habitat")
+        conditions=defaults(rig)
+        self.habitats[name]=[rig]
+        self.power[name]=True
+        self.environment[name]=conditions
+
+    def tune_habitat(self, name, **changes):
+        from habitats import validate
+        if name not in self.environment:
+            raise ValueError("Specialized habitat required")
+        conditions={**self.environment[name],**changes}
+        validate(conditions)
+        self.environment[name]=conditions
+
     def set_pack(self, pack, enabled):
         from packs import configure
         self.enabled_packs = configure(self.enabled_packs,pack,enabled)
@@ -252,6 +271,9 @@ class World:
             if entity.habitat is not None:
                 entity.contamination = min(100,entity.contamination+1)
             adverse = entity.energy < 25 or entity.contamination >= 60 or (entity.habitat is not None and not self.power.get(entity.habitat,True))
+            if entity.habitat in self.environment:
+                from habitats import suitable
+                adverse = adverse or not suitable(entity.genome.rig,self.environment[entity.habitat])
             entity.stress = max(0,min(100,entity.stress+(3 if adverse else -1)))
             if entity.habitat is not None and self.power.get(entity.habitat,True) and entity.age % 10 == 0 and entity.energy >= 50 and entity.stress < 40 and entity.contamination < 60:
                 entity.products = min(5,entity.products+1)
@@ -280,4 +302,4 @@ class World:
     def load(cls,payload):
         d = json.loads(payload)
         entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False), stress=v.get("stress",0), contamination=v.get("contamination",0), age=v.get("age",0), products=v.get("products",0), mutations=v.get("mutations",[]), parents=v.get("parents",[]), cooldown=v.get("cooldown",0)) for k,v in d["entities"].items()}
-        return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]),d.get("credits",100),d.get("market_stock",cls().market_stock),d.get("enabled_packs",["CORE"]))
+        return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]),d.get("credits",100),d.get("market_stock",cls().market_stock),d.get("enabled_packs",["CORE"]),d.get("environment",{}))
