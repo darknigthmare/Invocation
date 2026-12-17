@@ -1,4 +1,5 @@
 #include "InvocationCharacter.h"
+#include "InvocationInventory.h"
 #include "InvocationInteractable.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InputComponent.h"
@@ -6,6 +7,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/World.h"
 AInvocationCharacter::AInvocationCharacter() {
+ CreateDefaultSubobject<UInvocationInventory>(TEXT("Inventory"));
  Camera=CreateDefaultSubobject<UCameraComponent>(TEXT("FirstPersonCamera"));
  Camera->SetupAttachment(GetCapsuleComponent());
  Camera->SetRelativeLocation(FVector(0,0,64));
