@@ -21,3 +21,13 @@ bool UInvocationInventory::TransferTo(UInvocationInventory* Target,const FString
  if(Remaining==0) Items.Remove(Id); else Items.Add(Id,Remaining);
  return true;
 }
+
+bool UInvocationInventory::Consume(const TMap<FString,int32>& Required) {
+ if(Required.IsEmpty()) return false;
+ for(const auto& Pair:Required) if(Pair.Value<=0 || !ValidId(Pair.Key) || Quantity(Pair.Key)<Pair.Value) return false;
+ for(const auto& Pair:Required) {
+  const int32 Remaining=Quantity(Pair.Key)-Pair.Value;
+  if(Remaining==0) Items.Remove(Pair.Key); else Items.Add(Pair.Key,Remaining);
+ }
+ return true;
+}
