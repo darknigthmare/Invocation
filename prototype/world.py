@@ -92,9 +92,13 @@ class World:
         self.events.append({"type":"purchase" if buy else "sale","ingredient":ingredient,"quantity":quantity,"total":total})
         return total
 
+    def power_profile(self, uid):
+        from power_profiles import resolve_powers
+        return resolve_powers(self.entities[uid].genome)
+
     def ability(self, uid):
         entity = self.entities[uid]
-        return {"biped":"ember","quadruped":"resonance","floating":"spectral_echo"}[entity.genome.rig]
+        return {"biped":"ember","quadruped":"resonance","floating":"spectral_echo","arachnid":"silk_weave","serpentine":"thermal_balance","flying":"air_pulse","amorphous":"cohesion","articulated_object":"self_repair"}[entity.genome.rig]
 
     def activate_ability(self, uid):
         entity = self.entities[uid]
@@ -107,10 +111,12 @@ class World:
         entity.cooldown = 5
         if ability == "ember":
             entity.contamination = max(0,entity.contamination-20)
-        elif ability == "resonance":
+        elif ability in {"resonance","thermal_balance","cohesion"}:
             entity.stress = max(0,entity.stress-15)
+        elif ability in {"silk_weave","self_repair"}:
+            entity.contamination = max(0,entity.contamination-15)
         else:
-            entity.memory = (entity.memory + ["spectral_echo"])[-32:]
+            entity.memory = (entity.memory + [ability])[-32:]
         event = {"type":"ability","entity":uid,"ability":ability}
         self.events.append(event)
         return event.copy()
@@ -172,7 +178,7 @@ class World:
         entity = self.entities[uid]
         if entity.escaped or entity.habitat is None or entity.products == 0:
             raise ValueError("No available byproduct")
-        ingredient = {"biped":"POU-004","quadruped":"ORG-002","floating":"LIQ-002"}[entity.genome.rig]
+        ingredient = {"biped":"POU-004","quadruped":"ORG-002","floating":"LIQ-002","arachnid":"ANA-017","serpentine":"ANA-013","flying":"ANA-003","amorphous":"ORG-005","articulated_object":"BIO-023"}[entity.genome.rig]
         self.inventory[ingredient] = self.inventory.get(ingredient,0)+entity.products
         quantity = entity.products
         entity.products = 0
