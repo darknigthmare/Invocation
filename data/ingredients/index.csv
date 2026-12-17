@@ -191,3 +191,75 @@ SYN-009,Synthétiques,donnée fantôme,proposed
 SYN-010,Synthétiques,nanites fictives,proposed
 SYN-011,Synthétiques,puce de résonance,proposed
 SYN-012,Synthétiques,gel diélectrique fictif,proposed
+MIN-013,Minéraux,fluorite des seuils,proposed
+MIN-014,Minéraux,malachite mouvante,proposed
+MIN-015,Minéraux,quartz à mémoire bleue,proposed
+MIN-016,Minéraux,granite résonant,proposed
+MIN-017,Minéraux,géode de brume,proposed
+MIN-018,Minéraux,obsidienne à reflet inversé,proposed
+MIN-019,Minéraux,cristal de pression,proposed
+MIN-020,Minéraux,pyrite luminescente,proposed
+MIN-021,Minéraux,céramique astrale,proposed
+MIN-022,Minéraux,sel de gravité,proposed
+MIN-023,Minéraux,ambre des marées,proposed
+MIN-024,Minéraux,mica à facettes mobiles,proposed
+POU-013,Poudres,poudre de carapace astrale,proposed
+POU-014,Poudres,sable de récif fantôme,proposed
+POU-015,Poudres,cendre de vitrail,proposed
+POU-016,Poudres,poussière de porcelaine animée,proposed
+POU-017,Poudres,granules de givre noir,proposed
+POU-018,Poudres,pollen de rêve lucide,proposed
+POU-019,Poudres,poudre de corail chantant,proposed
+POU-020,Poudres,limaille de cuivre spectral,proposed
+POU-021,Poudres,cendre de papier enchanté,proposed
+POU-022,Poudres,poussière de quartz bleu,proposed
+POU-023,Poudres,sable de seuil fracturé,proposed
+POU-024,Poudres,poudre de mue abyssale,proposed
+LIQ-013,Liquides,condensat de vapeur bleue,proposed
+LIQ-014,Liquides,encre de calmar astral,proposed
+LIQ-015,Liquides,nectar de lierre spectral,proposed
+LIQ-016,Liquides,fluide de pression fictif,proposed
+LIQ-017,Liquides,rosée de miroir,proposed
+LIQ-018,Liquides,sève de corail vivant,proposed
+LIQ-019,Liquides,huile de porcelaine,proposed
+LIQ-020,Liquides,gel de lumière froide,proposed
+LIQ-021,Liquides,écume de lagune noire,proposed
+LIQ-022,Liquides,résine de vitrail,proposed
+LIQ-023,Liquides,eau de rêve lucide,proposed
+LIQ-024,Liquides,ichor de cristal,proposed
+ORG-013,Organiques,cocon de mante de verre,proposed
+ORG-014,Organiques,fibre de toile astrale,proposed
+ORG-015,Organiques,mue de basilic,proposed
+ORG-016,Organiques,résine de ronce mobile,proposed
+ORG-017,Organiques,membrane de méduse cuirassée,proposed
+ORG-018,Organiques,gel de symbiote de verre,proposed
+ORG-019,Organiques,biomasse de lichen bleu,proposed
+ORG-020,Organiques,cocon de papillon onirique,proposed
+ORG-021,Organiques,chitine de scarabée runique,proposed
+ORG-022,Organiques,matrice de corail animé,proposed
+ORG-023,Organiques,filament de colonie brumeuse,proposed
+ORG-024,Organiques,écume organique hadale,proposed
+ANA-013,Anatomie,écaille de jade mouvante,proposed
+ANA-014,Anatomie,élytre de scarabée runique,proposed
+ANA-015,Anatomie,antenne de luciole du vide,proposed
+ANA-016,Anatomie,pince de crabe reliquaire,proposed
+ANA-017,Anatomie,soie de tisseuse de brume,proposed
+ANA-018,Anatomie,carapace de tortue runique,proposed
+ANA-019,Anatomie,crête de serpent astral,proposed
+ANA-020,Anatomie,tentacule spectral de calmar,proposed
+ANA-021,Anatomie,organe lumineux fictif hadal,proposed
+ANA-022,Anatomie,membrane de raie spectrale,proposed
+ANA-023,Anatomie,plaque de scorpion basaltique,proposed
+ANA-024,Anatomie,branchie de sentinelle amphibie,proposed
+SER-013,Sérums fictifs,matrice de cristallisation,proposed
+SER-014,Sérums fictifs,gel de mue contrôlée,proposed
+SER-015,Sérums fictifs,essence de cohésion spectrale,proposed
+SER-016,Sérums fictifs,sérum de symbiose minérale,proposed
+SER-017,Sérums fictifs,catalyseur de carapace,proposed
+SER-018,Sérums fictifs,solution de résonance onirique,proposed
+SER-019,Sérums fictifs,gel de souplesse astrale,proposed
+SER-020,Sérums fictifs,matrice de pression abyssale,proposed
+SER-021,Sérums fictifs,sérum de stabilisation élémentaire,proposed
+SER-022,Sérums fictifs,essence de liaison artificielle,proposed
+SER-023,Sérums fictifs,gel de mémoire anatomique,proposed
+SER-024,Sérums fictifs,solution de dormance cristalline,proposed
