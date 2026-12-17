@@ -193,8 +193,14 @@ class World:
         if enabled:
             self.outages[habitat] = 0
 
-    def summon(self, glyphs, ingredients, seed):
-        genome = invoke_affinity(glyphs, ingredients, seed)
+    def summon(self, glyphs, ingredients, seed, *, experimental=False):
+        if type(experimental) is not bool:
+            raise ValueError("Invalid experimental setting")
+        if experimental:
+            from invocation_v3 import invoke_v3
+            genome = invoke_v3(glyphs, ingredients, seed)
+        else:
+            genome = invoke_affinity(glyphs, ingredients, seed)
         if any(self.inventory.get(k,0) < v for k,v in ingredients.items()):
             raise ValueError("Insufficient stock")
         uid = str(uuid4())
