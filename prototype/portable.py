@@ -208,10 +208,13 @@ def import_world(raw, catalog):
     safe_tree(tree)
     world = World.load(raw)
     canonical = world.dump()
-    if "vials" not in tree or "bonds" not in tree or "wing" not in tree or "scout" not in tree["wing"]:
+    pre_mirror = tree.keys().isdisjoint({"mirror", "reports"})
+    if pre_mirror or "vials" not in tree or "bonds" not in tree or "wing" not in tree or "scout" not in tree["wing"]:
         # Compare with the original canonical layout before new defaults.
         # A partial block of missing fields still fails validation.
         legacy = json.loads(canonical)
+        if pre_mirror:
+            del legacy["mirror"], legacy["reports"]
         if "vials" not in tree:
             del legacy["vials"]
             for row in legacy["entities"].values():

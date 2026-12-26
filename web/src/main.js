@@ -23,6 +23,8 @@ import {
 } from './estate.js'
 import { expeditionHud, readyCount, atlas, contracts, cargo, realms } from './expeditions.js'
 import { briefing, report, milestones } from './garde.js'
+import { mirrorAction, mirrorHud, endScan, suspended } from './mirror.js'
+import { mirrorKey } from './mirror-rules.js'
 import { mountCrucible, stopGesture, crucibleAction } from './crucible.js'
 import { whisperHud, duet } from './whispers.js'
 import { whisperKey } from './concord.js'
@@ -68,7 +70,7 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.10.0</span>'
+    '<span>v0.11.0</span>'
 }
 function menu() {
   const auto = read('auto')
@@ -124,6 +126,7 @@ function updateHUD() {
     hud.innerHTML = expeditionHud(focus)
     return
   }
+  if (g.place === 'mirror') return mirrorHud(hud, scene, dispatch)
   if (g.place === 'crucible') return mountCrucible(hud, scene)
   if (g.place === 'whisper') {
     const previous = hud.contains(document.activeElement) && document.activeElement.dataset.act
@@ -290,6 +293,7 @@ function draw(keep = false) {
 }
 function open(id, section = id) {
   stopGesture()
+  endScan()
   if (page === 'myr' || id === 'myr') scene.inspectMyr(id === 'myr')
   if (page === 'gallery' || id === 'gallery') scene.frameCell(id === 'gallery')
   if (page === 'depot' && id !== 'depot') scene.leaveChest()
@@ -316,13 +320,15 @@ function close() {
 }
 function go(id, section = id) {
   stopGesture()
+  endScan()
   if (page === 'depot') scene.leaveChest()
   scene?.displayRelic()
   if (!playing) return
   if (g.state.expedition) return open('return')
-  if (['crypt', 'garden', 'depot', 'gallery', 'wing', 'whisper', 'crucible'].includes(id)) {
+  if (['crypt', 'garden', 'depot', 'gallery', 'wing', 'whisper', 'crucible', 'mirror'].includes(id)) {
     $('#toast').hidden = true
-    if (id === 'crucible') scene.enterCrucible()
+    if (id === 'mirror') scene.enterMirror()
+    else if (id === 'crucible') scene.enterCrucible()
     else if (id === 'whisper') {
       duet.reset()
       scene.enterWhisper()
@@ -656,6 +662,8 @@ async function handle(command) {
     g.form.astral = draft(g.state.entities[id].astral)
     return go('crucible')
   }
+  if (key.startsWith('mirror-') && playing && !page && g.place === 'mirror')
+    return mirrorAction(key, id, { scene, act, go, updateHUD })
   if (key.startsWith('astral-') && playing && !page && g.place === 'crucible')
     return crucibleAction(key, id, { act, updateHUD, go, sound, scene })
   if (key.startsWith('backup-')) return backupAction(key, id, draw, notify)
@@ -991,7 +999,7 @@ async function handle(command) {
         if (!parcel?.ready) return showDesk(parcel ? 'track' : 'new')
         return handle((parcel.opened ? 'store-order:' : 'open-order:') + parcel.id)
       }
-      if (['crucible', 'whisper'].includes(g.place)) return open('help')
+      if (['mirror', 'crucible', 'whisper'].includes(g.place)) return open('help')
       if (g.place === 'wing') return handle('wing-use')
       if (g.place === 'gallery') return open('gallery')
       if (g.place === 'crypt') {
@@ -1379,6 +1387,7 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (e.key === 'Escape') {
+    if (!page && playing && g.place === 'mirror' && g.form.mirrorZoom >= 0) return dispatch('mirror-zoom-out')
     if (!page && playing && g.place === 'whisper' && g.form.portrait) return dispatch('portrait')
     if (!page && playing && g.place === 'wing' && g.form.moving) return dispatch('wing-cancel')
     if (page === 'weigh') return dispatch('suspend')
@@ -1429,6 +1438,15 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
+  if (g.place === 'mirror') {
+    if (e.code === 'Tab') return
+    const code = e.key.toLowerCase() === 'q' ? 'KeyQ' : e.code
+    const action = g.form.mirrorZoom < 0 && mirrorKey(code, g.state.mirror, suspended())
+    if (action) {
+      e.preventDefault()
+      return dispatch(action)
+    }
+  }
   if (g.place === 'crucible' && e.code === 'Tab') return
   if (g.place === 'whisper') {
     if (e.code === 'Tab') return
@@ -1453,6 +1471,7 @@ document.addEventListener('keydown', (e) => {
     KeyM: g.state.expedition ? 'return' : 'open:estate',
     KeyT: g.state.expedition ? null : 'open:clock',
     KeyB: 'go:devices',
+    KeyX: g.state.expedition ? null : 'go:mirror',
     KeyY: g.state.expedition ? null : 'go:crucible',
     KeyO: g.state.expedition ? null : 'go:whisper',
     KeyU: g.state.expedition ? null : 'go:wing',
@@ -1480,7 +1499,7 @@ setInterval(async () => {
   if (
     !playing ||
     page ||
-    ['crucible', 'whisper'].includes(g.place) ||
+    ['mirror', 'crucible', 'whisper'].includes(g.place) ||
     document.hidden ||
     busy ||
     g.pending ||

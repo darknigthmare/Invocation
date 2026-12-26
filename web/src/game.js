@@ -89,6 +89,8 @@ export const game = {
     this.studies = []
     this.form = {
       astral: draft(),
+      mirrorZoom: -1,
+      mirrorRoom: null,
       archetype: 'INF-3',
       ingredients: { 'MIN-001': 1 },
       seed: '42',
@@ -208,7 +210,9 @@ export const game = {
         this.reset()
         this.place =
           !this.state.expedition &&
-          ['garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper', 'crucible'].includes(file?.place)
+          ['garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper', 'crucible', 'mirror'].includes(
+            file?.place,
+          )
             ? file.place
             : 'hall'
         if (typeof file?.ward === 'string' && Object.hasOwn(this.state.habitats, file.ward))
@@ -298,6 +302,8 @@ export const game = {
         }
         this.cycles = Number(file?.cycles) || 0
       }
+      if (action === 'mirror_advance' && data.result === 4 && !this.studies.includes('transfer'))
+        this.studies.push('transfer')
       if (!this.studies.includes(action) && studies.some(([id]) => id === action)) this.studies.push(action)
       if (action === 'tick') this.cycles += data.result
       if (action === 'return' || action === 'depart') {

@@ -52,6 +52,6 @@ Les six touches de la rangée numérique correspondent à Lune, Soleil, Étoile,
 
 ## Limites et suites
 
-Les vitrages sont des volumes d’observation. Les résidents de grande taille sont adaptés à l’espace de présentation. Le comparateur du grimoire reste le bon outil pour examiner leurs tailles relatives. Les transferts changent immédiatement le lieu de résidence. La traversée physique d’un sas et les déplacements libres dans la cellule restent à produire.
+Les vitrages sont des volumes d’observation. Les résidents de grande taille sont adaptés à l’espace de présentation. Le comparateur du grimoire reste le bon outil pour examiner leurs tailles relatives. Le transfert direct change immédiatement le lieu de résidence. Le [Sas des doubles](MIRROR.md) propose un autre itinéraire en quatre étapes avec diagnostic. Les déplacements libres dans la cellule restent à produire.
 
-Les incidents sont provoqués par le joueur ou initialisés au départ de la garde. La prochaine expérience proposée est une imitation sonore. Il faudra donner aux joueurs un deuxième indice visuel, consigner le diagnostic et éviter qu’une erreur ne condamne un résident. Le mode personnalisé, les difficultés multiples et une campagne narrative restent à concevoir.
+Les incidents sont provoqués par le joueur ou initialisés au départ de la garde. La prochaine enquête proposée relierait les traces d’une faille aux témoignages des résidents voisins. Le mode personnalisé, les difficultés multiples et une campagne narrative restent à concevoir.

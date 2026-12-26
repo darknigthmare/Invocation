@@ -1,4 +1,4 @@
-ABYSSARIUM — Édition web 0.10.0
+ABYSSARIUM — Édition web 0.11.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
 la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
@@ -32,6 +32,11 @@ Lancement sous macOS et Linux
 Gardez le terminal ouvert pendant la partie. Si le navigateur ne s’ouvre
 pas, copiez l’adresse affichée par le serveur dans le navigateur.
 Arrêtez le serveur avec Ctrl+C. Le jeu fonctionne en local, hors ligne.
+
+Avec X, entrez dans le Sas des doubles. Choisissez votre résident et
+sa destination. Comparez les signes avec Q et les battements avec E.
+Identifiez le vrai résident avec les flèches gauche et droite, puis
+appuyez sur E à chaque étape du transfert. Le livre ouvre le registre.
 
 Avec Y, ouvrez le Creuset astral. Glissez la fiole vers le bas puis
 relâchez pour arrêter le versement. Ajustez à 60 ml et reliez les étoiles

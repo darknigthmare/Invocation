@@ -1,10 +1,10 @@
-# Abyssarium · Édition web 0.10.0
+# Abyssarium · Édition web 0.11.0
 
 Prototype solo à la première personne, en français. Le client Three.js utilise WebGL 2 et les modules Python simulent le monde. Le jeu fonctionne hors ligne une fois compilé. Dans l’archive prête à jouer, suivre le fichier `LIRE-MOI.txt` à la racine.
 
-**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0 ou 0.8.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
+**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0 ou 0.10.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
 
-Pour découvrir cette version, essayer [le Creuset astral](#creuset-astral), [le Salon des murmures](#salon-des-murmures), [l’Aile de verre](#aile-de-verre), [La première garde](#la-première-garde), le [Comptoir des Brumes](#comptoir-des-brumes), la [balance](#balance-dapothicaire), la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+Pour découvrir cette version, essayer [le Sas des doubles](#sas-des-doubles), [le Creuset astral](#creuset-astral), [le Salon des murmures](#salon-des-murmures), [l’Aile de verre](#aile-de-verre), [La première garde](#la-première-garde), le [Comptoir des Brumes](#comptoir-des-brumes), la [balance](#balance-dapothicaire), la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
 
 ## Édition autonome hors ligne
 
@@ -12,7 +12,7 @@ L’archive **Abyssarium-Portable** contient le site autonome et un lanceur loca
 
 Le lanceur sert les fichiers du jeu sur la machine. La simulation tourne dans le navigateur, comme sur Vercel. Il est donc possible d’y importer une partie exportée depuis le site. L’archive **Abyssarium-Web** utilise le serveur de simulation Python avec sa propre clé. L’archive **Abyssarium-Autonome** contient uniquement le site à héberger.
 
-Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.10.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
+Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.11.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
 
 ## Déploiement sur Vercel
 
@@ -53,7 +53,18 @@ Le serveur écoute sur `http://127.0.0.1:3000`. Garder le terminal ouvert et uti
 2. Conserver le diablotin INF-3, l’obsidienne spectrale et la graine 42. Activer les trois glyphes séparément ou les relier d’un seul geste dans **Tracer à la main**. Invoquer. Pour essayer les affinités, sélectionner la première option du champ Archétype à l’invocation suivante.
 3. Appuyer sur E pour transférer le diablotin dans l’enclos physique. Dans **Habitats → Soins**, le nourrir, jouer avec lui, le soigner et avancer de dix cycles. Récolter la cendre infernale et la vendre au marché, ou la réserver pour une invocation.
 4. Fermer le panneau avec Échap, appuyer sur C et encaisser la prime **Première ration**. Consulter **Grimoire → Études** pour progresser jusqu’à l’hybridation. Le journal conserve les cent dernières créations avec leurs graines et compositions. La graine saisie sert à reproduire le rituel. La valeur longue du génome correspond au résultat calculé.
-5. Fermer le panneau et ouvrir le plan avec **M**. Les treize destinations donnent accès aux salles et au portail. Depuis le menu principal, **La demeure** permet de choisir directement une salle. Cette entrée reprend la sauvegarde automatique si elle existe. Une traversée en cours reprend dans la dimension visitée.
+5. Fermer le panneau et ouvrir le plan avec **M**. Les quatorze destinations donnent accès aux salles et au portail. Depuis le menu principal, **La demeure** permet de choisir directement une salle. Cette entrée reprend la sauvegarde automatique si elle existe. Une traversée en cours reprend dans la dimension visitée.
+
+## Sas des doubles
+
+Avec **X** ou **La demeure → Sas**, retrouvez votre résident parmi deux images identiques. Dans une demeure vide, invoquez un diablotin ou un fantôme contre une obsidienne spectrale. Choisissez un résident, puis sa cellule pour une inspection ou une autre destination pour un transfert. La réservation bloque les déménagements concurrents jusqu’à la fermeture du sas ou l’annulation.
+
+1. Relevez l’empreinte au-dessus des portes. Balayez les deux silhouettes au doigt ou à la souris pour révéler leurs signes. **Prisme** ou **Q** fait la même mesure.
+2. Appuyez sur **Pouls** ou **E**. La série de gauche précède celle de droite. Le nombre de battements reste inscrit sous chaque silhouette. Choisissez le côté qui correspond à l’empreinte avec **←** ou **→**. Après une erreur, reprenez les deux mesures.
+3. Examinez le Ravisseur de voix avec le bouton en forme d’œil. Faites glisser pour le tourner. **F8** prend un portrait et **Échap** ramène aux deux portes.
+4. Appuyez sur **E** pour chaque étape. Vous pouvez sauvegarder avec **F2**, reprendre après une panne ou annuler avec la croix. Seule la fermeture change la cellule du résident. Réclamez les **75 crédits** du contrat.
+
+Le livre ouvre le **Registre du sas**, également accessible dans **Grimoire → Journal**. Lisez les [trois billets](../docs/systems/MIRROR.md#lire-les-trois-billets-de-la-veilleuse) de la première veilleuse en examinant les trois morphologies disponibles dans **La première garde**. Le temps automatique est suspendu dans le sas. Les failles restent actives après une inspection.
 
 ## Creuset astral
 
@@ -211,6 +222,8 @@ Les dix **Études** font progresser le rang. Les seize **Contrats** offrent chac
 | --- | --- |
 | ZQSD ou WASD, Maj | Marcher, courir |
 | Glisser sur la scène, flèches | Regarder autour de soi en vue subjective |
+| X | Ouvrir le Sas des doubles |
+| Q / E / ← → | Prisme, pouls ou étape suivante, choix du résident dans le sas |
 | Y | Creuset astral et Dragon des failles |
 | O / D / F | Ouvrir le salon, changer de mode solo ou duo et cadrer le portrait |
 | U | Rejoindre l’Aile de verre |
@@ -271,7 +284,7 @@ Pour reprendre une partie 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0 ou 0.8
 
 Une partie issue de la 0.3.0 conserve notamment les plantations, les automates, les reliques et le registre. La nurserie commence vide avant la 0.4.0. La mise à jour depuis la 0.4.0 conserve l’œuf en cours. Le premier accès à la crypte se fait avec un sceau libre. Depuis les versions 0.1.0 et 0.2.0, la reprise initialise trois vasques vides, sans automate installé ni événement antérieur dans le registre. La version 0.2.0 conserve le nombre de cycles et les expéditions en cours. Si une sauvegarde 0.1.0 ne contient aucun compteur de cycles, l’horloge se fonde sur l’âge du plus ancien spécimen ou démarre au cycle zéro en son absence.
 
-Les parties antérieures à la 0.10.0 conservent leurs stocks et commencent sans fiole entamée. Les parties antérieures à la 0.9.0 commencent sans lien de rappel. Les parties antérieures à la 0.8.0 reçoivent le plan de départ de l’aile et Myr au repos.
+Les parties antérieures à la 0.11.0 commencent sans réservation ni rapport du sas. Les parties antérieures à la 0.10.0 conservent leurs stocks et commencent sans fiole entamée. Les parties antérieures à la 0.9.0 commencent sans lien de rappel. Les parties antérieures à la 0.8.0 reçoivent le plan de départ de l’aile et Myr au repos.
 
 **Si la partie manque dans le menu**, vérifier le profil et l’adresse du jeu. **Si le serveur refuse la partie**, vérifier la clé d’origine avant de recommencer. La clé seule ne contient aucune partie. Supprimer les données du site ou quitter une session privée peut faire perdre les sauvegardes. Le serveur Python est prévu pour un usage local.
 
@@ -291,6 +304,7 @@ Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur, les
 
 | Commande depuis `web/` | Parcours |
 | --- | --- |
+| `python -B mirror_smoke.py` | Balayage, indices, erreur, reprise mobile, portrait, panne, traversée, prime et registre |
 | `python -B crucible_smoke.py` | Verse, tracé libre, reprise mobile, volière, photo, fond de fiole et export |
 | `python -B whisper_smoke.py` | Présentation 3D, refus, duo, reprise mobile, portrait, prime, fuite et rappel au cercle |
 | `python -B wing_smoke.py` | Maquette 3D, déplacements, courant coupé, reprise sur mobile, récolte et prime |
@@ -310,7 +324,7 @@ Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur, les
 
 En complément, `python -B lineage_smoke.py` contrôle les lignées avec des données synthétiques dans Vite. La version autonome reprend aussi le parcours de la crypte dans `static_smoke.py`.
 
-Après compilation, `python -B package_game.py ../Abyssarium-Web-0.10.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
+Après compilation, `python -B package_game.py ../Abyssarium-Web-0.11.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
 
 Contrôles du prototype depuis la racine du dépôt.
 

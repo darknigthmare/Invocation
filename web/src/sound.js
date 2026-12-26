@@ -4,6 +4,7 @@ let ctx,
   wind,
   place = 'hall'
 const acoustics = {
+  mirror: [316, 0.116, 2.1, 712],
   crucible: [504, 0.12, 2.4, 1090],
   whisper: [368, 0.083, 1.8, 644],
   wing: [488, 0.082, 1.48, 1070],
@@ -18,6 +19,7 @@ const acoustics = {
 }
 
 export function ambience(theme = 'hall') {
+  heartbeat([])
   place = theme
   if (!wind) return
   const [cutoff, level, resonance] = acoustics[theme]
@@ -101,4 +103,32 @@ export function sound(event) {
   osc.connect(gain).connect(master)
   osc.start()
   osc.stop(start + time)
+}
+
+// A short double thump, alternating spatially between both platforms.
+const pulses = new Set()
+export function heartbeat(beats) {
+  for (const node of pulses) node.stop()
+  pulses.clear()
+  if (!ctx) return
+  beats.forEach((count, side) => {
+    for (let i = 0; i < count; i++)
+      for (const echo of [0, 1]) {
+        const t = ctx.currentTime + side * 2.05 + i * 0.45 + echo * 0.125
+        const src = ctx.createOscillator(),
+          gain = ctx.createGain(),
+          pan = ctx.createStereoPanner()
+        pan.pan.value = side ? 0.8 : -0.8
+        src.frequency.setValueAtTime(echo ? 110 : 142, t)
+        src.frequency.exponentialRampToValueAtTime(47, t + 0.105)
+        gain.gain.setValueAtTime(0, t)
+        gain.gain.linearRampToValueAtTime(echo ? 0.19 : 0.51, t + 0.01)
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.19)
+        src.connect(gain).connect(pan).connect(master)
+        pulses.add(src)
+        src.onended = () => pulses.delete(src)
+        src.start(t)
+        src.stop(t + 0.2)
+      }
+  })
 }

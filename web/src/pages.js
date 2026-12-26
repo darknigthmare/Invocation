@@ -1,3 +1,4 @@
+import { discoveries as mirrorDiscoveries } from './mirror-rules.js'
 import { discoveries } from './astral.js'
 import { backupTools } from './backup.js'
 import { orderLink } from './delivery.js'
@@ -381,6 +382,7 @@ function specimen(e) {
   const rig = e.genome.rig
   const rooms = availability(rig)
   const transfer = rooms
+    .filter((key) => !s.mirror || (s.mirror.uid !== g.uid && s.mirror.room !== key))
     .map((key) => primary('move:' + key, (e.escaped ? 'Reconfiner' : 'Transférer') + ' · ' + cell(key)))
     .join('')
   const status = e.escaped ? 'Évasion' : behavior[e.behavior]
@@ -390,10 +392,17 @@ function specimen(e) {
     (e.habitat
       ? dataRow(cell(e.habitat), s.power[e.habitat] ? 'Alimenté' : 'Hors tension')
       : heading(e.escaped ? 'Évasion · Intervention requise' : 'Choisir un habitat')) +
+    tool(
+      'go:mirror',
+      s.mirror ? 'Reprendre le sas · ' + cell(s.mirror.room) : 'Sas des doubles · Vérifier l’identité',
+      'ScanEye',
+    ) +
     (!e.habitat
-      ? transfer ||
-        tool('tab:build', 'Construire un habitat', 'Castle') +
-          note('Aucun habitat compatible libre et alimenté.')
+      ? s.mirror?.uid === g.uid
+        ? note('Ce transfert attend dans le sas. Terminez ou annulez la traversée.')
+        : transfer ||
+          tool('tab:build', 'Construire un habitat', 'Castle') +
+            note('Aucun habitat compatible libre et alimenté.')
       : '') +
     `<div class="vitals">${meter('Énergie', e.energy)}${meter('Confiance', e.trust)}${meter('Satiété', e.satiety)}${meter('Stimulation', e.stimulation)}${meter('Stress', e.stress)}${meter('Contamination', e.contamination)}</div>` +
     (e.habitat
@@ -448,6 +457,7 @@ function profile(e) {
   ${dataRow('Tempérament', personality[e.personality])}
   ${e.echo_of ? dataRow('Écho de', showName(g.state.entities[e.echo_of]) + ' · ' + e.echo_of.slice(0, 6)) : ''}
   ${tool('family:' + g.uid, 'Explorer la lignée', 'Network')}
+  ${g.state.reports[g.uid] ? dataRow('Premier passage au sas', cell(g.state.reports[g.uid].room) + ' · Cycle ' + g.state.reports[g.uid].cycle) + note('Original à ' + (g.state.reports[g.uid].side ? 'droite' : 'gauche') + ' · Erreurs de diagnostic · ' + g.state.reports[g.uid].mistakes) : ''}
   ${heading('Mémoire récente')}${note(record || 'Aucune interaction enregistrée.')}
   ${note('Alternez jeu et nourriture pour gagner sa confiance. Une satiété ou une stimulation faible augmente son stress.')}
   ${parents.length ? heading('Filiation') + parents.map((entity, i) => entry('track:' + e.parents[i], showName(entity), e.parents[i].slice(0, 6), icon('Eye'))).join('') : ''}
@@ -562,6 +572,48 @@ export function habitat(tab) {
   )
 }
 
+function investigations() {
+  const found = mirrorDiscoveries(g.state)
+  const entries = [
+    [
+      'Le nom sous le verre',
+      'Terminer une traversée.',
+      'Le résident a quitté le sas à minuit. À minuit dix, la cloche a sonné de nouveau. J’ai collé mon oreille au carreau. Quelqu’un récitait les noms des soigneurs dans l’ordre de leur arrivée.',
+    ],
+    [
+      'La voix empruntée',
+      'Réussir le premier passage d’un résident sans erreur.',
+      'Je n’ai rien dit pendant la pesée. Le masque a attendu un long moment, le bec entrouvert. Puis il a demandé à sortir avec la voix que j’avais à six ans.',
+    ],
+    [
+      'Le troisième battant',
+      'Consigner trois morphologies différentes.',
+      'Trois pistes sur le cuivre, toutes dirigées vers la tour. J’ai décroché le miroir. Derrière, une petite porte portait mon nom. De l’autre côté, quelqu’un retenait son souffle.',
+    ],
+  ].map(
+    ([title, hint, story], i) =>
+      `<article><h4>${icon(found[i] ? 'Feather' : 'Lock')} ${title}</h4>${found[i] ? note(story) : ''}${small(hint)}</article>`,
+  )
+  const reports = Object.entries(g.state.reports).sort((a, b) => b[1].cycle - a[1].cycle)
+  const rows = reports.map(([uid, r]) => {
+    const e = g.state.entities[uid]
+    const name = e.name ? escape(e.name) : cap(g.byId[e.genome.family].name)
+    return `<article>${heading(name)}${small(species[e.genome.rig] + ' · Cycle ' + r.cycle)}${dataRow('Destination', cell(r.room))}${dataRow('Original', r.side ? 'Droite' : 'Gauche')}${dataRow('Erreurs', r.mistakes)}</article>`
+  })
+  const n = found.filter(Boolean).length
+  return (
+    heading('Registre du sas') +
+    note(
+      'Le premier passage de chaque résident laisse une empreinte indélébile. La veilleuse a glissé trois billets entre les pages.',
+    ) +
+    duo(tool('go:mirror', 'Au sas', 'ScanEye'), tool('tab:journal', 'Journal', 'BookOpen')) +
+    meter('Billets déchiffrés · ' + n + ' / 3', (n * 100) / 3) +
+    list(entries) +
+    heading('Premiers passages · ' + rows.length) +
+    (rows.length ? list(rows) : note('Terminez la traversée pour inscrire le premier nom.'))
+  )
+}
+
 function chronicle() {
   const seen = discoveries(g.state.entities)
   const pages = [
@@ -620,6 +672,7 @@ export function grimoire(tab, playing) {
     journal: 'Journal',
     ...(playing ? { lineage: 'Lignées', studies: 'Études' } : {}),
   })
+  if (tab === 'investigations' && playing) return out + investigations()
   if (tab === 'chronicle' && playing) return out + chronicle()
   if (tab === 'lineage' && playing) return out + lineage()
   if (tab === 'studies')
@@ -675,7 +728,12 @@ export function grimoire(tab, playing) {
   if (tab === 'journal')
     return (
       out +
-      (playing ? tool('tab:chronicle', 'Le carnet du Creuset', 'Feather') : '') +
+      (playing
+        ? duo(
+            tool('tab:chronicle', 'Le carnet du Creuset', 'Feather'),
+            tool('tab:investigations', 'Registre du sas', 'ScanEye'),
+          )
+        : '') +
       (!playing || !g.ids.length
         ? note(
             'Après la première invocation, retrouvez ici les génomes, leurs origines et les traits transmis.',
@@ -752,7 +810,7 @@ export function other(page, playing) {
         list(
           ['auto', 'slot1', 'slot2', 'slot3', ...(read('previous') ? ['previous'] : [])].map((slot, i) => {
             const file = read(slot)
-            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : file.place === 'whisper' ? note('Salon des murmures') : file.place === 'crucible' ? note('Creuset astral') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : file.place === 'whisper' ? note('Salon des murmures') : file.place === 'mirror' ? note('Sas des doubles') : file.place === 'crucible' ? note('Creuset astral') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
           }),
         ) +
         note(
@@ -802,6 +860,7 @@ export function other(page, playing) {
           dataRow('Balance / Comptoir', 'V / 9'),
           dataRow('Crypte / Lignées', '8 / L'),
           dataRow('Plan / Temps / Automates', 'M / T / B'),
+          dataRow('Sas des doubles', 'X'),
           dataRow('Creuset astral', 'Y'),
           dataRow('Salon des murmures / Duo / Portrait', 'O / D / F'),
           dataRow('Aile de verre / Aménager', 'U / R'),
@@ -818,6 +877,13 @@ export function other(page, playing) {
         ) +
         note(
           'Dans la réserve, sélectionnez un ingrédient puis Prendre en main. Rejoignez le cercle et versez la fiole. Le stock reste intact jusqu’à la manifestation.',
+        ) +
+        heading('Sas des doubles') +
+        note(
+          'Avec X, choisissez le résident et la destination. Glissez sur les deux silhouettes ou activez le prisme avec Q. Avec E, écoutez le pouls. Les mesures sont aussi écrites. Suivez le symbole et le rythme de référence pour identifier le vrai résident avec ← ou →.',
+        ) +
+        note(
+          'Avancez avec E en quatre étapes. La dernière confirme le transfert. Vous pouvez sauvegarder avec F2, quitter le sas ou annuler la réservation avec la croix. En cas de panne, rétablissez le courant pour reprendre. Retrouvez les trois billets de la veilleuse dans le Registre du sas, sous Grimoire → Journal.',
         ) +
         heading('Creuset astral') +
         note(
@@ -875,7 +941,7 @@ export function other(page, playing) {
         primary('close', 'Compris')
       )
     case 'credits':
-      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.10.0 · Prototype jouable')}</div>`
+      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.11.0 · Prototype jouable')}</div>`
   }
 }
 export const pages = { ritual, market, alchemy, habitat, grimoire }

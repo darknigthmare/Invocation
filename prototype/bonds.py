@@ -1,7 +1,4 @@
 """Individual conversations. A save holds the choices, never generated UI text."""
-from functools import lru_cache
-
-from packs import available
 
 CHARMS = ("moon", "feather", "sun")
 CLUES = {
@@ -36,11 +33,6 @@ DECLINED = {
     "feather": "Range la plume, je n’ai pas envie de jouer.",
     "sun": "Le soleil m’éblouit. Essaie un autre signe.",
 }
-
-
-@lru_cache(maxsize=32)
-def active_families(packs):
-    return frozenset(row["id"] for row in available(packs))
 
 
 def new_bond():

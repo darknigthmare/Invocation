@@ -27,6 +27,7 @@ from estate import (
     breach_status, clock, market_offers, order_status, plot_status,
 )
 from habitats import KEYS, defaults
+from mirror import MIRROR, status as mirror_status
 from packs import manifest
 from power_profiles import resolve_powers
 from wing import WING
@@ -71,6 +72,7 @@ def catalog():
         "breach": BREACH,
         "wing": WING,
         "astral": ASTRAL,
+        "mirror": MIRROR,
     }
 
 
@@ -130,6 +132,9 @@ def snapshot(key, world, result):
     state["hatches"] = world.hatches
     if state["crypt"] is not None:
         state["crypt"]["ready"] = world.seal_ready
+    if world.mirror is not None:
+        seed = world.entities[world.mirror["uid"]].genome.seed
+        state["mirror"] = mirror_status(world.mirror, seed)
     del state["bonds"]
     for uid, entity in state["entities"].items():
         entity["bond"] = world.bond_status(uid)
@@ -140,6 +145,12 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Unknown specimen": "Sélectionnez un spécimen de la demeure.",
+    "Mirror reserved": "Terminez la traversée ou annulez la réservation au Sas des doubles.",
+    "Wrong mirror stage": "Cette étape du sas est indisponible.",
+    "Invalid mirror probe": "Choisissez le prisme ou le pouls.",
+    "Invalid mirror side": "Désignez le véritable spécimen à gauche ou à droite.",
+    "Missing mirror readings": "Relevez les deux indices avant de désigner le véritable spécimen.",
     "Invalid astral liquid": "Choisissez l’ichor primordial ou l’essence ectoplasmique.",
     "Invalid astral dose": "Versez une dose entière de 20 à 100 ml.",
     "Invalid astral path": "Tracez la couronne dans le cadre avec 5 à 300 points.",
@@ -271,6 +282,16 @@ def perform(world, action, args):
         raise ActionError("Revenez à la demeure pour effectuer cette action.")
     if action == "depart":
         return world.depart(args["theme"])
+    if action == "mirror_open":
+        return world.mirror_open(args["uid"], args["room"])
+    if action == "mirror_probe":
+        return world.mirror_probe(args["probe"])
+    if action == "mirror_choose":
+        return world.mirror_choose(args["side"])
+    if action == "mirror_advance":
+        return world.mirror_advance()
+    if action == "mirror_cancel":
+        return world.mirror_cancel()
     if action == "offer":
         return world.offer(args["uid"], args["charm"], args["step"])
     if action == "recall":

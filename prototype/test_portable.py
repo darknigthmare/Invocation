@@ -122,6 +122,60 @@ class PortableTests(unittest.TestCase):
         w.claimed.append("warden")
         self.reject()
 
+    def test_pre_mirror_layout_and_incomplete_blocks(self):
+        previous = json.loads(self.world.dump())
+        for missing in ("mirror", "reports"):
+            partial = previous.copy()
+            del partial[missing]
+            with self.assertRaises(ValueError):
+                import_world(json.dumps(partial, sort_keys=True), CATALOG)
+        del previous["mirror"], previous["reports"]
+        self.assertEqual(import_world(json.dumps(previous, sort_keys=True), CATALOG).dump(), self.world.dump())
+
+    def test_mirror_rejects_spoofed_readings_stages_and_occupied_destination(self):
+        w = self.world
+        other = w.summon(G, {"MIN-001": 1}, 42, experimental=True, archetype="INF-3")
+        w.build_habitat("Atelier", "biped")
+        w.transfer(other, "Atelier")
+        w.mirror_open(self.key, "physical")
+        w.mirror_probe("prism")
+        self.round_trip()
+        scan = w.mirror
+        for changes in ({"uid": "unknown"}, {"uid": False}, {"room": "spectral"}, {"room": "Atelier"},
+                        {"room": "missing"}, {"mistakes": True}, {"mistakes": -1}, {"step": False}, {"step": 1},
+                        {"prism": 1}, {"pulse": 0}, {"stage": "clear"}, {"stage": "crossing", "step": 2},
+                        {"stage": "done"}, {"readings": []}, {"target": {}}, {"side": 0}):
+            with self.subTest(changes=changes):
+                w.mirror = {**scan, **changes}
+                self.reject()
+        w.mirror = scan
+        w.mirror_probe("pulse")
+        w.mirror_choose(w.entities[self.key].genome.seed % 2)
+        self.round_trip()
+        w.mirror_advance()
+        w.set_power("physical", False)
+        self.round_trip()
+        crossing = w.mirror
+        for changes in ({"stage": "clear"}, {"pulse": False}, {"step": 0}, {"step": 4}, {"step": 2.0}):
+            w.mirror = {**crossing, **changes}
+            self.reject()
+        w.mirror = crossing
+        w.set_power("physical", True)
+        for _ in range(3):
+            w.mirror_advance()
+        w.claim("mirror")
+        self.round_trip()
+        report = w.reports[self.key]
+        for changes in ({"cycle": 1}, {"cycle": False}, {"room": "spectral"}, {"room": "unknown"},
+                        {"mistakes": 0.0}, {"mistakes": -1}, {"side": True}, {"side": 1 - report["side"]},
+                        {"reward": 75}):
+            with self.subTest(changes=changes):
+                w.reports = {self.key: {**report, **changes}}
+                self.reject()
+        for invalid in ({"absent": report}, [], {}, None):
+            w.reports = invalid
+            self.reject()
+
     def test_legacy_06_exports_require_the_complete_original_layout(self):
         w = self.world
         w.transfer(self.key, "physical")

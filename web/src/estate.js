@@ -22,6 +22,7 @@ const landmarks = [
   ['gallery', 79, 55],
   ['wing', 50, 74],
   ['crucible', 21, 21],
+  ['mirror', 21, 89],
   ['whisper', 79, 21],
 ]
 const chip = (act, ico, label) => btn(act, icon(ico) + label, 'tool')
@@ -78,16 +79,20 @@ export function estate(playing, focus) {
             ? ['Murmures', 'Feather']
             : key === 'crucible'
               ? ['Creuset', 'FlaskConical']
-              : stations[key]
+              : key === 'mirror'
+                ? ['Sas', 'ScanEye']
+                : stations[key]
       const ready =
         playing &&
-        (key === 'garden'
-          ? pending()
-          : key === 'gallery'
-            ? Object.keys(g.state.breaches).length
-            : key === 'wing'
-              ? orchids()
-              : key === 'depot' && parcels())
+        (key === 'mirror'
+          ? Number(!!g.state.mirror)
+          : key === 'garden'
+            ? pending()
+            : key === 'gallery'
+              ? Object.keys(g.state.breaches).length
+              : key === 'wing'
+                ? orchids()
+                : key === 'depot' && parcels())
       return `<button data-act="travel:${key}" class="pin ${here === key ? 'current' : ''}" style="left:${x}%;top:${y}%" ${here === key ? 'aria-current="location"' : ''}>${icon(symbol)}${label}${ready ? '<b>+' + ready + '</b>' : ''}</button>`
     })
     .join('')

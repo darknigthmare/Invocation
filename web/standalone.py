@@ -67,6 +67,11 @@ fichier JSON autonome, vérifiez l’aperçu et sélectionnez un emplacement vid
 Confirmez l’import puis chargez la copie. Ne partagez pas vos notes privées.
 Les fichiers issus du serveur de simulation Python ne sont pas compatibles.
 
+Avec X, entrez dans le Sas des doubles. Choisissez votre résident et
+sa destination. Comparez les signes avec Q et les battements avec E.
+Identifiez le vrai résident avec les flèches gauche et droite, puis
+appuyez sur E à chaque étape du transfert. Le livre ouvre le registre.
+
 Avec Y, ouvrez le Creuset astral. Glissez la fiole vers le bas puis
 relâchez pour arrêter le versement. Ajustez à 60 ml et reliez les étoiles
 ou choisissez un sens guidé. Invoquez votre dragon, recevez 65 crédits

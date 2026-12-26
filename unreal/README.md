@@ -2,6 +2,10 @@
 
 Experimental C++ project targeting UE 5.6. Requires Unreal Engine and its supported C++ toolchain. Open Abyssarium.uproject and generate/build project files. Compilation has not yet been verified. No maps, meshes, Blueprint assets or playable pawn are supplied.
 
+## Sas des doubles
+
+Le [guide du sas](MIRROR.md) décrit les deux nœuds Blueprint proposés pour prévoir une action et vérifier les réservations. Le calcul C++17 des indices, des refus et des étapes de traversée a réussi 10 084 comparaisons avec Python. Les essais en éditeur, le déplacement réel des acteurs et la sauvegarde restent à réaliser.
+
 ## Creuset astral
 
 Le [guide du Creuset](CRUCIBLE.md) décrit les deux nœuds Blueprint proposés et les essais reproductibles du calcul C++17. La prévisualisation lit le stock, évalue le tracé et annonce les soldes. Les 16 581 comparaisons hors moteur ont réussi. L’intégration dans l’éditeur et la manifestation du dragon restent à vérifier ou à réaliser.

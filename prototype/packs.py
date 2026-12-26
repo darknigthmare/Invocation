@@ -1,5 +1,6 @@
 import csv
 import json
+from functools import lru_cache
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]/"data"
 def manifest():
@@ -21,3 +22,8 @@ def configure(current,pack,enabled):
 def available(active):
     with (ROOT/"creatures/index.csv").open(encoding="utf-8",newline="") as f:
         return [r for r in csv.DictReader(f) if r["pack"] in active]
+
+
+@lru_cache(maxsize=32)
+def active_families(packs):
+    return frozenset(row["id"] for row in available(packs))

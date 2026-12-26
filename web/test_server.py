@@ -29,6 +29,71 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_mirror_watch_readings_reset_and_crossing_survive_reload(self):
+        self.save = None
+        self.act("new", scenario="watch")
+        uid = next(k for k, e in self.state["entities"].items() if e["genome"]["family"] == "SPE-1")
+        self.assertEqual(server.catalog()["mirror"]["steps"], 4)
+        self.act("mirror_open", uid=uid, room="spectral", stage="crossing", step=3, reports={uid: {}})
+        m = self.state["mirror"]
+        self.assertNotIn("side", m)
+        self.assertEqual((m["stage"], m["step"], self.state["reports"]), ("scan", 0, {}))
+        self.assertEqual(m["target"], {"symbol": 0, "beats": 4})
+        self.assertEqual(m["readings"], [{"symbol": None, "beats": None}] * 2)
+        self.act("mirror_probe", probe="pulse", prism=True)
+        self.act("load")
+        self.assertEqual(self.state["mirror"]["readings"], [
+            {"symbol": None, "beats": 2}, {"symbol": None, "beats": 4}])
+        self.act("mirror_probe", probe="prism")
+        self.assertEqual(self.state["mirror"]["readings"], [{"symbol": 3, "beats": 2}, m["target"]])
+        self.assertFalse(self.act("mirror_choose", side=0, authentic=True))
+        self.assertEqual(self.state["mirror"]["readings"], m["readings"])
+        self.act("mirror_probe", probe="prism")
+        self.assertEqual(self.state["mirror"]["readings"], [
+            {"symbol": 3, "beats": None}, {"symbol": 0, "beats": None}])
+        self.act("mirror_probe", probe="pulse")
+        self.assertTrue(self.act("mirror_choose", side=1))
+        self.assertEqual(self.state["mirror"]["stage"], "clear")
+        for step in (1, 2, 3):
+            self.assertEqual(self.act("mirror_advance", step=4, uid="unknown"), step)
+            self.act("load")
+            self.assertEqual(self.state["mirror"]["step"], step)
+            self.assertEqual(self.state["reports"], {})
+        self.assertEqual(self.act("mirror_advance"), 4)
+        self.assertIsNone(self.state["mirror"])
+        self.assertEqual(self.state["reports"], {uid: {"room": "spectral", "cycle": 0, "mistakes": 1, "side": 1}})
+        self.assertIn("spectral", self.state["breaches"])
+        self.assertEqual(self.act("claim", id="mirror"), 75)
+
+    def test_mirror_invalid_actions_are_atomic_and_cancel_frees_the_room(self):
+        uid = self.summon()
+        self.act("mirror_open", uid=uid, room="physical")
+        for action, args in (
+            ("mirror_open", {}), ("mirror_probe", {"probe": []}), ("mirror_probe", {"probe": "bad"}),
+            ("mirror_choose", {}), ("mirror_choose", {"side": 1, "prism": True, "pulse": True}),
+            ("mirror_advance", {}), ("transfer", {"uid": uid, "habitat": "physical"}),
+        ):
+            with self.assertRaises(server.ActionError):
+                self.act(action, **args)
+        self.act("mirror_probe", probe="pulse")
+        self.act("mirror_probe", probe="prism")
+        before = self.state
+        for value in (True, False, [], None, "0", 1.0, -1):
+            with self.assertRaises(server.ActionError):
+                self.act("mirror_choose", side=value)
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.act("depart", theme="void")
+        for action in ("mirror_open", "mirror_probe", "mirror_choose", "mirror_advance", "mirror_cancel"):
+            with self.assertRaisesRegex(server.ActionError, "Revenez"):
+                self.act(action)
+        self.act("return")
+        self.act("mirror_cancel")
+        self.act("transfer", uid=uid, habitat="physical")
+        self.assertIsNone(self.state["mirror"])
+        self.assertEqual(self.state["reports"], {})
+        self.assertEqual(self.state["entities"][uid]["habitat"], "physical")
+
     def test_three_individual_requests_and_bonded_recall_in_watch_scenario(self):
         self.save = None
         self.act("new", scenario="watch")

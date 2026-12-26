@@ -7,6 +7,8 @@ from simulation import Genome
 from anatomy import resolve, MODULES
 import astral
 import bonds
+import mirror as doubles
+from packs import active_families
 from wing import ROOMS, WING, adjacent, new_scout, new_wing, patrol_step, relocate, valid_wing, yield_quantity
 from estate import (
     BREACH, CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
@@ -45,6 +47,7 @@ CONTRACTS = {
     "architect": ("Architecte de verre", "Récolter une orchidée de verre dans le vivarium de l’aile.", 1, 45),
     "bond": ("À l’unisson", "Répondre aux trois demandes d’un même résident au salon des murmures.", 1, 55),
     "dragon": ("Le Dragon des failles", "Invoquer un dragon des failles au Creuset astral.", 1, 65),
+    "mirror": ("Le Sas des doubles", "Démasquer une imitation et terminer la traversée du sas.", 1, 75),
 }
 
 @dataclass
@@ -189,6 +192,8 @@ class World:
     wing: dict = field(default_factory=new_wing)
     bonds: dict = field(default_factory=dict)
     vials: dict = field(default_factory=astral.empty_vials)
+    mirror: dict | None = None
+    reports: dict = field(default_factory=dict)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -459,6 +464,7 @@ class World:
             "architect": self.wing["harvests"],
             "bond": sum(bonds.bonded(record) for record in self.bonds.values()),
             "dragon": sum(e.astral is not None for e in entities),
+            "mirror": len(self.reports),
         }
         return [
             {"id": key, "title": title, "description": description,
@@ -509,7 +515,7 @@ class World:
 
     def bond_status(self, uid):
         entity = self.entities[uid]
-        visible = entity.genome.family in bonds.active_families(tuple(self.enabled_packs))
+        visible = entity.genome.family in active_families(tuple(self.enabled_packs))
         record = self.bonds.get(uid) or bonds.new_bond()
         return bonds.bond_status(entity, record, visible=visible,
                                  available=self.expedition is None and self._can_offer(entity))
@@ -520,7 +526,7 @@ class World:
         if type(uid) is not str or uid not in self.entities:
             raise ValueError("Unknown bond partner")
         entity = self.entities[uid]
-        if entity.genome.family not in bonds.active_families(tuple(self.enabled_packs)):
+        if entity.genome.family not in active_families(tuple(self.enabled_packs)):
             raise ValueError("Unavailable archetype")
         return entity
 
@@ -1055,14 +1061,99 @@ class World:
                      source=origin, entity=uid)
         return uid
 
-    def transfer(self, uid, habitat):
+    def _destination(self, uid, habitat):
+        if type(uid) is not str or uid not in self.entities:
+            raise ValueError("Unknown specimen")
         entity = self.entities[uid]
-        if not self.power.get(habitat,True):
-            raise ValueError("Habitat unpowered")
-        if entity.genome.rig not in self.habitats.get(habitat,[]):
+        if type(habitat) is not str or entity.genome.rig not in self.habitats.get(habitat, ()):
             raise ValueError("Incompatible habitat")
-        if any(k != uid and e.habitat == habitat for k,e in self.entities.items()):
+        if not self.power.get(habitat, True):
+            raise ValueError("Habitat unpowered")
+        if any(k != uid and e.habitat == habitat for k, e in self.entities.items()):
             raise ValueError("Habitat occupied")
+        return entity
+
+    def _mirror_subject(self, uid, room):
+        if self.expedition is not None:
+            raise ValueError("Already exploring")
+        entity = self._destination(uid, room)
+        if entity.genome.family not in active_families(tuple(self.enabled_packs)):
+            raise ValueError("Unavailable archetype")
+        return entity
+
+    def mirror_open(self, uid, room):
+        if self.mirror is not None:
+            raise ValueError("Mirror reserved")
+        self._mirror_subject(uid, room)
+        self.mirror = {"uid": uid, "room": room, "stage": "scan", "prism": False,
+                       "pulse": False, "step": 0, "mistakes": 0}
+        self._record("mirror_open", "Sas des doubles · Destination réservée.", habitat=room, entity=uid)
+
+    def _mirror_at(self, *stages):
+        d = self.mirror
+        if d is None or d["stage"] not in stages:
+            raise ValueError("Wrong mirror stage")
+        return self._mirror_subject(d["uid"], d["room"])
+
+    def mirror_probe(self, probe):
+        self._mirror_at("scan")
+        if probe not in doubles.MIRROR["probes"]:
+            raise ValueError("Invalid mirror probe")
+        self.mirror[probe] = True
+
+    def mirror_choose(self, side):
+        entity = self._mirror_at("scan")
+        d = self.mirror
+        if type(side) is not int or side not in (0, 1):
+            raise ValueError("Invalid mirror side")
+        if not d["prism"] or not d["pulse"]:
+            raise ValueError("Missing mirror readings")
+        if side != doubles.evidence(entity.genome.seed)[0]:
+            d["mistakes"] = min(doubles.MAX_MISTAKES, d["mistakes"] + 1)
+            d["prism"] = d["pulse"] = False
+            self._record("mirror_miss", "Sas des doubles · Imitation choisie. Reprenez les deux mesures.",
+                         habitat=d["room"], entity=d["uid"])
+            return False
+        d["stage"] = "clear"
+        self._record("mirror_clear", "Sas des doubles · Identité confirmée. Traversée autorisée.",
+                     habitat=d["room"], entity=d["uid"], side=side)
+        return True
+
+    def mirror_advance(self):
+        entity = self._mirror_at("clear", "crossing")
+        d = self.mirror
+        step = d["step"] + 1
+        if step < doubles.MIRROR["steps"]:
+            d.update(stage="crossing", step=step)
+            return step
+        # The target is checked again on every advance. Until this commit the
+        # original stays in its current place and cancellation needs no rollback.
+        uid, room = d["uid"], d["room"]
+        side = doubles.evidence(entity.genome.seed)[0]
+        if entity.habitat != room:
+            self._place(uid, entity, room)
+        self.reports.setdefault(uid, {"room": room, "cycle": self.cycles,
+                                      "mistakes": d["mistakes"], "side": side})
+        self._record("mirror_pass", "Sas des doubles · Imitation démasquée. Traversée terminée.",
+                     habitat=room, entity=uid, side=side, mistakes=d["mistakes"])
+        self.mirror = None
+        return step
+
+    def mirror_cancel(self):
+        if self.expedition is not None:
+            raise ValueError("Already exploring")
+        if self.mirror is None:
+            raise ValueError("Wrong mirror stage")
+        self._record("mirror_cancel", "Sas des doubles · Réservation levée.",
+                     habitat=self.mirror["room"], entity=self.mirror["uid"])
+        self.mirror = None
+
+    def transfer(self, uid, habitat):
+        if self.mirror and (uid == self.mirror["uid"] or habitat == self.mirror["room"]):
+            raise ValueError("Mirror reserved")
+        self._place(uid, self._destination(uid, habitat), habitat)
+
+    def _place(self, uid, entity, habitat):
         if entity.escaped:
             self._record("recovery", "Spécimen reconfiné.", entity=uid, habitat=habitat)
         entity.habitat = habitat
@@ -1151,6 +1242,8 @@ class World:
     @classmethod
     def load(cls,payload):
         d = json.loads(payload)
+        if ("mirror" in d) != ("reports" in d):
+            raise ValueError("Incomplete mirror save")
         # Dataclass defaults fill missing fields on old saves.
         d["entities"] = {uid: Entity.restore(row) for uid, row in d["entities"].items()}
         if d.get("egg") is not None:
@@ -1165,6 +1258,7 @@ class World:
             d["wing"]["scout"] = new_scout()
         world = cls(**d)
         astral.validate_dragons(world)
+        doubles.validate(world)
         if not valid_wing(world.wing, world.cycles):
             raise ValueError("Invalid glass wing")
         if (type(world.bonds) is not dict or not world.bonds.keys() <= world.entities.keys()
