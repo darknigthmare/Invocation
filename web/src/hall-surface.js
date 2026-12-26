@@ -2,45 +2,72 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { marble } from './hall-art.js'
 
-// Small lights are baked per vertex. A single stone shader adds the moving
-// contact light and view-dependent, broken reflections to all of the masonry.
-export function surfaces(scene, rand, time, magic) {
+// The fourth tint component carries a constant finish for each object.
+// The shader shares one batch for all paints and needs no texture atlas.
+const finishes = {
+  PAVING: 1,
+  MASONRY: 2,
+  GILT: 3,
+  TIMBER: 4,
+  WAX: 5,
+  LEATHER: 6,
+  VIAL: 7,
+  CRYSTAL: 8,
+  LABEL: 9,
+}
+
+// Small lights are baked per vertex. A single shader adds moving light and
+// view-dependent reflections, including the image cast by the rose window.
+export function surfaces(scene, rand, time, magic, daylight, slope) {
   const sources = [],
-    solid = new Map(),
-    luminous = []
+    solid = new Map()
   function light(x, y, z, color, intensity, reach) {
     sources.push({ x, y, z, tint: new T.Color(color).multiplyScalar(intensity), reach2: reach * reach })
   }
-  function put(g, color, x, y, z, rotation = null, strength = 1, glow = false) {
-    const tint = new T.Color(color).multiplyScalar(strength)
+  function put(g, coating, x, y, z, rotation = null, strength = 1) {
+    const tint = new T.Color(coating.color ?? coating).multiplyScalar(strength)
+    const kind = finishes[coating.finish] ?? 0
+    // Preserve local coordinates and physical face dimensions in the batch.
+    const { position, normal, uv } = g.attributes
+    const { width, height, depth } = g.parameters
+    const dimensions = new T.BufferAttribute(new Float32Array(uv.count * 2), 2)
+    const colors = new T.BufferAttribute(new Float32Array(uv.count * 4), 4)
+    for (let i = 0; i < uv.count; i++) {
+      colors.setXYZW(i, tint.r, tint.g, tint.b, kind)
+      if (g.type === 'BoxGeometry') {
+        dimensions.setXY(
+          i,
+          Math.abs(normal.getX(i)) > 0.65 ? depth : width,
+          Math.abs(normal.getY(i)) > 0.65 ? depth : height,
+        )
+      } else if (g.type === 'PlaneGeometry') dimensions.setXY(i, width, height)
+      else if (kind === finishes.WAX) {
+        uv.setXY(i, 0.5, Math.min(0.95, position.getY(i) / height + 0.5))
+        dimensions.setXY(i, 1, height)
+      } else {
+        if (kind !== finishes.LABEL) uv.setXY(i, 0.5, 0.5)
+        dimensions.setXY(i, 1, 1)
+      }
+    }
+    g.setAttribute('dimensions', dimensions)
+    g.setAttribute('tint', colors)
     if (rotation) g.rotateX(rotation[0]).rotateY(rotation[1]).rotateZ(rotation[2])
     g.translate(x, y, z)
-    const p = g.attributes.position
-    const colors = new T.BufferAttribute(new Float32Array(p.count * 3), 3)
-    for (let i = 0; i < p.count; i++) colors.setXYZ(i, tint.r, tint.g, tint.b)
-    g.setAttribute('color', colors)
-    if (glow) luminous.push(g)
-    else {
-      // Batch nearby objects together, preserving visibility culling when
-      // facing a wall or a shelf instead of drawing the whole building.
-      const cell = [x, y, z].map((v) => Math.floor(v / 3.5)).join(',')
-      if (!solid.has(cell)) solid.set(cell, [])
-      solid.get(cell).push(g)
-    }
+    // Batch nearby objects together, preserving visibility culling when
+    // facing a wall or a shelf instead of drawing the whole building.
+    const cell = [x, y, z].map((v) => Math.floor(v / 3.5)).join(',')
+    if (!solid.has(cell)) solid.set(cell, [])
+    solid.get(cell).push(g)
     return g
   }
-  function finish() {
-    function bake(list) {
+  function finish(glass) {
+    function litGeometry(list) {
       for (const g of list) {
         if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i))
       }
-      const merged = mergeGeometries(list)
+      const geo = mergeGeometries(list)
       list.length = 0
-      return merged
-    }
-    function litGeometry(list) {
-      const geo = bake(list)
-      const { position, normal, uv, color } = geo.attributes
+      const { position, normal } = geo.attributes
       const lighting = new T.BufferAttribute(new Float32Array(position.count * 3), 3)
       const n = new T.Vector3(),
         p = new T.Vector3(),
@@ -49,9 +76,6 @@ export function surfaces(scene, rand, time, magic) {
         n.fromBufferAttribute(normal, i)
         p.fromBufferAttribute(position, i)
         const { x, y, z } = p
-        if (Math.abs(n.y) > 0.62) uv.setXY(i, x, z)
-        else if (Math.abs(n.x) > 0.65) uv.setXY(i, z, y)
-        else uv.setXY(i, x, y)
         const sky = (0.42 + 0.28 * n.y + 0.18 * n.z) * (0.8 + 0.2 * Math.min(y, 1))
         irradiance.setRGB(sky * 0.32, sky * 0.48, sky * 0.7)
         for (const s of sources) {
@@ -69,64 +93,172 @@ export function surfaces(scene, rand, time, magic) {
         lighting.setXYZ(i, irradiance.r, irradiance.g, irradiance.b)
       }
       geo.setAttribute('irradiance', lighting)
-      geo.setAttribute('tint', color)
-      geo.deleteAttribute('color')
       return geo
     }
     const m = new T.ShaderMaterial({
-      uniforms: { stone: { value: marble(rand) }, time, magic },
+      defines: finishes,
+      uniforms: { stone: { value: marble(rand) }, glass: { value: glass }, time, magic, daylight, slope },
       vertexShader: `
         attribute vec3 irradiance;
-        attribute vec3 tint;
-        varying vec3 pos, norm, light, base;
-        varying vec2 tex;
+        attribute vec4 tint;
+        attribute vec2 dimensions;
+        varying vec3 pos, norm, light;
+        varying vec4 base, panel;
         void main(){
-          pos=position; norm=normal; tex=uv*.58;
+          pos=position; norm=normal;
+          panel=vec4(uv,dimensions);
           light=irradiance; base=tint;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
       fragmentShader: `
-        varying vec3 pos, norm, light, base;
-        varying vec2 tex;
-        uniform sampler2D stone;
-        uniform float time, magic;
-        float gloss(vec3 spot, vec3 normal, vec3 eye) {
-          vec3 ray = spot-pos;
-          vec3 h = normalize(normalize(ray)+eye);
-          float spec = max(0.,dot(normal,h));
-          return pow(spec,32.)/(1.+.13*dot(ray,ray));
+        varying vec3 pos, norm, light;
+        varying vec4 base, panel;
+        uniform sampler2D stone, glass;
+        uniform float time, magic, daylight;
+        uniform vec2 slope;
+
+        // A broad reflection from stone, a smaller, hotter highlight on gilt.
+        float gloss(vec3 spot, vec3 n, vec3 eye, float metal) {
+          vec3 ray=spot-pos;
+          vec3 h=normalize(normalize(ray)+eye);
+          float spec=pow(max(0.,dot(n,h)),32.);
+          return spec*(1.+metal*spec*spec*8.)/(1.+.13*dot(ray,ray));
         }
+
+        // Height derivatives in the tangent plane, including the bevel cut
+        // into each individual block. Works on vertical faces and paving.
+        vec3 relief(vec3 n, float height) {
+          vec3 dx=dFdx(pos), dy=dFdy(pos);
+          vec3 x=cross(dy,n), y=cross(n,dx);
+          float area=dot(dx,x);
+          vec3 gradient=dFdx(height)*x+dFdy(height)*y;
+          return normalize(max(abs(area),.0000001)*n-sign(area)*gradient);
+        }
+
+        vec3 throughRose(vec2 xy, float blur) {
+          vec2 uv=xy/3.58+.5;
+          vec4 pane=textureLod(glass,uv,blur);
+          return pane.rgb*pane.a*(1.-smoothstep(1.6,1.79,length(xy)));
+        }
+
         void main(){
           vec3 eye=normalize(cameraPosition-pos);
           float dist=length(cameraPosition-pos);
-          vec3 grain=texture2D(stone,tex).rgb;
-          vec2 ripple=grain.rg-.50;
-          vec3 normal=normalize(norm+vec3(ripple.x, ripple.y, ripple.y)*.36);
-          vec3 moonlight=vec3(.17,.55,.80);
-          vec3 firelight=vec3(1.,.44,.14);
+          vec3 n=normalize(norm);
+          int kind=int(base.a+.5);
+          bool floorTile=kind==PAVING, block=kind==MASONRY;
+          bool metal=kind==GILT, timber=kind==TIMBER, leather=kind==LEATHER, vial=kind==VIAL;
+          float polish=metal ? 1. : (vial ? .86 : (timber || leather ? .12 : 0.));
+          vec2 uv=abs(n.y)>.62 ? pos.xz : (abs(n.x)>.65 ? pos.zy : pos.xy);
+          vec4 stonework=texture2D(stone,uv*.43);
+          vec4 detail=texture2D(stone,uv*1.77+stonework.b*.025);
+          float grain=stonework.b+.65*(detail.b-.58);
+          vec2 edge=(.5-abs(panel.xy-.5))*panel.zw;
+          float seam=min(edge.x,edge.y);
+          float chipped=clamp(.65+grain*1.45,.65,1.8);
+          float radius=(floorTile ? .009 : (block ? .018 : .004))*chipped;
+          float bevel=1.-smoothstep(0.,radius,seam);
+          float height=mix(.003,.00054,polish)*grain-.45*radius*bevel;
+          vec3 normal=relief(n,height);
+          vec3 chips=(vec3(stonework.rg,detail.g)-.5)*.11;
+          normal=normalize(normal+chips);
+          vec3 moonlight=mix(vec3(.16,.53,1.),vec3(.76,.97,1.),daylight);
+          vec3 firelight=vec3(1.,.43,.13);
           vec3 magiclight=vec3(1.,.055,.009);
           float flicker=.96+.025*sin(4.5*time)+.015*cos(13.*time);
-          vec3 radiant=light*vec3(.68*flicker,.49+flicker*.24,.89);
+          vec3 radiant=light*vec3(.58*flicker,.59+.08*flicker,.81);
+          radiant+=daylight*vec3(.16,.18,.19)*(.6+.4*n.y);
           vec3 center=pos-vec3(0.,1.15,0.);
-          float flame=magic*7.0/(.48+dot(center,center));
-          radiant+=magiclight*flame;
-          vec3 albedo=base*(.11+grain.b*1.17);
-          vec3 finalColor=radiant*albedo;
+          radiant+=magiclight*magic*7.0/(.48+dot(center,center));
+
+          // Direct transmission and its moving footprint share the same ray
+          // as the dust shafts, projected back onto the real stained glass.
+          vec2 footprint=pos.xy-vec2(0.,4.04)-(pos.z+6.02)*slope;
+          float sun=max(0.,dot(normal,normalize(-vec3(slope,1.))));
+          float opening=1.-smoothstep(1.6,2.4,length(footprint));
+          if(opening>0. && sun>0.) {
+            vec3 caustic=throughRose(footprint,3.8);
+            radiant+=(moonlight*.44+caustic*vec3(1.4,1.1,.78)*3.2)
+                *sun*opening*(1.05+daylight*2.6);
+          }
+
+          vec3 albedo=base.rgb*max(.16,grain*1.43-.12);
+          if(kind==LABEL) {
+            vec2 stamp=vec2(fract(4.*panel.x+.5),panel.y)-.5;
+            float seal=1.-smoothstep(.035,.075,abs(length(stamp)-.235));
+            float line=1.-smoothstep(.025,.055,abs(abs(stamp.y)-.38));
+            albedo*=1.-.72*max(seal,line);
+          }
+          if(timber) {
+            float rings=sin(uv.y*490.+sin(uv.x*2.+stonework.b)*9.+detail.b*13.);
+            albedo*=vec3(1.6,1.83,1.74)*(.92+.19*rings);
+          }
+          if(leather && abs(n.x)>.95) {
+            // Impressed spine border and gilded headbands.
+            float band=abs(abs(panel.y-.5)-.38);
+            float foil=1.-smoothstep(.004,.012,band);
+            foil=max(foil,1.-smoothstep(.0012,.0038,abs(seam-.009)));
+            vec2 mark=abs(panel.xy-.5);
+            foil=max(foil,1.-smoothstep(.009,.027,abs(mark.x+.5*mark.y*panel.w/panel.z-.17)));
+            albedo=mix(albedo,vec3(.50,.29,.135)*grain,foil);
+            albedo*=.6+.4*smoothstep(.0,.015,seam);
+          }
+
           vec3 left=vec3(sign(pos.x),1.,1.);
-          vec3 spec=moonlight*gloss(vec3(0.,4.1,-6.),normal,eye)*2.1;
-          spec+=firelight*(gloss(left*vec3(2.35,1.25,-2.25),normal,eye)
-                          +gloss(left*vec3(3.35,2.1,-5.1),normal,eye)
-                          +gloss(left*vec3(6.7,1.85,sign(pos.z)*3.),normal,eye));
-          spec+=magiclight*gloss(vec3(0.,.9,0.),normal,eye)*(.25+magic);
-          finalColor+=spec*grain.b*grain.b*(.36+albedo*1.23);
-          float mist=(1.-exp(-.00175*dist*dist));
-          gl_FragColor=vec4(mix(finalColor,vec3(.016,.040,.060),mist),1.);
+          vec3 spec=moonlight*gloss(vec3(0.,4.1,-6.),normal,eye,polish)*(1.6+daylight*1.9);
+          spec+=firelight*(gloss(left*vec3(2.46,1.25,sign(pos.z)*2.02),normal,eye,polish)
+                         +gloss(left*vec3(3.35,2.1,sign(pos.z)*5.1),normal,eye,polish)
+                         +gloss(left*vec3(7.7,1.4,sign(pos.z)*3.),normal,eye,polish));
+          spec+=magiclight*gloss(vec3(0.,.9,0.),normal,eye,polish)*(.25+magic);
+
+          vec3 reflected=reflect(-eye,normal);
+          float fresnel=pow(1.-clamp(dot(normal,eye),0.,1.),4.);
+          vec3 shine=mix(vec3(.27),albedo,polish);
+          vec3 finalColor=radiant*albedo*(1.-.56*polish);
+          finalColor+=spec*shine*(.4+grain*grain)*(1.+fresnel);
+          if(metal || vial) {
+            // Dark ribs against the cool vault, warm bands at candle level.
+            float y=reflected.y;
+            float vault=smoothstep(.07,.22,y)*(1.-smoothstep(.62,.90,y));
+            float ribs=.25+.75*smoothstep(.57,.98,cos(reflected.x*15.));
+            vec3 hall=moonlight*vault*ribs*(.92+daylight*1.15)
+                    +firelight*(.14+1.6*exp(-abs(y+.12)*14.));
+            vec3 coat=metal ? albedo+.027 : vec3(.12);
+            finalColor+=hall*(coat+fresnel*.21);
+            finalColor+=bevel*.12*firelight;
+            if(vial) finalColor+=albedo*(.62+fresnel*1.1);
+          }
+          if(floorTile || (pos.y<.10 && n.y>.95)) {
+            // Reflect the rose in the polished flagstones, fragmented by
+            // the normal map. Suppress it under the ritual's inscription.
+            vec2 hit=pos.xy-vec2(0.,4.04)+(6.02+pos.z)*reflected.xy/max(.12,-reflected.z);
+            vec3 reflection=throughRose(hit,4.7);
+            float wet=clamp(grain*grain+.13,.08,.92);
+            finalColor+=reflection*wet*(floorTile ? .44 : .095)*(.45+daylight+fresnel);
+            finalColor+=moonlight*(.025+daylight*.036)*wet*(fresnel+.13);
+          }
+          if(kind==CRYSTAL){
+            // Luminous inlaid glass in the containment staves.
+            float axis=1.-smoothstep(.0,.32,abs(dot(eye,n)-1.));
+            float etch=.5+.5*cos(pos.y*36.);
+            finalColor=albedo*(.48+axis*.84+etch*.15)+vec3(.07,.24,.31)*fresnel;
+          }
+          if(kind==WAX) {
+            float distanceToWick=(.95-panel.y)*panel.w;
+            float hot=exp(-19.*distanceToWick);
+            finalColor=finalColor*.56+vec3(.17,.089,.043)*panel.y
+                      +vec3(1.38,.46,.09)*hot*flicker;
+            finalColor*=.38+.62*smoothstep(0.,.24,panel.y);
+          }
+          float joint=block ? .061 : (floorTile ? .033 : .006);
+          finalColor*=.45+.55*smoothstep(.001,joint,seam);
+          float mist=1.-exp(-.00175*dist*dist);
+          gl_FragColor=vec4(mix(finalColor,moonlight*(.046+.043*daylight),mist),1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
     })
     for (const list of solid.values()) scene.add(new T.Mesh(litGeometry(list), m))
-    scene.add(new T.Mesh(bake(luminous), new T.MeshBasicMaterial({ vertexColors: true })))
   }
   return { light, put, finish }
 }
@@ -181,15 +313,18 @@ export function atmospherics(scene, map, rand, time, magic) {
         attribute vec3 tint;
         varying vec2 tex;
         varying vec3 shade;
+        varying float flame;
         void main() {
           float phase=mode.y;
           vec3 p=position;
           float power=1.;
           vec2 s=size;
-          if(mode.x==1.){
+          flame=step(3.5,mode.x);
+          if(mode.x==1. || mode.x==4.){
             float flicker=sin(time*7.+phase)+.6*sin(time*13.-phase);
             s.y*=1.+.11*flicker;
             power+=.12*flicker;
+            p.x+=.009*flame*flicker*uv.y*uv.y;
           }
           if(mode.x==2.){
             p.y=mod(p.y+time*(.05+.025*phase),5.);
@@ -214,8 +349,14 @@ export function atmospherics(scene, map, rand, time, magic) {
         uniform sampler2D mask;
         varying vec2 tex;
         varying vec3 shade;
+        varying float flame;
         void main(){
-          gl_FragColor=vec4(shade,texture2D(mask,tex).a);
+          float alpha=texture2D(mask,tex).a;
+          if(flame>.5){
+            vec2 p=vec2((tex.x-.5)*(1.36+tex.y*2.8),tex.y*2.-.93);
+            alpha=1.-smoothstep(.20,1.,length(p));
+          }
+          gl_FragColor=vec4(shade,alpha);
         }`,
     })
     const sprites = new T.Mesh(geo, material)
@@ -226,56 +367,70 @@ export function atmospherics(scene, map, rand, time, magic) {
   return { billboard, finish }
 }
 
-// Crossed, soft-edged shafts of moonlight in dusty air. Fade the sheets when
-// viewed edge on, or when the player approaches them.
-export function lightShafts(scene) {
+// Crossed ribbons in the dust. The vertex shader extrudes each strip from
+// the rose to the floor, along the very same slope used by the projection.
+export function lightShafts(scene, daylight, slope) {
   const geo = new T.BufferGeometry(),
     p = [],
     uv = [],
     indices = []
   for (const [x, w, h] of [
-    [-1.11, 0.16, 0.1],
-    [-0.71, 0.32, 0],
-    [-0.39, 0.082, -0.4],
-    [0.4, 0.15, 0.38],
-    [0.94, 0.37, -0.3],
-    [1.21, 0.12, 0.02],
+    [0, 1.65, 0],
+    [-1.23, 0.105, -0.08],
+    [-0.94, 0.32, 0.15],
+    [-0.68, 0.067, 0.28],
+    [-0.51, 0.09, -0.12],
+    [-0.17, 0.245, 0.075],
+    [0.07, 0.049, 0.18],
+    [0.41, 0.15, 0.41],
+    [0.77, 0.39, -0.36],
+    [1.15, 0.058, 0.17],
+    [1.28, 0.12, 0.02],
   ]) {
-    for (const orientation of [0, 1.14]) {
+    for (const angle of [0, 1.36]) {
       const i = p.length / 3,
-        a = w * Math.cos(orientation),
-        b = w * Math.sin(orientation)
+        a = w * Math.cos(angle),
+        b = w * Math.sin(angle)
       for (const s of [-1, 1]) {
-        p.push(x + s * a, 4.32 + h, -5.51 + s * b, x + 2.64 + s * 2 * a, -0.14, -1.47 + s * 2 * b)
+        for (const y of [0, 1]) {
+          p.push(x + s * a, 4.04 + h + s * b, -5.95)
+          uv.push(s, y)
+        }
       }
-      uv.push(0, 0, 0, 1, 1, 0, 1, 1)
       indices.push(i, i + 1, i + 2, i + 1, i + 3, i + 2)
     }
   }
   geo.setAttribute('position', new T.Float32BufferAttribute(p, 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(indices)
-  geo.computeVertexNormals()
+  // Include all positions swept out by the shader over the day.
+  geo.boundingSphere = new T.Sphere(new T.Vector3(2, 2, -1), 7.8)
   const material = new T.ShaderMaterial({
+    uniforms: { daylight, slope },
     transparent: true,
     side: T.DoubleSide,
     depthWrite: false,
     blending: T.AdditiveBlending,
     vertexShader: `
+      uniform vec2 slope;
       varying vec2 tex;
-      varying vec3 eye,n;
+      varying vec3 eye;
       void main(){
-        tex=uv; eye=cameraPosition-position; n=normal;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        vec3 p=position-vec3(slope,1.)*position.y*uv.y/slope.y;
+        tex=uv; eye=cameraPosition-p;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader: `
+      uniform float daylight;
       varying vec2 tex;
-      varying vec3 eye,n;
+      varying vec3 eye;
       void main(){
-        float alpha=abs(dot(n,normalize(eye)))*smoothstep(.42,1.85,length(eye));
-        alpha*=smoothstep(0.,.11,tex.y)*(1.-smoothstep(.12,1.,tex.y));
-        alpha*=1.-smoothstep(0.,.5,abs(tex.x-.5));
-        gl_FragColor=vec4(.34,.74,1.,alpha*.16);
+        vec3 n=normalize(cross(dFdx(eye),dFdy(eye)));
+        float alpha=abs(dot(n,normalize(eye)))*smoothstep(.42,2.,length(eye));
+        alpha*=smoothstep(0.,.09,tex.y)*(1.-smoothstep(.01,.96,tex.y));
+        alpha*=1.-smoothstep(.0,1.,abs(tex.x));
+        vec3 color=mix(vec3(.29,.69,1.),vec3(.86,.95,1.),daylight);
+        gl_FragColor=vec4(color,alpha*(.16+.20*daylight));
       }`,
   })
   material.forceSinglePass = true

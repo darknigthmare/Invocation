@@ -1,0 +1,142 @@
+.comparison {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, #020811cc, transparent 28% 72%, #020811ee);
+}
+.comparison-head,
+.comparison-foot,
+.comparison-head span,
+.comparison-foot > div,
+.trait-sheet > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.comparison-head {
+  justify-content: space-between;
+  margin: 2.5vh 4% 1.6vh;
+  font: 500 clamp(16px, 2.1vw, 27px) Cinzel;
+  color: #efd3a1;
+}
+.portrait-labels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 96%;
+  margin: auto;
+  text-align: center;
+}
+.portrait-labels select {
+  margin: auto;
+  pointer-events: auto;
+  cursor: pointer;
+  text-align: center;
+  text-overflow: ellipsis;
+  max-width: min(94%, 330px);
+  font: 500 clamp(14px, 1.9vw, 22px) Garamond;
+  color: #fae3ba;
+  padding: 6px 12px;
+  background: #080d13b0;
+  border: 0;
+  border-bottom: 1px solid #bc955888;
+}
+.portrait-labels select option {
+  background: #080d13;
+}
+.portrait-labels small {
+  display: block;
+  margin-top: 6px;
+  color: #e4e6ed;
+  font: 500 clamp(11px, 1vw, 14px) Manrope;
+}
+.portrait-labels label:last-child select {
+  color: #b3f3ff;
+  border-color: #93d0e480;
+}
+.comparison-foot {
+  position: absolute;
+  bottom: 4%;
+  width: 100%;
+  flex-direction: column;
+  font: 500 clamp(14px, 1.6vw, 20px) Garamond;
+  text-align: center;
+}
+.comparison-foot .tool,
+.trait-sheet .tool {
+  margin: 0;
+  width: auto;
+  padding-inline: 16px;
+  color: #eed9b0;
+  background: #060b12b0;
+}
+.trait-sheet {
+  position: absolute;
+  inset: calc(6vh + 96px) 50% calc(5vh + 84px) auto;
+  transform: translateX(50%);
+  width: min(94%, 720px);
+  padding: 0 12px 12px;
+  background: linear-gradient(110deg, #16191df5, #070e15f7);
+  border: 1px solid #af9257a1;
+  box-shadow: 0 10px 36px #000b;
+  pointer-events: auto;
+  overflow: auto;
+}
+.trait-sheet > div {
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  padding: 8px;
+  margin-inline: -10px;
+  background: #10171e;
+}
+.trait-sheet table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: clamp(12px, 1.25vw, 15px);
+}
+.trait-sheet th,
+.trait-sheet td {
+  border-bottom: 1px solid #cfe7f51c;
+  padding: 8px 3px;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  color: #c1c7ce;
+}
+.trait-sheet .different {
+  background: linear-gradient(90deg, #f9c16c15, transparent, #82deed15);
+}
+.trait-sheet .different td:first-child {
+  color: #ffd58e;
+}
+.trait-sheet .different td:last-child {
+  color: #9ff4ff;
+}
+@media (max-height: 550px) {
+  .comparison-head {
+    margin: 6px 2%;
+    font-size: 15px;
+  }
+  .portrait-labels {
+    position: absolute;
+    top: 10px;
+    width: 62%;
+    left: 21%;
+  }
+  .portrait-labels select {
+    min-height: 28px;
+    padding-block: 2px;
+  }
+  .portrait-labels small,
+  .comparison-head strong {
+    display: none;
+  }
+  .comparison-foot {
+    bottom: 2%;
+    gap: 3px;
+  }
+  .trait-sheet {
+    top: 54px;
+    bottom: 72px;
+  }
+}

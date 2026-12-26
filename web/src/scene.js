@@ -1,8 +1,13 @@
 import * as T from 'three'
+import { createRelic } from './relics.js'
+import { createStudio } from './studio.js'
+import { createManifestation } from './manifestation.js'
 import { createOffering } from './offering.js'
 import { createPortal } from './portal.js'
 import { createRift } from './rift.js'
 import { navigateRift } from './navigation.js'
+import { createGarden } from './garden.js'
+import { createOptics } from './optics.js'
 import { createHall } from './hall.js'
 import { createCreature } from './creatures.js'
 import { game, settings } from './game.js'
@@ -15,7 +20,43 @@ export function createScene(viewport, onFocus, onError) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(62, 1, 0.04, 80)
   camera.rotation.order = 'YXZ'
+  const optics = createOptics(renderer)
   const hall = createHall(scene)
+  const manifestation = createManifestation(scene)
+  let studio, relic, relicId, relicPose
+  const stand = new T.Group()
+  stand.position.set(0, 1.36, 0)
+  scene.add(stand)
+  function displayRelic(id) {
+    if (relicId === id) return
+    dirty = true
+    if (relic) {
+      stand.remove(relic.group)
+      relic.dispose()
+      relic = null
+    }
+    relicId = id
+    if (id) {
+      if (!relicPose) {
+        relicPose = { p: camera.position.clone(), q: camera.quaternion.clone() }
+        offering.drop()
+        camera.position.set(0, 1.53, 3.05)
+        camera.lookAt(stand.position)
+        magic = 0
+      }
+      relic = createRelic(id)
+      stand.rotation.y = 0
+      stand.add(relic.group)
+    } else if (relicPose) {
+      camera.position.copy(relicPose.p)
+      camera.quaternion.copy(relicPose.q)
+      offering.hold(game.held)
+      relicPose = null
+    }
+  }
+  let garden,
+    daylight = 0.5
+  const inGarden = () => game.place === 'garden'
   const portal = createPortal(scene)
   const stations = [...hall.stations, { id: 'portal', x: 0, y: 2.75, z: 4.95, view: [0, 1.2] }]
   let rift,
@@ -61,6 +102,7 @@ export function createScene(viewport, onFocus, onError) {
   function resize() {
     dirty = true
     camera.aspect = innerWidth / innerHeight
+    studio?.resize(camera.aspect)
     camera.fov = Math.min(86, 62 / Math.min(1, camera.aspect ** 0.55))
     if (studying) camera.fov /= zoom
     if (drawing) {
@@ -94,12 +136,17 @@ export function createScene(viewport, onFocus, onError) {
   }
   window.addEventListener('blur', clear)
   window.addEventListener('keydown', (e) => {
-    if (running && !paused) keys.add(e.code)
+    if (running && !paused && !e.target.matches?.('select')) keys.add(e.code)
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   function pan(dx, dy) {
     if (dx || dy) traveller?.cancel()
     const gain = 0.000065 * settings.sensitivity
+    if (relic) {
+      stand.rotation.y += dx * gain * 2.7
+      return
+    }
+    if (studio) return studio.rotate(dx * gain * 2.7)
     if (studying && beast) {
       beast.group.rotation.y += dx * gain * 2.7
     } else camera.rotation.y -= dx * gain
@@ -160,7 +207,7 @@ export function createScene(viewport, onFocus, onError) {
       const p = camera.position,
         x = p.x + (dx * c + dz * s) * velocity,
         z = p.z + (dz * c - dx * s) * velocity
-      const world = rift || hall
+      const world = rift || (inGarden() ? garden : hall)
       if (length > 0.02) {
         if (world.canWalk(x, p.z)) p.x = x
         if (world.canWalk(p.x, z)) p.z = z
@@ -177,19 +224,78 @@ export function createScene(viewport, onFocus, onError) {
     camera.getWorldDirection(ahead)
     let id = '',
       best = -1
-    for (const a of stations) {
-      ray.set(a.x, a.y, a.z).sub(camera.position)
-      const distance = ray.length(),
-        weight = ray.normalize().dot(ahead)
-      if (distance < (a.id === 'ritual' ? 5.2 : 4.15) && weight > 0.66 && weight > best) {
-        id = a.id
-        best = weight
+    if (inGarden()) {
+      game.gardenPose = {
+        x: camera.position.x,
+        z: camera.position.z,
+        pitch: camera.rotation.x,
+        yaw: camera.rotation.y,
       }
-    }
+      garden.beds.forEach(([x, z], i) => {
+        ray.set(x, 1.42, z).sub(camera.position)
+        const distance = ray.length(),
+          weight = ray.normalize().dot(ahead)
+        if (distance < 3.6 && weight > 0.55 && weight > best) {
+          id = 'bed' + i
+          best = weight
+        }
+      })
+    } else
+      for (const a of stations) {
+        ray.set(a.x, a.y, a.z).sub(camera.position)
+        const distance = ray.length(),
+          weight = ray.normalize().dot(ahead)
+        if (distance < (a.id === 'ritual' ? 5.2 : 4.15) && weight > 0.66 && weight > best) {
+          id = a.id
+          best = weight
+        }
+      }
     if (id !== focus) {
       focus = id
       onFocus(id)
     }
+  }
+  function enterGarden(restore = false) {
+    clear()
+    garden ??= createGarden()
+    game.place = 'garden'
+    mode = 'garden'
+    offering.drop()
+    ambience('garden')
+    camera.far = 120
+    camera.updateProjectionMatrix()
+    const pose = restore && game.gardenPose
+    if (
+      pose &&
+      [pose.x, pose.z, pose.yaw, pose.pitch].every(Number.isFinite) &&
+      garden.canWalk(pose.x, pose.z)
+    ) {
+      camera.position.set(pose.x, 1.65, pose.z)
+      camera.rotation.set(T.MathUtils.clamp(pose.pitch, -1.47, 1.47), pose.yaw, 0, 'YXZ')
+    } else {
+      camera.position.set(0, 1.65, 7)
+      camera.rotation.set(0.065, 0, 0, 'YXZ')
+    }
+    focus = ''
+    onFocus('')
+    move(0)
+    dirty = true
+  }
+  function visitBed(i) {
+    const [x, z] = garden.beds[i]
+    const [cx, cz] = [
+      [-1.48, 3.55],
+      [1.48, 3.55],
+      [0, -1.62],
+    ][i]
+    camera.position.set(cx, 1.65, cz)
+    camera.lookAt(x, 1.47, z)
+    move(0)
+    dirty = true
+  }
+  function leaveGarden() {
+    game.place = 'hall'
+    changeWorld()
   }
   function showCreature() {
     const e = game.entity
@@ -231,8 +337,12 @@ export function createScene(viewport, onFocus, onError) {
   // The held vial belongs to the camera in the hall. When rendering the
   // separate expedition scene Three.js won't update that parent chain.
   function renderWorld() {
-    if (rift) camera.updateMatrixWorld()
-    renderer.render(rift?.scene || scene, camera)
+    const current = rift?.scene || (inGarden() ? garden.scene : scene)
+    if (current !== scene) camera.updateMatrixWorld()
+    const cinematic =
+      settings.cinema && (settings.quality === 'auto' ? auto : Number(settings.quality)) > 0.55
+    if (studio) return optics.render(studio.scene, studio.camera, cinematic, 0.115)
+    optics.render(current, camera, cinematic, rift || inGarden() ? 0.12 : 0.105)
   }
   async function photograph() {
     const ratio = renderer.getPixelRatio()
@@ -251,7 +361,7 @@ export function createScene(viewport, onFocus, onError) {
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${rift ? game.theme : studying ? game.entity.genome.family : 'sanctuaire'}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -260,7 +370,7 @@ export function createScene(viewport, onFocus, onError) {
     nextFrame = requestAnimationFrame(frame)
     if (document.hidden) return
     const raw = Math.max(0, (ms - last) / 1000)
-    if (paused && !dirty && !(portalPreview && settings.motion) && responding <= ms) return
+    if (paused && !dirty && !((portalPreview || relic) && settings.motion) && responding <= ms) return
     if (paused && !dirty && raw < 0.045) return
     dirty = false
     last = ms
@@ -277,7 +387,16 @@ export function createScene(viewport, onFocus, onError) {
     }
     const dt = Math.min(0.09, raw)
     t += dt
-    if (studying && beast) {
+    if (studio) {
+      studio.rotate((Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2)
+      studio.update(t, dt)
+      renderWorld()
+      return
+    }
+    if (relic) {
+      stand.rotation.y += (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2
+      relic.update(settings.motion ? t : 0, settings.motion ? dt : 0)
+    } else if (studying && beast) {
       const offset = (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2
       beast.group.rotation.y += offset
     } else if (!paused) move(dt, raw)
@@ -286,14 +405,22 @@ export function createScene(viewport, onFocus, onError) {
       renderWorld()
       return
     }
+    const light = game.state.clock.daylight
+    daylight = paused || !settings.motion ? light : T.MathUtils.damp(daylight, light, 2.4, raw)
+    if (inGarden()) {
+      garden.update(t, dt, daylight, game.state.plots)
+      renderWorld()
+      return
+    }
     portal.update(t, settings.motion ? dt : 1, game.theme)
     magic = Math.max(0, magic - raw * 0.42)
     spawn = Math.min(1, spawn + raw * 0.88)
     lamp.intensity = magic * 14
+    manifestation.update(t, settings.motion ? magic : 0, game.entity)
     offering.update(t, Math.min(0.4, raw))
-    hall.update(t, dt, magic)
+    hall.update(t, dt, magic, daylight)
     if (beast) {
-      beast.group.visible = !drawing || !!game.entity.habitat
+      beast.group.visible = !relic && (!drawing || !!game.entity.habitat)
       beast.group.scale.setScalar(settings.motion ? T.MathUtils.smoothstep(spawn, 0, 1) : 1)
       beast.update(t, dt, game.entity.behavior)
     }
@@ -306,6 +433,8 @@ export function createScene(viewport, onFocus, onError) {
       rift = null
       traveller = null
     }
+    daylight = game.state.clock.daylight
+    if (inGarden()) return enterGarden(true)
     const trip = game.state.expedition
     ambience(trip?.theme)
     camera.far = trip ? 350 : 80
@@ -330,6 +459,9 @@ export function createScene(viewport, onFocus, onError) {
   return {
     visit,
     photograph,
+    enterGarden,
+    visitBed,
+    leaveGarden,
     changeWorld,
     previewPortal(value) {
       portalPreview = value
@@ -352,6 +484,22 @@ export function createScene(viewport, onFocus, onError) {
     showCreature,
     offering,
     magnify,
+    displayRelic,
+    compare(entities) {
+      clear()
+      dirty = true
+      if (entities) {
+        studio ??= createStudio()
+        studio.resize(camera.aspect)
+        studio.set(entities)
+      } else {
+        studio?.dispose()
+        studio = null
+      }
+    },
+    pivot(radians) {
+      studio?.rotate(radians)
+    },
     inspect(value) {
       if (!beast) return false
       studying = value
@@ -372,6 +520,7 @@ export function createScene(viewport, onFocus, onError) {
       resize()
       changeWorld()
       spawn = 1
+      magic = 0
       if (!running) {
         running = true
         last = performance.now()
@@ -380,6 +529,7 @@ export function createScene(viewport, onFocus, onError) {
     },
     stop() {
       running = false
+      optics.release()
       ambience()
       cancelAnimationFrame(nextFrame)
       clear()

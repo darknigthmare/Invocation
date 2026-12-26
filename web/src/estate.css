@@ -1,0 +1,490 @@
+/* Plan de la demeure */
+#panel[data-page='estate'] {
+  width: min(95vw, 107dvh, 1110px);
+  background: radial-gradient(ellipse at 60% 10%, #19242a, #080d12 75%);
+}
+#panel[data-page='estate'] header {
+  padding: 10px 0;
+  align-items: center;
+}
+#panel[data-page='estate'] .body {
+  padding: 0;
+}
+.floorplan {
+  position: relative;
+  aspect-ratio: 3/2;
+  width: 100%;
+  isolation: isolate;
+}
+.floorplan img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  mask-image: linear-gradient(transparent, #000 6%, #000 94%, transparent);
+}
+.pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 8px 17px;
+  min-height: 41px;
+  border: 1px solid #e6bf82a6;
+  color: #fff1d2;
+  font:
+    600 clamp(14px, 1.9dvh, 19px) Cinzel,
+    serif;
+  letter-spacing: 0.025em;
+  background: linear-gradient(0deg, #0d0e13, #14151beb);
+  box-shadow:
+    0 6px 21px 5px #000b,
+    inset 0 0 0 2px #0f0b0c;
+  transition:
+    background 0.22s,
+    box-shadow 0.3s;
+}
+.pin svg,
+.map-foot svg,
+.time-button svg,
+.machines svg,
+.bed-header svg {
+  color: var(--gold);
+}
+.pin b {
+  color: #7bffd1;
+  font: 650 13px Manrope;
+}
+.pin.current,
+.pin:focus-visible,
+.pin:enabled:hover {
+  border-color: #ffe0a6;
+  background: linear-gradient(#85271b, #460e0e);
+  box-shadow:
+    0 3px 20px #0008,
+    0 0 21px #f2833a7d;
+}
+.pin.current:before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  width: 11px;
+  height: 11px;
+  background: var(--gold);
+  border: 1px solid #ffe3b8;
+  transform: rotate(45deg);
+  box-shadow: 0 0 8px #f6a754;
+}
+.map-foot,
+.bed-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.map-foot {
+  border-top: 1px solid var(--rim);
+  margin-inline: 3%;
+  gap: 8px;
+}
+.map-foot button {
+  padding: 10px 0;
+  font: 550 16px Garamond;
+}
+.map-note {
+  text-align: center;
+  margin: 8px 24px 16px;
+  font-size: 17px;
+}
+.time-button {
+  color: #ebdcc6;
+  font: 600 13px Manrope;
+  padding: 6px 0;
+  letter-spacing: 0.035em;
+}
+.time-button svg {
+  width: 17px;
+}
+#hud .time-button {
+  background: linear-gradient(90deg, transparent, #04060754, transparent);
+}
+.garden-tip {
+  color: #f3e7d0;
+  font: 500 17px Garamond;
+}
+.garden-nav nav button {
+  width: clamp(115px, 11vw, 195px);
+  min-height: 77px;
+}
+.garden-nav nav button.ripe {
+  color: #a7f7cc;
+}
+.garden-nav nav small {
+  color: #c8c0b2;
+  font: 500 11px Manrope;
+  display: block;
+  margin-top: 3px;
+}
+.garden-nav nav button:first-child,
+.garden-nav nav button:last-child {
+  color: var(--gold);
+}
+.garden-nav .prompt {
+  max-width: 95vw;
+}
+.bed-header {
+  margin: 12px 0 18px;
+  font: 500 18px Garamond;
+}
+.flowers {
+  margin: 14px 0 10px;
+}
+.cultivar,
+.bloom {
+  --petal: #f3be75;
+}
+.moon {
+  --petal: #a9d8ff;
+}
+.ember {
+  --petal: #ff9761;
+}
+.star {
+  --petal: #d6adff;
+}
+.cultivar {
+  width: 100%;
+  border-block: 1px solid var(--rim);
+  margin-top: -1px;
+  text-align: left;
+  gap: 12px;
+  padding: 13px 10px;
+  font: 550 21px Garamond;
+}
+.cultivar svg,
+.bloom svg {
+  color: var(--petal);
+  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--petal) 60%, transparent));
+  width: 29px;
+  height: 29px;
+}
+.cultivar:enabled:hover {
+  background: #ffdfbd0e;
+  color: var(--petal);
+}
+.cultivar b {
+  margin-left: auto;
+  font: 550 13px Manrope;
+  color: var(--gold);
+}
+.cultivar b svg {
+  width: 15px;
+  height: 15px;
+  color: var(--gold);
+}
+.cultivar small {
+  display: block;
+  color: #ceced0;
+  font-size: 12px;
+}
+.bloom {
+  text-align: center;
+  padding: 12px;
+  background: radial-gradient(ellipse 52% 85% at 50% 4%, #19343877, transparent);
+}
+.bloom h4 {
+  margin-top: 7px;
+  color: var(--petal);
+}
+.bloom progress {
+  accent-color: var(--petal);
+  width: 100%;
+  height: 6px;
+}
+.bloom progress::-webkit-progress-value {
+  background: var(--petal);
+}
+.bloom progress::-webkit-progress-bar {
+  background: #262a2e;
+}
+.machines article,
+.event {
+  border-bottom: 1px solid var(--rim);
+  padding: 11px 0;
+}
+.machines p,
+.event p {
+  font-size: 17px;
+  margin: 6px 0;
+}
+.event small {
+  color: var(--gold);
+}
+.machines article h4 svg {
+  margin-right: 5px;
+}
+.timepiece .tabs button {
+  padding: 12px 4px;
+  font-weight: 600;
+}
+.sundial {
+  position: relative;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  justify-items: center;
+  width: min(205px, 53vw, 30vh);
+  min-width: 132px;
+  aspect-ratio: 1;
+  margin: 10px auto 25px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #121d2b 39%, #0b1118 63%, transparent 64%),
+    repeating-conic-gradient(#d7b57b 0deg 1deg, #15191a 1deg 15deg);
+  border: 1px solid var(--gold);
+  outline: 1px solid #c9976769;
+  outline-offset: 6px;
+}
+.sundial i {
+  position: absolute;
+  inset: 0;
+  transform: rotate(var(--angle));
+  display: flex;
+  justify-content: center;
+}
+.sundial i:after {
+  content: '';
+  display: block;
+  width: 11px;
+  height: 11px;
+  background: var(--gold);
+  transform: translateY(-50%) rotate(45deg);
+  box-shadow: 0 0 12px #fff0c1;
+}
+.sundial strong {
+  font: 550 clamp(21px, 4vh, 30px) Cinzel;
+  margin: 4px 0;
+}
+.sundial svg {
+  color: var(--gold);
+  width: 28px;
+  height: 28px;
+}
+.sundial small {
+  font-size: 11px;
+}
+@media (min-width: 1001px) and (max-width: 1240px) {
+  .lower nav button {
+    width: 7.45vw;
+  }
+  .guide {
+    font-size: 11px;
+  }
+  .garden-nav nav button {
+    width: 125px;
+  }
+}
+@media (max-width: 850px) {
+  #panel[data-page='estate'] {
+    width: 95vw;
+  }
+  .pin {
+    padding: 7px 10px;
+    min-height: 35px;
+    font-size: 14px;
+  }
+  .pin svg {
+    width: 15px;
+  }
+  .garden-nav nav button {
+    width: 18vw;
+  }
+}
+@media (max-width: 650px) {
+  .lower nav button {
+    width: 14.2857%;
+    font-size: clamp(9px, 2.4vw, 11px);
+  }
+  .garden-nav nav button {
+    width: 20%;
+    font-size: clamp(9px, 2.6vw, 12px);
+    min-height: 74px;
+    padding: 8px 3px;
+  }
+  .garden-nav nav small {
+    font-size: 10px;
+  }
+  .right .square {
+    width: 32px;
+    height: 32px;
+  }
+  .right .square svg {
+    width: 17px;
+  }
+  .upper .right {
+    gap: 4px;
+  }
+  .upper .location {
+    font-size: clamp(14px, 3.8vw, 20px);
+  }
+  .time-button {
+    font-size: 11px;
+  }
+  .map-foot button {
+    font: 550 13px Garamond;
+    gap: 4px;
+  }
+  .map-foot svg {
+    width: 15px;
+  }
+  .garden-tip {
+    display: none;
+  }
+  .pin {
+    font-size: clamp(10px, 2.65vw, 14px);
+    padding: 4px 7px;
+    min-height: 32px;
+    gap: 4px;
+  }
+  .pin svg {
+    display: none;
+  }
+  .floorplan {
+    margin-block: 12px;
+  }
+  .map-note {
+    font-size: 16px;
+  }
+  .upper > div:first-child {
+    min-width: 0;
+  }
+  .upper .currency {
+    font-size: 15px;
+    gap: 3px;
+  }
+  .companion {
+    top: 17%;
+  }
+  .carried {
+    top: 29%;
+  }
+}
+@media (max-width: 380px) {
+  .upper .right [data-act='open:help'] {
+    display: none;
+  }
+  .map-foot button {
+    font-size: 12px;
+  }
+  .map-foot .time-button svg {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (orientation: landscape) {
+  .garden-tip,
+  .garden-nav nav small {
+    display: none;
+  }
+  .garden-nav nav button {
+    min-height: 48px;
+  }
+  #panel[data-page='estate'] {
+    width: min(94vw, max(490px, 101dvh));
+  }
+  .time-button {
+    padding: 0;
+  }
+  .companion {
+    top: 25%;
+  }
+  .lower nav button {
+    font-size: 11px;
+  }
+  #menu:has(button:nth-child(8)) button {
+    height: 6.7vh;
+  }
+}
+#menu:has(button:nth-child(8)) {
+  margin-top: calc(2.4 * var(--unit));
+  gap: 0;
+}
+@media (max-aspect-ratio: 1/1) {
+  #menu:has(button:nth-child(8)) button {
+    height: min(5.5vh, 58px);
+  }
+}
+
+.traced,
+.carried {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.stroke {
+  display: block;
+  width: 86px;
+  height: 86px;
+  margin: auto;
+  flex-shrink: 0;
+  fill: none;
+  stroke: #bf9b66;
+  stroke-width: 6px;
+  filter: drop-shadow(0 0 6px #ff5b2b66);
+}
+.stroke polyline {
+  stroke: #ffd095;
+  stroke-width: 14px;
+}
+.stroke circle:nth-last-child(-n + 3) {
+  fill: #e25e30;
+  stroke: #fff2ba;
+}
+.carried {
+  background: linear-gradient(90deg, transparent, #040607cb 18%);
+  padding: 3px;
+  max-width: 94vw;
+}
+.carried b {
+  white-space: nowrap;
+  min-width: 28px;
+  text-align: center;
+}
+@media (max-width: 650px) {
+  .carried {
+    font-size: 15px;
+    gap: 4px;
+  }
+  .carried .square {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+  }
+  .carried span {
+    overflow-wrap: anywhere;
+    line-height: 1;
+  }
+}
+
+.alarm {
+  color: #ffc2ac;
+  background: linear-gradient(to right, #711e1be6, #1a0b0dd4);
+  font: 600 14px Manrope;
+  gap: 6px;
+  padding: 6px 12px;
+  border-left: 2px solid #fe6649;
+}
+.upper .alarm {
+  margin-top: 5px;
+  font-size: 12px;
+}
+.alarm svg {
+  width: 16px;
+}
+.entry.alarm {
+  margin: 8px 0;
+  padding: 10px 12px;
+}
+.entry.alarm small {
+  display: block;
+  color: #ffddc6;
+  margin-top: 3px;
+}

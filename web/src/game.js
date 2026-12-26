@@ -63,6 +63,7 @@ export const settings = {
   sensitivity: 50,
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   hints: true,
+  cinema: true,
   ...read('settings'),
 }
 export const game = {
@@ -73,22 +74,28 @@ export const game = {
   cycles: 0,
   journal: [],
   theme: 'void',
+  place: 'hall',
+  gardenPose: null,
   pose: null,
   pending: false,
   unsaved: false,
   reset() {
     this.held = null
+    this.dose = 1
     this.studies = []
     this.form = {
       archetype: 'INF-3',
       ingredients: { 'MIN-001': 1 },
       seed: '42',
       glyphs: [],
+      path: [],
       ingredient: 'MIN-001',
       quantity: 1,
       recipe: 'morphogenic_gel',
       rig: 'biped',
       room: 'physical',
+      bed: 0,
+      relic: 'hourglass',
       trait: 'head',
       second: '',
       value: '',
@@ -99,6 +106,15 @@ export const game = {
   },
   get ids() {
     return Object.keys(this.state?.entities || {})
+  },
+  get remaining() {
+    if (!this.held) return 0
+    return (this.state.inventory[this.held] || 0) - (this.form.ingredients[this.held] || 0)
+  },
+  get visibleIds() {
+    return this.ids.filter((id) =>
+      this.active.includes(this.byId[this.state.entities[id].genome.family]?.pack),
+    )
   },
   get active() {
     return this.state?.enabled_packs || ['CORE']
@@ -133,20 +149,32 @@ export const game = {
     this.reset()
   },
   record(slot) {
-    const ok = store(slot, {
+    const { archetype, seed, glyphs, path } = this.form
+    const snapshot = {
       save: this.save,
       studies: this.studies,
       held: this.held,
+      dose: this.dose,
+      draft: { archetype, seed, glyphs, path },
       mix: this.form.ingredients,
       pose: this.pose,
+      place: this.place,
+      gardenPose: this.gardenPose,
       destination: this.state.expedition?.theme,
+      expeditionBonus: this.state.expeditionBonus,
       cycles: this.cycles,
       uid: this.uid,
       time: Date.now(),
       total: this.ids.length,
       credits: this.state.credits,
       journal: this.journal,
-    })
+    }
+    // Rotate only after a change of signed world. Typing, turning, and
+    // opening a menu must never push a recoverable state out of the ring.
+    const auto = slot === 'auto'
+    if (auto && this.lastAuto && this.lastAuto.save !== this.save) store('previous', this.lastAuto)
+    const ok = store(slot, snapshot)
+    if (ok && auto) this.lastAuto = structuredClone(snapshot)
     this.unsaved = !ok
     return ok
   },
@@ -168,6 +196,8 @@ export const game = {
       this.save = data.save
       if (action === 'new' || action === 'load') {
         this.reset()
+        this.place = !this.state.expedition && file?.place === 'garden' ? 'garden' : 'hall'
+        this.gardenPose = file?.gardenPose || null
         this.pose = this.state.expedition ? file?.pose : null
         if (Array.isArray(file?.studies))
           this.studies = studies.map((row) => row[0]).filter((id) => file.studies.includes(id))
@@ -175,14 +205,42 @@ export const game = {
           this.form.ingredients = Object.fromEntries(
             Object.entries(file.mix).filter(([id, n]) => this.props[id] && Number.isInteger(n) && n > 0),
           )
-        if (this.state.inventory[file?.held] > 0) this.held = file.held
+        const draft = file?.draft
+        if (draft) {
+          if (draft.archetype === '' || this.catalog.creatures.some((c) => c.id === draft.archetype))
+            this.form.archetype = draft.archetype
+          if (typeof draft.seed === 'string' && /^-?[0-9]{0,20}$/.test(draft.seed))
+            this.form.seed = draft.seed
+          const nodes = draft.glyphs
+          if (
+            Array.isArray(nodes) &&
+            nodes.length <= 3 &&
+            new Set(nodes).size === nodes.length &&
+            nodes.every((v) => ['origin', 'form', 'stability'].includes(v))
+          )
+            this.form.glyphs = nodes
+          if (
+            this.form.glyphs.length === 3 &&
+            Array.isArray(draft.path) &&
+            draft.path.length <= 300 &&
+            draft.path.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))
+          )
+            this.form.path = draft.path
+        }
+        if (this.state.inventory[file?.held] > 0) {
+          this.held = file.held
+          if (Number.isSafeInteger(file.dose) && file.dose > 0) this.dose = file.dose
+        }
         this.uid = this.ids.includes(file?.uid) ? file.uid : this.ids[0]
         this.journal = file?.journal || []
         this.cycles = Number(file?.cycles) || 0
       }
       if (!this.studies.includes(action) && studies.some(([id]) => id === action)) this.studies.push(action)
       if (action === 'tick') this.cycles += data.result
-      if (action === 'return' || action === 'depart') this.pose = null
+      if (action === 'return' || action === 'depart') {
+        this.pose = null
+        this.place = 'hall'
+      }
       this.cycles = Math.max(this.cycles, this.state.cycles)
       if (action === 'summon' || action === 'hybridize') {
         this.uid = data.result
@@ -190,6 +248,7 @@ export const game = {
         this.journal.length = Math.min(100, this.journal.length)
         this.form.rig = this.entity.genome.rig
         this.form.glyphs = []
+        this.form.path = []
       }
       for (const [id, n] of Object.entries(this.form.ingredients)) {
         const max = this.state.inventory[id] || 0
@@ -199,6 +258,7 @@ export const game = {
       if (this.form.archetype && !this.active.includes(this.byId[this.form.archetype]?.pack))
         this.form.archetype = 'INF-3'
       if (this.held && !this.state.inventory[this.held]) this.held = null
+      this.dose = Math.max(1, Math.min(this.dose, this.remaining))
       this.record('auto')
       return data.result
     } finally {

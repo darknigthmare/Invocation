@@ -1,4 +1,19 @@
 import './edition.css'
+import './estate.css'
+import './comparator.css'
+import { compare } from './comparator.js'
+import {
+  estate,
+  alertButton,
+  mapButton,
+  timeButton,
+  gardenHud,
+  bed,
+  machines,
+  clock,
+  ledger,
+  preferredBed,
+} from './estate.js'
 import { expeditionHud, readyCount, atlas, contracts, cargo, realms } from './expeditions.js'
 import { createLock } from './seal.js'
 import { trace } from './tracing.js'
@@ -12,7 +27,8 @@ const title = $('#title'),
   panel = $('#panel'),
   veil = $('#veil'),
   hud = $('#hud')
-let scene,
+let comparison,
+  scene,
   playing = false,
   page = '',
   tab = '',
@@ -38,15 +54,18 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.2.0</span>'
+    '<span>v0.3.0</span>'
 }
 function menu() {
   const auto = read('auto')
   const actions = [
     ...(auto ? [['load:auto', 'Continuer']] : []),
     ['new', 'Nouvelle partie'],
+    ['open:estate', 'La demeure'],
     ['open:portal', 'Expéditions'],
-    ...(auto || ['slot1', 'slot2', 'slot3'].some(read) ? [['open:saves', 'Charger une partie']] : []),
+    ...(auto || ['previous', 'slot1', 'slot2', 'slot3'].some(read)
+      ? [['open:saves', 'Charger une partie']]
+      : []),
     ['open:grimoire', 'Grimoire'],
     ['open:settings', 'Paramètres'],
     ['open:credits', 'Crédits'],
@@ -57,7 +76,7 @@ function menu() {
         key,
         '<i></i><span>' + label + '</span><i></i>',
         i === 0 ? 'selected' : '',
-        key === 'open:saves' && !auto && !['slot1', 'slot2', 'slot3'].some(read),
+        key === 'open:saves' && !auto && !['previous', 'slot1', 'slot2', 'slot3'].some(read),
       ),
     )
     .join('')
@@ -94,6 +113,10 @@ function updateHUD() {
     hud.innerHTML = expeditionHud(focus)
     return
   }
+  if (g.place === 'garden') {
+    hud.innerHTML = gardenHud(focus)
+    return
+  }
   const rewards = readyCount()
   const e = g.entity
   const study = studies.find(([id]) => !g.studies.includes(id))
@@ -117,7 +140,14 @@ function updateHUD() {
   const first = g.escaping || g.target
   const carried = g.held
     ? '<div class="carried">' +
+      '<span>' +
       cap(g.byId[g.held].name) +
+      '</span>' +
+      btn('dose:-1', icon('Minus'), 'square', g.dose <= 1, 'Réduire la dose') +
+      '<b>× ' +
+      (g.remaining ? g.dose : 0) +
+      '</b>' +
+      btn('dose:1', icon('Plus'), 'square', g.dose >= g.remaining, 'Augmenter la dose') +
       ib('rotate', 'RotateCcw', 'Tourner la fiole') +
       ib('drop', 'Package', 'Ranger la fiole') +
       '</div>'
@@ -144,9 +174,9 @@ function updateHUD() {
   const guide = settings.hints
     ? `<div class="guide"><span>${icon('Footprints')} ZQSD / WASD</span><span>${icon('Mouse')} Glisser pour regarder</span></div>`
     : ''
-  hud.innerHTML = `<div class="upper"><div><div class="location">${focus ? stations[focus][2] : 'Sanctuaire'}</div>${hints}</div>
+  hud.innerHTML = `<div class="upper"><div><div class="location">${stations[focus]?.[2] || 'Sanctuaire'}</div>${hints}${timeButton()}${alertButton()}</div>
     <div class="right"><span class="currency">${icon('Coins')} ${g.state.credits}</span>
-    ${btn('open:contracts', icon('ScrollText') + (rewards ? `<b>${rewards}</b>` : ''), 'square contract-btn', false, 'Contrats')}
+    ${mapButton()}${btn('open:contracts', icon('ScrollText') + (rewards ? `<b>${rewards}</b>` : ''), 'square contract-btn', false, 'Contrats')}
     ${ib('open:help', 'CircleHelp', 'Comment jouer')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
     <div class="reticle"></div>${carried}
     ${e ? btn('go:habitat', icon('Skull') + `<span>${cap(g.name)}<small>${e.escaped ? 'Évasion' : e.habitat ? cell(e.habitat) : 'En attente'} · ${e.energy} %</small></span>`, 'companion') : ''}
@@ -154,16 +184,22 @@ function updateHUD() {
     <nav>${nav}</nav></div>${guide}<div class="cycle">${icon('Hourglass')} Cycle ${g.cycles}</div>`
 }
 function draw(keep = false) {
-  if (!page || page === 'observe' || page === 'trace') return
+  if (!page || page === 'observe' || page === 'trace' || page === 'compare' || page === 'admire') return
+  if (playing) scene.displayRelic(page === 'alchemy' && tab === 'relics' ? g.form.relic : undefined)
   const previous = keep ? document.activeElement?.dataset.act : null
   const scroll = keep ? $('.body')?.scrollTop : 0
-  const isStation = !!stations[page]
+  const isStation = !!stations[page] || page === 'bed' || page === 'devices'
   const special = {
     portal: () => atlas(tab, playing),
     contracts,
     bag: () => cargo(false),
     return: () => cargo(true),
     lock: () => lock.template(),
+    estate: () => estate(playing, focus),
+    bed,
+    clock,
+    devices: machines,
+    log: ledger,
   }
   const content = special[page]
     ? special[page]()
@@ -193,13 +229,14 @@ function open(id, section = id) {
   $('#toast').hidden = true
   page = id
   tab = section
-  scene?.pause(true, playing && !!stations[id])
+  scene?.pause(true, playing && (!!stations[id] || id === 'bed' || id === 'devices'))
   if (id === 'portal' && playing) scene.previewPortal(true)
   veil.hidden = false
   play.inert = title.inert = true
   draw()
 }
 function close() {
+  scene?.displayRelic()
   page = tab = ''
   veil.hidden = true
   play.inert = title.inert = false
@@ -207,10 +244,26 @@ function close() {
   updateHUD()
 }
 function go(id, section = id) {
+  scene?.displayRelic()
   if (!playing) return
   if (g.state.expedition) return open('return')
+  if (id === 'garden') {
+    scene.enterGarden()
+    g.record('auto')
+    close()
+    return
+  }
+  if (g.place === 'garden') {
+    scene.leaveGarden()
+    g.record('auto')
+  }
+  if (id === 'devices') {
+    scene.visit('habitat')
+    open('devices')
+    return
+  }
   if (id === 'habitat') {
-    if (g.entity?.habitat) g.form.room = g.entity.habitat
+    if (section !== 'rooms' && g.entity?.habitat) g.form.room = g.entity.habitat
     if (g.entity) g.form.rig = g.entity.genome.rig
   }
   scene.visit(id)
@@ -260,7 +313,7 @@ function selectUid(uid) {
 function markSettings(k, v) {
   settings[k] = v
   settingsChanged()
-  if (k === 'quality') scene?.resize()
+  if (['quality', 'cinema'].includes(k)) scene?.resize()
 }
 function put(id, n) {
   const stock = g.state.inventory[id] || 0
@@ -270,10 +323,14 @@ function put(id, n) {
   }
   if (n < 1) delete g.form.ingredients[id]
   else g.form.ingredients[id] = n
+  g.dose = Math.max(1, Math.min(g.remaining, g.dose))
+  g.record('auto')
   draw(true)
 }
 async function act(action, args, message) {
   const before = g.escaping
+  const oldLog = g.state.incidents.at(-1)
+  const ready = g.state.plots.filter((p) => p?.ready).length
   const claims = readyCount()
   const result = await g.act(action, args)
   if (!g.state.expedition) scene.showCreature()
@@ -281,6 +338,10 @@ async function act(action, args, message) {
   if (g.escaping && before !== g.escaping)
     notify('Évasion ! Rétablissez le courant puis reconfinez le spécimen.')
   else if (g.unsaved) notify('Espace de sauvegarde insuffisant.')
+  else if (ready < g.state.plots.filter((p) => p?.ready).length)
+    notify('Floraison dans la serre · 7 pour récolter')
+  else if (action === 'tick' && g.state.incidents.at(-1)?.cycle > (oldLog?.cycle ?? -1))
+    notify(g.state.incidents.at(-1).message)
   else if (message || readyCount() > claims) {
     const feedback = typeof message === 'function' ? message(result) : message
     notify(
@@ -303,6 +364,7 @@ async function manifest(action, args) {
 }
 function carry(id) {
   g.held = id
+  g.dose = id ? Math.max(1, Math.min(g.remaining, g.form.quantity)) : 1
   scene.offering.hold(id)
   g.record('auto')
   updateHUD()
@@ -314,16 +376,20 @@ function pour() {
   scene.visit('ritual')
   scene.offering.pour()
   g.held = null
-  put(id, n + 1)
-  g.record('auto')
+  const total = n + g.dose
+  put(id, total)
   sound('ritual')
   updateHUD()
-  notify('Déposé · ' + g.byId[id].name + ' × ' + (n + 1))
+  notify('Déposé · ' + g.byId[id].name + ' × ' + total)
 }
-function finishTrace(order) {
+function finishTrace(order, path) {
   $('#trace').hidden = true
   scene.trace(false)
-  if (order) g.form.glyphs = order
+  if (order) {
+    g.form.glyphs = order
+    g.form.path = path
+    g.record('auto')
+  }
   open('ritual')
   if (order) $('[data-act=invoke]').scrollIntoView({ block: 'nearest' })
 }
@@ -420,6 +486,7 @@ async function handle(command) {
       close()
       break
     case 'home':
+      g.record('auto')
       playing = false
       scene.stop()
       close()
@@ -446,8 +513,64 @@ async function handle(command) {
       if (id === 'grimoire' || id === 'portal') await g.init()
       open(id)
       break
+    case 'travel':
+      if (!playing) {
+        await start(read('auto') ? 'auto' : null)
+        if (g.state.expedition) return
+      }
+      go(id)
+      break
+    case 'bed':
+      f.bed = Number(id)
+      scene.visitBed(f.bed)
+      open('bed')
+      break
+    case 'sow':
+      await act('sow', { index: f.bed, kind: id }, g.catalog.crops[id].name + ' · Essence éveillée')
+      sound('gem')
+      scene.react()
+      break
+    case 'reap':
+      await act(
+        'reap',
+        { index: f.bed },
+        (r) => 'Récolte · ' + r.quantity + ' × ' + g.byId[r.ingredient].name,
+      )
+      sound('success')
+      scene.react()
+      break
+    case 'sanctuary':
+      scene.leaveGarden()
+      g.record('auto')
+      close()
+      break
+    case 'repair':
+      f.room = Object.keys(s.habitats)[Number(id)]
+      go('habitat', 'rooms')
+      break
+    case 'rescue':
+      selectUid(id)
+      go('habitat')
+      break
+    case 'rooms':
+      open('habitat', 'rooms')
+      break
+    case 'install':
+      await act('install', { habitat: f.room, device: id }, 'Automate installé et activé')
+      sound('success')
+      break
+    case 'device':
+      await act(
+        'set_device',
+        { habitat: f.room, device: id, enabled: !s.devices[f.room][id].enabled },
+        'Réglage enregistré',
+      )
+      break
     case 'go':
       go(id)
+      break
+    case 'inventory':
+      go('market', 'bag')
       break
     case 'studies':
       go('grimoire', 'studies')
@@ -459,6 +582,13 @@ async function handle(command) {
     case 'hold':
       carry(f.ingredient)
       close()
+      break
+    case 'dose':
+      if (g.held) {
+        g.dose = Math.max(1, Math.min(g.remaining, g.dose + Number(id)))
+        g.record('auto')
+        updateHUD()
+      }
       break
     case 'rotate':
       if (g.held) scene.offering.rotate()
@@ -543,14 +673,23 @@ async function handle(command) {
         }
         return gather()
       }
+      if (g.place === 'garden') return handle('bed:' + preferredBed(focus))
       if (g.held) return pour()
       if (focus === 'ritual' && (g.escaping || g.target)) {
         selectUid(g.escaping || (!g.entity?.habitat ? g.uid : g.target))
         open('habitat')
       } else if (focus) open(focus)
       break
+    case 'erase':
+      f.glyphs = []
+      f.path = []
+      g.record('auto')
+      draw(true)
+      break
     case 'glyph':
       f.glyphs = f.glyphs.includes(id) ? f.glyphs.filter((x) => x !== id) : [...f.glyphs, id]
+      f.path = []
+      g.record('auto')
       draw(true)
       if (f.glyphs.length === 3) $('[data-act=invoke]').scrollIntoView({ block: 'nearest' })
       break
@@ -567,6 +706,7 @@ async function handle(command) {
       await manifest('summon', {
         ingredients: { ...f.ingredients },
         glyphs: [...f.glyphs],
+        path: f.path,
         seed: f.seed,
         archetype: f.archetype || null,
       })
@@ -588,6 +728,37 @@ async function handle(command) {
     case 'offer':
       put(f.ingredient, Math.min(f.quantity, s.inventory[f.ingredient]))
       go('ritual')
+      break
+    case 'relic':
+      f.relic = id
+      draw(true)
+      break
+    case 'forge':
+      await act('craft_relic', { id: f.relic }, g.catalog.relics[f.relic].name + ' · Relique forgée')
+      sound('gem')
+      break
+    case 'equip':
+      await act(
+        'equip_relic',
+        { id: s.equipped === f.relic ? null : f.relic },
+        s.equipped === f.relic ? 'Relique rangée' : 'Relique équipée',
+      )
+      sound('success')
+      break
+    case 'admire':
+      page = 'admire'
+      veil.hidden = true
+      play.inert = title.inert = false
+      scene.pause(false)
+      play.classList.add('observing')
+      hud.innerHTML = `<div class="upper"><div class="location">${g.catalog.relics[f.relic].name}</div>
+        <div class="right">${ib('photo', 'Camera', 'Télécharger une photo PNG')}${ib('back-relics', 'X', 'Retour à l’atelier')}</div></div>
+        <div class="viewer">Glisser pour pivoter</div>`
+      break
+    case 'back-relics':
+      play.classList.remove('observing')
+      updateHUD()
+      open('alchemy', 'relics')
       break
     case 'gel':
     case 'recipe':
@@ -619,6 +790,25 @@ async function handle(command) {
       f.room = id
       close()
       scene.visit('habitat')
+      break
+    case 'compare': {
+      const previous = [page, tab]
+      close()
+      page = 'compare'
+      play.classList.add('observing')
+      comparison = compare(hud, scene, () => {
+        comparison = null
+        play.classList.remove('observing')
+        updateHUD()
+        open(...previous)
+      })
+      break
+    }
+    case 'end-compare':
+    case 'traits':
+    case 'differences':
+    case 'pivot':
+      comparison(key, id)
       break
     case 'inspect':
     case 'track':
@@ -660,6 +850,7 @@ async function handle(command) {
       break
     case 'target':
       f.archetype = id
+      g.record('auto')
       go('ritual')
       break
     case 'repeat': {
@@ -673,7 +864,9 @@ async function handle(command) {
         ingredients: { ...args.ingredients },
         seed: args.seed,
         glyphs: [...args.glyphs],
+        path: args.path || [],
       })
+      g.record('auto')
       go('ritual')
       break
     }
@@ -708,6 +901,7 @@ panel.addEventListener('input', (e) => {
   }
   if (key) {
     g.form[key] = el.value
+    if (key === 'seed') g.record('auto')
     const submit = $('[data-act="invoke"]')
     if (submit)
       submit.disabled = !(el.value && g.form.glyphs.length === 3 && Object.keys(g.form.ingredients).length)
@@ -731,6 +925,7 @@ panel.addEventListener('change', (e) => {
   if (field === 'quality') markSettings(field, v)
   else if (field === 'uid') selectUid(v)
   else g.form[field] = field === 'value' && /^\d+$/.test(v) ? Number(v) : v
+  if (field === 'archetype' || field === 'uid') g.record('auto')
   draw(true)
 })
 document.addEventListener('keydown', (e) => {
@@ -738,10 +933,16 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (page === 'trace') return finishTrace()
     if (page === 'observe') return observe(false)
+    if (page === 'admire') return dispatch('back-relics')
+    if (page === 'compare') return comparison('escape')
     if (page || playing) dispatch(page ? 'close' : 'open:pause')
     return
   }
-  if (playing && (!page || page === 'observe') && e.code === 'F8') {
+  if (
+    playing &&
+    (!page || page === 'observe' || page === 'compare' || page === 'admire') &&
+    e.code === 'F8'
+  ) {
     e.preventDefault()
     return dispatch('photo')
   }
@@ -764,6 +965,10 @@ document.addEventListener('keydown', (e) => {
   }
   const station = e.code.startsWith('Digit') && Object.keys(stations)[Number(e.code.slice(5)) - 1]
   const cmd = {
+    KeyM: g.state.expedition ? 'return' : 'open:estate',
+    KeyT: g.state.expedition ? null : 'open:clock',
+    KeyB: 'go:devices',
+    Tab: 'inventory',
     KeyC: 'open:contracts',
     KeyP: 'go:portal',
     KeyR: 'rotate',

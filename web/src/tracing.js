@@ -58,8 +58,14 @@ export function trace(overlay, done) {
     if (e.pointerId !== pointer) return
     pointer = null
     add(e)
-    if (order.length === 3) done(order)
-    else overlay.querySelector('p').textContent = 'Tracé incomplet. Recommencez en un seul geste.'
+    if (order.length === 3) {
+      // A bounded vector thumbnail keeps the original stroke for the journal.
+      const stride = Math.ceil(path.length / 280)
+      done(
+        order,
+        path.filter((p, i) => i % stride === 0 || i === path.length - 1).map((p) => p.map(Math.round)),
+      )
+    } else overlay.querySelector('p').textContent = 'Tracé incomplet. Recommencez en un seul geste.'
   }
   area.onpointercancel = () => {
     pointer = null

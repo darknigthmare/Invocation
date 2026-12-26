@@ -1,0 +1,128 @@
+import * as T from 'three'
+
+// Keep the scene in linear light until the final display transform. The
+// four smaller images retain only luminous areas, not a second copy of the
+// full image. Reuse buffers on every frame, including still photographs.
+export function createOptics(renderer) {
+  const supported = renderer.extensions.has('EXT_color_buffer_float')
+  const camera = new T.Camera()
+  const plane = new T.PlaneGeometry(2, 2)
+  const size = new T.Vector2()
+  const draw = new T.Mesh(plane)
+  draw.frustumCulled = false
+  const filter = (uniforms, fragmentShader) =>
+    new T.ShaderMaterial({
+      uniforms,
+      depthTest: false,
+      depthWrite: false,
+      vertexShader: `
+    varying vec2 st;
+    void main() {
+      st=uv;
+      gl_Position=vec4(position.xy,0.,1.);
+    }`,
+      fragmentShader,
+    })
+  const blur = filter(
+    { source: { value: null }, stepSize: { value: new T.Vector2() }, threshold: { value: 0 } },
+    `
+    varying vec2 st;
+    uniform sampler2D source;
+    uniform vec2 stepSize;
+    uniform float threshold;
+    void main(){
+      vec2 d=stepSize;
+      vec3 a=texture2D(source,st).rgb*4.;
+      a+=texture2D(source,st+d).rgb+texture2D(source,st-d).rgb;
+      a+=texture2D(source,st+vec2(-d.x,d.y)).rgb+texture2D(source,st+vec2(d.x,-d.y)).rgb;
+      a=min(a*.125,vec3(10.));
+      float brightest=max(a.r,max(a.g,a.b));
+      a*=mix(1.,smoothstep(.64,2.4,brightest),threshold);
+      gl_FragColor=vec4(a,1.);
+    }`,
+  )
+  const display = filter(
+    {
+      colorImage: { value: null },
+      nearGlow: { value: null },
+      midGlow: { value: null },
+      farGlow: { value: null },
+      stepSize: { value: new T.Vector2() },
+      strength: { value: 0 },
+    },
+    `
+    varying vec2 st;
+    uniform sampler2D colorImage,nearGlow,midGlow,farGlow;
+    uniform vec2 stepSize;
+    uniform float strength;
+    void main(){
+      vec2 x=vec2(stepSize.x,0.), y=vec2(0.,stepSize.y);
+      vec3 mid=texture2D(colorImage,st).rgb;
+      vec3 local=(texture2D(colorImage,st+x).rgb+texture2D(colorImage,st-x).rgb+
+                  texture2D(colorImage,st+y).rgb+texture2D(colorImage,st-y).rgb)*.25;
+      // Preserve silhouettes where a hot light meets a dark foreground.
+      vec3 c=mid+clamp(.24*(mid-local),-.09*mid,.09*mid);
+      vec3 halo=.26*texture2D(nearGlow,st).rgb+.39*texture2D(midGlow,st).rgb+.35*texture2D(farGlow,st).rgb;
+      c+=strength*halo;
+      float luma=dot(c,vec3(.2126,.7152,.0722));
+      c*=mix(vec3(.94,1.,1.068),vec3(1.05,1.016,.972),smoothstep(.012,.55,luma));
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+      gl_FragColor.rgb+=grain/220.;
+    }`,
+  )
+  let targets = []
+  function release() {
+    for (const target of targets) target.dispose()
+    targets = []
+  }
+  function render(scene, view, enabled, strength) {
+    renderer.getDrawingBufferSize(size)
+    if (!enabled || !supported || size.x * size.y > 4500000) {
+      if (targets.length) release()
+      renderer.render(scene, view)
+      return
+    }
+    if (!targets.length) {
+      targets = Array.from(
+        { length: 5 },
+        (_, i) =>
+          new T.WebGLRenderTarget(1, 1, {
+            type: T.HalfFloatType,
+            depthBuffer: i === 0,
+            samples: i === 0 ? 2 : 0,
+          }),
+      )
+    }
+    for (const [i, target] of targets.entries())
+      target.setSize(Math.max(1, size.x >> i), Math.max(1, size.y >> i))
+    const [full, , near, medium, far] = targets
+    try {
+      renderer.setRenderTarget(full)
+      renderer.render(scene, view)
+      draw.material = blur
+      for (let i = 1; i < targets.length; i++) {
+        const prev = targets[i - 1]
+        blur.uniforms.source.value = prev.texture
+        blur.uniforms.stepSize.value.set(1 / prev.width, 1 / prev.height)
+        blur.uniforms.threshold.value = Number(i === 1)
+        renderer.setRenderTarget(targets[i])
+        renderer.render(draw, camera)
+      }
+    } finally {
+      renderer.setRenderTarget(null)
+    }
+    const u = display.uniforms
+    u.colorImage.value = full.texture
+    u.nearGlow.value = near.texture
+    u.midGlow.value = medium.texture
+    u.farGlow.value = far.texture
+    u.strength.value = strength
+    u.stepSize.value.set(1 / full.width, 1 / full.height)
+    draw.material = display
+    renderer.render(draw, camera)
+  }
+  return { render, release, supported }
+}

@@ -21,6 +21,7 @@ from alchemy import RECIPES, experimental_recipes
 from anatomy import MODULES
 from cli import G, new_world
 from economy import BUILD_COST, market_catalog
+from estate import CROPS, DEVICES, RELICS, clock, plot_status
 from habitats import KEYS, defaults
 from packs import manifest
 from power_profiles import resolve_powers
@@ -56,6 +57,9 @@ def catalog():
         "habitatDefaults": {rig: defaults(rig) for rig in MODULES},
         "realms": REALMS,
         "expeditionBonus": EXPEDITION_BONUS,
+        "crops": CROPS,
+        "devices": DEVICES,
+        "relics": RELICS,
     }
 
 
@@ -103,6 +107,9 @@ def snapshot(key, world, result):
         raise ActionError("Limite de taille de la sauvegarde atteinte.")
     state = json.loads(raw)
     state["contracts"] = world.contracts()
+    state["expeditionBonus"] = world.expedition_bonus
+    state["clock"] = clock(world.cycles)
+    state["plots"] = [plot_status(plot, world.cycles) for plot in world.plots]
     for uid, entity in state["entities"].items():
         entity["genome"]["seed"] = str(entity["genome"]["seed"])
         entity["powers"] = powers(world.entities[uid].genome)
@@ -111,6 +118,16 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Invalid relic": "Relique inconnue.",
+    "Already crafted": "Cette relique a déjà été fabriquée.",
+    "Unowned relic": "Fabriquez cette relique avant de l’équiper.",
+    "Invalid planter": "Jardinière inconnue.",
+    "Occupied planter": "Récoltez cette jardinière avant de semer à nouveau.",
+    "Invalid crop": "Variété inconnue.",
+    "Not ready to reap": "Aucune floraison prête à récolter dans cette jardinière.",
+    "Invalid device": "Automate inconnu.",
+    "Already installed": "Cet automate est déjà installé dans cet habitat.",
+    "Invalid device setting": "Installez cet automate avant de le régler.",
     "Already exploring": "Revenez à la demeure avant de repartir.",
     "Unknown realm": "Dimension inconnue.",
     "No expedition": "Aucune expédition en cours.",
@@ -179,6 +196,18 @@ def perform(world, action, args):
         raise ActionError("Revenez à la demeure pour effectuer cette action.")
     if action == "depart":
         return world.depart(args["theme"])
+    if action == "craft_relic":
+        return world.craft_relic(args["id"])
+    if action == "equip_relic":
+        return world.equip_relic(args["id"])
+    if action == "sow":
+        return world.sow(args["index"], args["kind"])
+    if action == "reap":
+        return world.reap(args["index"])
+    if action == "install":
+        return world.install(args["habitat"], args["device"])
+    if action == "set_device":
+        return world.set_device(args["habitat"], args["device"], args["enabled"])
     if action == "rename":
         return world.rename(args["uid"], args["name"])
     if action == "annotate":

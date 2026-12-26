@@ -52,6 +52,17 @@ import {
   Camera,
   Aperture,
   NotebookPen,
+  Sunrise,
+  Sunset,
+  Sun,
+  Map,
+  Cog,
+  Sprout,
+  Droplets,
+  Bell,
+  Scale,
+  GitCompare,
+  ScanEye,
 } from 'lucide'
 const icons = {
   Volume2,
@@ -106,6 +117,17 @@ const icons = {
   Camera,
   Aperture,
   NotebookPen,
+  Sunrise,
+  Sunset,
+  Sun,
+  Map,
+  Cog,
+  Sprout,
+  Droplets,
+  Bell,
+  Scale,
+  GitCompare,
+  ScanEye,
 }
 export const $ = (sel) => document.querySelector(sel)
 export const icon = (key) =>
@@ -127,6 +149,7 @@ export const stations = {
   habitat: ['Habitats', 'Castle', 'Confinement'],
   grimoire: ['Grimoire', 'BookOpen', 'Grimoire'],
   portal: ['Portail', 'Aperture', 'Les Failles'],
+  garden: ['Serre', 'Sprout', 'Serre des Veilles'],
 }
 export const species = {
   biped: 'Bipède',

@@ -46,7 +46,7 @@ export function atlas(_, playing) {
     <p>${destination.story}</p>
     <div class="spoils">${game.catalog.realms[current].map((id) => '<span>' + icon('Gem') + asset(id) + '</span>').join('')}</div>
     <div class="departure">
-    <div>${icon('Coins')} +${game.catalog.expeditionBonus} crédits <small>au retour avec les trois éclats</small></div>
+    <div>${icon('Coins')} +${playing ? game.state.expeditionBonus : Number(resume?.expeditionBonus) || game.catalog.expeditionBonus} crédits <small>au retour avec les trois éclats</small></div>
     ${btn('depart', icon('Telescope') + (resume ? 'Rejoindre la partie' : 'Franchir le seuil'), 'primary')}</div>
     ${resume ? '<small>Reprise de la sauvegarde automatique. Une traversée en cours reprendra dans son propre monde.</small>' : ''}
     </div></div>`
@@ -97,7 +97,7 @@ export function cargo(returning) {
   const full = collected.length === 3
   return `<div class="${theme}"><h4>${realms[theme].title}</h4>
     <div class="rows">${game.catalog.realms[theme].map((id, i) => `<div class="row"><span>${asset(id)}</span><b>${collected.includes(i) ? 'Acquis' : 'À trouver'}</b></div>`).join('')}</div>
-    <p>${full ? `Expédition complète. La prime de ${game.catalog.expeditionBonus} crédits vous attend au retour.` : 'Vous garderez les ressources trouvées. Un retour anticipé met fin à la traversée sans prime.'}</p>
+    <p>${full ? `Expédition complète. La prime de ${game.state.expeditionBonus} crédits vous attend au retour.` : 'Vous garderez les ressources trouvées. Un retour anticipé met fin à la traversée sans prime.'}</p>
     ${returning || full ? btn('leave-rift', 'Rentrer au sanctuaire', 'primary') : ''}${btn('close', 'Continuer l’exploration', 'tool')}</div>`
 }
 export function readyCount() {

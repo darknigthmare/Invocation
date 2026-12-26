@@ -20,7 +20,7 @@ const behavior = {
   seeking_energy: 'Épuisé',
   awaiting_transfer: 'En attente',
 }
-const personality = {
+export const personality = {
   docile: 'Docile',
   curious: 'Curieux',
   territorial: 'Territorial',
@@ -33,7 +33,7 @@ const environment = {
   energy: 'Énergie',
   containment: 'Confinement',
 }
-const traits = {
+export const traits = {
   head: 'Tête',
   arms: 'Bras',
   legs: 'Pattes',
@@ -44,7 +44,7 @@ const traits = {
   palette: 'Teinte',
   scale_percent: 'Taille (%)',
 }
-const values = {
+export const values = {
   horned: 'Cornue',
   masked: 'Masquée',
   smooth: 'Lisse',
@@ -121,7 +121,7 @@ const searchable = (rows, title) =>
   `<label class="search">${icon('Search')}<input type="search" placeholder="${title}" aria-label="${title}"></label><div class="catalog">${rows.join('')}<p class="empty" hidden>Aucun résultat.</p></div>`
 const entry = (action, main, info, tail, disabled = false) =>
   btn(action, `<span>${main}${small(info)}</span><b>${tail}</b>`, 'entry', disabled)
-const idPairs = (ids) =>
+export const idPairs = (ids) =>
   ids.map((id) => [
     id,
     (g.state.entities[id].name || getName(g.state.entities[id].genome.family)) + ' · ' + id.slice(0, 6),
@@ -134,6 +134,13 @@ const availability = (rig) =>
       !g.ids.some((id) => g.state.entities[id].habitat === k),
   )
 
+function sketch(path) {
+  if (!path?.length) return ''
+  return `<svg class="stroke" role="img" aria-label="Tracé du rituel" viewBox="0 0 580 580">
+    <circle cx="290" cy="290" r="217" /><circle cx="290" cy="290" r="250" stroke-dasharray="4 21"/>
+    <polyline stroke-linecap="round" stroke-linejoin="round" points="${escape(path.join(' '))}"/>
+    <circle cx="290" cy="139" r="23"/><circle cx="421" cy="366" r="23"/><circle cx="159" cy="366" r="23"/></svg>`
+}
 export function ritual() {
   const { form: f, catalog: c, state: s } = g
   const allowed = c.creatures.filter((r) => g.active.includes(r.pack))
@@ -181,7 +188,9 @@ export function ritual() {
     meter('Stabilité estimée', stability * 100) +
     heading('II · Activer les trois glyphes') +
     glyphs +
-    tool('trace', 'Tracer à la main', 'Orbit') +
+    (f.path.length
+      ? `<div class="traced">${sketch(f.path)}${tool('trace', 'Retracer', 'Orbit')}${ib('erase', 'RotateCcw', 'Effacer les glyphes')}</div>`
+      : tool('trace', 'Tracer à la main', 'Orbit')) +
     primary(
       'invoke',
       'Invoquer' + (f.archetype ? ' · ' + name(f.archetype) : ''),
@@ -249,10 +258,52 @@ export function market(tab) {
     )
   )
 }
+function relics() {
+  const { catalog: c, state: s, form: f } = g
+  const id = f.relic
+  const r = c.relics[id]
+  const owned = s.relics.includes(id)
+  const worn = s.equipped === id
+  const enough = Object.entries(r.ingredients).every(([key, count]) => s.inventory[key] >= count)
+  const glyphs = { hourglass: 'Hourglass', ring: 'Orbit', mirror: 'ScanEye' }
+  const sources = {
+    'MIN-001': 'Serre · Lys de lune',
+    'POU-004': 'Serre · Rose de braise',
+    'MIN-002': 'Serre · Aster céleste',
+    'POU-001': 'Îles du Néant · Premier éclat',
+    'POU-017': 'Givre éternel · Premier éclat',
+  }
+  return (
+    dataRow('Relique active', c.relics[s.equipped]?.name || 'Aucune') +
+    `<div class="tabs relics">${Object.keys(c.relics)
+      .map((k) =>
+        btn(
+          'relic:' + k,
+          icon(glyphs[k]) + c.relics[k].name.split(' ')[0] + (s.equipped === k ? ' ✦' : ''),
+          id === k ? 'active' : '',
+        ),
+      )
+      .join('')}</div>` +
+    heading(r.name) +
+    note(r.description) +
+    tool('admire', 'Examiner en 3D', 'Eye') +
+    (owned
+      ? primary('equip', worn ? 'Ranger la relique' : 'Équiper la relique')
+      : dataRow('Solde', cash(s.credits)) +
+        list(
+          Object.entries(r.ingredients).map(([k, n]) =>
+            entry('shop:' + k, name(k), sources[k] + ' · Marché', (s.inventory[k] || 0) + ' / ' + n),
+          ),
+        ) +
+        primary('forge', 'Forger · ' + r.cost + ' crédits', !enough || s.credits < r.cost)) +
+    note('Une seule relique peut être active. En changer conserve les précédentes dans l’atelier.')
+  )
+}
 export function alchemy(tab) {
   const { catalog: c, state: s, form: f } = g
   const r = g.byId[f.recipe]
-  let out = tabs(tab, { alchemy: 'Préparer', recipes: 'Toutes les recettes' })
+  let out = tabs(tab, { alchemy: 'Préparer', recipes: 'Recettes', relics: 'Reliques' })
+  if (tab === 'relics') return out + relics()
   if (tab === 'recipes')
     return (
       out +
@@ -340,6 +391,10 @@ function specimen(e) {
   )
 }
 
+const comparison = () =>
+  g.visibleIds.length >= 2
+    ? tool('compare', 'Comparer en 3D', 'GitCompare')
+    : note('Le comparateur 3D requiert deux spécimens issus de packs actifs.')
 function profile(e) {
   const events = { fed: 'Repas', played: 'Jeu', slept: 'Repos', care_received: 'Soin reçu', ...powers }
   const record = e.memory
@@ -358,7 +413,7 @@ function profile(e) {
   ${heading('Mémoire récente')}${note(record || 'Aucune interaction enregistrée.')}
   ${note('Alternez jeu et nourriture pour gagner sa confiance. Une satiété ou une stimulation faible augmente son stress.')}
   ${parents.length ? heading('Filiation') + parents.map((entity, i) => entry('track:' + e.parents[i], showName(entity), e.parents[i].slice(0, 6), icon('Eye'))).join('') : ''}
-  ${tool('inspect', 'Observer en 3D', 'Eye')}
+  ${tool('inspect', 'Observer en 3D', 'Eye')}${comparison()}
   <label class="field">Notes de terrain
     <textarea id="field-note" rows="4" maxlength="500" placeholder="Habitudes, observations, pistes de recherche…">${escape(e.note || '')}</textarea>
   </label>${tool('annotate', 'Enregistrer la note', 'NotebookPen')}`
@@ -434,6 +489,7 @@ export function habitat(tab) {
         'Résident',
         resident ? escape(s.entities[resident].name) || name(s.entities[resident].genome.family) : 'Libre',
       ) +
+      tool('go:devices', 'Automates de la cellule', 'Cog') +
       dataRow('Compatibilité', s.habitats[k].map((r) => species[r]).join(', ')) +
       duo(
         tool('power', s.power[k] ? 'Couper le courant' : 'Rétablir', 'Zap'),
@@ -533,13 +589,14 @@ export function grimoire(tab, playing) {
         ? note(
             'Après la première invocation, retrouvez ici les génomes, leurs origines et les traits transmis.',
           )
-        : list(
+        : comparison() +
+          list(
             g.journal.map(({ uid, args, cycle }) => {
               const e = g.state.entities[uid]
               if (!e) return ''
               return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + ' · Graine ' + escape(args.seed))}
       ${note(args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
-      ${dataRow('Génome v' + e.genome.version, e.genome.seed)}
+      ${sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
       ${meter('Stabilité', e.genome.stability * 100)}
       ${list(Object.entries(e.anatomy).map(([k, v]) => dataRow(traits[k], values[v] || v)))}
       ${note(e.powers.map(name).join(' · '))}
@@ -573,7 +630,9 @@ export function other(page, playing) {
       return (
         primary('close', 'Reprendre') +
         tool('photo', 'Télécharger une photo', 'Camera') +
-        (g.state.expedition ? tool('return', 'Retour au sanctuaire', 'House') : '') +
+        (g.state.expedition
+          ? tool('return', 'Retour au sanctuaire', 'House')
+          : duo(tool('open:estate', 'Plan', 'Map'), tool('open:log', 'Registre', 'Bell'))) +
         tool('open:contracts', 'Contrats', 'ScrollText') +
         tool('open:saves', 'Sauvegarder et charger', 'Save') +
         tool('open:settings', 'Paramètres', 'Settings') +
@@ -596,11 +655,14 @@ export function other(page, playing) {
     case 'saves':
       return (
         list(
-          ['auto', 'slot1', 'slot2', 'slot3'].map((slot, i) => {
+          ['auto', 'slot1', 'slot2', 'slot3', ...(read('previous') ? ['previous'] : [])].map((slot, i) => {
             const file = read(slot)
-            return `<article>${heading(i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (realms[file.destination]?.title ? note(realms[file.destination].title) : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
           }),
-        ) + note('Les sauvegardes sont locales à ce navigateur et liées à cette installation.')
+        ) +
+        note(
+          'Sauvegardes locales à cette installation et à ce navigateur. L’état précédent garde une copie avant la dernière modification du monde si l’espace le permet.',
+        )
       )
     case 'settings':
       return (
@@ -620,6 +682,8 @@ export function other(page, playing) {
             settings.quality,
           ),
         ) +
+        tool('toggle:cinema', 'Éclairage cinématique', settings.cinema ? 'Check' : 'Minus') +
+        small('Lueurs et contraste filmique avec une carte compatible. Désactivés en mode Performance.') +
         tool('toggle:motion', 'Effets de mouvement', settings.motion ? 'Check' : 'Minus') +
         tool('toggle:hints', 'Indications de jeu', settings.hints ? 'Check' : 'Minus') +
         tool('fullscreen', 'Plein écran', document.fullscreenElement ? 'Minimize' : 'Maximize') +
@@ -634,7 +698,9 @@ export function other(page, playing) {
           dataRow('Courir', 'Maj'),
           dataRow('Interagir / Verser', 'E'),
           dataRow('Tourner / Ranger la fiole', 'R / G'),
-          dataRow('Accès aux salles', '1 – 6'),
+          dataRow('Accès aux salles', '1 – 7'),
+          dataRow('Plan / Temps / Automates', 'M / T / B'),
+          dataRow('Réserve', 'Tab'),
           dataRow('Portail / Contrats', 'P / C'),
           dataRow('Grimoire / Études', 'J / K'),
           dataRow('Sauvegardes', 'F2'),
@@ -646,6 +712,14 @@ export function other(page, playing) {
         ) +
         note(
           'Dans la réserve, sélectionnez un ingrédient puis Prendre en main. Rejoignez le cercle et versez la fiole. Le stock reste intact jusqu’à la manifestation.',
+        ) +
+        heading('Comparateur') +
+        note(
+          'À partir de deux spécimens, ouvrez le Journal du grimoire ou Identité dans les habitats. Faites glisser les modèles pour les examiner sous le même angle. Le tableau des traits surligne leurs différences.',
+        ) +
+        heading('Serre et automates') +
+        note(
+          'La touche 7 ouvre la serre. Choisissez une vasque ou approchez-vous et appuyez sur E. Chaque essence prospère à certaines heures. Avancez le temps avec T. Les habitants continuent à évoluer pendant l’attente. Dans Cellules, installez un automate pour leur entretien en votre absence.',
         ) +
         heading('Expéditions') +
         note(
@@ -661,12 +735,17 @@ export function other(page, playing) {
         primary('close', 'Compris')
       )
     case 'credits':
-      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${small('Version 0.2.0 · Prototype jouable')}</div>`
+      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${small('Version 0.3.0 · Prototype jouable')}</div>`
   }
 }
 export const pages = { ritual, market, alchemy, habitat, grimoire }
 export const titles = {
   ...Object.fromEntries(Object.entries(stations).map(([k, v]) => [k, v[2]])),
+  estate: 'Plan de la demeure',
+  bed: 'Serre des Veilles',
+  log: 'Registre de la demeure',
+  devices: 'Automates',
+  clock: 'Horloge de la demeure',
   contracts: 'Contrats',
   lock: 'Le sceau astral',
   bag: 'Butin',

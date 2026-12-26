@@ -1,4 +1,6 @@
 # Bible de jeu — ABYSSARIUM
+La bible décrit la direction du jeu. Le [bilan de l’édition web](ETAT_DU_JEU.md) distingue les systèmes jouables, les limites des prototypes et les fonctionnalités à commencer.
+
 ## Vision
 Simulation immersive solo adulte, horreur gothique, satanisme fictionnel, cosmique et organique. Une demeure isolée évolutive, sans monde ouvert obligatoire ni combat conventionnel imposé. Références : Cthulhu/Lovecraft, Hellraiser, Succubus, Tormentor, Re-Animator, Agony, Scorn, The Thing, The Fly, Dead Space, Alien, Prometheus, The Void, Event Horizon, Silent Hill, Resident Evil, Doom, Jericho, Undying, Evil Dead, Bloodborne, Darkest Dungeon, Amnesia, SOMA, SCP, The Mortuary Assistant, The Autopsy of Jane Doe, The Ritual, Pan's Labyrinth, From Beyond, Phantasm, Society, Color Out of Space, Berserk, Diablo, Fear & Hunger, Darkwood, Carrion, Prototype. Références gameplay : Potion Craft, Spore, Planet Zoo, Slime Rancher, House Flipper, Phasmophobia.
 ## Boucle

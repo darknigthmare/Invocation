@@ -72,6 +72,7 @@ def check(page):
     for pt in centers[1:]:
         page.mouse.move(*pt, steps=7)
     page.mouse.up()
+    assert page.locator(".stroke polyline").get_attribute("points")
     capture("rituel")
     reply = click("invoke", "summon")
     uid = reply["result"]
@@ -161,6 +162,7 @@ def check(page):
     click("go:grimoire")
     click("tab:journal")
     assert state["entities"][uid]["genome"]["seed"] in page.locator("#panel").inner_text()
+    assert page.locator(".stroke polyline").get_attribute("points")
     capture("journal")
     click("close")
     page.set_viewport_size({"width": 390, "height": 844})

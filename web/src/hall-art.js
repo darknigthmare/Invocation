@@ -19,7 +19,7 @@ function paint(width, draw, height = width) {
 
 export function marble(rand) {
   // Seamless octaves with periodic border samples. Pack height gradients and
-  // veins in the same texture to keep the stone pass to one lookup.
+  // veins together for sampling at two different scales.
   const n = 512
   const values = new Float32Array(n * n)
   for (let k = 4; k <= n; k *= 2) {
@@ -163,66 +163,149 @@ export function sigil(rand) {
 
 export function rose(rand) {
   return paint(1024, (c) => {
-    const lead = '#081623',
-      gold = '#efb76a',
-      ice = '#beffff'
+    const lead = '#050a19',
+      gold = '#ffcb77',
+      ice = '#baf6ff'
     ring(c, 1, lead, 0.025, lead)
-    const palette = ['#26a7de', '#a2f6ff', '#5388dc', '#2b547e', '#192753', '#85dfee']
+    const palette = ['#05b2cb', '#6ee6ff', '#3258ad', '#20295f', '#192753', '#96e9f4']
     repeat(c, 96, (i) => {
       c.translate(0, -0.927)
       c.fillStyle = i % 4 === 0 ? gold : palette[i % 6]
-      c.fillRect(-0.026, -0.036, 0.052, 0.072)
+      c.fillRect(-0.027, -0.036, 0.054, 0.072)
+      c.strokeStyle = lead
+      c.lineWidth = 0.004
+      star(c, 4, 1, 0.028)
     })
     for (const r of [0.98, 0.883, 0.855, 0.33]) ring(c, r, ice, 0.005)
     repeat(c, 16, (i) => {
       c.rotate(Math.PI / 16)
       c.translate(0, -0.766)
-      ring(c, 0.076, ice, 0.009, i % 2 ? '#f18761' : '#4177b6')
-      ring(c, 0.035, gold, 0.009, lead)
+      ring(c, 0.076, ice, 0.009, i % 2 ? '#ee7649' : '#4177b6')
+      ring(c, 0.058, lead, 0.006)
+      ring(c, 0.041, lead, 0.005, i % 2 ? gold : '#1494cb')
+      star(c, 6, 2, 0.042)
+      c.translate(0, 0.122)
+      ring(c, 0.017, gold, 0.006)
+      c.translate(0, 0.06)
+      star(c, 4, 1, 0.025)
     })
     repeat(c, 16, (i) => {
-      c.beginPath()
-      c.moveTo(0, -0.848)
-      c.bezierCurveTo(-0.16, -0.74, -0.08, -0.46, 0, -0.298)
-      c.bezierCurveTo(0.08, -0.46, 0.16, -0.74, 0, -0.848)
-      c.closePath()
+      const petal = new Path2D()
+      petal.moveTo(0, -0.848)
+      petal.bezierCurveTo(-0.16, -0.74, -0.08, -0.46, 0, -0.298)
+      petal.bezierCurveTo(0.08, -0.46, 0.16, -0.74, 0, -0.848)
+      petal.closePath()
       c.save()
-      c.clip()
+      c.clip(petal)
       c.fillStyle = ice
-      c.fill()
+      c.fill(petal)
+      // Interlocking lozenges held in lead cames.
       for (let k = 0; k < 80; k++) {
-        const x = rand() * 0.19 - 0.095,
-          y = -0.85 + rand() * 0.56
+        const col = k % 5,
+          row = Math.floor(k / 5)
+        const x = (col - 2 + (row % 2) * 0.5) * 0.056 + (rand() - 0.5) * 0.005
+        const y = -0.85 + row * 0.037 + (rand() - 0.5) * 0.005
         c.fillStyle = palette[Math.floor(rand() * palette.length)]
-        c.fillRect(x, y, 0.035, 0.075)
+        c.beginPath()
+        c.moveTo(x, y - 0.038)
+        c.lineTo(x + 0.029, y)
+        c.lineTo(x, y + 0.038)
+        c.lineTo(x - 0.029, y)
+        c.closePath()
+        c.fill()
+        c.lineWidth = 0.003
+        c.strokeStyle = lead
+        c.stroke()
       }
       c.restore()
       c.lineWidth = 0.031
       c.strokeStyle = lead
-      c.stroke()
+      c.stroke(petal)
       c.lineWidth = 0.004
       c.strokeStyle = ice
-      c.stroke()
-      c.translate(0, -0.682)
-      ring(c, 0.046, lead, 0.012, i % 2 ? gold : ice)
-      c.translate(0, 0.137)
-      ring(c, 0.028, lead, 0.009, ice)
+      c.stroke(petal)
+      c.translate(0, -0.674)
+      ring(c, 0.055, lead, 0.009, i % 2 ? '#ac4528' : '#153970')
+      ring(c, 0.042, gold, 0.005)
+      star(c, 7, 3, 0.038)
+      c.translate(0, 0.141)
+      ring(c, 0.027, lead, 0.009, i % 2 ? gold : ice)
+      c.translate(0, 0.09)
+      star(c, 4, 1, 0.018)
     })
-    ring(c, 0.323, lead, 0.017, '#1c455a')
+    ring(c, 0.323, lead, 0.017, '#0f2743')
     ring(c, 0.316, gold, 0.009)
     repeat(c, 8, () => {
       c.translate(0, -0.213)
-      ring(c, 0.074, ice, 0.008, '#51b5d8')
-      ring(c, 0.044, lead, 0.009, ice)
+      ring(c, 0.074, ice, 0.008, '#1d69bc')
+      ring(c, 0.052, lead, 0.009, '#65d5e0')
+      star(c, 4, 1, 0.044)
+      ring(c, 0.016, ice, 0.005, gold)
     })
     ring(c, 0.156, lead, 0.016, gold)
-    ring(c, 0.134, ice, 0.009, '#fff7dd')
+    ring(c, 0.134, ice, 0.009, '#132341')
+    star(c, 7, 3, 0.12)
+    star(c, 7, 2, 0.12)
+    ring(c, 0.031, gold, 0.004, ice)
     c.globalCompositeOperation = 'source-atop'
     for (let i = 0; i < 26000; i++) {
       c.fillStyle = rand() < 0.5 ? '#08213c33' : '#d6ecff13'
       c.fillRect(rand() * 2 - 1, rand() * 2 - 1, 0.012, 0.008)
     }
   })
+}
+
+// Four lancets share one texture. The arch silhouette also serves as a
+// cutout, so its masonry surround can still catch light independently.
+export function lancet() {
+  return paint(
+    256,
+    (c) => {
+      const gold = '#ffbd60',
+        iron = '#051323'
+      c.beginPath()
+      c.moveTo(-1, 3.5)
+      c.lineTo(-1, -1.2)
+      c.quadraticCurveTo(-0.94, -2.61, 0, -3.5)
+      c.quadraticCurveTo(0.94, -2.61, 1, -1.2)
+      c.lineTo(1, 3.5)
+      c.closePath()
+      c.fillStyle = iron
+      c.fill()
+      c.clip()
+      for (let i = -5; i <= 5; i++) {
+        for (let j = -13; j <= 13; j++) {
+          c.save()
+          c.translate(i * 0.44 + (j % 2) * 0.22, j * 0.316)
+          c.scale(0.72, 1)
+          c.strokeStyle = iron
+          c.lineWidth = 0.041
+          star(c, 4, 1, 0.31)
+          c.fillStyle = ['#327399', '#1c376d', '#66ccd5', '#15356f'][Math.abs(31 * i + 9 * j) % 4]
+          c.fill()
+          c.restore()
+        }
+      }
+      for (const dir of [-1, 1]) {
+        c.fillStyle = iron
+        c.fillRect(0.31 * dir - 0.043, -2, 0.086, 5.5)
+        c.fillRect(0.85 * dir - 0.043, -2, 0.086, 5.5)
+        for (let i = 0; i < 5; i++) {
+          c.save()
+          c.translate(0.31 * dir, i * 0.95 - 1.1)
+          ring(c, 0.103, iron, 0.043, gold)
+          c.restore()
+        }
+      }
+      c.translate(0, -2.03)
+      ring(c, 0.69, iron, 0.09, '#144066')
+      ring(c, 0.54, gold, 0.034)
+      star(c, 7, 3, 0.56)
+      star(c, 7, 2, 0.56)
+      ring(c, 0.15, gold, 0.04, '#adfaff')
+    },
+    896,
+  )
 }
 
 export function banner() {
@@ -237,7 +320,12 @@ export function banner() {
       c.lineTo(-1, 2.1)
       c.closePath()
       c.clip()
-      c.fillStyle = '#a11624'
+      const velvet = c.createLinearGradient(-1, -3, 1, 3)
+      velvet.addColorStop(0, '#5d122c')
+      velvet.addColorStop(0.4, '#c22a31')
+      velvet.addColorStop(0.8, '#711526')
+      velvet.addColorStop(1, '#340818')
+      c.fillStyle = velvet
       c.fillRect(-1, -3, 2, 6)
       const gold = '#f5b954'
       c.lineWidth = 0.1
@@ -246,16 +334,55 @@ export function banner() {
       c.scale(0.86, 0.95)
       c.lineWidth = 0.018
       c.stroke()
+      for (const dir of [-1, 1]) {
+        c.save()
+        c.translate(dir * 1.038, -2.8)
+        for (let i = 0; i < 22; i++) {
+          star(c, 4, 1, 0.058)
+          c.translate(0, 0.224)
+        }
+        c.restore()
+      }
       c.translate(0, -0.7)
       ring(c, 0.7, gold, 0.03)
       ring(c, 0.62, gold, 0.015)
+      c.save()
+      repeat(c, 28, (i) => {
+        c.beginPath()
+        c.moveTo(0, -0.72)
+        c.lineTo(0.027, -0.77)
+        c.lineTo(0, i % 2 ? -0.9 : -0.83)
+        c.lineTo(-0.027, -0.77)
+        c.closePath()
+        c.fillStyle = i % 2 ? gold : '#f09b3d'
+        c.fill()
+      })
+      c.restore()
+      star(c, 7, 2, 0.54)
       star(c, 7, 3, 0.73)
       ring(c, 0.16, gold, 0.02)
       c.fillStyle = gold
       c.fillRect(-0.014, 0.68, 0.028, 2.3)
       c.translate(0, 2.1)
       star(c, 4, 1, 0.34)
+      star(c, 4, 1, 0.21)
+      for (const side of [-1, 1]) {
+        c.save()
+        c.scale(side, 1)
+        c.beginPath()
+        c.moveTo(0.13, 0.96)
+        c.bezierCurveTo(0.65, 0.37, 0.11, -0.23, 0.56, -1.1)
+        c.lineTo(0.5, -0.88)
+        c.bezierCurveTo(0.2, -0.18, 0.81, 0.39, 0.13, 0.96)
+        c.fill()
+        c.stroke()
+        c.restore()
+      }
       c.resetTransform()
+      for (let i = 0; i < 768; i += 2) {
+        c.fillStyle = 'rgba(12,2,8,.14)'
+        c.fillRect(0, i, 256, 1)
+      }
       for (let i = 0; i < 256; i++) {
         c.fillStyle = 'rgba(12,2,8,' + (0.34 + 0.23 * Math.sin(i * 0.128) + 0.09 * Math.sin(i * 0.312)) + ')'
         c.fillRect(i, 0, 1, 768)
@@ -265,16 +392,25 @@ export function banner() {
   )
 }
 
-export function glowMap() {
+export function glowMap(contact = false) {
   return paint(128, (c) => {
     const gradient = c.createRadialGradient(0, 0, 0, 0, 0, 1)
-    for (const [stop, alpha] of [
-      [0, 1],
-      [0.12, 0.66],
-      [0.28, 0.29],
-      [0.52, 0.092],
-      [1, 0],
-    ]) {
+    const stops = contact
+      ? [
+          [0, 1],
+          [0.28, 0.94],
+          [0.42, 0.65],
+          [0.65, 0.18],
+          [1, 0],
+        ]
+      : [
+          [0, 1],
+          [0.12, 0.66],
+          [0.28, 0.29],
+          [0.52, 0.092],
+          [1, 0],
+        ]
+    for (const [stop, alpha] of stops) {
       gradient.addColorStop(stop, 'rgba(255,255,255,' + alpha + ')')
     }
     c.fillStyle = gradient

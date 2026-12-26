@@ -5,6 +5,7 @@ import json
 from affinity import invoke_affinity
 from simulation import Genome
 from anatomy import resolve, MODULES
+from estate import CROPS, DEVICES, LOG_LIMIT, PLOTS, RELICS, enchant
 import random
 import hashlib
 import re
@@ -27,6 +28,10 @@ CONTRACTS = {
     "hybrid": ("Héritage", "Obtenir un hybride de deux donneurs.", 1, 100),
     "expedition": ("Premier relevé", "Revenir d’une dimension avec les trois prélèvements.", 1, 40),
     "exploration": ("Atlas des mondes", "Réussir une expédition complète dans chaque dimension.", 3, 150),
+    "garden": ("Première floraison", "Récolter les cristaux d’une jardinière.", 1, 25),
+    "herbarium": ("Herbier des Veilles", "Récolter chacune des trois variétés de la serre.", len(CROPS), 75),
+    "mechanic": ("Mécanique occulte", "Installer un automate dans un habitat.", 1, 30),
+    "watch": ("Veille autonome", "Laisser un automate intervenir dans un habitat.", 1, 45),
 }
 
 @dataclass
@@ -54,6 +59,9 @@ class Entity:
     meals: int = 0
     resident_cycles: int = 0
     activity_until: int = 0
+
+    def clean(self):
+        self.contamination = max(0, self.contamination - 40)
 
     def interact(self, action, cycle):
         if action == "feed":
@@ -118,6 +126,122 @@ class World:
     expedition: dict | None = None
     expeditions: dict = field(default_factory=lambda: dict.fromkeys(REALMS, 0))
     claimed: list = field(default_factory=list)
+    plots: list = field(default_factory=lambda: [None] * PLOTS)
+    harvests: dict = field(default_factory=lambda: dict.fromkeys(CROPS, 0))
+    devices: dict = field(default_factory=dict)
+    incidents: list = field(default_factory=list)
+    relics: list = field(default_factory=list)
+    equipped: str | None = None
+
+    def _record(self, event_type, message, **context):
+        """A player-facing timeline independent of the simulation event history."""
+        habitat = context.get("habitat")
+        if habitat is not None:
+            label = {"physical": "Enclos physique", "spectral": "Chambre spectrale"}.get(habitat, habitat)
+            message = f"{label} · {message}"
+        if "index" in context:
+            message = f"Jardinière {context['index'] + 1} · {message}"
+        self.incidents.append({"type": event_type, "cycle": self.cycles, "message": message, **context})
+        del self.incidents[:-LOG_LIMIT]
+
+    def craft_relic(self, relic):
+        if not isinstance(relic, str) or relic not in RELICS:
+            raise ValueError("Invalid relic")
+        if relic in self.relics:
+            raise ValueError("Already crafted")
+        recipe = RELICS[relic]
+        if self.credits < recipe["cost"]:
+            raise ValueError("Insufficient credits")
+        ingredients = recipe["ingredients"]
+        if any(self.inventory.get(key, 0) < count for key, count in ingredients.items()):
+            raise ValueError("Insufficient ingredients")
+        self.credits -= recipe["cost"]
+        for key, count in ingredients.items():
+            self.inventory[key] -= count
+        self.relics.append(relic)
+        self._record("craft_relic", f"Atelier · {recipe['name']} fabriqué.", relic=relic)
+        return recipe["cost"]
+
+    def equip_relic(self, relic):
+        if relic is not None and (not isinstance(relic, str) or relic not in self.relics):
+            raise ValueError("Unowned relic")
+        if self.equipped == relic:
+            return
+        target = self.equipped if relic is None else relic
+        status = "retiré" if relic is None else "équipé"
+        self.equipped = relic
+        self._record("equip_relic", f"{RELICS[target]['name']} {status}.", relic=target,
+                     enabled=relic is not None)
+
+    @property
+    def expedition_bonus(self):
+        return EXPEDITION_BONUS + (30 if self.equipped == "ring" else 0)
+
+    def _plot(self, index):
+        if type(index) is not int or not 0 <= index < len(self.plots):
+            raise ValueError("Invalid planter")
+        return self.plots[index]
+
+    def sow(self, index, kind):
+        if self._plot(index) is not None:
+            raise ValueError("Occupied planter")
+        if not isinstance(kind, str) or kind not in CROPS:
+            raise ValueError("Invalid crop")
+        crop = CROPS[kind]
+        if self.credits < crop["cost"]:
+            raise ValueError("Insufficient credits")
+        self.plots[index] = enchant(kind, self.cycles, boosted=self.equipped == "hourglass")
+        self.credits -= crop["cost"]
+        self._record("sow", f"{crop['name']} en croissance.", index=index, kind=kind)
+
+    def reap(self, index):
+        plot = self._plot(index)
+        if not plot or plot["ready_at"] > self.cycles:
+            raise ValueError("Not ready to reap")
+        kind = plot["kind"]
+        crop = CROPS[kind]
+        ingredient, quantity = crop["ingredient"], crop["quantity"]
+        self.inventory[ingredient] = self.inventory.get(ingredient, 0) + quantity
+        self.harvests[kind] += 1
+        self.plots[index] = None
+        self._record("reap", f"Récolte terminée · {crop['name']}.", index=index, kind=kind)
+        return {"kind": kind, "ingredient": ingredient, "quantity": quantity}
+
+    def _device(self, habitat, device):
+        if not isinstance(habitat, str) or habitat not in self.habitats:
+            raise ValueError("Unknown habitat")
+        if not isinstance(device, str) or device not in DEVICES:
+            raise ValueError("Invalid device")
+        return self.devices.get(habitat, {}).get(device)
+
+    def install(self, habitat, device):
+        if self._device(habitat, device) is not None:
+            raise ValueError("Already installed")
+        price = DEVICES[device]["cost"]
+        if self.credits < price:
+            raise ValueError("Insufficient credits")
+        self.credits -= price
+        self.devices.setdefault(habitat, {})[device] = {"enabled": True, "uses": 0, "last": None}
+        self._record("install", f"{DEVICES[device]['name']} installé.", habitat=habitat, device=device)
+        return price
+
+    def set_device(self, habitat, device, enabled):
+        installed = self._device(habitat, device)
+        if installed is None or type(enabled) is not bool:
+            raise ValueError("Invalid device setting")
+        if installed["enabled"] != enabled:
+            installed["enabled"] = enabled
+            status = "activé" if enabled else "désactivé"
+            self._record("set_device", f"{DEVICES[device]['name']} {status}.", habitat=habitat, device=device)
+
+    def _activate(self, habitat, device, message, **context):
+        installed = self.devices.get(habitat, {}).get(device)
+        if not installed or not installed["enabled"]:
+            return False
+        installed["uses"] += 1
+        installed["last"] = self.cycles
+        self._record(device, message, habitat=habitat, device=device, **context)
+        return True
 
     def depart(self, theme):
         if self.expedition is not None:
@@ -149,7 +273,7 @@ class World:
         count = len(self.expedition["collected"])
         bonus = 0
         if count == len(REALMS[theme]):
-            bonus = EXPEDITION_BONUS
+            bonus = self.expedition_bonus
             self.credits += bonus
             self.expeditions[theme] += 1
         self.expedition = None
@@ -159,6 +283,7 @@ class World:
 
     def contracts(self):
         entities = self.entities.values()
+        devices = [d for room in self.devices.values() for d in room.values()]
         progress = {
             "feeding": sum(e.meals for e in entities),
             "raising": len({e.genome.family for e in entities if e.resident_cycles >= 10}),
@@ -166,6 +291,10 @@ class World:
             "hybrid": sum(bool(e.parents) for e in entities),
             "expedition": sum(self.expeditions.values()),
             "exploration": sum(n > 0 for n in self.expeditions.values()),
+            "garden": sum(self.harvests.values()),
+            "herbarium": sum(n > 0 for n in self.harvests.values()),
+            "mechanic": len(devices),
+            "watch": sum(d["uses"] for d in devices),
         }
         return [
             {"id": key, "title": title, "description": description,
@@ -393,11 +522,16 @@ class World:
             raise ValueError("Unknown habitat")
         for entity in self.entities.values():
             if entity.habitat == habitat:
-                entity.contamination = max(0,entity.contamination-40)
+                entity.clean()
 
     def set_power(self, habitat, enabled):
         if habitat not in self.habitats or type(enabled) is not bool:
             raise ValueError("Invalid habitat or power state")
+        if self.power.get(habitat, True) != enabled:
+            if enabled:
+                self._record("restored", "Alimentation rétablie.", habitat=habitat)
+            else:
+                self._record("outage", "Courant coupé. Évasion possible après trois cycles.", habitat=habitat)
         self.power[habitat] = enabled
         if enabled:
             self.outages[habitat] = 0
@@ -434,6 +568,8 @@ class World:
             raise ValueError("Incompatible habitat")
         if any(k != uid and e.habitat == habitat for k,e in self.entities.items()):
             raise ValueError("Habitat occupied")
+        if entity.escaped:
+            self._record("recovery", "Spécimen reconfiné.", entity=uid, habitat=habitat)
         entity.habitat = habitat
         entity.escaped = False
         entity.behavior = "idle"
@@ -441,11 +577,19 @@ class World:
 
     def tick(self):
         self.cycles += 1
+        for index, plot in enumerate(self.plots):
+            if plot is not None and plot["ready_at"] == self.cycles:
+                kind = plot["kind"]
+                self._record("ripe", f"{CROPS[kind]['name']} à récolter.", index=index, kind=kind)
         for habitat in self.habitats:
             self.outages[habitat] = 0 if self.power.get(habitat,True) else self.outages.get(habitat,0)+1
+            if self.outages[habitat] >= 2 and self._activate(habitat, "backup", "Relais de secours enclenché. Courant rétabli."):
+                self.power[habitat] = True
+                self.outages[habitat] = 0
         for uid, entity in self.entities.items():
             if entity.habitat is not None and self.outages.get(entity.habitat,0) >= 3:
                 self.events.append({"type":"escape","entity":uid,"habitat":entity.habitat})
+                self._record("escape", "Évasion du spécimen.", habitat=entity.habitat, entity=uid)
                 entity.habitat = None
                 entity.escaped = True
             if entity.escaped:
@@ -462,6 +606,13 @@ class World:
                 entity.resident_cycles += 1
             if entity.habitat is not None:
                 entity.contamination = min(100,entity.contamination+1)
+                if powered:
+                    if entity.satiety < 35 and self._activate(entity.habitat, "feeder", "Ration distribuée.", entity=uid):
+                        entity.interact("feed", self.cycles)
+                    if entity.contamination >= 35 and self._activate(entity.habitat, "cleaner", "Purification automatique.", entity=uid):
+                        entity.clean()
+                if entity.contamination == 60:
+                    self._record("contamination", "Contamination élevée. Nettoyage requis.", habitat=entity.habitat, entity=uid)
             neglected = entity.satiety < 25 or entity.stimulation < 25
             if neglected and entity.age % 10 == 0:
                 entity.trust = max(0, entity.trust - 1)
@@ -480,7 +631,8 @@ class World:
         if entity.habitat is None:
             raise ValueError("Transfer required")
         entity.energy = min(100,entity.energy+10)
-        entity.trust = min(100,entity.trust+2)
+        gain = 5 if self.equipped == "mirror" else 2
+        entity.trust = min(100, entity.trust + gain)
         entity.stress = max(0,entity.stress-10)
         entity.memory = (entity.memory + ["care_received"])[-32:]
 

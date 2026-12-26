@@ -1,12 +1,15 @@
-ABYSSARIUM — Édition web 0.2.0
+ABYSSARIUM — Édition web 0.3.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
 la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
 avec WebGL 2. Aucun paquet Python supplémentaire à installer.
 
-Mise à jour depuis la version 0.1.0
+Mise à jour depuis la version 0.1.0 ou 0.2.0
 
-  Avant de lancer le jeu, arrêtez l’ancien serveur avec Ctrl+C.
+  Gardez une copie de votre partie dans un emplacement manuel libre
+  de l’ancien jeu, puis arrêtez l’ancien serveur avec Ctrl+C.
+  Avant le premier lancement de la nouvelle version, décompressez-la
+  dans un dossier distinct.
   Conservez l’ancienne installation et copiez son dossier caché
   web/.runtime dans le dossier web de la nouvelle installation.
   Gardez la clé web/.runtime/save.key privée. Préservez toute clé
@@ -15,7 +18,8 @@ Mise à jour depuis la version 0.1.0
   Les parties sont stockées dans le navigateur. Utilisez le même profil,
   le même protocole, le même hôte et le même port que précédemment.
   Le navigateur distingue localhost de 127.0.0.1. Évitez la navigation
-  privée et conservez les données du site.
+  privée et conservez les données du site. Au lancement, choisissez
+  Continuer ou Charger une partie. La clé seule ne contient aucune partie.
 
 Lancement sous Windows
 
@@ -35,9 +39,47 @@ Première invocation
   Activez Origine, Forme et Stabilité puis invoquez votre diablotin.
   Appuyez à nouveau sur E pour le transférer dans l’enclos physique.
   Ouvrez les habitats avec 4. Dans Soins, nourrissez-le et jouez
-  avec lui. Dans Identité, donnez-lui un nom et ajoutez
-  une note de terrain. Appuyez sur C après
-  avoir fermé le panneau pour encaisser la prime Première ration.
+  avec lui. Dans Identité, donnez-lui un nom et ajoutez une note
+  de terrain. Fermez le panneau puis appuyez sur C pour encaisser
+  la prime Première ration.
+
+Serre des Veilles
+
+  Appuyez sur 7 ou ouvrez le plan avec M et choisissez Serre.
+  Sélectionnez une vasque ou approchez-vous et appuyez sur E.
+  Le lys de lune est gratuit. Planté à 18 h, il fleurit à 22 h.
+  Choisissez Attendre puis Récolter pour obtenir deux obsidiennes
+  spectrales. Vous pouvez les vendre ou les utiliser dans un rituel.
+  La rose de braise préfère le jour, l’aster céleste l’aube et le soir.
+
+  Un cycle représente une heure dans le jeu. Il passe toutes les
+  douze secondes d’exploration. Les panneaux suspendent la progression
+  automatique. T ouvre l’horloge pour avancer le temps. L’attente agit
+  sur toutes les vasques, les créatures et les pannes.
+
+Reliques et comparaison
+
+  Dans Atelier > Reliques, forgez puis équipez le Sablier des Veilles.
+  Le stock de départ suffit. Les prochaines plantations pousseront plus
+  vite. L’Anneau des Failles augmente la prime des traversées complètes.
+  Le Miroir de givre renforce la confiance acquise pendant les soins.
+  Une seule relique peut être active à la fois.
+
+  Invoquez un deuxième spécimen. Dans Grimoire > Journal, choisissez
+  Comparer en 3D. Faites glisser les deux modèles pour les examiner
+  sous le même angle. Comparez les traits ou appuyez sur F8 pour une photo.
+
+Automates et registre
+
+  Appuyez sur B et vérifiez la cellule sélectionnée. Le distributeur
+  nourrit le résident, le purificateur nettoie la cellule et le relais
+  rétablit le courant au deuxième cycle de panne. Sans relais actif,
+  trois cycles de coupure provoquent une évasion si la cellule est
+  occupée. Rétablissez le courant puis reconfinez le résident dans Soins.
+
+  Dans le plan, choisissez Registre pour consulter les 64 derniers
+  événements. Quatre des dix contrats récompensent les récoltes,
+  l’installation d’un automate et sa première intervention.
 
 Expéditions
 
@@ -48,18 +90,29 @@ Expéditions
   les flèches gauche et droite, ou choisissez Alignement assisté.
   Validez avec Libérer l’éclat. Rentrez par le bouton Sanctuaire.
   Les trois éclats rapportent 60 crédits au retour. Si vous rentrez
-  plus tôt, vous gardez les ingrédients déjà collectés.
+  plus tôt, vous gardez les ingrédients déjà collectés. La serre et
+  les habitats continuent d’évoluer pendant la traversée.
 
 Commandes utiles
 
   ZQSD ou WASD pour marcher, Maj pour courir, flèches ou glisser
-  pour regarder. E pour interagir. Touches 1 à 6 pour les salles.
+  pour regarder. E pour interagir. Touches 1 à 7 pour les salles.
+  Tab pour la réserve, I pour le marché, R et G pour tourner ou
+  ranger une fiole. M pour le plan ou le retour d’expédition.
   J pour le grimoire, K pour les études, C pour les contrats.
   F8 pour télécharger une photo PNG sans interface.
   H pour l’aide, Échap pour la pause ou le retour. F2 pour ouvrir
   les sauvegardes, y compris pendant une expédition. Une sauvegarde
   automatique et trois emplacements manuels sont disponibles.
 
-Ce prototype utilise Three.js et la simulation Python. Les créatures
-partagent huit morphologies et seul le spécimen sélectionné est affiché.
-Le projet Unreal Engine 5.6 reste à valider séparément.
+Réglages et limites
+
+  La lumière suit le cycle du jour et de la nuit dans la demeure.
+  Si le jeu ralentit, ouvrez Paramètres et passez en qualité Performance.
+  Ce mode désactive l’éclairage cinématique. Vous pouvez aussi réduire
+  les effets de mouvement.
+
+  Ce prototype utilise Three.js et la simulation Python. Les créatures
+  partagent huit morphologies. Les cellules utilisent le même espace
+  de visualisation. Le projet Unreal Engine 5.6 reste à valider séparément.
+  Consultez web/README.md pour les prix, les horaires et les commandes.

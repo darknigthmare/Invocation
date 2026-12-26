@@ -29,6 +29,150 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_pre_relic_save_keeps_existing_growth_and_equipment(self):
+        self.act("install", habitat="physical", device="cleaner")
+        self.act("sow", index=0, kind="moon")
+        self.act("tick")
+        legacy = json.loads(server.restore(self.key, self.save).dump())
+        del legacy["relics"], legacy["equipped"]
+        payload = "v1:" + base64.urlsafe_b64encode(json.dumps(legacy).encode()).decode()
+        self.save = payload + "." + server.signature(self.key, payload)
+        before = self.state
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.assertEqual(self.state["relics"], [])
+        self.assertIsNone(self.state["equipped"])
+        self.assertEqual(self.state["expeditionBonus"], 60)
+        self.assertEqual(self.state["plots"][0]["growth"], 0.25)
+
+    def test_client_cannot_set_relic_costs_or_effects(self):
+        for action, args in (
+            ("craft_relic", {"id": "ring", "ingredients": {}}),
+            ("craft_relic", {"id": []}),
+            ("equip_relic", {"id": "hourglass"}),
+            ("equip_relic", {}),
+        ):
+            with self.subTest(action=action), self.assertRaises(server.ActionError):
+                self.act(action, **args)
+        price = self.act("craft_relic", id="hourglass", cost=0, ingredients={}, equipped=True)
+        self.assertEqual(price, 25)
+        self.assertEqual(self.state["credits"], 475)
+        self.assertEqual(self.state["inventory"]["MIN-001"], 3)
+        self.assertIsNone(self.state["equipped"])
+        self.act("sow", index=0, kind="moon", boosted=True)
+        self.act("equip_relic", id="hourglass")
+        self.act("sow", index=1, kind="moon")
+        self.act("equip_relic", id=None)
+        self.act("load")
+        self.assertEqual(self.state["relics"], ["hourglass"])
+        self.assertIsNone(self.state["equipped"])
+        normal, fast = self.state["plots"][:2]
+        self.assertEqual(normal["remaining"], 4)
+        self.assertEqual(fast["remaining"], 3)
+        self.assertTrue(fast["boosted"])
+
+    def test_ring_bonus_persists_and_cannot_change_mid_expedition(self):
+        self.act("depart", theme="void")
+        self.act("collect", index=0)
+        self.act("return")
+        self.act("craft_relic", id="ring")
+        self.act("equip_relic", id="ring")
+        self.assertEqual(self.state["expeditionBonus"], 90)
+        self.act("depart", theme="frost")
+        for index in range(3):
+            self.act("collect", index=index)
+        self.act("load")
+        self.assertEqual(self.state["equipped"], "ring")
+        for action, relic in (("equip_relic", None), ("craft_relic", "mirror")):
+            with self.assertRaises(server.ActionError):
+                self.act(action, id=relic)
+        self.assertEqual(self.act("return", bonus=999)["bonus"], 90)
+        self.assertEqual(self.state["credits"], 500 - 40 + 90)
+        self.act("craft_relic", id="mirror")
+        self.act("equip_relic", id="mirror")
+        self.assertEqual(self.state["expeditionBonus"], 60)
+        self.assertEqual(self.state["incidents"][-1]["relic"], "mirror")
+
+    def test_pre_garden_save_preserves_current_expedition_and_contracts(self):
+        uid = self.summon()
+        self.act("transfer", uid=uid, habitat="physical")
+        self.act("feed", uid=uid)
+        self.act("claim", id="feeding")
+        self.act("depart", theme="void")
+        self.act("collect", index=2)
+        self.act("tick", count=6)
+        legacy = json.loads(server.restore(self.key, self.save).dump())
+        for field in ("plots", "harvests", "devices", "incidents"):
+            del legacy[field]
+        payload = "v1:" + base64.urlsafe_b64encode(json.dumps(legacy).encode()).decode()
+        self.save = payload + "." + server.signature(self.key, payload)
+        before = self.state
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.assertEqual(self.state["clock"], {"day": 2, "hour": 0, "daylight": 0})
+        self.assertEqual(self.state["plots"], [None, None, None])
+        self.assertEqual(self.state["devices"], {})
+        self.assertEqual(self.state["incidents"], [])
+        self.act("return")
+        self.act("sow", index=2, kind="moon")
+        self.assertEqual(self.state["plots"][2]["remaining"], 4)
+
+    def test_garden_is_authoritative_across_expedition_and_reload(self):
+        self.act("sow", index=1, kind="moon", ready=True, growth=1)
+        self.assertEqual(self.state["plots"][1], {
+            "kind": "moon", "planted": 0, "remaining": 4, "growth": 0, "ready": False,
+        })
+        self.act("depart", theme="inferno")
+        self.act("tick", count=2)
+        before = self.state
+        self.act("load")
+        self.assertEqual(before, self.state)
+        self.assertEqual(self.state["plots"][1]["growth"], 0.5)
+        self.act("tick", count=2)
+        self.assertTrue(self.state["plots"][1]["ready"])
+        for action, args in (
+            ("sow", {"index": 2, "kind": "star"}),
+            ("reap", {"index": 1}),
+            ("install", {"habitat": "physical", "device": "backup"}),
+        ):
+            with self.subTest(action=action), self.assertRaises(server.ActionError):
+                self.act(action, **args)
+        self.act("return")
+        result = self.act("reap", index=1, ingredient="MIN-002", quantity=9999)
+        self.assertEqual(result, {"kind": "moon", "ingredient": "MIN-001", "quantity": 2})
+        self.assertEqual(self.state["inventory"]["MIN-001"], server.STARTER["MIN-001"] + 2)
+        self.assertEqual(self.state["harvests"], {"moon": 1, "ember": 0, "star": 0})
+        self.assertEqual(self.act("claim", id="garden"), 25)
+        with self.assertRaises(server.ActionError):
+            self.act("reap", index=1)
+
+    def test_automatic_recovery_and_device_validation(self):
+        self.act("install", habitat="physical", device="backup", cost=0, uses=99)
+        self.assertEqual(self.state["credits"], 405)
+        self.act("set_device", habitat="physical", device="backup", enabled=False)
+        self.act("set_power", habitat="physical", enabled=False)
+        self.act("tick", count=1)
+        before = self.state
+        for action, args in (
+            ("set_device", {"habitat": "physical", "device": "backup", "enabled": "true"}),
+            ("install", {"habitat": "physical", "device": "backup"}),
+            ("install", {"habitat": "missing", "device": "feeder"}),
+            ("sow", {"index": True, "kind": "moon"}),
+            ("sow", {"index": 0, "kind": []}),
+            ("reap", {"index": 1}),
+            ("claim", {"id": "watch"}),
+        ):
+            with self.subTest(action=action), self.assertRaises(server.ActionError):
+                self.act(action, **args)
+        self.act("load")
+        self.assertEqual(before, self.state)
+        self.act("set_device", habitat="physical", device="backup", enabled=True)
+        self.act("tick")
+        self.assertTrue(self.state["power"]["physical"])
+        self.assertEqual(self.state["devices"]["physical"]["backup"], {"enabled": True, "uses": 1, "last": 2})
+        self.assertEqual(self.state["incidents"][-1]["type"], "backup")
+        self.assertEqual(self.act("claim", id="watch"), 45)
+
     def test_signed_legacy_world_migrates_without_losing_anatomy_or_seed(self):
         uid = self.summon()
         self.act("transfer", uid=uid, habitat="physical")
@@ -252,6 +396,22 @@ class HTTPTests(unittest.TestCase):
         for nodes in data["realms"].values():
             self.assertEqual(len(set(nodes)), 3)
             self.assertTrue(set(nodes) <= set(data["market"]))
+
+    def test_estate_catalog(self):
+        data = json.loads(self.request("GET", "/api/catalog"))
+        self.assertEqual(set(data["crops"]), {"moon", "star", "ember"})
+        self.assertEqual(set(data["devices"]), {"feeder", "cleaner", "backup"})
+        for crop in data["crops"].values():
+            self.assertIn(crop["ingredient"], data["market"])
+
+    def test_relic_catalog(self):
+        data = json.loads(self.request("GET", "/api/catalog"))
+        self.assertEqual(set(data["relics"]), {"hourglass", "ring", "mirror"})
+        for relic in data["relics"].values():
+            self.assertTrue(relic["name"] and relic["description"])
+            self.assertGreater(relic["cost"], 0)
+            self.assertTrue(set(relic["ingredients"]) <= set(data["market"]))
+            self.assertTrue(all(n > 0 for n in relic["ingredients"].values()))
 
     def test_new_and_load_after_key_reopen(self):
         new = json.loads(self.request("POST", "/api/action", '{"action":"new"}'))
