@@ -1,0 +1,307 @@
+import * as T from 'three'
+import { createOffering } from './offering.js'
+import { createHall } from './hall.js'
+import { createCreature } from './creatures.js'
+import { game, settings } from './game.js'
+import { sound } from './sound.js'
+
+export function createScene(viewport, onFocus, onError) {
+  const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+  renderer.toneMapping = T.ACESFilmicToneMapping
+  renderer.outputColorSpace = T.SRGBColorSpace
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(62, 1, 0.04, 80)
+  camera.rotation.order = 'YXZ'
+  const hall = createHall(scene)
+  const offering = createOffering(scene, camera)
+  const { domElement: canvas } = renderer
+  viewport.append(canvas)
+  canvas.addEventListener('webglcontextlost', () =>
+    onError('Contexte 3D perdu. Rechargez la partie sauvegardée.'),
+  )
+  const keys = new Set(),
+    stick = { x: 0, z: 0 },
+    pointer = {},
+    ray = new T.Vector3(),
+    ahead = new T.Vector3()
+  let running = false,
+    paused = false,
+    focus = '',
+    t = 0,
+    last = 0,
+    steps = 0,
+    magic = 0,
+    spawn = 0,
+    beast,
+    signature,
+    mode = 'ritual',
+    auto = 1,
+    frames = 0,
+    elapsed = 0
+  const lamp = new T.PointLight(0xff3514, 0, 8)
+  lamp.position.set(0, 1.2, 0.9)
+  scene.add(lamp)
+  // Keep the 3D view still behind the menus. On slow GPUs adapt the internal
+  // resolution without scaling text, hit areas, or the user's camera.
+  let dirty = true,
+    side = false,
+    drawing = false,
+    studying = false,
+    zoom = 1
+  function resize() {
+    dirty = true
+    camera.aspect = innerWidth / innerHeight
+    camera.fov = Math.min(86, 62 / Math.min(1, camera.aspect ** 0.55))
+    if (studying) camera.fov /= zoom
+    if (drawing) {
+      camera.position.set(
+        0,
+        0.047 + 2.9 / Math.tan((camera.fov * Math.PI) / 360) / Math.min(1, camera.aspect),
+        0,
+      )
+      camera.rotation.set(-Math.PI / 2, 0, 0, 'YXZ')
+    }
+    camera.updateProjectionMatrix()
+    const quality = settings.quality === 'auto' ? auto : Number(settings.quality)
+    renderer.setPixelRatio(Math.min(1.75, devicePixelRatio) * quality)
+    renderer.setSize(innerWidth, innerHeight)
+  }
+  window.addEventListener('resize', resize)
+  function composition() {
+    dirty = true
+    // Keep the focus in the unobstructed part of the screen.
+    if (side && innerWidth > 820) {
+      const offset = (Math.min(480, innerWidth * 0.95) + innerWidth * 0.03) / 2
+      camera.setViewOffset(innerWidth, innerHeight, -offset, 0, innerWidth, innerHeight)
+    } else camera.clearViewOffset()
+  }
+  window.addEventListener('resize', composition)
+  function clear() {
+    keys.clear()
+    stick.x = stick.z = 0
+    pointer.id = null
+    document.querySelector('#joystick i').style.transform = ''
+  }
+  window.addEventListener('blur', clear)
+  window.addEventListener('keydown', (e) => {
+    if (running && !paused) keys.add(e.code)
+  })
+  window.addEventListener('keyup', (e) => keys.delete(e.code))
+  function pan(dx, dy) {
+    const gain = 0.000065 * settings.sensitivity
+    if (studying && beast) {
+      beast.group.rotation.y += dx * gain * 2.7
+    } else camera.rotation.y -= dx * gain
+    camera.rotation.x = T.MathUtils.clamp(camera.rotation.x - dy * gain, -1.47, 1.47)
+  }
+  function magnify(step) {
+    zoom = T.MathUtils.clamp(zoom + step, 0.85, 2.4)
+    camera.fov = Math.min(86, 62 / Math.min(1, camera.aspect ** 0.55)) / zoom
+    camera.updateProjectionMatrix()
+  }
+  canvas.addEventListener('wheel', (e) => {
+    if (studying) magnify(-Math.sign(e.deltaY) * 0.1)
+  })
+  canvas.addEventListener('pointerdown', (e) => {
+    if (paused) return
+    Object.assign(pointer, { id: e.pointerId, x: e.clientX, y: e.clientY })
+    canvas.setPointerCapture(e.pointerId)
+  })
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== pointer.id || paused) return
+    pan(e.clientX - pointer.x, e.clientY - pointer.y)
+    pointer.x = e.clientX
+    pointer.y = e.clientY
+  })
+  canvas.addEventListener('lostpointercapture', () => (pointer.id = null))
+  const joystick = document.getElementById('joystick')
+  const moveStick = (e) => {
+    if (!joystick.hasPointerCapture(e.pointerId)) return
+    const rect = joystick.getBoundingClientRect()
+    stick.x = T.MathUtils.clamp(((e.clientX - rect.x) / rect.width) * 2 - 1, -1, 1)
+    stick.z = T.MathUtils.clamp(((e.clientY - rect.y) / rect.height) * 2 - 1, -1, 1)
+    joystick.firstElementChild.style.transform = `translate(${stick.x * 25}px,${stick.z * 25}px)`
+  }
+  joystick.onpointerdown = (e) => {
+    joystick.setPointerCapture(e.pointerId)
+    moveStick(e)
+  }
+  joystick.onpointermove = moveStick
+  joystick.onlostpointercapture = clear
+  function move(dt) {
+    const key = (k) => Number(keys.has(k))
+    const dx = key('KeyD') - key('KeyA') + stick.x,
+      dz = key('KeyS') - key('KeyW') + stick.z
+    camera.rotation.y += (key('ArrowLeft') - key('ArrowRight')) * dt * 1.7
+    camera.rotation.x = T.MathUtils.clamp(
+      camera.rotation.x + (key('ArrowUp') - key('ArrowDown')) * dt * 1.3,
+      -1.47,
+      1.47,
+    )
+    const length = Math.hypot(dx, dz)
+    if (length > 0.02) {
+      const theta = camera.rotation.y,
+        c = Math.cos(theta),
+        s = Math.sin(theta)
+      const velocity = ((key('ShiftLeft') ? 4.7 : 2.9) * dt) / Math.max(1, length)
+      const p = camera.position,
+        x = p.x + (dx * c + dz * s) * velocity,
+        z = p.z + (dz * c - dx * s) * velocity
+      if (hall.canWalk(x, p.z)) p.x = x
+      if (hall.canWalk(p.x, z)) p.z = z
+      const previous = Math.floor(steps)
+      steps += velocity * length * 1.55
+      if (Math.floor(steps) > previous) sound('step')
+    }
+    camera.position.y = 1.65 + (settings.motion && length > 0.02 ? Math.sin(steps * Math.PI) * 0.032 : 0)
+    camera.getWorldDirection(ahead)
+    let id = '',
+      best = -1
+    for (const a of hall.stations) {
+      ray.set(a.x, a.y, a.z).sub(camera.position)
+      const distance = ray.length(),
+        weight = ray.normalize().dot(ahead)
+      if (distance < (a.id === 'ritual' ? 5.2 : 4.15) && weight > 0.66 && weight > best) {
+        id = a.id
+        best = weight
+      }
+    }
+    if (id !== focus) {
+      focus = id
+      onFocus(id)
+    }
+  }
+  function showCreature() {
+    const e = game.entity
+    const enabled = e && game.active.includes(game.byId[e.genome.family].pack)
+    const key = enabled ? JSON.stringify([game.uid, e.anatomy]) : ''
+    if (signature !== key) {
+      if (beast) {
+        scene.remove(beast.group)
+        beast.dispose()
+        beast = null
+      }
+      if (enabled) {
+        beast = createCreature(e.genome.rig, Number(BigInt(e.genome.seed) % 4294967296n), e.anatomy)
+        scene.add(beast.group)
+      }
+      signature = key
+    }
+    dirty = true
+    if (!beast) return
+    const housed = e.habitat != null
+    beast.group.position.set(housed ? 8 : 0, housed ? 0.1 : 0.05, housed ? -3 : 0)
+    beast.group.rotation.y = housed ? -Math.PI / 2 : 0
+  }
+  function visit(id) {
+    clear()
+    dirty = true
+    mode = id
+    const a = hall.stations.find((s) => s.id === id)
+    const [x, z] = id === 'habitat' ? [4.28, -3] : a.view
+    camera.position.set(x, 1.65, z)
+    camera.lookAt(
+      a.x,
+      id === 'ritual' ? (game.entity && !game.entity.habitat ? 1.24 : 0.88) : id === 'habitat' ? 1.43 : a.y,
+      a.z,
+    )
+    focus = ''
+    move(0)
+  }
+  function frame(ms) {
+    if (!running) return
+    requestAnimationFrame(frame)
+    if (document.hidden) return
+    const raw = (ms - last) / 1000
+    if (paused && !dirty) return
+    dirty = false
+    last = ms
+    if (settings.quality === 'auto' && auto > 0.55 && !paused) {
+      frames++
+      elapsed += raw
+      if (elapsed > 1.5 || raw > 0.25) {
+        if (frames / elapsed < 24) {
+          auto = raw > 0.25 ? 0.55 : Math.max(0.55, auto - 0.2)
+          resize()
+        }
+        frames = elapsed = 0
+      }
+    }
+    const dt = Math.min(0.09, raw)
+    t += dt
+    if (studying && beast) {
+      const offset = (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2
+      beast.group.rotation.y += offset
+    } else if (!paused) move(dt)
+    magic = Math.max(0, magic - raw * 0.42)
+    spawn = Math.min(1, spawn + raw * 0.88)
+    lamp.intensity = magic * 14
+    offering.update(t, Math.min(0.4, raw))
+    hall.update(t, dt, magic)
+    if (beast) {
+      beast.group.visible = !drawing || !!game.entity.habitat
+      beast.group.scale.setScalar(settings.motion ? T.MathUtils.smoothstep(spawn, 0, 1) : 1)
+      beast.update(t, dt, game.entity.behavior)
+    }
+    renderer.render(scene, camera)
+  }
+  return {
+    visit,
+    resize,
+    showCreature,
+    offering,
+    magnify,
+    inspect(value) {
+      if (!beast) return false
+      studying = value
+      zoom = 1
+      showCreature()
+      visit(game.entity.habitat ? 'habitat' : 'ritual')
+      magnify(0)
+      if (studying) offering.drop()
+      else offering.hold(game.held)
+      return true
+    },
+    trace(value) {
+      drawing = value
+      resize()
+      if (!value) visit('ritual')
+    },
+    start() {
+      resize()
+      showCreature()
+      visit(game.entity?.habitat ? 'habitat' : 'ritual')
+      spawn = 1
+      if (!running) {
+        running = true
+        last = performance.now()
+        requestAnimationFrame(frame)
+      }
+    },
+    stop() {
+      running = false
+      clear()
+    },
+    pause(value, shift = false) {
+      paused = value
+      last = performance.now()
+      clear()
+      if (side !== shift) {
+        side = shift
+        composition()
+      }
+    },
+    manifest() {
+      visit('ritual')
+      spawn = 0
+      magic = settings.motion ? 1 : 0.22
+      showCreature()
+    },
+    get focus() {
+      return focus
+    },
+    get mode() {
+      return mode
+    },
+  }
+}

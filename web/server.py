@@ -1,0 +1,322 @@
+"""Local, stateless HTTP adapter for the browser game and Python simulation."""
+import argparse
+import base64
+import csv
+import hmac
+import json
+import os
+import re
+import secrets
+import sys
+from functools import lru_cache
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote
+
+WEB = Path(__file__).resolve().parent
+DATA = WEB.parent / "data"
+# The prototype uses sibling imports, as when running prototype/cli.py.
+sys.path.insert(0, str(WEB.parent / "prototype"))
+from alchemy import RECIPES, experimental_recipes
+from anatomy import MODULES
+from cli import G, new_world
+from economy import BUILD_COST, market_catalog
+from habitats import KEYS, defaults
+from packs import manifest
+from power_profiles import resolve_powers
+from world import World
+
+STARTER = {
+    "MIN-001": 5, "MIN-002": 3, "LIQ-001": 3, "LIQ-002": 3,
+    "LIQ-003": 5, "ANA-001": 3, "POU-004": 3, "ORG-002": 3,
+}
+MAX_BODY = 2 * 1024 * 1024
+# Powers depend only on the frozen genome and the catalog, and otherwise
+# require re-reading two CSV files per entity on every simulation step.
+powers = lru_cache(maxsize=512)(resolve_powers)
+
+
+def catalog():
+    def rows(name):
+        with (DATA / name).open(encoding="utf-8", newline="") as stream:
+            return list(csv.DictReader(stream))
+
+    recipes = {**RECIPES, **experimental_recipes()}
+    return {
+        "ingredients": rows("ingredients/index.csv"),
+        "creatures": rows("creatures/index.csv"),
+        "abilities": rows("abilities/catalog.csv"),
+        "recipes": [dict(row, id=key) for key, row in recipes.items()],
+        "rigs": json.loads((DATA / "creatures/rig_profiles.json").read_text("utf-8")),
+        "profiles": json.loads((DATA / "ingredients/profiles.json").read_text("utf-8")),
+        "packs": list(manifest().values()),
+        "market": market_catalog(),
+        "modules": MODULES,
+        "buildCosts": BUILD_COST,
+        "habitatDefaults": {rig: defaults(rig) for rig in MODULES},
+    }
+
+
+class ActionError(Exception):
+    """A message safe to display in the game's interface."""
+
+
+def local_key(path):
+    """Keep the signing key across restarts, outside the static file tree."""
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        key = path.read_bytes()
+        if len(key) != 32:
+            raise RuntimeError("Clé locale de sauvegarde endommagée.")
+        return key
+    with os.fdopen(fd, "wb") as stream:
+        key = secrets.token_bytes(32)
+        stream.write(key)
+    return key
+
+
+def signature(key, payload):
+    return hmac.digest(key, payload.encode("ascii"), "sha256").hex()
+
+
+def restore(key, save):
+    # Authenticate before deserialization. Never accept the browser's state
+    # projection as simulation input (in particular, seeds exceed 53 bits).
+    if isinstance(save, str) and save.isascii():
+        payload, _, tag = save.partition(".")
+        if payload.startswith("v1:") and hmac.compare_digest(signature(key, payload), tag):
+            return World.load(base64.urlsafe_b64decode(payload[3:]))
+    raise ActionError("Sauvegarde invalide ou créée sur un autre serveur.")
+
+
+def snapshot(key, world, result):
+    # Bound rolling history on long-running sessions. Identity and genealogy
+    # are kept independently of this log.
+    world.events = world.events[-256:]
+    raw = world.dump().encode("utf-8")
+    payload = "v1:" + base64.urlsafe_b64encode(raw).decode("ascii")
+    if len(payload) > MAX_BODY - 65536:
+        raise ActionError("Limite de taille de la sauvegarde atteinte.")
+    state = json.loads(raw)
+    for uid, entity in state["entities"].items():
+        entity["genome"]["seed"] = str(entity["genome"]["seed"])
+        entity["powers"] = powers(world.entities[uid].genome)
+        entity["ability"] = world.ability(uid)
+    return {"save": payload + "." + signature(key, payload), "state": state, "result": result}
+
+
+ERRORS = {
+    "Invalid habitat": "Nom d’habitat déjà pris ou type incompatible.",
+    "Insufficient credits": "Crédits insuffisants.",
+    "Specialized habitat required": "Un habitat spécialisé est nécessaire.",
+    "Invalid environmental indices": "Réglez chaque indice entre 0 et 100.",
+    "Invalid pack setting": "Pack inconnu.",
+    "Required pack": "Ce pack est indispensable.",
+    "Missing dependency": "Activez d’abord les packs requis.",
+    "Invalid recipe or batch count": "Recette ou nombre de lots invalide.",
+    "Insufficient ingredients": "Ingrédients insuffisants pour cette préparation.",
+    "Insufficient credits or market stock": "Crédits ou stock du marchand insuffisants.",
+    "Insufficient inventory": "Stock insuffisant dans la réserve.",
+    "Powered habitat required": "Placez le spécimen dans un habitat alimenté.",
+    "Ability unavailable": "Pouvoir indisponible. Vérifiez le délai, l’énergie et le stress.",
+    "Two distinct donors and integer seed required": "Sélectionnez deux donneurs distincts.",
+    "Incompatible donor rigs": "Les donneurs doivent partager la même morphologie.",
+    "Donors not ready": "Vérifiez les habitats, l’énergie et le stress des deux donneurs.",
+    "Two morphogenic gel units required": "Deux unités de gel morphogène sont nécessaires.",
+    "Stable habitat required": "Un habitat stable et alimenté est nécessaire.",
+    "Specimen not ready": "Le spécimen doit récupérer avant de muter.",
+    "Invalid or unchanged trait": "Ce trait est incompatible ou déjà présent.",
+    "Morphogenic gel required": "Une unité de gel morphogène est nécessaire.",
+    "No available byproduct": "Aucun produit à récolter pour le moment.",
+    "Unknown habitat": "Habitat inconnu.",
+    "Invalid habitat or power state": "Habitat ou alimentation invalide.",
+    "Invalid graph or seed": "Vérifiez les trois glyphes et la graine.",
+    "Invalid ingredient mixture": "Choisissez des ingrédients valides en quantité positive.",
+    "Unavailable archetype": "Archétype inconnu ou pack désactivé.",
+    "Insufficient stock": "Ingrédients insuffisants dans la réserve.",
+    "Habitat unpowered": "Rétablissez l’alimentation avant le transfert.",
+    "Incompatible habitat": "Cet habitat ne convient pas à cette morphologie.",
+    "Habitat occupied": "Cet habitat abrite déjà un spécimen.",
+    "Transfer required": "Transférez le spécimen dans un habitat avant de le soigner.",
+}
+
+
+def perform(world, action, args):
+    # Only expose explicit operations. Payment and catalog flags are always
+    # set here, never supplied by a caller.
+    if action == "load":
+        return None
+    if action == "available_archetypes":
+        return world.available_archetypes()
+    if action == "unlock_market":
+        return world.unlock_market()
+    if action == "tick":
+        count = args.get("count", 1)
+        if type(count) is not int or not 1 <= count <= 100:
+            raise ActionError("Avancez de 1 à 100 cycles.")
+        for _ in range(count):
+            world.tick()
+        return count
+    if action in ("summon", "hybridize"):
+        seed = args.get("seed")
+        if isinstance(seed, str) and re.fullmatch(r"-?[0-9]{1,20}", seed):
+            seed = int(seed)
+        if type(seed) is not int or not -(2**63) <= seed < 2**64:
+            raise ActionError("La graine doit être un nombre entier sur 64 bits.")
+        if action == "hybridize":
+            return world.hybridize(args["first"], args["second"], seed)
+        ingredients = args["ingredients"]
+        glyphs = args.get("glyphs", G)
+        if not isinstance(ingredients, dict) or not isinstance(glyphs, list):
+            raise ActionError("Vérifiez les ingrédients et les glyphes du cercle.")
+        return world.summon(glyphs, ingredients, seed, experimental=True,
+                            archetype=args.get("archetype"))
+    if action == "trade":
+        return world.trade(args["ingredient"], args["quantity"],
+                           args.get("buy", True), experimental=True)
+    if action == "transform":
+        return world.transform(args["recipe_id"], args.get("batches", 1), experimental=True)
+    if action == "build_habitat":
+        name = args["name"]
+        if (not isinstance(name, str) or not re.fullmatch(r"[\w ’'()-]{1,48}", name)
+                or name != name.strip() or name in {"__proto__", "constructor", "prototype"}):
+            raise ActionError("Choisissez un nom d’habitat simple de 1 à 48 caractères.")
+        return world.build_habitat(name, args["rig"], paid=True)
+    if action == "tune_habitat":
+        changes = args["changes"]
+        if not isinstance(changes, dict) or not changes or changes.keys() - set(KEYS):
+            raise ActionError("Réglages d’habitat invalides.")
+        return world.tune_habitat(args["name"], **changes)
+    if action == "set_pack":
+        return world.set_pack(args["pack"], args["enabled"])
+    if action == "set_power":
+        return world.set_power(args["habitat"], args["enabled"])
+    if action == "clean":
+        return world.clean(args["habitat"])
+    if action == "transfer":
+        return world.transfer(args["uid"], args["habitat"])
+    if action == "mutate":
+        return world.mutate(args["uid"], args["trait"], args["value"])
+    operations = {
+        "care": world.care, "harvest": world.harvest, "ability": world.ability,
+        "activate_ability": world.activate_ability, "power_profile": world.power_profile,
+    }
+    if action in operations:
+        return operations[action](args["uid"])
+    raise ActionError("Action inconnue.")
+
+
+def apply_action(key, request):
+    if not isinstance(request, dict) or not isinstance(request.get("args", {}), dict):
+        raise ActionError("Requête de jeu invalide.")
+    action = request.get("action")
+    if action == "new":
+        world = new_world()
+        world.inventory = STARTER.copy()
+        return snapshot(key, world, None)
+    world = restore(key, request.get("save"))
+    try:
+        result = perform(world, action, request.get("args", {}))
+    except ValueError as exc:
+        raise ActionError(ERRORS.get(str(exc), "Paramètres d’action invalides.")) from exc
+    except (KeyError, TypeError, OverflowError) as exc:
+        raise ActionError("Paramètre manquant, invalide ou spécimen introuvable.") from exc
+    return snapshot(key, world, result)
+
+
+def encode_json(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+class GameServer(ThreadingHTTPServer):
+    def __init__(self, address, dist=WEB / "dist", key_file=WEB / ".runtime" / "save.key"):
+        self.dist = dist.resolve()
+        self.catalog = encode_json(catalog())
+        self.key = local_key(key_file)
+        super().__init__(address, Handler)
+
+
+# Keep ES module and font types independent of the Windows registry.
+MEDIA_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+    ".woff2": "font/woff2",
+}
+
+
+class Handler(BaseHTTPRequestHandler):
+    timeout = 15
+
+    def reply(self, body, mime="application/json; charset=utf-8", status=200):
+        self.send_response(status)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def error(self, status, message):
+        self.reply(encode_json({"error": message}), status=status)
+
+    def do_GET(self):
+        path = unquote(self.path.partition("?")[0])
+        if path == "/api/catalog":
+            return self.reply(self.server.catalog)
+        root = self.server.dist
+        try:
+            file = (root / ("index.html" if path == "/" else path.lstrip("/"))).resolve()
+            if file.is_relative_to(root) and file.is_file():
+                mime = MEDIA_TYPES.get(file.suffix, "application/octet-stream")
+                return self.reply(file.read_bytes(), mime)
+        except (OSError, RuntimeError, ValueError):
+            pass
+        self.error(404, "Ressource introuvable.")
+
+    do_HEAD = do_GET
+
+    def do_POST(self):
+        if self.path != "/api/action":
+            return self.error(404, "Ressource introuvable.")
+        if self.headers.get_content_type() != "application/json":
+            return self.error(415, "Envoyez une requête JSON.")
+        sizes = self.headers.get_all("Content-Length", [])
+        if (len(sizes) != 1 or not re.fullmatch(r"[0-9]{1,9}", sizes[0])
+                or "Transfer-Encoding" in self.headers):
+            return self.error(400, "Longueur de requête invalide.")
+        size = int(sizes[0])
+        if size > MAX_BODY:
+            return self.error(413, "Requête trop volumineuse.")
+        try:
+            request = json.loads(self.rfile.read(size).decode("utf-8"))
+            result = apply_action(self.server.key, request)
+        except ActionError as exc:
+            return self.error(400, str(exc))
+        except (ValueError, RecursionError):
+            return self.error(400, "Requête JSON invalide.")
+        self.reply(encode_json(result))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Serveur local d’Abyssarium")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=3000)
+    parser.add_argument("--open", action="store_true", help="Ouvrir le jeu dans le navigateur local")
+    options = parser.parse_args()
+    with GameServer((options.host, options.port)) as server:
+        url = f"http://{options.host}:{server.server_port}"
+        print(f"Abyssarium - {url}", flush=True)
+        if options.open and options.host == "127.0.0.1":
+            import threading
+            import webbrowser
+            threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass

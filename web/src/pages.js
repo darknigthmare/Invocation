@@ -1,0 +1,620 @@
+import { game as g, read, settings, studies } from './game.js'
+import { btn, cap, cell, escape, field, ib, icon, meter, options, range, species, stations } from './ui.js'
+
+const phase = { origin: 'Origine', form: 'Forme', stability: 'Stabilité' }
+const behavior = {
+  idle: 'En veille',
+  resting: 'Au repos',
+  exploring: 'Explore',
+  hiding: 'Se cache',
+  patrolling: 'Patrouille',
+  escaped: 'Échappé',
+  agitated: 'Agité',
+  seeking_energy: 'Affamé',
+  awaiting_transfer: 'En attente',
+}
+const personality = {
+  docile: 'Docile',
+  curious: 'Curieux',
+  territorial: 'Territorial',
+  solitary: 'Solitaire',
+}
+const environment = {
+  temperature: 'Température',
+  humidity: 'Humidité',
+  pressure: 'Pression',
+  energy: 'Énergie',
+  containment: 'Confinement',
+}
+const traits = {
+  head: 'Tête',
+  arms: 'Bras',
+  legs: 'Pattes',
+  eyes: 'Yeux',
+  tail: 'Queue',
+  wings: 'Ailes',
+  surface: 'Surface',
+  palette: 'Teinte',
+  scale_percent: 'Taille (%)',
+}
+const values = {
+  horned: 'Cornue',
+  masked: 'Masquée',
+  smooth: 'Lisse',
+  none: 'Aucun',
+  spined: 'Épineuse',
+  canine: 'Canine',
+  reptilian: 'Reptilienne',
+  triple: 'Triple',
+  whip: 'Fouet',
+  orb: 'Orbe',
+  veil: 'Voile',
+  faceless: 'Sans visage',
+  mist: 'Brume',
+  cluster: 'Grappe',
+  stinger: 'Dard',
+  hooded: 'Capuchon',
+  long: 'Longue',
+  avian: 'Aviaire',
+  feathered: 'Plumes',
+  tendril: 'Vrille',
+  mask: 'Masque',
+  cable: 'Câble',
+  scaled: 'Écailles',
+  chitin: 'Chitine',
+  crystal: 'Cristal',
+  metal: 'Métal',
+  spectral: 'Spectrale',
+  ash: 'Cendre',
+  obsidian: 'Obsidienne',
+  ivory: 'Ivoire',
+  verdigris: 'Vert-de-gris',
+  violet: 'Violet',
+  ember: 'Braise',
+}
+const powers = {
+  ember: 'Braise',
+  resonance: 'Résonance',
+  spectral_echo: 'Écho spectral',
+  silk_weave: 'Tissage',
+  thermal_balance: 'Équilibre thermique',
+  air_pulse: 'Pulsation',
+  cohesion: 'Cohésion',
+  self_repair: 'Autoréparation',
+}
+const bench = {
+  mixer: 'Mélangeur',
+  resonator: 'Résonateur',
+  transmuter: 'Transmuteur',
+  assembler: 'Assembleur',
+}
+const getName = (id) => g.byId[id]?.name || id
+const name = (id) => cap(getName(id))
+const small = (txt) => `<small>${txt}</small>`
+const list = (items) => `<div class="rows">${items.join('')}</div>`
+const dataRow = (key, v) => `<div class="row"><span>${key}</span><b>${v}</b></div>`
+const tool = (act, label, glyph, disabled = false) => btn(act, icon(glyph) + label, 'tool', disabled)
+const primary = (act, label, disabled = false) => btn(act, label, 'primary', disabled)
+const note = (s) => `<p>${s}</p>`
+const heading = (s) => `<h3>${s}</h3>`
+const duo = (...items) => `<div class="duo">${items.join('')}</div>`
+const seed = () =>
+  `<label class="field">Graine<input data-key="seed" inputmode="numeric" maxlength="20" value="${escape(g.form.seed)}"></label>`
+const tabs = (current, items) =>
+  `<div class="tabs">${Object.entries(items)
+    .map(([id, label]) => btn('tab:' + id, label, current === id ? 'active' : ''))
+    .join('')}</div>`
+const selector = (key, label, pairs) => field(label, key, options(pairs, g.form[key]))
+const ingredientList = (items) =>
+  Object.entries(items)
+    .map(([id, n]) => n + ' × ' + name(id))
+    .join(' + ')
+const cash = (n) => icon('Coins') + ' ' + n
+const searchable = (rows, title) =>
+  `<label class="search">${icon('Search')}<input type="search" placeholder="${title}" aria-label="${title}"></label><div class="catalog">${rows.join('')}<p class="empty" hidden>Aucun résultat.</p></div>`
+const entry = (action, main, info, tail, disabled = false) =>
+  btn(action, `<span>${main}${small(info)}</span><b>${tail}</b>`, 'entry', disabled)
+const idPairs = (ids) =>
+  ids.map((id) => [id, getName(g.state.entities[id].genome.family) + ' · ' + id.slice(0, 6)])
+const availability = (rig) =>
+  Object.keys(g.state.habitats).filter(
+    (k) =>
+      g.state.habitats[k].includes(rig) &&
+      g.state.power[k] &&
+      !g.ids.some((id) => g.state.entities[id].habitat === k),
+  )
+
+export function ritual() {
+  const { form: f, catalog: c, state: s } = g
+  const allowed = c.creatures.filter((r) => g.active.includes(r.pack))
+  const target = selector('archetype', 'Archétype', [
+    ['', 'Affinités du mélange'],
+    ...allowed.map((r) => [r.id, r.name + ' · ' + r.id]),
+  ])
+  const mix = Object.entries(f.ingredients)
+  const total = mix.reduce((n, [, v]) => n + v, 0)
+  const avg = (key) => mix.reduce((sum, [id, n]) => sum + n * g.props[id][key], 0) / total
+  const stability = total
+    ? Math.min(1, 0.35 + 0.35 * avg('purity') + 0.3 * avg('resonance') - 0.25 * avg('volatility'))
+    : 0
+  const glyphs = `<div class="glyphs">${Object.entries(phase)
+    .map(([key, label], i) =>
+      btn(
+        'glyph:' + key,
+        icon(['Flame', 'Dna', 'Shield'][i]) + label + (f.glyphs.includes(key) ? icon('Check') : ''),
+        f.glyphs.includes(key) ? 'active' : '',
+      ),
+    )
+    .join('')}</div>`
+  const add = `<div class="supply"><select aria-label="Ingrédient à déposer" data-field="ingredient">${options(
+    g.stock.map(([id, n]) => [id, getName(id) + ' × ' + n]),
+    f.ingredient,
+  )}</select>${ib('add', 'Plus', 'Déposer une unité')}</div>`
+  const rows = list(
+    mix.map(
+      ([id, n]) =>
+        `<div class="row"><span>${name(id)}</span>${ib('minus:' + id, 'Minus', 'Retirer')}<b>${n}</b>${ib('plus:' + id, 'Plus', 'Ajouter')}</div>`,
+    ),
+  )
+  const rig = g.rig[f.archetype]
+  return (
+    duo(target, seed()) +
+    (rig
+      ? small(
+          species[rig] +
+            ' · ' +
+            (availability(rig).length ? 'Habitat disponible' : 'Prévoir un nouvel habitat'),
+        )
+      : small('Résultat déterminé par les propriétés des ingrédients.')) +
+    heading('I · Déposer les ingrédients') +
+    (g.stock.length ? add + rows : tool('go:market', 'Ouvrir la réserve', 'Warehouse')) +
+    meter('Stabilité estimée', stability * 100) +
+    heading('II · Activer les trois glyphes') +
+    glyphs +
+    tool('trace', 'Tracer à la main', 'Orbit') +
+    primary(
+      'invoke',
+      'Invoquer' + (f.archetype ? ' · ' + name(f.archetype) : ''),
+      !total || f.glyphs.length !== 3 || !f.seed,
+    ) +
+    note(
+      'Les ingrédients sont consommés à l’invocation. Une même composition et une même graine reproduisent le génome.',
+    )
+  )
+}
+
+export function market(tab) {
+  const { state: s, catalog: c, form: f } = g
+  let out =
+    tabs(tab, { market: 'Marché', bag: 'Réserve', trade: 'Échange' }) + dataRow('Solde', cash(s.credits))
+  if (tab === 'trade') {
+    f.quantity = Math.min(
+      f.quantity,
+      Math.max(1, s.market_stock[f.ingredient], s.inventory[f.ingredient] || 0),
+    )
+    const id = f.ingredient,
+      m = c.market[id],
+      n = s.inventory[id] || 0
+    return (
+      out +
+      heading(name(id)) +
+      small(id + ' · ' + g.byId[id].category) +
+      list([
+        dataRow('En réserve', n),
+        dataRow('Chez le marchand', s.market_stock[id]),
+        dataRow('Valeur unitaire', cash(m.price)),
+      ]) +
+      range('quantity', 'Quantité', f.quantity, 1, Math.max(1, s.market_stock[id], n)) +
+      duo(tool('buy', 'Acheter', 'Plus'), tool('sell', 'Vendre', 'Minus')) +
+      note('Prix de revente unitaire · ' + Math.floor(m.price / 2) + ' crédits') +
+      heading('Propriétés') +
+      Object.entries({
+        purity: 'Pureté',
+        resonance: 'Résonance',
+        volatility: 'Volatilité',
+        vitality: 'Vitalité',
+        corruption: 'Corruption',
+      })
+        .map(([key, label]) => meter(label, g.props[id][key] * 100))
+        .join('') +
+      (n
+        ? duo(tool('hold', 'Prendre en main', 'FlaskConical'), tool('offer', 'Déposer au cercle', 'Orbit'))
+        : '')
+    )
+  }
+  const rows = c.ingredients.filter((r) => tab === 'market' || s.inventory[r.id] > 0)
+  if (!rows.length) return out + note('Réserve vide. Vous pouvez faire des achats au marché.')
+  return (
+    out +
+    searchable(
+      rows.map(({ id, name: n, category }) =>
+        entry(
+          'trade:' + id,
+          cap(n),
+          id + ' · ' + category + ' · Possédé × ' + (s.inventory[id] || 0),
+          tab === 'market' ? cash(c.market[id].price) : icon('ChevronRight'),
+        ),
+      ),
+      'Nom, famille ou identifiant',
+    )
+  )
+}
+export function alchemy(tab) {
+  const { catalog: c, state: s, form: f } = g
+  const r = g.byId[f.recipe]
+  let out = tabs(tab, { alchemy: 'Préparer', recipes: 'Toutes les recettes' })
+  if (tab === 'recipes')
+    return (
+      out +
+      searchable(
+        c.recipes.map((row) =>
+          entry(
+            'recipe:' + row.id,
+            ingredientList(row.outputs),
+            bench[row.station] + ' · ' + row.id,
+            icon('ChevronRight'),
+          ),
+        ),
+        'Rechercher une préparation',
+      )
+    )
+  const ready = Object.entries(r.inputs).every(([id, n]) => s.inventory[id] >= n)
+  return (
+    out +
+    heading(bench[r.station]) +
+    `<h4>${ingredientList(r.outputs)}</h4>` +
+    small(r.id) +
+    heading('Ingrédients nécessaires') +
+    list(
+      Object.entries(r.inputs).map(([id, n]) =>
+        entry('shop:' + id, name(id), 'Consulter le marché', (s.inventory[id] || 0) + ' / ' + n),
+      ),
+    ) +
+    primary('craft', 'Transmuter', !ready) +
+    (ready ? '' : note('Sélectionnez un ingrédient manquant pour le commander.')) +
+    heading('Recettes réalisables') +
+    list(
+      c.recipes
+        .filter((row) => Object.entries(row.inputs).every(([id, n]) => s.inventory[id] >= n))
+        .map((row) =>
+          entry(
+            'recipe:' + row.id,
+            ingredientList(row.outputs),
+            ingredientList(row.inputs),
+            icon('FlaskConical'),
+          ),
+        ),
+    )
+  )
+}
+
+function specimen(e) {
+  const { state: s } = g
+  const rig = e.genome.rig
+  const rooms = availability(rig)
+  const transfer = rooms
+    .map((key) => primary('move:' + key, (e.escaped ? 'Reconfiner' : 'Transférer') + ' · ' + cell(key)))
+    .join('')
+  const status = e.escaped ? 'Évasion' : behavior[e.behavior]
+  const powersLabel = powers[e.ability]
+  return (
+    small(species[rig] + ' · ' + personality[e.personality] + ' · ' + status) +
+    (e.habitat
+      ? dataRow(cell(e.habitat), s.power[e.habitat] ? 'Alimenté' : 'Hors tension')
+      : heading(e.escaped ? 'Évasion · Intervention requise' : 'Choisir un habitat')) +
+    (!e.habitat
+      ? transfer ||
+        tool('tab:build', 'Construire un habitat', 'Castle') +
+          note('Aucun habitat compatible libre et alimenté.')
+      : '') +
+    meter('Énergie', e.energy) +
+    meter('Confiance', e.trust) +
+    meter('Stress', e.stress) +
+    meter('Contamination', e.contamination) +
+    (e.habitat
+      ? duo(tool('care', 'Soigner', 'Heart'), tool('clean', 'Nettoyer', 'Sparkles')) +
+        duo(
+          tool('ability', powersLabel + (e.cooldown ? ' (' + e.cooldown + ')' : ''), 'Zap', !!e.cooldown),
+          tool('harvest', 'Récolter × ' + e.products, 'Gem', !e.products),
+        )
+      : '') +
+    duo(tool('tick:10', '+10 cycles', 'Hourglass'), tool('inspect', 'Observer', 'Eye')) +
+    note(
+      'Une récolte tous les 10 cycles avec au moins 50 % d’énergie, moins de 40 % de stress et de 60 % de contamination, sous tension.',
+    ) +
+    (e.habitat && transfer ? heading('Déplacer') + transfer : '')
+  )
+}
+
+function evolution(e) {
+  const { catalog: c, form: f } = g
+  const allowed = c.modules[e.genome.rig]
+  const editable = Object.keys(allowed).filter((k) => allowed[k].length > 1)
+  if (!editable.includes(f.trait)) f.trait = editable[0]
+  const opts = allowed[f.trait].filter((v) => v !== e.anatomy[f.trait])
+  if (!opts.includes(f.value)) f.value = opts[0]
+  const donors = g.ids.filter((id) => id !== g.uid && g.state.entities[id].genome.rig === e.genome.rig)
+  if (!donors.includes(f.second)) f.second = donors[0]
+  return (
+    dataRow('Gel morphogène', g.state.inventory['LIQ-003'] || 0) +
+    heading('Mutation') +
+    duo(
+      selector(
+        'trait',
+        'Trait',
+        editable.map((k) => [k, traits[k]]),
+      ),
+      selector(
+        'value',
+        'Nouvelle forme',
+        opts.map((v) => [v, values[v] || v]),
+      ),
+    ) +
+    small('Actuel · ' + (values[e.anatomy[f.trait]] || e.anatomy[f.trait])) +
+    primary('mutate', 'Modifier · 1 gel') +
+    note('Le génome conserve chaque mutation. Seuls certains traits ont un effet visuel.') +
+    heading('Hybridation') +
+    (donors.length
+      ? duo(selector('second', 'Second donneur', idPairs(donors)), seed()) +
+        primary('hybrid', 'Combiner · 2 gels')
+      : note('Il faut deux créatures de même morphologie.')) +
+    note(
+      'Placez les deux donneurs dans des habitats alimentés avec au moins 50 % d’énergie et moins de 40 % de stress.',
+    ) +
+    tool('gel', 'Fabriquer du gel', 'FlaskConical')
+  )
+}
+
+export function habitat(tab) {
+  const { catalog: c, form: f, state: s, entity: e } = g
+  let out = tabs(tab, { habitat: 'Soins', rooms: 'Cellules', build: 'Bâtir', evolve: 'Évolution' })
+  if (tab === 'build')
+    return (
+      out +
+      dataRow('Solde', cash(s.credits)) +
+      selector('rig', 'Morphologie', Object.entries(species)) +
+      `<label class="field">Nom de l’habitat<input id="roomName" maxlength="48" value="Cellule ${Object.keys(s.habitats).length + 1}"></label>` +
+      primary('build', 'Construire · ' + c.buildCosts[f.rig] + ' crédits') +
+      note('Un seul résident par cellule. Les nouveaux habitats sont réglés pour la morphologie choisie.')
+    )
+  if (tab === 'rooms') {
+    const k = f.room
+    const resident = g.ids.find((id) => s.entities[id].habitat === k)
+    return (
+      out +
+      selector(
+        'room',
+        'Habitat',
+        Object.keys(s.habitats).map((k) => [k, cell(k)]),
+      ) +
+      dataRow('Résident', resident ? name(s.entities[resident].genome.family) : 'Libre') +
+      dataRow('Compatibilité', s.habitats[k].map((r) => species[r]).join(', ')) +
+      duo(
+        tool('power', s.power[k] ? 'Couper le courant' : 'Rétablir', 'Zap'),
+        tool('wash', 'Nettoyer', 'Sparkles'),
+      ) +
+      note(
+        'Trois cycles sans alimentation provoquent une évasion. Rétablissez le courant puis reconfinez le résident dans Soins.',
+      ) +
+      (s.environment[k]
+        ? heading('Régulation') +
+          Object.entries(s.environment[k])
+            .map(([p, v]) =>
+              range(p, environment[p] + ' · cible ' + c.habitatDefaults[s.habitats[k][0]][p], v),
+            )
+            .join('') +
+          primary('tune', 'Appliquer')
+        : '') +
+      tool('tick:3', '+3 cycles', 'Hourglass')
+    )
+  }
+  if (!e)
+    return (
+      out +
+      note('Votre bestiaire est vide. Attirez votre première créature au cercle rituel.') +
+      primary('go:ritual', 'Préparer le rituel')
+    )
+  return (
+    out +
+    field('Spécimen', 'uid', options(idPairs(g.ids), g.uid)) +
+    (tab === 'evolve' ? evolution(e) : specimen(e))
+  )
+}
+
+export function grimoire(tab, playing) {
+  const c = g.catalog
+  const out = tabs(tab, {
+    grimoire: 'Bestiaire',
+    powers: 'Pouvoirs',
+    packs: 'Packs',
+    journal: 'Journal',
+    ...(playing ? { studies: 'Études' } : {}),
+  })
+  if (tab === 'studies')
+    return (
+      out +
+      heading('Rang · ' + g.rank) +
+      meter('Progression', (100 * g.studies.length) / studies.length) +
+      note(
+        'Chaque paire d’études terminées vous fait gagner un rang. Réalisez-les dans l’ordre de votre choix.',
+      ) +
+      list(
+        studies.map(([id, label, station, hint]) =>
+          entry('go:' + station, label, hint, icon(g.studies.includes(id) ? 'Check' : 'ChevronRight')),
+        ),
+      )
+    )
+  if (tab === 'packs')
+    return (
+      out +
+      note(
+        'Les packs ouvrent des entrées du catalogue. Les modèles restent génériques et non explicites. Désactiver un pack préserve les spécimens acquis.',
+      ) +
+      list(
+        c.packs.map((p) =>
+          entry(
+            'pack:' + p.id,
+            escape(p.name),
+            p.id + ' · ' + c.creatures.filter((r) => r.pack === p.id).length + ' archétypes',
+            playing && g.active.includes(p.id) ? icon('Check') : '＋',
+            !playing || p.required,
+          ),
+        ),
+      ) +
+      (!playing ? note('Modifiez les packs pendant une partie.') : '')
+    )
+  if (tab === 'powers')
+    return (
+      out +
+      searchable(
+        c.abilities.map((r) =>
+          entry(
+            '',
+            cap(r.name),
+            r.family + ' · ' + r.id,
+            { active: 'Actif', passive: 'Passif', resistance: 'Résistance', weakness: 'Faiblesse' }[r.type],
+            true,
+          ),
+        ),
+        'Nom ou famille',
+      )
+    )
+  if (tab === 'journal')
+    return (
+      out +
+      (!playing || !g.ids.length
+        ? note(
+            'Après la première invocation, retrouvez ici les génomes, leurs origines et les traits transmis.',
+          )
+        : list(
+            g.journal.map(({ uid, args, cycle }) => {
+              const e = g.state.entities[uid]
+              if (!e) return ''
+              return `<article><h4>${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + ' · Graine ' + escape(args.seed))}
+      ${note(args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
+      ${dataRow('Génome v' + e.genome.version, e.genome.seed)}
+      ${meter('Stabilité', e.genome.stability * 100)}
+      ${list(Object.entries(e.anatomy).map(([k, v]) => dataRow(traits[k], values[v] || v)))}
+      ${note(e.powers.map(name).join(' · '))}
+      ${small(e.mutations.length + ' mutation(s) · ' + e.age + ' cycles')}
+      ${duo(tool('track:' + uid, 'Observer', 'Eye'), args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : '')}</article>`
+            }),
+          ))
+    )
+  const known = new Set(playing ? g.ids.map((id) => g.state.entities[id].genome.family) : [])
+  return (
+    out +
+    dataRow('Archétypes découverts', known.size + ' / ' + c.creatures.length) +
+    searchable(
+      c.creatures.map((r) => {
+        const enabled = g.active.includes(r.pack)
+        return entry(
+          'target:' + r.id,
+          name(r.id),
+          r.family + ' · ' + species[g.rig[r.id]] + ' · ' + r.id + (r.pack === 'CORE' ? '' : ' · ' + r.pack),
+          !enabled ? icon('Lock') : known.has(r.id) ? icon('Check') : playing ? icon('ChevronRight') : '',
+          !playing || !enabled,
+        )
+      }),
+      'Créature, famille ou pack',
+    )
+  )
+}
+export function other(page, playing) {
+  switch (page) {
+    case 'pause':
+      return (
+        primary('close', 'Reprendre') +
+        tool('open:saves', 'Sauvegarder et charger', 'Save') +
+        tool('open:settings', 'Paramètres', 'Settings') +
+        tool('open:help', 'Comment jouer', 'CircleHelp') +
+        tool('home', 'Menu principal', 'House') +
+        note(
+          g.unsaved
+            ? 'Dernière sauvegarde automatique impossible. Vérifiez le stockage du navigateur.'
+            : 'Progression enregistrée automatiquement sur ce navigateur.',
+        )
+      )
+    case 'confirm':
+      return (
+        note(
+          'Une nouvelle partie remplacera la sauvegarde automatique. Les sauvegardes manuelles sont conservées.',
+        ) +
+        primary('start', 'Commencer') +
+        tool('close', 'Annuler', 'ArrowLeft')
+      )
+    case 'saves':
+      return (
+        list(
+          ['auto', 'slot1', 'slot2', 'slot3'].map((slot, i) => {
+            const file = read(slot)
+            return `<article>${heading(i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + dataRow(file.total + ' spécimen(s)', cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+          }),
+        ) + note('Les sauvegardes sont locales à ce navigateur et liées à cette installation.')
+      )
+    case 'settings':
+      return (
+        range('volume', 'Volume', settings.volume) +
+        range('sensitivity', 'Sensibilité de la vue', settings.sensitivity, 10, 100) +
+        field(
+          'Qualité graphique',
+          'quality',
+          options(
+            [
+              ['auto', 'Adaptative'],
+              ['0.55', 'Performance'],
+              ['0.8', 'Équilibrée'],
+              ['1', 'Haute'],
+              ['1.25', 'Très haute'],
+            ],
+            settings.quality,
+          ),
+        ) +
+        tool('toggle:motion', 'Effets de mouvement', settings.motion ? 'Check' : 'Minus') +
+        tool('toggle:hints', 'Indications de jeu', settings.hints ? 'Check' : 'Minus') +
+        tool('fullscreen', 'Plein écran', document.fullscreenElement ? 'Minimize' : 'Maximize') +
+        primary('close', 'Terminé')
+      )
+    case 'help':
+      return (
+        heading('Explorer la demeure') +
+        list([
+          dataRow('Marcher', 'ZQSD / WASD'),
+          dataRow('Regarder', 'Glisser / Flèches'),
+          dataRow('Courir', 'Maj'),
+          dataRow('Interagir / Verser', 'E'),
+          dataRow('Tourner / Ranger la fiole', 'R / G'),
+          dataRow('Accès aux salles', '1 – 5'),
+          dataRow('Grimoire / Études', 'J / K'),
+          dataRow('Sauvegardes', 'F2'),
+          dataRow('Pause / Retour', 'Échap'),
+        ]) +
+        note(
+          'Sur écran tactile, utilisez le disque à gauche pour marcher et faites glisser la scène pour regarder.',
+        ) +
+        note(
+          'Dans la réserve, sélectionnez un ingrédient puis Prendre en main. Rejoignez le cercle et versez la fiole. Le stock reste intact jusqu’à la manifestation.',
+        ) +
+        heading('Première invocation') +
+        note(
+          'Ouvrez le rituel. Gardez le diablotin et l’obsidienne proposés, activez les trois glyphes puis invoquez. Transférez le spécimen dans l’enclos physique, soignez-le et avancez de 10 cycles pour récolter.',
+        ) +
+        note(
+          'Un cycle passe toutes les 12 secondes pendant l’exploration. Les panneaux suspendent le temps. La régulation et l’alimentation des habitats influencent le stress et les évasions.',
+        ) +
+        primary('close', 'Compris')
+      )
+    case 'credits':
+      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${small('Version 0.1.0 · Prototype jouable')}</div>`
+  }
+}
+export const pages = { ritual, market, alchemy, habitat, grimoire }
+export const titles = {
+  ...Object.fromEntries(Object.entries(stations).map(([k, v]) => [k, v[2]])),
+  pause: 'Pause',
+  confirm: 'Nouvelle partie',
+  saves: 'Sauvegardes',
+  credits: 'Crédits',
+  settings: 'Paramètres',
+  help: 'Comment jouer',
+}

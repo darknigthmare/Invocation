@@ -1,0 +1,18 @@
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  server: {
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.runtime/**'] },
+    proxy: { '/api': 'http://127.0.0.1:3000' },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.endsWith('/three.core.js')) return 'three-core'
+          if (id.endsWith('/three.module.js')) return 'three-renderer'
+        },
+      },
+    },
+  },
+})

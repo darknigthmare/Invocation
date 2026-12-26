@@ -1,0 +1,21 @@
+<svg viewBox="0 0 160 152" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#d7b17b" stroke-linejoin="round">
+ <defs>
+  <linearGradient id="g" x2="0" y2="1"><stop stop-color="#fff3cd"/><stop offset=".6" stop-color="#cba36d"/><stop offset="1" stop-color="#9f7243"/></linearGradient>
+  <radialGradient id="r"><stop stop-color="#fff0b0"/><stop offset=".35" stop-color="#f62d0d"/><stop offset="1" stop-color="#720805"/></radialGradient>
+  <g id="horn" stroke="url(#g)">
+   <path d="M80 114L59 69Q18 49 25 12Q29 36 59 47L44 24Q51 31 64 34Q45 21 47 8Q53 23 72 26L80 16" stroke-width="2"/>
+   <path d="M27 27Q33 49 64 58L48 31M80 124L54 71Q23 56 8 61L39 66L31 71L51 75L60 100L80 132"/>
+   <path d="M77 106L68 62L59 53L64 72L80 108L70 48L80 37M30 43L46 58L42 61M80 30L63 47L80 58L68 83L80 97"/>
+   <path d="M80 45L60 65L80 88M55 73L45 80L55 87M43 69L59 69L80 114M74 116L68 121L80 137"/>
+   <path d="M56 54L41 40L50 53ZM65 62L71 67L71 73Z" fill="#e1b572"/>
+  </g>
+ </defs>
+ <circle cx="80" cy="68" r="52" stroke-width=".7"/>
+ <circle cx="80" cy="68" r="48" stroke-dasharray="1 4"/>
+ <circle cx="80" cy="68" r="40" stroke-width=".7"/>
+ <path d="M80 2V150M2 68H158M32 20L128 116M128 20L32 116" stroke-width=".65"/>
+ <use href="#horn"/><use href="#horn" transform="translate(160) scale(-1 1)"/>
+ <path d="M80 6L84 16L80 26L76 16Z M80 128L84 135L80 149L76 135Z" fill="#e5c595"/>
+ <path d="M80 51L92 68L80 89L68 68Z" fill="#120605" stroke-width="2"/>
+ <path d="M80 55L88 68L80 84L72 68Z" fill="url(#r)" stroke="#ff7641"/>
+</svg>

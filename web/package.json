@@ -1,0 +1,22 @@
+{
+  "name": "abyssarium",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "start": "python -B server.py",
+    "test": "python -B -m unittest -v test_server"
+  },
+  "dependencies": {
+    "@fontsource-variable/cinzel": "6.0.0",
+    "@fontsource-variable/eb-garamond": "6.0.0",
+    "@fontsource-variable/manrope": "6.0.0",
+    "lucide": "1.96.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "7.3.8"
+  }
+}

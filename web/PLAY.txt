@@ -1,0 +1,24 @@
+ABYSSARIUM — Édition web 0.1.0
+
+Décompressez l’archive dans un dossier accessible en écriture. Conservez
+la structure des dossiers. Python 3.12 et un navigateur WebGL 2 récent
+sont nécessaires. Aucun paquet Python supplémentaire à installer.
+
+Windows
+  Double-cliquez sur Jouer.cmd ou exécutez py -3 -B web/server.py --open
+
+macOS et Linux
+  Depuis ce dossier, exécutez python3 -B web/server.py --open
+
+Gardez le terminal ouvert pendant la partie. Si le navigateur ne s’ouvre
+pas, copiez l’adresse affichée par le serveur dans le navigateur.
+Arrêtez le serveur avec Ctrl+C. Le jeu fonctionne en local, hors ligne.
+
+Choisissez Nouvelle partie, puis appuyez sur E devant le cercle.
+Activez Origine, Forme et Stabilité puis invoquez votre premier diablotin.
+Appuyez à nouveau sur E pour le transférer. Ouvrez les habitats avec 4.
+Les commandes détaillées sont accessibles par H ou le bouton d’aide.
+
+Les sauvegardes dépendent du navigateur, de l’adresse du serveur et
+du fichier web/.runtime/save.key créé au premier démarrage. Gardez cette
+clé privée. Conservez le dossier si vous souhaitez reprendre votre partie.
