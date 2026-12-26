@@ -1,10 +1,10 @@
-ABYSSARIUM — Édition web 0.5.0
+ABYSSARIUM — Édition web 0.6.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
 la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
 avec WebGL 2. Aucun paquet Python supplémentaire à installer.
 
-Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0 ou 0.4.0
+Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0 ou 0.5.0
 
   Gardez une copie de votre partie dans un emplacement manuel libre
   de l’ancien jeu, puis arrêtez l’ancien serveur avec Ctrl+C.
@@ -32,6 +32,29 @@ Lancement sous macOS et Linux
 Gardez le terminal ouvert pendant la partie. Si le navigateur ne s’ouvre
 pas, copiez l’adresse affichée par le serveur dans le navigateur.
 Arrêtez le serveur avec Ctrl+C. Le jeu fonctionne en local, hors ligne.
+
+Comptoir des Brumes
+
+  Appuyez sur 9 puis E. Choisissez deux obsidiennes pour 12 crédits.
+  Vous pouvez annuler la commande avant la livraison. Attendez quatre
+  heures. Ouvrez le coffre avec E puis appuyez encore sur E pour ranger
+  le lot. Avec C, encaissez 30 crédits pour la première livraison.
+
+Balance d’apothicaire
+
+  Appuyez sur V. Réglez le poids cible à gauche et ajoutez des doses
+  à droite. Chaque unité représente 10 g. Cliquez sur les plateaux,
+  avec Maj pour retirer, ou utilisez les boutons. Fixez la dose à
+  l’équilibre. Échap conserve la pesée, Annuler conserve le mélange.
+
+Copie de partie
+
+  Avec F2, choisissez une sauvegarde et cliquez sur Exporter.
+  Importez uniquement vos propres fichiers JSON (3 Mio maximum).
+  Ils contiennent les notes de jeu. Le serveur local a besoin de sa
+  clé d’origine. Les fichiers de l’édition autonome sont distincts.
+  Vérifiez l’aperçu, choisissez un emplacement manuel et confirmez.
+  Cliquez ensuite sur Charger pour retrouver cette copie.
 
 Crypte des Échos
 
@@ -122,7 +145,7 @@ Expéditions
 Commandes utiles
 
   ZQSD ou WASD pour marcher, Maj pour courir, flèches ou glisser
-  pour regarder. E pour interagir. Touches 1 à 8 pour les salles.
+  pour regarder. E pour interagir. Touches 1 à 9 pour les salles.
   Tab pour la réserve, I pour le marché, R et G pour tourner ou
   ranger une fiole. M pour le plan ou le retour d’expédition.
   J pour le grimoire, K pour les études, C pour les contrats.

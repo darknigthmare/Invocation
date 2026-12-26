@@ -78,11 +78,12 @@ export const game = {
   place: 'hall',
   gardenPose: null,
   cryptPose: null,
+  depotPose: null,
   pose: null,
   pending: false,
   unsaved: false,
   reset() {
-    this.held = null
+    this.held = this.weighing = null
     this.dose = 1
     this.studies = []
     this.form = {
@@ -100,6 +101,7 @@ export const game = {
       bed: 0,
       relic: 'hourglass',
       lineage: '',
+      orderId: '',
       eggType: 'INF-3',
       eggSeed: '42',
       trait: 'head',
@@ -158,6 +160,7 @@ export const game = {
       save: this.save,
       studies: this.studies,
       held: this.held,
+      weighing: this.weighing,
       dose: this.dose,
       draft: { archetype, seed, glyphs, path, partial },
       mix: this.form.ingredients,
@@ -165,6 +168,8 @@ export const game = {
       place: this.place,
       gardenPose: this.gardenPose,
       cryptPose: this.cryptPose,
+      depotPose: this.depotPose,
+      orderId: this.form.orderId,
       destination: this.state.expedition?.theme,
       expeditionBonus: this.state.expeditionBonus,
       cycles: this.cycles,
@@ -195,8 +200,11 @@ export const game = {
       this.save = data.save
       if (action === 'new' || action === 'load') {
         this.reset()
-        this.place = !this.state.expedition && ['garden', 'crypt'].includes(file?.place) ? file.place : 'hall'
+        this.place =
+          !this.state.expedition && ['garden', 'crypt', 'depot'].includes(file?.place) ? file.place : 'hall'
         this.cryptPose = file?.cryptPose || null
+        this.depotPose = file?.depotPose || null
+        this.form.orderId = this.state.orders.find((o) => o.id === file?.orderId)?.id || ''
         this.gardenPose = file?.gardenPose || null
         this.pose = this.state.expedition ? file?.pose : null
         if (Array.isArray(file?.studies))
@@ -205,6 +213,18 @@ export const game = {
           this.form.ingredients = Object.fromEntries(
             Object.entries(file.mix).filter(([id, n]) => this.props[id] && Number.isInteger(n) && n > 0),
           )
+        const w = file?.weighing
+        if (
+          w &&
+          Object.hasOwn(this.props, w.ingredient) &&
+          Number.isInteger(w.target) &&
+          w.target > 0 &&
+          w.target <= 10 &&
+          Number.isInteger(w.count) &&
+          w.count >= 0 &&
+          w.count <= 10
+        )
+          this.weighing = { ingredient: w.ingredient, target: w.target, count: w.count }
         const draft = file?.draft
         if (draft) {
           if (draft.archetype === '' || this.catalog.creatures.some((c) => c.id === draft.archetype))
@@ -256,6 +276,7 @@ export const game = {
         this.place = 'hall'
       }
       this.cycles = Math.max(this.cycles, this.state.cycles)
+      if (action === 'order') this.form.orderId = data.result
       if (action === 'restore_echo') this.place = 'hall'
       if (['summon', 'hybridize', 'hatch', 'restore_echo'].includes(action)) {
         this.uid = data.result
@@ -275,6 +296,16 @@ export const game = {
       }
       if (this.form.archetype && !this.active.includes(this.byId[this.form.archetype]?.pack))
         this.form.archetype = 'INF-3'
+      // A suspended measure is a draft. Selling or using the stock elsewhere
+      // must not let an old measure put more material back in the circle.
+      if (this.weighing) {
+        const n = this.state.inventory[this.weighing.ingredient] || 0
+        if (!n) this.weighing = null
+        else {
+          this.weighing.count = Math.min(n, this.weighing.count)
+          this.weighing.target = Math.min(n, this.weighing.target)
+        }
+      }
       if (this.held && !this.state.inventory[this.held]) this.held = null
       this.dose = Math.max(1, Math.min(this.dose, this.remaining))
       this.record('auto')

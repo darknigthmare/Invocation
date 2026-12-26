@@ -29,6 +29,109 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_pre_delivery_save_preserves_the_market_and_unfinished_seal(self):
+        uid = self.summon()
+        self.act("transfer", uid=uid, habitat="physical")
+        self.act("attune", uid=uid)
+        self.act("turn_ring", ring=2, step=-1)
+        self.act("incubate", archetype="SPE-1", seed=10)
+        self.act("trade", ingredient="MIN-001", quantity=2)
+        self.act("tick", count=3)
+        legacy = json.loads(server.restore(self.key, self.save).dump())
+        del legacy["orders"], legacy["deliveries"]
+        payload = "v1:" + base64.urlsafe_b64encode(json.dumps(legacy).encode()).decode()
+        self.save = payload + "." + server.signature(self.key, payload)
+        before = self.state
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.assertEqual(self.state["orders"], [])
+        self.assertEqual(self.state["deliveries"], 0)
+        order_id = self.act("order", ingredient="MIN-001", quantity=8)
+        self.assertEqual(self.state["market_stock"]["MIN-001"], 0)
+        self.assertEqual(self.state["orders"][0]["arrival"], 7)
+        self.act("load")
+        self.assertEqual(self.act("cancel_order", id=order_id), 48)
+        for field in ("inventory", "market_stock", "credits", "egg", "crypt", "entities"):
+            self.assertEqual(self.state[field], before[field])
+
+    def test_order_price_timing_and_contents_are_server_authoritative(self):
+        before = self.state
+        order_id = self.act("order", ingredient="MIN-001", quantity=2, total=0, supplier="other",
+                            id="custom", arrival=0, ready=True, opened=True)
+        self.assertNotEqual(order_id, "custom")
+        self.assertEqual(self.state["orders"], [{
+            "id": order_id, "ingredient": "MIN-001", "quantity": 2, "supplier": "mineralist",
+            "total": 12, "ordered": 0, "arrival": 4, "remaining": 4, "ready": False, "opened": False,
+        }])
+        self.assertEqual(self.state["credits"], 488)
+        self.assertEqual(self.state["inventory"], before["inventory"])
+        self.assertEqual(self.state["market_stock"]["MIN-001"], 8)
+        with self.assertRaises(server.ActionError):
+            self.act("open_order", id=order_id, ready=True)
+        self.act("tick", count=4)
+        self.assertTrue(self.state["orders"][0]["ready"])
+        with self.assertRaises(server.ActionError):
+            self.act("cancel_order", id=order_id)
+        with self.assertRaises(server.ActionError):
+            self.act("store_order", id=order_id, opened=True)
+        self.act("open_order", id=order_id)
+        self.act("load")
+        self.assertTrue(self.state["orders"][0]["opened"])
+        self.assertEqual(self.state["inventory"], before["inventory"])
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="delivery")
+        result = self.act("store_order", id=order_id, ingredient="MIN-002", quantity=1000)
+        self.assertEqual(result, {"ingredient": "MIN-001", "quantity": 2})
+        self.assertEqual(self.state["inventory"]["MIN-001"], server.STARTER["MIN-001"] + 2)
+        self.assertEqual(self.state["inventory"]["MIN-002"], server.STARTER["MIN-002"])
+        self.assertEqual(self.act("claim", id="delivery"), 30)
+        self.act("load")
+        self.assertEqual(self.state["orders"], [])
+        self.assertEqual(self.state["deliveries"], 1)
+        self.assertEqual(self.state["credits"], 518)
+        for action in ("cancel_order", "open_order", "store_order"):
+            with self.assertRaises(server.ActionError):
+                self.act(action, id=order_id)
+
+    def test_bad_order_requests_do_not_change_active_shipment(self):
+        order_id = self.act("order", ingredient="MIN-002", quantity=2)
+        self.act("tick", count=3)
+        before = self.state
+        for action, args in (
+            ("order", {"ingredient": [], "quantity": 1}),
+            ("order", {"ingredient": "MIN-001", "quantity": True}),
+            ("order", {"ingredient": "MIN-001", "quantity": 11}),
+            ("order", {"ingredient": "MIN-002", "quantity": 1}),
+            ("cancel_order", {"id": []}), ("open_order", {}), ("store_order", {"id": "missing"}),
+        ):
+            with self.subTest(action=action, args=args), self.assertRaises(server.ActionError):
+                self.act(action, **args)
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.assertEqual(self.state["orders"][0]["remaining"], 1)
+        self.assertEqual(self.act("cancel_order", id=order_id, total=9999), 18)
+        self.assertEqual(self.state["credits"], 500)
+        self.assertEqual(self.state["market_stock"]["MIN-002"], 10)
+
+    def test_shipment_arrives_during_expedition_but_management_waits_for_return(self):
+        order_id = self.act("order", ingredient="MIN-013", quantity=1)
+        self.act("depart", theme="void")
+        with self.assertRaises(server.ActionError):
+            self.act("cancel_order", id=order_id)
+        with self.assertRaises(server.ActionError):
+            self.act("order", ingredient="MIN-001", quantity=1)
+        self.act("tick", count=10)
+        self.act("load")
+        self.assertEqual(self.state["orders"][0]["remaining"], 0)
+        self.assertEqual(self.state["incidents"][-1]["type"], "arrival")
+        self.assertEqual(self.state["incidents"][-1]["cycle"], 8)
+        with self.assertRaises(server.ActionError):
+            self.act("open_order", id=order_id)
+        self.act("return")
+        self.act("open_order", id=order_id)
+        self.act("store_order", id=order_id)
+        self.assertEqual(self.state["inventory"]["MIN-013"], 1)
+
     def test_pre_crypt_save_keeps_residents_and_an_unhatched_egg(self):
         uid = self.summon()
         self.act("transfer", uid=uid, habitat="physical")
@@ -555,6 +658,15 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(set(data["devices"]), {"feeder", "cleaner", "backup"})
         for crop in data["crops"].values():
             self.assertIn(crop["ingredient"], data["market"])
+
+    def test_delivery_offers_and_limits(self):
+        catalog = json.loads(self.request("GET", "/api/catalog"))
+        self.assertEqual(catalog["delivery"], {"capacity": 3, "maxQuantity": 10})
+        self.assertEqual(catalog["market"]["MIN-001"]["orderPrice"], 6)
+        self.assertEqual(catalog["market"]["MIN-001"]["delay"], 4)
+        for offer in catalog["market"].values():
+            self.assertIn(offer["delay"], (4, 6, 8, 10))
+            self.assertLess(offer["orderPrice"], offer["price"])
 
     def test_crypt_catalog(self):
         crypt = json.loads(self.request("GET", "/api/catalog"))["crypt"]

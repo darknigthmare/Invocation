@@ -7,6 +7,9 @@ import { createOffering } from './offering.js'
 import { createPortal } from './portal.js'
 import { createRift } from './rift.js'
 import { navigateRift } from './navigation.js'
+import { createDepot } from './depot.js'
+import { createBalance } from './balance.js'
+import { parcelStatus, selectedParcel } from './delivery.js'
 import { createCrypt } from './crypt.js'
 import { createGarden } from './garden.js'
 import { createOptics } from './optics.js'
@@ -15,7 +18,7 @@ import { createCreature } from './creatures.js'
 import { game, settings } from './game.js'
 import { ambience, sound } from './sound.js'
 
-export function createScene(viewport, onFocus, onError, onDial) {
+export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.outputColorSpace = T.SRGBColorSpace
@@ -37,6 +40,7 @@ export function createScene(viewport, onFocus, onError, onDial) {
       relic.dispose()
       relic = null
     }
+    const resetLens = relicId === 'balance'
     relicId = id
     if (id) {
       if (!relicPose) {
@@ -46,7 +50,8 @@ export function createScene(viewport, onFocus, onError, onDial) {
         camera.lookAt(stand.position)
         magic = 0
       }
-      relic = id.startsWith('egg-') ? createEgg(id.slice(4)) : createRelic(id)
+      relic =
+        id === 'balance' ? createBalance() : id.startsWith('egg-') ? createEgg(id.slice(4)) : createRelic(id)
       stand.rotation.y = 0
       stand.add(relic.group)
     } else if (relicPose) {
@@ -55,22 +60,29 @@ export function createScene(viewport, onFocus, onError, onDial) {
       offering.hold(game.held)
       relicPose = null
     }
+    if (id === 'balance' || resetLens) resize()
   }
   let garden,
     daylight = 0.5
   const inGarden = () => game.place === 'garden'
   const inCrypt = () => game.place === 'crypt'
+  const inDepot = () => game.place === 'depot'
+  let depot,
+    depotScene,
+    chestView = false
   let crypt, cryptScene, projection, projectedKey
   const rings = []
   const dialRay = new T.Raycaster()
-  function pickRing(e) {
-    if (!inCrypt() || !game.state.crypt || paused) return
+  function pickObject(e) {
+    if (paused || !(relicId === 'balance' || inDepot() || (inCrypt() && game.state.crypt))) return
     const box = canvas.getBoundingClientRect()
     const ndc = new T.Vector2(
       (2 * (e.clientX - box.left)) / box.width - 1,
       1 - (2 * (e.clientY - box.top)) / box.height,
     )
     dialRay.setFromCamera(ndc, camera)
+    if (relicId === 'balance') return relic.pick(dialRay)
+    if (inDepot()) return dialRay.intersectObject(depot.chest, true).length ? 'chest' : null
     return dialRay.intersectObjects(rings, false)[0]?.object.userData.cryptRing
   }
   const portal = createPortal(scene)
@@ -121,6 +133,17 @@ export function createScene(viewport, onFocus, onError, onDial) {
     studio?.resize(camera.aspect)
     camera.fov = Math.min(86, 62 / Math.min(1, camera.aspect ** 0.55))
     if (studying) camera.fov /= zoom
+    if (inDepot() && chestView) faceChest()
+    if (relicId === 'balance') {
+      const narrow = Math.min(1, camera.aspect / 1.24)
+      camera.fov = Math.min(85, 52 / Math.sqrt(narrow))
+      camera.position.set(
+        0,
+        2.45,
+        Math.max(2.85, 1.48 / (camera.aspect * Math.tan((camera.fov * Math.PI) / 360))),
+      )
+      camera.lookAt(0, 1.18, 0)
+    }
     if (drawing) {
       camera.position.set(
         0,
@@ -157,6 +180,7 @@ export function createScene(viewport, onFocus, onError, onDial) {
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   function pan(dx, dy) {
+    dirty = true
     if (dx || dy) traveller?.cancel()
     const gain = 0.000065 * settings.sensitivity
     if (relic) {
@@ -184,7 +208,7 @@ export function createScene(viewport, onFocus, onError, onDial) {
   })
   canvas.addEventListener('pointermove', (e) => {
     if (pointer.id == null && e.pointerType === 'mouse') {
-      canvas.style.cursor = pickRing(e) != null ? 'pointer' : ''
+      canvas.style.cursor = pickObject(e) != null ? 'pointer' : ''
     }
     if (e.pointerId !== pointer.id || paused) return
     pointer.travel += Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y)
@@ -194,7 +218,9 @@ export function createScene(viewport, onFocus, onError, onDial) {
   })
   canvas.addEventListener('pointerup', (e) => {
     if (e.pointerId !== pointer.id || pointer.travel > 6 || e.button !== 0) return
-    const index = pickRing(e)
+    const index = pickObject(e)
+    if (index === 'count' || index === 'target') return onPan(index, e.shiftKey)
+    if (index === 'chest') return onChest()
     if (index != null) onDial(index, e.shiftKey)
   })
   canvas.addEventListener('lostpointercapture', () => (pointer.id = null))
@@ -233,7 +259,7 @@ export function createScene(viewport, onFocus, onError, onDial) {
       const p = camera.position,
         x = p.x + (dx * c + dz * s) * velocity,
         z = p.z + (dz * c - dx * s) * velocity
-      const world = rift || (inGarden() ? garden : inCrypt() ? crypt : hall)
+      const world = rift || (inGarden() ? garden : inCrypt() ? crypt : inDepot() ? depot : hall)
       if (length > 0.02) {
         if (world.canWalk(x, p.z)) p.x = x
         if (world.canWalk(p.x, z)) p.z = z
@@ -250,14 +276,14 @@ export function createScene(viewport, onFocus, onError, onDial) {
     camera.getWorldDirection(ahead)
     let id = '',
       best = -1
-    if (inGarden() || inCrypt()) {
-      game[inGarden() ? 'gardenPose' : 'cryptPose'] = {
+    if (inGarden() || inCrypt() || inDepot()) {
+      game[game.place + 'Pose'] = {
         x: camera.position.x,
         z: camera.position.z,
         pitch: camera.rotation.x,
         yaw: camera.rotation.y,
       }
-      if (inCrypt()) return
+      if (!inGarden()) return
       garden.beds.forEach(([x, z], i) => {
         ray.set(x, 1.42, z).sub(camera.position)
         const distance = ray.length(),
@@ -281,6 +307,48 @@ export function createScene(viewport, onFocus, onError, onDial) {
       focus = id
       onFocus(id)
     }
+  }
+  function faceChest() {
+    chestView = true
+    camera.position.set(0, 2.4, camera.aspect < 0.9 ? 2.7 : 2)
+    camera.lookAt(0, 1.45, 0)
+    dirty = true
+  }
+  function leaveChest() {
+    if (!chestView) return
+    chestView = false
+    const pose = game.depotPose
+    camera.position.set(pose.x, 1.65, pose.z)
+    camera.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ')
+    dirty = true
+  }
+  function enterDepot(restore = false) {
+    clearProjection()
+    clear()
+    if (!depot) {
+      depotScene = new T.Scene()
+      depot = createDepot(depotScene)
+    }
+    game.place = mode = focus = 'depot'
+    offering.drop()
+    ambience('depot')
+    camera.far = 80
+    camera.updateProjectionMatrix()
+    const pose = restore && game.depotPose
+    if (
+      pose &&
+      [pose.x, pose.z, pose.pitch, pose.yaw].every(Number.isFinite) &&
+      depot.canWalk(pose.x, pose.z)
+    ) {
+      camera.position.set(pose.x, 1.65, pose.z)
+      camera.rotation.set(T.MathUtils.clamp(pose.pitch, -1.47, 1.47), pose.yaw, 0, 'YXZ')
+    } else {
+      camera.position.set(0, 1.65, 3.6)
+      camera.lookAt(0, 1.86, 0)
+    }
+    move(0)
+    onFocus(focus)
+    dirty = true
   }
   function faceAltar() {
     camera.position.set(0, 1.65, 4.4)
@@ -427,7 +495,8 @@ export function createScene(viewport, onFocus, onError, onDial) {
   // The held vial belongs to the camera in the hall. When rendering the
   // separate expedition scene Three.js won't update that parent chain.
   function renderWorld() {
-    const current = rift?.scene || (inGarden() ? garden.scene : inCrypt() ? cryptScene : scene)
+    const current =
+      rift?.scene || (inGarden() ? garden.scene : inCrypt() ? cryptScene : inDepot() ? depotScene : scene)
     if (current !== scene) camera.updateMatrixWorld()
     const cinematic =
       settings.cinema && (settings.quality === 'auto' ? auto : Number(settings.quality)) > 0.55
@@ -451,7 +520,7 @@ export function createScene(viewport, onFocus, onError, onDial) {
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inCrypt() ? 'crypte' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -459,8 +528,26 @@ export function createScene(viewport, onFocus, onError, onDial) {
     if (!running) return
     nextFrame = requestAnimationFrame(frame)
     if (document.hidden) return
+    // A fixed still life needs no repeated shader passes. In reduced motion
+    // a pose or inventory change, resize, drag or camera input wakes it.
+    if (
+      !settings.motion &&
+      !dirty &&
+      (inDepot() || relicId === 'balance') &&
+      !keys.size &&
+      !stick.x &&
+      !stick.z
+    ) {
+      last = ms
+      return
+    }
     const raw = Math.max(0, (ms - last) / 1000)
-    if (paused && !dirty && !((portalPreview || relic || inCrypt()) && settings.motion) && responding <= ms)
+    if (
+      paused &&
+      !dirty &&
+      !((portalPreview || relic || inCrypt() || inDepot()) && settings.motion) &&
+      responding <= ms
+    )
       return
     if (paused && !dirty && raw < 0.045) return
     dirty = false
@@ -486,13 +573,21 @@ export function createScene(viewport, onFocus, onError, onDial) {
     }
     if (relic) {
       stand.rotation.y += (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2
-      relic.update(settings.motion ? t : 0, settings.motion ? dt : 0, game.state.egg?.growth || 0)
+      if (relicId === 'balance') {
+        const { count, target } = game.weighing
+        relic.update(settings.motion ? t : 0, settings.motion ? dt : 0, count, target)
+      } else relic.update(settings.motion ? t : 0, settings.motion ? dt : 0, game.state.egg?.growth || 0)
     } else if (studying && beast) {
       const offset = (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2
       beast.group.rotation.y += offset
     } else if (!paused) move(dt, raw)
     if (rift) {
       rift.update(t, dt)
+      renderWorld()
+      return
+    }
+    if (inDepot()) {
+      depot.update(settings.motion ? t : 0, dt, parcelStatus(), settings.motion, selectedParcel())
       renderWorld()
       return
     }
@@ -532,6 +627,7 @@ export function createScene(viewport, onFocus, onError, onDial) {
       traveller = null
     }
     daylight = game.state.clock.daylight
+    if (inDepot()) return enterDepot(true)
     if (inCrypt()) return enterCrypt(true)
     clearProjection()
     if (inGarden()) return enterGarden(true)
@@ -563,6 +659,9 @@ export function createScene(viewport, onFocus, onError, onDial) {
     visitBed,
     returnToHall,
     enterCrypt,
+    enterDepot,
+    faceChest,
+    leaveChest,
     faceAltar,
     changeWorld,
     previewPortal(value) {
@@ -633,6 +732,8 @@ export function createScene(viewport, onFocus, onError, onDial) {
       running = false
       clearProjection()
       rings.length = 0
+      depot?.dispose()
+      depot = depotScene = null
       crypt?.dispose()
       crypt = cryptScene = null
       optics.release()
@@ -643,6 +744,7 @@ export function createScene(viewport, onFocus, onError, onDial) {
     pause(value, shift = false) {
       portalPreview = false
       responding = 0
+      dirty = true
       paused = value
       last = performance.now()
       clear()

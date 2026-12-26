@@ -1,10 +1,18 @@
-# Abyssarium · Édition web 0.5.0
+# Abyssarium · Édition web 0.6.0
 
 Prototype solo à la première personne, en français. Le client Three.js utilise WebGL 2 et les modules Python simulent le monde. Le jeu fonctionne hors ligne une fois compilé. Dans l’archive prête à jouer, suivre le fichier `LIRE-MOI.txt` à la racine.
 
-**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0 ou 0.4.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
+**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0 ou 0.5.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
 
-Pour découvrir cette version, essayer la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+Pour découvrir cette version, essayer le [Comptoir des Brumes](#comptoir-des-brumes), la [balance](#balance-dapothicaire), la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+
+## Édition autonome hors ligne
+
+L’archive **Abyssarium-Portable** contient le site autonome et un lanceur local. Décompresser le dossier puis ouvrir **Jouer.cmd** sous Windows, ou exécuter `python3 -B standalone.py --open` sous macOS ou Linux avec Python 3.12. Le navigateur ouvre `http://127.0.0.1:4173/`. Garder le terminal ouvert. Lancer le jeu à la même adresse dans le même profil pour retrouver la partie. **Ctrl+C** arrête le lanceur.
+
+Le lanceur sert les fichiers du jeu sur la machine. La simulation tourne dans le navigateur, comme sur Vercel. Il est donc possible d’y importer une partie exportée depuis le site. L’archive **Abyssarium-Web** utilise le serveur de simulation Python avec sa propre clé. L’archive **Abyssarium-Autonome** contient uniquement le site à héberger.
+
+Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.6.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
 
 ## Déploiement sur Vercel
 
@@ -22,7 +30,7 @@ npm run preview:static --prefix web
 
 Le premier chargement du grimoire ou de la simulation télécharge le moteur Pyodide 0.27.7 avec Python 3.12.7. Le navigateur doit prendre en charge WebGL 2, WebAssembly, les Web Workers et le stockage local. Les fichiers compilés nécessitent un serveur HTTP ou HTTPS qui fournit le type `application/wasm`. Le worker appelle la même simulation que le serveur local. La partie et la clé de profil restent dans le navigateur. Cette protection locale ne garantit pas l’intégrité face au propriétaire de l’appareil.
 
-**Avant toute migration**, conserver l’adresse d’origine. Un autre navigateur, une autre origine, un domaine personnalisé ou un nouvel aperçu ne reprennent pas la partie. Les sauvegardes locales signées par le serveur Python restent associées à cette installation. Ne jamais copier `web/.runtime` dans un répertoire publié.
+**Avant de changer de domaine**, [exporter les parties à conserver](#transférer-une-partie). Un autre navigateur, une autre origine, un domaine personnalisé ou un nouvel aperçu ne reprennent pas automatiquement la partie. Les sauvegardes locales signées par le serveur Python restent associées à cette installation. Ne jamais copier `web/.runtime` dans un répertoire publié.
 
 Pour tester l’édition autonome depuis `web/`, lancer `python -B static_smoke.py` après `npm run build:static`. Le test exige Chromium et Playwright. Il refuse les requêtes à une API de jeu ou à un domaine externe et vérifie la reprise avec de nouveaux workers. Les deux modes de compilation remplacent le contenu de `dist`. Refaire `npm run build` pour revenir à l’édition locale.
 
@@ -45,7 +53,22 @@ Le serveur écoute sur `http://127.0.0.1:3000`. Garder le terminal ouvert et uti
 2. Conserver le diablotin INF-3, l’obsidienne spectrale et la graine 42. Activer les trois glyphes séparément ou les relier d’un seul geste dans **Tracer à la main**. Invoquer. Pour essayer les affinités, sélectionner la première option du champ Archétype à l’invocation suivante.
 3. Appuyer sur E pour transférer le diablotin dans l’enclos physique. Dans **Habitats → Soins**, le nourrir, jouer avec lui, le soigner et avancer de dix cycles. Récolter la cendre infernale et la vendre au marché, ou la réserver pour une invocation.
 4. Fermer le panneau avec Échap, appuyer sur C et encaisser la prime **Première ration**. Consulter **Grimoire → Études** pour progresser jusqu’à l’hybridation. Le journal conserve les cent dernières créations avec leurs graines et compositions. La graine saisie sert à reproduire le rituel. La valeur longue du génome correspond au résultat calculé.
-5. Fermer le panneau et ouvrir le plan avec **M**. Les huit destinations donnent accès aux salles et au portail. Depuis le menu principal, **La demeure** permet de choisir directement une salle. Cette entrée reprend la sauvegarde automatique si elle existe. Une traversée en cours reprend dans la dimension visitée.
+5. Fermer le panneau et ouvrir le plan avec **M**. Les neuf destinations donnent accès aux salles et au portail. Depuis le menu principal, **La demeure** permet de choisir directement une salle. Cette entrée reprend la sauvegarde automatique si elle existe. Une traversée en cours reprend dans la dimension visitée.
+
+## Comptoir des Brumes
+
+1. Appuyer sur **9** ou ouvrir le plan avec **M** et choisir **Comptoir**. Appuyer sur **E** pour passer commande. La fiche de chaque produit du marché propose aussi la livraison. L’achat immédiat reste disponible.
+2. Choisir deux obsidiennes spectrales. Le prix livré est de 12 crédits au lieu de 16. Le paiement réserve les deux unités du marchand. Dans **Colis**, sélectionner le lot pour l’annuler et récupérer les crédits tant qu’il voyage, ou attendre quatre heures. Les autres systèmes avancent aussi.
+3. À l’arrivée, ouvrir le coffre avec **E** ou en cliquant dessus. Les cabochons du couvercle indiquent la quantité du lot. Répéter le geste pour ranger les deux unités en réserve. Le panneau **Colis** propose les mêmes commandes.
+4. Appuyer sur **C** et encaisser la prime **Première livraison** de 30 crédits. Le premier achat de cet exemple porte le solde de 500 à 488 crédits. Après la prime, le solde atteint 518 crédits.
+
+Chaque lot contient de une à dix unités d’un seul produit. Trois produits différents peuvent voyager en parallèle. Le délai dépend du niveau de l’ingrédient, de 4 à 10 heures de jeu. Tout lot livré ou ouvert attend son rangement. Le [chapitre du comptoir](../docs/systems/DELIVERY.md) détaille les règles économiques.
+
+## Balance d’apothicaire
+
+Depuis la demeure, **V** reprend la dernière pesée ou propose le produit en main ou sélectionné. Les fiches de la réserve permettent de choisir un produit précis. Le rituel propose aussi la balance. Régler le poids cible sur le plateau gauche et l’ingrédient sur le droit en cliquant sur les plateaux, ou avec les boutons **+** et **−**. **Maj** inverse le geste. Faire glisser pour pivoter et **F8** pour photographier.
+
+Un poids de 10 g représente une unité de jeu. Le repère devient turquoise à l’équilibre. **Fixer la dose** remplace la quantité au cercle pour cet ingrédient uniquement. **Échap** suspend la pesée, **Annuler la pesée** efface son brouillon. Une variation du stock limite la mesure au disponible. Seule l’invocation consomme le mélange.
 
 ## Crypte des Échos
 
@@ -128,10 +151,11 @@ Dans **Habitats → Identité**, donner un nom de 32 caractères maximum, consig
 
 Avec deux spécimens issus de packs actifs, choisir **Comparer en 3D** dans **Grimoire → Journal** ou **Habitats → Identité**. Changer l’un des sujets avec les listes, pivoter ensemble avec la souris ou les flèches et consulter **Comparer les traits → Différences seules**. Échap ferme d’abord le tableau puis la visionneuse. Le temps reste suspendu pendant la comparaison.
 
-Les dix **Études** font progresser le rang. Les douze **Contrats** offrent chacun une prime à encaisser une fois par partie avec **C**. Six portent sur le premier repas, l’élevage de deux archétypes différents pendant dix cycles chacun en habitat alimenté, la mutation, l’hybridation, une première expédition complète puis l’exploration complète des trois dimensions.
+Les dix **Études** font progresser le rang. Les treize **Contrats** offrent chacun une prime à encaisser une fois par partie avec **C**. Six portent sur le premier repas, l’élevage de deux archétypes différents pendant dix cycles chacun en habitat alimenté, la mutation, l’hybridation, une première expédition complète puis l’exploration complète des trois dimensions.
 
 | Contrat | Objectif | Prime en crédits |
 | --- | --- | ---: |
+| Première livraison | Ranger le contenu d’un coffre livré | 30 |
 | Résonance retrouvée | Restaurer l’écho d’un résident | 50 |
 | Première éclosion | Faire éclore un œuf astral | 45 |
 | Première floraison | Récolter une première vasque | 25 |
@@ -149,6 +173,8 @@ Les dix **Études** font progresser le rang. Les douze **Contrats** offrent chac
 | R, G | Tourner ou ranger une fiole prise en réserve |
 | 1 à 7 | Rejoindre la réserve, l’atelier, le rituel, les habitats, le grimoire, le portail ou la serre |
 | 8 | Descendre dans la crypte |
+| 9 | Entrer au Comptoir des Brumes |
+| V | Ouvrir ou reprendre une pesée |
 | L | Explorer les lignées du grimoire |
 | M | Ouvrir le plan de la demeure ou préparer le retour d’une expédition |
 | N | Ouvrir la nurserie de l’atelier |
@@ -173,21 +199,21 @@ Dans **Paramètres**, la qualité **Adaptative** réduit la résolution si le re
 - La simulation lit les catalogues du dépôt. Le marché reprend 384 ingrédients. L’atelier propose 4 recettes historiques et 48 expérimentales. Les prix et propriétés restent provisoires.
 - Les 358 archétypes, dont 212 du noyau, partagent huit morphologies procédurales animées. L’affinité sans cible choisit entre INF-3, INF-4 et SPE-1. Le grimoire référence 105 capacités. Le pouvoir utilisable dépend de la morphologie. Certains traits du génome sont descriptifs.
 - Les onze packs optionnels ouvrent des entrées du catalogue. Les modèles restent génériques et non explicites. Une désactivation préserve les individus et masque leur modèle jusqu’à la réactivation.
-- Dans le sanctuaire, seul le spécimen sélectionné apparaît. Les cellules construites partagent un espace de visualisation. Les autres individus continuent leur simulation. Le tracé assisté reconnaît trois nœuds. La manipulation physique se limite à la fiole et au dépôt assisté. La dose se règle avec + et − dans la vue en main. Le tracé vectoriel terminé est visible dans le journal. Seuls les trois sceaux activés interviennent dans la validation du tracé.
+- Dans le sanctuaire, seul le spécimen sélectionné apparaît. Les cellules construites partagent un espace de visualisation. Les autres individus continuent leur simulation. Le tracé assisté reconnaît trois nœuds. La manipulation comprend la fiole, le dépôt assisté, la balance et le coffre. La dose se règle avec + et − dans la vue en main. Le tracé vectoriel terminé est visible dans le journal. Seuls les trois sceaux activés interviennent dans la validation du tracé.
 - La serre comporte trois vasques fixes. Les automates assurent trois tâches précises. Le joueur reste responsable du jeu, du repos, des réglages et des reconfinements. La simulation s’arrête quand le jeu est fermé.
 - Les trois expéditions partagent un réseau de ponts et trois points de collecte. Chaque destination a son décor et ses ingrédients. Le dernier sceau se réinitialise si on le ferme avant de le résoudre. Les comportements des créatures reposent sur des règles et une mémoire limitée aux 32 dernières interactions enregistrées.
-- Le menu, le plan et l’atlas utilisent des illustrations fixes. Le sanctuaire, la serre, la crypte, les personnages et les effets en jeu sont créés par code. Les effets audio utilisent Web Audio. Les polices et bibliothèques sont embarquées.
+- Le menu, le plan et l’atlas utilisent des illustrations fixes. Le sanctuaire, la serre, la crypte, le comptoir, les personnages et les effets en jeu sont créés par code. Les effets audio utilisent Web Audio. Les polices et bibliothèques sont embarquées.
 - Il reste notamment à produire les modèles individuels, les salles extensibles, la physique complète, les animations avancées, la campagne et les contenus artistiques des packs. Les performances sur matériel cible, la prise en charge des manettes et le projet Unreal Engine 5.6 restent à valider.
 
 ## Sauvegardes
 
-Une sauvegarde automatique et trois emplacements manuels utilisent le stockage du navigateur. Fermer les panneaux et appuyer sur **F2** pour créer une sauvegarde manuelle, y compris dans la serre, la crypte ou en expédition. Une nouvelle partie remplace la sauvegarde automatique et conserve les emplacements manuels.
+Une sauvegarde automatique et trois emplacements manuels utilisent le stockage du navigateur. Fermer les panneaux et appuyer sur **F2** pour créer une sauvegarde manuelle, y compris dans la serre, la crypte, le comptoir ou en expédition. Une nouvelle partie remplace la sauvegarde automatique et conserve les emplacements manuels.
 
-Le serveur vérifie la signature de l’état du monde. Celui-ci comprend les cycles, les créatures, les stocks, les éclats acquis, les primes encaissées, les cultures en cours, les récoltes, les automates, les reliques, l’œuf, le sceau de la crypte et le registre. Le navigateur conserve aussi les réglages, le carnet d’études, le journal des créations et la position en expédition, dans la serre ou dans la crypte. La préparation conserve la dose tenue, le mélange, l’archétype, la graine et les glyphes. Le brouillon du dessin est enregistré au relâchement du geste. Une fermeture brutale pendant le geste peut perdre les derniers points.
+Le serveur vérifie la signature de l’état du monde. Celui-ci comprend les cycles, les créatures, les stocks, les éclats acquis, les primes encaissées, les cultures en cours, les récoltes, les automates, les reliques, l’œuf, le sceau de la crypte, les commandes et le registre. Le navigateur conserve aussi les réglages, le carnet d’études, le journal des créations et la position en expédition, dans la serre, le comptoir ou la crypte. La préparation conserve la pesée, la dose tenue, le mélange, l’archétype, la graine et les glyphes. Le brouillon du dessin est enregistré au relâchement du geste. Une fermeture brutale pendant le geste peut perdre les derniers points.
 
 **État précédent** apparaît dans les sauvegardes quand une copie de secours est disponible. L’autosauvegarde tente de conserver la dernière version du monde avant modification, y compris les cycles automatiques. Une préparation seule ne fait pas tourner cette copie. L’espace libre du navigateur limite cette protection. Les emplacements manuels permettent de conserver une étape plus ancienne.
 
-Pour reprendre une partie 0.1.0, 0.2.0, 0.3.0 ou 0.4.0, ou déplacer l’installation sur le même ordinateur, suivre ces étapes.
+Pour reprendre une partie 0.1.0, 0.2.0, 0.3.0, 0.4.0 ou 0.5.0, ou déplacer l’installation sur le même ordinateur, suivre ces étapes.
 
 1. Avant de changer de version, ouvrir la partie dans l’ancien jeu et la conserver dans un emplacement manuel libre avec **F2**. Arrêter le serveur avec Ctrl+C et conserver l’ancien dossier. La clé privée `web/.runtime/save.key` est créée au premier démarrage. Garder cette clé confidentielle.
 2. Si le jeu est décompressé dans un nouveau dossier, y copier le dossier caché `web/.runtime` de l’ancienne installation au même endroit **avant le premier lancement**. Préserver toute clé existante qui servirait à d’autres parties.
@@ -197,12 +223,25 @@ Une partie issue de la 0.3.0 conserve notamment les plantations, les automates, 
 
 **Si la partie manque dans le menu**, vérifier le profil et l’adresse du jeu. **Si le serveur refuse la partie**, vérifier la clé d’origine avant de recommencer. La clé seule ne contient aucune partie. Supprimer les données du site ou quitter une session privée peut faire perdre les sauvegardes. Le serveur Python est prévu pour un usage local.
 
+## Transférer une partie
+
+Depuis la version 0.6.0, ouvrir **F2** en exploration, ou **Charger une partie** dans le menu. Sélectionner la sauvegarde à exporter puis **Exporter**. Garder le fichier JSON avec ses notes de jeu privées. Exporter chaque emplacement séparément avant un changement d’appareil ou de domaine.
+
+Sur le site de destination, choisir **Importer une partie** ou **Charger une partie** puis **Ouvrir un fichier de partie**. Contrôler l’aperçu, choisir un emplacement manuel libre et confirmer avec **Importer**. Ensuite, cliquer sur **Charger** dans l’emplacement choisi. L’import seul laisse intactes la partie courante et la sauvegarde automatique. Un remplacement manuel réclame une confirmation.
+
+- Entre deux éditions autonomes, le navigateur de destination valide le monde importé puis crée une sauvegarde locale avec sa propre clé. Le site d’origine doit encore être accessible au moment de l’export.
+- Dans l’édition avec serveur Python, le chargement exige la même clé de serveur. Les deux éditions utilisent des formats distincts.
+- Utiliser HTTPS ou localhost. Le fichier contient les données de jeu en clair, sans la clé de profil. La somme de contrôle détecte la corruption accidentelle. Elle ne garantit pas la provenance. Importer uniquement ses propres fichiers de 3 Mio maximum.
+
 ## Vérification et distribution
 
-Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur et les chemins sur les ponts et la géométrie des tracés. Après `npm run build`, les sept parcours de jeu requièrent le module Python Playwright et Chromium. Chacun utilise un serveur éphémère, une clé temporaire et un profil isolé. Définir la variable `SCREENSHOTS` sur un dossier existant pour y conserver les captures.
+Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur et les chemins sur les ponts et la géométrie des tracés. Après `npm run build`, les dix parcours de jeu requièrent le module Python Playwright et Chromium. Chacun utilise un serveur éphémère, une clé temporaire et un profil isolé. Définir la variable `SCREENSHOTS` sur un dossier existant pour y conserver les captures.
 
 | Commande depuis `web/` | Parcours |
 | --- | --- |
+| `python -B delivery_smoke.py` | Commande, annulation, reprise en transit, clic sur le coffre, rangement unique et prime |
+| `python -B weighing_smoke.py` | Clic sur les deux plateaux, sens inverse, reprise, annulation, consommation et largeur de 320 pixels |
+| `python -B backup_smoke.py` | Export, aperçu et copie entre deux origines locales, annulation et refus de fichiers invalides. Aussi après compilation autonome |
 | `python -B crypt_smoke.py` | Cadran en 3D, reprise, restauration, lignée, comparaison et deuxième cellule |
 | `python -B trace_smoke.py` | Interruption, reprise sur mobile, perte de capture et clavier |
 | `python -B smoke.py` | Rituel, transfert, soins, identité, photo et reprise |
@@ -213,7 +252,7 @@ Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur et l
 
 En complément, `python -B lineage_smoke.py` contrôle les lignées avec des données synthétiques dans Vite. La version autonome reprend aussi le parcours de la crypte dans `static_smoke.py`.
 
-Après compilation, `python -B package_game.py ../Abyssarium-Web-0.5.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
+Après compilation, `python -B package_game.py ../Abyssarium-Web-0.6.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
 
 Contrôles du prototype depuis la racine du dépôt.
 

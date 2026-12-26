@@ -1,3 +1,5 @@
+import { backupTools } from './backup.js'
+import { orderLink } from './delivery.js'
 import { lineage } from './lineage.js'
 import { nursery } from './nursery.js'
 import { standalone } from './transport.js'
@@ -188,6 +190,13 @@ export function ritual() {
       : small('Résultat déterminé par les propriétés des ingrédients.')) +
     heading('I · Déposer les ingrédients') +
     (g.stock.length ? add + rows : tool('go:market', 'Ouvrir la réserve', 'Warehouse')) +
+    (g.stock.length
+      ? tool(
+          'weigh',
+          g.weighing ? 'Reprendre la pesée · ' + name(g.weighing.ingredient) : 'Peser à la balance',
+          'Scale',
+        )
+      : '') +
     meter('Stabilité estimée', stability * 100) +
     heading('II · Activer les trois glyphes') +
     glyphs +
@@ -233,6 +242,8 @@ export function market(tab) {
       ]) +
       range('quantity', 'Quantité', f.quantity, 1, Math.max(1, s.market_stock[id], n)) +
       duo(tool('buy', 'Acheter', 'Plus'), tool('sell', 'Vendre', 'Minus')) +
+      orderLink(id) +
+      (n ? tool('weigh:' + id, 'Peser pour le rituel', 'Scale') : '') +
       note('Prix de revente unitaire · ' + Math.floor(m.price / 2) + ' crédits') +
       heading('Propriétés') +
       Object.entries({
@@ -672,10 +683,11 @@ export function other(page, playing) {
       )
     case 'saves':
       return (
+        backupTools() +
         list(
           ['auto', 'slot1', 'slot2', 'slot3', ...(read('previous') ? ['previous'] : [])].map((slot, i) => {
             const file = read(slot)
-            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
           }),
         ) +
         note(
@@ -716,7 +728,8 @@ export function other(page, playing) {
           dataRow('Courir', 'Maj'),
           dataRow('Interagir / Verser', 'E'),
           dataRow('Tourner / Ranger la fiole', 'R / G'),
-          dataRow('Accès aux salles', '1 – 8'),
+          dataRow('Accès aux salles', '1 – 9'),
+          dataRow('Balance / Comptoir', 'V / 9'),
           dataRow('Crypte / Lignées', '8 / L'),
           dataRow('Plan / Temps / Automates', 'M / T / B'),
           dataRow('Nurserie', 'N'),
@@ -736,6 +749,14 @@ export function other(page, playing) {
         heading('Comparateur') +
         note(
           'À partir de deux spécimens, ouvrez le Journal du grimoire ou Identité dans les habitats. Faites glisser les modèles pour les examiner sous le même angle. Le tableau des traits surligne leurs différences.',
+        ) +
+        heading('Balance d’apothicaire') +
+        note(
+          'Appuyez sur V pour peser les ingrédients. Cliquez sur les plateaux ou utilisez les boutons pour équilibrer le poids cible et la dose. Maj inverse le sens du clic. Fixer la dose remplace la quantité au cercle. Échap conserve la pesée en cours.',
+        ) +
+        heading('Comptoir des Brumes') +
+        note(
+          'Avec 9 puis E, commandez à prix réduit. Les colis arrivent en quatre à dix heures de jeu. Annulez avant l’arrivée pour être remboursé. Une fois le lot livré, touchez le coffre pour l’ouvrir, puis son contenu pour le ranger. Le menu Colis permet de choisir le lot à manipuler.',
         ) +
         heading('Crypte des Échos') +
         note(
@@ -763,7 +784,7 @@ export function other(page, playing) {
         primary('close', 'Compris')
       )
     case 'credits':
-      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.5.0 · Prototype jouable')}</div>`
+      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.6.0 · Prototype jouable')}</div>`
   }
 }
 export const pages = { ritual, market, alchemy, habitat, grimoire }

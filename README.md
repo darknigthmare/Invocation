@@ -4,13 +4,19 @@ Dans cette simulation solo à la première personne, vous dirigez une demeure d�
 
 ## Jouer dans le navigateur
 
-La [version 0.5.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
+La [version 0.6.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
 
 **Pour publier sur Vercel**, importer ce dépôt depuis la racine avec la branche `main`. Le fichier [vercel.json](vercel.json) configure la compilation et le répertoire public. Suivre le [guide Vercel](web/README.md#déploiement-sur-vercel) pour les vérifications. Aucune clé de jeu à configurer.
 
-**Pour retrouver une partie locale 0.1.0, 0.2.0, 0.3.0 ou 0.4.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
+**Pour retrouver une partie locale 0.1.0, 0.2.0, 0.3.0, 0.4.0 ou 0.5.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
 
-**Nouveau · La Crypte des Échos.** Invoquez un spécimen et confiez-le à un habitat. Appuyez sur **8** puis **E** pour saisir son empreinte. Alignez les anneaux du cadran et restaurez son écho. Dans **Grimoire → Lignées** ou avec **L**, retrouvez les individus qui lui sont liés et comparez-les en 3D. Le [chapitre de la crypte](docs/systems/CRYPT.md) détaille les règles et les cas de reprise.
+**Nouveau · Le Comptoir des Brumes.** Avec **9** puis **E**, commandez deux obsidiennes. Attendez quatre heures, ouvrez le coffre et rangez le lot. Avec **V**, pesez trois unités et confirmez la dose du rituel à l’équilibre. Le [chapitre du comptoir](docs/systems/DELIVERY.md) donne les prix et les règles de la balance.
+
+**Avant un changement d’adresse web**, ouvrez les sauvegardes avec **F2** et exportez un fichier par partie. Dans une autre édition autonome, choisissez **Importer une partie** ou **Charger une partie**, puis ouvrez le fichier. L’édition avec serveur Python nécessite la même clé locale. Voir le [guide du transfert](web/README.md#transférer-une-partie).
+
+**Pour jouer hors ligne avec une partie exportée du site**, choisissez [l’édition autonome avec lanceur](web/README.md#édition-autonome-hors-ligne). Elle utilise les mêmes fichiers et le même format de transfert que le site.
+
+**La Crypte des Échos.** Invoquez un spécimen et confiez-le à un habitat. Appuyez sur **8** puis **E** pour saisir son empreinte. Alignez les anneaux du cadran et restaurez son écho. Dans **Grimoire → Lignées** ou avec **L**, retrouvez les individus qui lui sont liés et comparez-les en 3D. Le [chapitre de la crypte](docs/systems/CRYPT.md) détaille les règles et les cas de reprise.
 
 Le tracé du rituel accepte les gestes en plusieurs temps. Reprenez au point bleu après une interruption ou utilisez **Tab** et **Entrée**. Le jeu conserve le dernier trait validé pendant que vous dessinez son remplaçant.
 

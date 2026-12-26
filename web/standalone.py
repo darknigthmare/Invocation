@@ -1,0 +1,104 @@
+"""Launch or package the static WebAssembly edition on loopback with Python 3."""
+import argparse
+import sys
+import webbrowser
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
+
+HERE = Path(__file__).resolve().parent
+SITE = HERE / "dist"
+
+
+class StaticGame(SimpleHTTPRequestHandler):
+    # Windows registry MIME overrides can prevent worker startup.
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".wasm": "application/wasm", ".js": "text/javascript", ".css": "text/css",
+        ".woff2": "font/woff2", ".json": "application/json",
+    }
+
+    def list_directory(self, path):
+        self.send_error(404)
+        return None
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+
+def package(path):
+    files = sorted(item for item in SITE.rglob("*") if item.is_file())
+    if not files or any(
+        item.is_symlink() or not item.resolve().is_relative_to(SITE)
+        or any(part.startswith(".") or part.endswith(".key") for part in item.relative_to(SITE).parts)
+        for item in files
+    ):
+        raise SystemExit("Vérifiez les fichiers de la compilation autonome.")
+    if path.resolve().is_relative_to(SITE):
+        raise SystemExit("Choisissez une destination extérieure au site.")
+    folder = Path("Abyssarium")
+    with ZipFile(path, "x", compression=ZIP_DEFLATED) as out:
+        for item in files:
+            out.write(item, (folder / item.relative_to(HERE)).as_posix())
+        out.write(__file__, "Abyssarium/standalone.py")
+        out.writestr("Abyssarium/Jouer.cmd", (
+            '@echo off\r\ncd /d "%~dp0"\r\n'
+            'where py >nul 2>nul\r\n'
+            'if errorlevel 1 (python -B standalone.py --open) else (py -3 -B standalone.py --open)\r\n'
+            'if errorlevel 1 pause\r\n'
+        ))
+        out.writestr("Abyssarium/LIRE-MOI.txt", """ABYSSARIUM — Édition autonome hors ligne
+Décompressez l’archive. Prévoyez Python 3.12 et un navigateur WebGL 2 récent.
+Windows — Double-cliquez sur Jouer.cmd.
+macOS ou Linux — Dans ce dossier, lancez python3 -B standalone.py --open
+Gardez le terminal ouvert. Pour arrêter le jeu, utilisez Ctrl+C.
+
+L’adresse locale est http://127.0.0.1:4173/
+Conservez le même profil, le même hôte et le même port pour retrouver vos parties.
+Python sert les fichiers statiques. La simulation tourne dans le navigateur.
+Le jeu fonctionne sans compte et sans connexion après téléchargement.
+
+Pour reprendre une partie exportée depuis le site, ouvrez Importer une partie
+ou Charger une partie, puis Ouvrir un fichier de partie. Choisissez votre
+fichier JSON autonome, vérifiez l’aperçu et sélectionnez un emplacement vide.
+Confirmez l’import puis chargez la copie. Ne partagez pas vos notes privées.
+Les fichiers issus du serveur de simulation Python ne sont pas compatibles.
+
+Dans la demeure, appuyez sur 9 puis E pour commander, V pour peser,
+F2 pour sauvegarder ou exporter une partie, et H pour consulter l’aide.
+""")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Édition autonome d’Abyssarium")
+    parser.add_argument("--archive", type=Path, help="Créer une nouvelle archive ZIP")
+    parser.add_argument("--port", type=int, default=4173)
+    parser.add_argument("--open", action="store_true", help="Ouvrir le navigateur")
+    args = parser.parse_args()
+    if not all((SITE / name).is_file() for name in ("index.html", "engine/game.json", "engine/pyodide.asm.wasm")):
+        sys.exit("Site incomplet. Décompressez le jeu ou lancez npm run build:static depuis web.")
+    if args.archive:
+        package(args.archive)
+        return
+    if not 1 <= args.port <= 65535:
+        parser.error("Numéro de port invalide.")
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), partial(StaticGame, directory=SITE))
+    except OSError:
+        sys.exit(f"Port {args.port} indisponible. Fermez l’ancien lanceur ou choisissez un autre port.")
+    with server:
+        url = f"http://127.0.0.1:{server.server_port}/"
+        print(f"Abyssarium · {url} · Ctrl+C pour arrêter", flush=True)
+        if args.open:
+            webbrowser.open(url)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

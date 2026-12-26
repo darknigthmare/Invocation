@@ -17,6 +17,7 @@ const landmarks = [
   ['ritual', 50, 57],
   ['portal', 50, 91],
   ['crypt', 50, 39],
+  ['depot', 21, 55],
 ]
 const chip = (act, ico, label) => btn(act, icon(ico) + label, 'tool')
 const hourLabel = (h) => String(h).padStart(2, '0') + ' h'
@@ -28,6 +29,7 @@ const timeInfo = (h) =>
       : h < 17
         ? ['Sun', 'Jour']
         : ['Sunset', 'Crépuscule']
+const parcels = () => g.state.orders.filter((o) => o.ready).length
 const pending = () => g.state.plots.filter((p) => p?.ready).length
 const progress = (p) => (p.ready ? 'À récolter' : Math.floor(p.growth * 100) + ' %')
 const timeUntil = (target, current) => (target - current + 24) % 24 || 24
@@ -44,9 +46,10 @@ export function timeButton() {
 }
 
 export function mapButton() {
+  const count = pending() + parcels()
   return btn(
     'open:estate',
-    icon('Map') + (pending() ? `<b>${pending()}</b>` : ''),
+    icon('Map') + (count ? `<b>${count}</b>` : ''),
     'square contract-btn',
     false,
     'Plan de la demeure',
@@ -63,7 +66,7 @@ export function estate(playing, focus) {
   const pins = landmarks
     .map(([key, x, y]) => {
       const [label, symbol] = stations[key]
-      const ready = playing && key === 'garden' && pending()
+      const ready = playing && (key === 'garden' ? pending() : key === 'depot' && parcels())
       return `<button data-act="travel:${key}" class="pin ${here === key ? 'current' : ''}" style="left:${x}%;top:${y}%" ${here === key ? 'aria-current="location"' : ''}>${icon(symbol)}${label}${ready ? '<b>+' + ready + '</b>' : ''}</button>`
     })
     .join('')
@@ -157,6 +160,7 @@ export function clock() {
   <div class="tabs">${times.map((n) => btn('tick:' + n, '+' + n + ' h')).join('')}</div>
   <div class="duo">${wait(next(6), 'Aube')}${wait(next(18), 'Soir')}</div>
   ${g.state.egg ? chip('nursery', 'Moon', g.state.egg.ready ? 'Éclosion prête' : 'Nurserie · Encore ' + g.state.egg.remaining + ' h') : ''}
+  ${g.state.orders.map((o) => chip('shipment:' + o.id, 'Package', cap(g.byId[o.ingredient].name) + (o.ready ? ' · Livré' : ' · Dans ' + o.remaining + ' h'))).join('')}
   ${emergencies()}<p>Une heure correspond à un cycle. Le temps agit sur les essences, les résidents et les pannes.</p>
   ${g.state.plots.map((p, i) => (p ? `<div class="row"><span>${plots[i]} · ${g.catalog.crops[p.kind].name}</span><b>${p.ready ? 'Prête' : p.remaining + ' h restantes'}</b></div>` : '')).join('')}
   ${btn('close', 'Reprendre', 'primary')}</div>`

@@ -4,6 +4,7 @@ let ctx,
   wind,
   place = 'hall'
 const acoustics = {
+  depot: [342, 0.075, 1.25, 545],
   crypt: [176, 0.145, 1.6, 1250],
   garden: [610, 0.064, 1.3, 440],
   hall: [250, 0.1, 0.65, 800],
@@ -51,6 +52,7 @@ function noise(seconds, frequency, amount, loop = false) {
 export function sound(event) {
   if (!ctx) return
   const [freq, time, amp] = {
+    latch: [218, 0.38, 0.15],
     stone: [118, 0.72, 0.19],
     hover: [410, 0.1, 0.032],
     choose: [188, 0.48, 0.12],
@@ -63,6 +65,10 @@ export function sound(event) {
   if (event === 'ritual') noise(3, 1200, 0.6)
   if (event === 'portal') noise(2.4, 650, 0.63)
   if (event === 'gem') noise(0.28, 2600, 0.17)
+  if (event === 'latch') {
+    noise(0.13, 4100, 0.44)
+    noise(0.87, 690, 0.38)
+  }
   if (event === 'stone') noise(0.61, 1900, 0.32)
   if (event === 'step') noise(0.28, acoustics[place][3], 0.15)
   const start = ctx.currentTime,

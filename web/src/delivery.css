@@ -1,0 +1,221 @@
+#panel[data-page='depot'] {
+  background: radial-gradient(ellipse at 42% 0, #26333199, transparent 70%), #0b1114f7;
+  --jade: #9ce8d7;
+}
+#panel[data-page='depot'] h2 {
+  font-size: clamp(18px, 5vw, 25px);
+}
+#panel[data-page='depot'] .tabs {
+  margin-bottom: 4px;
+}
+.parcel-meta,
+.parcel-meta b,
+.supplier,
+.parcel-quantity,
+.route,
+.route-label,
+.waybill b {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.parcel-meta,
+.route,
+.route-label {
+  justify-content: space-between;
+}
+.parcel-meta {
+  padding: 3px 0 11px;
+}
+.parcel-meta b {
+  font: 600 14px Manrope;
+  color: var(--gold);
+}
+.waybill {
+  padding: 18px;
+  background: linear-gradient(130deg, #57402c36, #7a55310d 40%, #aa8f5e12);
+  box-shadow:
+    inset 0 0 0 4px #12131188,
+    inset 0 0 0 5px #be9b652e;
+  border: 1px solid #d3b0837a;
+}
+.supplier {
+  gap: 15px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rim);
+}
+.supplier > svg,
+.empty-desk > svg {
+  color: var(--gold);
+  filter: drop-shadow(0 1px 9px #ffb54973);
+  width: 38px;
+  height: 38px;
+}
+.supplier h4 {
+  font-size: 23px;
+  margin-top: 2px;
+}
+.supplier small,
+.route-label {
+  color: #d3ba93;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font: 600 10px Manrope;
+}
+.parcel-quantity {
+  border-bottom: 1px solid var(--rim);
+  padding: 4px 0 10px;
+  font: 500 18px Garamond;
+}
+.parcel-quantity span,
+.parcel-row span {
+  flex: 1;
+  text-align: left;
+}
+.parcel-quantity small {
+  display: block;
+}
+.parcel-quantity strong {
+  min-width: 24px;
+  text-align: center;
+  font: 500 20px Manrope;
+}
+.parcel-row {
+  padding: 10px;
+  width: 100%;
+  gap: 10px;
+  border: 1px solid transparent;
+  font: 500 17px Garamond;
+}
+.parcel-row.chosen,
+.parcel-row:hover {
+  background: #32706729;
+  border-color: #8ed3c353;
+}
+.parcel-row.ready small,
+.parcel-row.ready svg {
+  color: var(--jade);
+}
+.parcel-list {
+  margin-bottom: 12px;
+}
+.journey {
+  margin: 20px auto 15px;
+}
+.route {
+  height: 2px;
+  position: relative;
+  margin: 14px 7% 18px;
+  background: #9a8d7670;
+}
+.route b {
+  transform: rotate(45deg);
+  width: 10px;
+  height: 10px;
+  background: #413728;
+  border: 1px solid var(--gold);
+}
+.route i {
+  position: absolute;
+  height: 3px;
+  background: var(--jade);
+  box-shadow: 0 0 9px #7fefef80;
+}
+.route b:first-of-type,
+.waybill:has([data-act^='open-order']) .route b:nth-of-type(2),
+.waybill:has([data-act^='store-order']) .route b {
+  border-color: #c8fff7;
+  background: var(--jade);
+  box-shadow: 0 0 9px #8ae6ce;
+}
+.empty-desk {
+  padding: 35px 10%;
+  text-align: center;
+}
+.empty-desk > svg {
+  margin-bottom: 18px;
+}
+.waybill .primary:enabled {
+  background: linear-gradient(#1b5148, #103235);
+  border-color: #67b4a1;
+  font-size: clamp(13px, 3.4vw, 16px);
+}
+.waybill .primary:enabled:hover {
+  background: #206256;
+}
+.parcel-hint {
+  font: 500 17px Garamond;
+  color: #f3eddb;
+  max-width: 42vw;
+}
+.lower nav .delivered::after {
+  content: '';
+  position: absolute;
+  right: 12%;
+  top: 38%;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #9ce8d7;
+  box-shadow: 0 0 7px #68dfb9;
+}
+@media (min-width: 651px) and (max-width: 1250px) {
+  .lower nav:has([data-act='go:depot']) button {
+    width: 8.15vw;
+    font-size: clamp(10px, 1.15vw, 13px);
+  }
+  .lower:has([data-act='go:depot']) ~ .guide,
+  .lower:has([data-act='go:depot']) ~ .cycle {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .lower nav:has([data-act='go:depot']) button {
+    width: 11.111%;
+    font-size: clamp(8px, 2.15vw, 11px);
+  }
+  .parcel-hint {
+    font-size: 15px;
+    max-width: 50vw;
+  }
+  .lower.depot-nav nav button {
+    font-size: clamp(10px, 2.65vw, 12px);
+  }
+  .waybill {
+    padding: 12px;
+  }
+  .pin[data-act='travel:depot'] {
+    left: 18% !important;
+  }
+}
+@media (max-width: 420px) {
+  .floorplan {
+    min-height: 238px;
+  }
+  .floorplan img {
+    object-fit: cover;
+  }
+  .lower nav:has([data-act='go:depot']) {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 0;
+  }
+  .lower nav:has([data-act='go:depot']) button {
+    min-height: 47px;
+    width: 100%;
+    padding: 5px 0;
+  }
+  .lower nav:has([data-act='go:depot']) button span {
+    display: none;
+  }
+  .waybill .supplier h4 {
+    font-size: 20px;
+  }
+  .parcel-row {
+    padding: 8px 4px;
+    font-size: 16px;
+  }
+  .route-label {
+    font-size: 9px;
+  }
+}

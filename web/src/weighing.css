@@ -1,0 +1,101 @@
+.measure-stock {
+  color: #ebdcc6;
+  font: 500 17px Garamond;
+}
+.weighbar,
+.scale-pans,
+.scale-end,
+.pan-control,
+.pan-control span,
+.scale-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.weighbar {
+  position: absolute;
+  flex-direction: column;
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(96vw, 680px);
+  background: linear-gradient(90deg, transparent, #070a0dd9 15% 85%, transparent);
+  padding-block: 8px;
+  gap: 10px;
+}
+.scale-pans,
+.scale-end {
+  width: 100%;
+  gap: clamp(12px, 6vw, 85px);
+}
+.scale-status {
+  gap: 9px;
+  color: var(--gold);
+  font: 550 22px Garamond;
+}
+.level .scale-status,
+.pan-control + .pan-control {
+  color: #92efdd;
+}
+.pan-control span {
+  width: clamp(74px, 18vw, 105px);
+  flex-direction: column;
+}
+.pan-control strong {
+  font: 500 24px Garamond;
+}
+.pan-control small {
+  color: #e8dfd1;
+  font-size: 12px;
+}
+.scale-end {
+  border-top: 1px solid var(--rim);
+  padding-top: 10px;
+}
+.scale-end button {
+  margin: 0;
+  min-height: 41px;
+  width: min(42vw, 215px);
+  font-size: 14px;
+}
+.scale-end .primary:enabled {
+  background: #18453d;
+  border-color: #6faf9f;
+}
+@media (max-width: 550px) {
+  .scale-end button {
+    font-size: 12px;
+    padding: 3px 4px;
+  }
+  .pan-control small {
+    font-size: 10px;
+  }
+  .pan-control .square {
+    height: 34px;
+    width: 34px;
+  }
+  .measure-stock {
+    font-size: 14px;
+  }
+}
+@media (max-height: 540px) {
+  .weighbar {
+    gap: 1px;
+    bottom: 0;
+    padding-block: 3px;
+  }
+  .pan-control span {
+    flex-direction: row;
+    gap: 8px;
+    width: 125px;
+  }
+  .pan-control strong {
+    font-size: 18px;
+  }
+  .scale-end {
+    padding-top: 3px;
+  }
+  .scale-status {
+    font-size: 17px;
+  }
+}

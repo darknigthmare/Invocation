@@ -157,6 +157,7 @@ export const stations = {
   portal: ['Portail', 'Aperture', 'Les Failles'],
   garden: ['Serre', 'Sprout', 'Serre des Veilles'],
   crypt: ['Crypte', 'Landmark', 'Crypte des Échos'],
+  depot: ['Comptoir', 'Package', 'Comptoir des Brumes'],
 }
 export const species = {
   biped: 'Bipède',

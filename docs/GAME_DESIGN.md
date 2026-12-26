@@ -9,6 +9,10 @@ Recherche → commandes → préparation physique → construction libre du cerc
 Saisir, tourner, ouvrir, verser, peser, broyer, mélanger, chauffer, distiller, filtrer, fermenter, sécher, cristalliser, imprégner, tracer, allumer, assembler, transporter, nettoyer, photographier. Chutes, casse, contamination et quantité influencent les résultats. Pochoirs et assistance déblocables.
 ## Demeure
 Départ : salle rituelle, atelier, réserve, bureau, deux cellules. Extensions : salle secondaire, bibliothèque, bestiaire, confinement, nurserie, vivarium, chambre spectrale, observation, laboratoire anatomique, mutation, fusion, crypte, portails, chambre personnelle, serre, purification, incinérateur, archives, trophées, chambre interdite, sous-sol vivant. Modules spécialisés : réanimation, recomposition, sanctuaire abyssal, labyrinthe, donjon, palais infernal, incubation, biomécanique, rêves, aquarium, gravité variable, miroirs, possession, mycélium, pactes, observatoire, reliques, ascension, quarantaine. Aménagement des murs, sols, lumières, portes, mobilier, cellules, capteurs, couloirs et extensions. Regrouper les fonctions dans des pièces modulaires pour maîtriser le périmètre.
+### Le Comptoir des Brumes
+
+Le [comptoir des marchands](systems/DELIVERY.md) rend le temps de préparation visible. Commander à prix réduit laisse plusieurs heures pour s’occuper des résidents. Une panne peut rendre cette attente risquée. Le joueur décide quand récupérer le colis, puis pèse la dose à déposer au cercle. Le brouillon de pesée reste disponible s’il faut intervenir ailleurs.
+
 ### La Crypte des Échos
 
 Dans la [crypte jouable](systems/CRYPT.md), les trois anneaux d’un reliquaire permettent de rappeler l’empreinte d’un résident. Le nouveau spécimen partage son apparence à la restauration. Leurs expériences divergent dès que le joueur les confie à des cellules différentes. Le grimoire distingue le lien entre un écho et sa source des liens de filiation d’un hybride.

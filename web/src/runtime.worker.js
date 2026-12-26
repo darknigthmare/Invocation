@@ -20,12 +20,25 @@ async function start(key) {
   return python.runPython(`
 import sys, json
 sys.path.insert(0, '/abyssarium/web')
-from server import ActionError, apply_action, catalog, encode_json
+from server import ActionError, apply_action, catalog, encode_json, restore, snapshot
+from portable import import_world
 _key = bytes.fromhex(profile_key)
 
 def process(payload):
     try:
-        data = catalog() if not payload else apply_action(_key, json.loads(payload))
+        command = json.loads(payload) if payload else None
+        if not payload:
+            data = catalog()
+        elif command.get('action') == 'export_world':
+            data = {'world': restore(_key, command['save']).dump()}
+        elif command.get('action') == 'import_world':
+            try:
+                world = import_world(command['world'], catalog())
+                data = snapshot(_key, world, None)
+            except Exception:
+                data = {'error': 'Partie incompatible ou endommagée.'}
+        else:
+            data = apply_action(_key, command)
     except ActionError as error:
         data = {'error': str(error)}
     return encode_json(data).decode('utf-8')

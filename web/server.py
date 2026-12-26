@@ -20,8 +20,11 @@ sys.path.insert(0, str(WEB.parent / "prototype"))
 from alchemy import RECIPES, experimental_recipes
 from anatomy import MODULES
 from cli import G, new_world
-from economy import BUILD_COST, market_catalog
-from estate import CROPS, CRYPT, DEVICES, EGGS, RELICS, clock, plot_status
+from economy import BUILD_COST
+from estate import (
+    CROPS, CRYPT, DELIVERY, DEVICES, EGGS, RELICS,
+    clock, market_offers, order_status, plot_status,
+)
 from habitats import KEYS, defaults
 from packs import manifest
 from power_profiles import resolve_powers
@@ -51,7 +54,8 @@ def catalog():
         "rigs": json.loads((DATA / "creatures/rig_profiles.json").read_text("utf-8")),
         "profiles": json.loads((DATA / "ingredients/profiles.json").read_text("utf-8")),
         "packs": list(manifest().values()),
-        "market": market_catalog(),
+        "market": market_offers(),
+        "delivery": DELIVERY,
         "modules": MODULES,
         "buildCosts": BUILD_COST,
         "habitatDefaults": {rig: defaults(rig) for rig in MODULES},
@@ -112,6 +116,7 @@ def snapshot(key, world, result):
     state["expeditionBonus"] = world.expedition_bonus
     state["clock"] = clock(world.cycles)
     state["plots"] = [plot_status(plot, world.cycles) for plot in world.plots]
+    state["orders"] = [order_status(order, world.cycles) for order in world.orders]
     state["egg"] = world.egg.status(world.cycles) if world.egg else None
     state["hatches"] = world.hatches
     if state["crypt"] is not None:
@@ -124,6 +129,15 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Invalid order quantity": "Commandez entre 1 et 10 unités par lot.",
+    "Unknown order ingredient": "Cet ingrédient ne figure pas au marché.",
+    "Duplicate order": "Une commande de cet ingrédient est déjà en cours.",
+    "Delivery slots full": "Les trois emplacements sont occupés. Rangez un lot ou annulez une commande.",
+    "Unknown order": "Commande introuvable ou déjà terminée.",
+    "Already delivered": "Ce coffre est arrivé. Vous ne pouvez plus annuler la commande.",
+    "Still in transit": "Attendez l’arrivée du coffre avant de l’ouvrir.",
+    "Already opened": "Ce coffre est déjà ouvert.",
+    "Unopened order": "Ouvrez le coffre avant de ranger son contenu.",
     "Unknown echo source": "Sélectionnez un résident de la demeure.",
     "Echo cannot be a source": "Un écho ne peut pas servir d’origine à un autre écho.",
     "Echo already restored": "Ce spécimen possède déjà un écho.",
@@ -259,6 +273,14 @@ def perform(world, action, args):
             raise ActionError("Vérifiez les ingrédients et les glyphes du cercle.")
         return world.summon(glyphs, ingredients, seed, experimental=True,
                             archetype=args.get("archetype"))
+    if action == "order":
+        return world.order(args["ingredient"], args["quantity"])
+    if action == "cancel_order":
+        return world.cancel_order(args["id"])
+    if action == "open_order":
+        return world.open_order(args["id"])
+    if action == "store_order":
+        return world.store_order(args["id"])
     if action == "trade":
         return world.trade(args["ingredient"], args["quantity"],
                            args.get("buy", True), experimental=True)

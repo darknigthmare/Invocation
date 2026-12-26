@@ -1,5 +1,10 @@
-"""Time, astral eggs, enchanted planters and equipment for the fictional estate."""
+"""Time, deliveries, enchanted planters and equipment for the fictional estate."""
+import csv
+from functools import cache
 from math import cos, tau
+from pathlib import Path
+
+from economy import market_catalog
 
 
 CROPS = {
@@ -64,9 +69,34 @@ CRYPT = {
     "symbols": ["Lune", "Soleil", "Étoile", "Œil", "Flamme", "Onde"],
 }
 
+DELIVERY = {"capacity": 3, "maxQuantity": 10}
+
 PLOTS = 3
 LOG_LIMIT = 64
 START_HOUR = 18
+
+
+def market_offers():
+    """Keep immediate purchase prices and add the delayed price and transit time."""
+    offers = market_catalog()
+    for row in offers.values():
+        # Round 75% up to the next whole credit per item, before multiplying.
+        row["orderPrice"] = (row["price"] * 3 + 3) // 4
+        row["delay"] = 2 + 2 * row["tier"]
+    return offers
+
+
+@cache
+def ingredient_names():
+    """Human-readable labels for the estate register, shared across orders."""
+    path = Path(__file__).resolve().parents[1] / "data/ingredients/index.csv"
+    with path.open(encoding="utf-8", newline="") as stream:
+        return {row["id"]: row["name"] for row in csv.DictReader(stream)}
+
+
+def order_status(order, cycle):
+    remaining = max(0, order["arrival"] - cycle)
+    return {**order, "remaining": remaining, "ready": remaining == 0}
 
 
 def seal_target(seed):

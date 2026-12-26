@@ -5,7 +5,10 @@ import json
 from affinity import invoke_affinity
 from simulation import Genome
 from anatomy import resolve, MODULES
-from estate import CROPS, CRYPT, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS, egg_schedule, enchant, seal_target
+from estate import (
+    CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
+    egg_schedule, enchant, ingredient_names, market_offers, seal_target,
+)
 import random
 import hashlib
 import re
@@ -34,6 +37,7 @@ CONTRACTS = {
     "watch": ("Veille autonome", "Laisser un automate intervenir dans un habitat.", 1, 45),
     "hatching": ("Première éclosion", "Faire éclore un œuf astral à la nurserie.", 1, 45),
     "echo": ("Résonance retrouvée", "Restaurer l’écho d’un résident dans la crypte.", 1, 50),
+    "delivery": ("Première livraison", "Ouvrir un coffre du comptoir et ranger son contenu.", 1, 30),
 }
 
 @dataclass
@@ -169,6 +173,8 @@ class World:
     equipped: str | None = None
     egg: AstralEgg | None = None
     crypt: dict | None = None
+    orders: list = field(default_factory=list)
+    deliveries: int = 0
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -334,6 +340,7 @@ class World:
             "watch": sum(d["uses"] for d in devices),
             "hatching": self.hatches,
             "echo": sum(e.echo_of is not None for e in entities),
+            "delivery": self.deliveries,
         }
         return [
             {"id": key, "title": title, "description": description,
@@ -400,6 +407,75 @@ class World:
         from economy import market_catalog
         for key,row in market_catalog().items():
             self.market_stock.setdefault(key,row["stock"])
+
+    def _record_order(self, event_type, order, message):
+        ingredient = order["ingredient"]
+        name = ingredient_names().get(ingredient, ingredient)
+        self._record(event_type, f"Comptoir · {name} × {order['quantity']} · {message}",
+                     order=order["id"], ingredient=ingredient, quantity=order["quantity"], total=order["total"])
+
+    def order(self, ingredient, quantity):
+        if type(quantity) is not int or not 1 <= quantity <= DELIVERY["maxQuantity"]:
+            raise ValueError("Invalid order quantity")
+        offer = market_offers().get(ingredient) if isinstance(ingredient, str) else None
+        if offer is None:
+            raise ValueError("Unknown order ingredient")
+        if any(order["ingredient"] == ingredient for order in self.orders):
+            raise ValueError("Duplicate order")
+        if len(self.orders) >= DELIVERY["capacity"]:
+            raise ValueError("Delivery slots full")
+        total = offer["orderPrice"] * quantity
+        if self.credits < total or self.market_stock.get(ingredient, 0) < quantity:
+            raise ValueError("Insufficient credits or market stock")
+
+        # Reserve the same stock used by immediate purchases. The price and
+        # deadline are fixed now, even if a future catalog changes the offer.
+        order = {
+            "id": str(uuid4()), "ingredient": ingredient, "quantity": quantity, "total": total,
+            "supplier": offer["supplier"], "ordered": self.cycles,
+            "arrival": self.cycles + offer["delay"], "opened": False,
+        }
+        self.market_stock[ingredient] -= quantity
+        self.credits -= total
+        self.orders.append(order)
+        self._record_order("order", order, f"Commande de {total} crédits. Arrivée dans {offer['delay']} h.")
+        return order["id"]
+
+    def _find_order(self, order_id):
+        for order in self.orders:
+            if order["id"] == order_id:
+                return order
+        raise ValueError("Unknown order")
+
+    def cancel_order(self, order_id):
+        order = self._find_order(order_id)
+        if self.cycles >= order["arrival"]:
+            raise ValueError("Already delivered")
+        self.credits += order["total"]
+        self.market_stock[order["ingredient"]] += order["quantity"]
+        self.orders.remove(order)
+        self._record_order("cancel_order", order, f"Commande annulée. {order['total']} crédits remboursés.")
+        return order["total"]
+
+    def open_order(self, order_id):
+        order = self._find_order(order_id)
+        if self.cycles < order["arrival"]:
+            raise ValueError("Still in transit")
+        if order["opened"]:
+            raise ValueError("Already opened")
+        order["opened"] = True
+        self._record_order("open_order", order, "Coffre ouvert.")
+
+    def store_order(self, order_id):
+        order = self._find_order(order_id)
+        if not order["opened"]:
+            raise ValueError("Unopened order")
+        ingredient, quantity = order["ingredient"], order["quantity"]
+        self.inventory[ingredient] = self.inventory.get(ingredient, 0) + quantity
+        self.orders.remove(order)
+        self.deliveries += 1
+        self._record_order("store_order", order, "Lot rangé dans la réserve.")
+        return {"ingredient": ingredient, "quantity": quantity}
 
     def tune_habitat(self, name, **changes):
         from habitats import validate
@@ -721,6 +797,9 @@ class World:
 
     def tick(self):
         self.cycles += 1
+        for order in self.orders:
+            if order["arrival"] == self.cycles:
+                self._record_order("arrival", order, "Livraison arrivée. Coffre à ouvrir.")
         if self.egg is not None and self.egg.ready_at == self.cycles:
             archetype = self.egg.specimen.genome.family
             self._record("egg_ready", f"Nurserie · Œuf {archetype} prêt à éclore.", archetype=archetype)

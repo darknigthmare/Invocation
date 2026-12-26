@@ -1,0 +1,33 @@
+article.backup {
+  padding: 14px;
+  margin-bottom: 14px;
+  background: linear-gradient(130deg, #14272cba, #101a1e80);
+}
+.backup .backup-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 10px;
+}
+.backup select {
+  min-width: 0;
+  width: 100%;
+}
+.backup label {
+  display: grid;
+  gap: 6px;
+  color: var(--gold);
+}
+.backup > * + * {
+  margin-top: 9px;
+}
+.backup small {
+  display: block;
+  line-height: 1.55;
+}
+.backup #backup-status {
+  color: #b4ece6;
+}
+.backup #backup-status:empty {
+  display: none;
+}

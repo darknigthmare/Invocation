@@ -1,6 +1,9 @@
 import './edition.css'
 import './estate.css'
 import './comparator.css'
+import { counter, deliveryHud, selectedParcel } from './delivery.js'
+import { beginMeasure, measureHud, weigh } from './weighing.js'
+import { backupAction } from './backup.js'
 import { echoHud, reliquary } from './echo.js'
 import { eggType } from './nursery.js'
 import { standalone } from './transport.js'
@@ -57,7 +60,7 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.5.0</span>'
+    '<span>v0.6.0</span>'
 }
 function menu() {
   const auto = read('auto')
@@ -66,22 +69,18 @@ function menu() {
     ['new', 'Nouvelle partie'],
     ['open:estate', 'La demeure'],
     ['open:portal', 'Expéditions'],
-    ...(auto || ['previous', 'slot1', 'slot2', 'slot3'].some(read)
-      ? [['open:saves', 'Charger une partie']]
-      : []),
+    [
+      'open:saves',
+      auto || ['previous', 'slot1', 'slot2', 'slot3'].some(read)
+        ? 'Charger une partie'
+        : 'Importer une partie',
+    ],
     ['open:grimoire', 'Grimoire'],
     ['open:settings', 'Paramètres'],
     ['open:credits', 'Crédits'],
   ]
   $('#menu').innerHTML = actions
-    .map(([key, label], i) =>
-      btn(
-        key,
-        '<i></i><span>' + label + '</span><i></i>',
-        i === 0 ? 'selected' : '',
-        key === 'open:saves' && !auto && !['previous', 'slot1', 'slot2', 'slot3'].some(read),
-      ),
-    )
+    .map(([key, label], i) => btn(key, '<i></i><span>' + label + '</span><i></i>', i === 0 ? 'selected' : ''))
     .join('')
   activeIndex = 0
   utilities()
@@ -114,6 +113,10 @@ function updateHUD() {
   if (!playing) return
   if (g.state.expedition) {
     hud.innerHTML = expeditionHud(focus)
+    return
+  }
+  if (g.place === 'depot') {
+    hud.innerHTML = deliveryHud()
     return
   }
   if (g.place === 'crypt') {
@@ -171,7 +174,10 @@ function updateHUD() {
       btn(
         'go:' + k,
         icon(glyph) + '<span>' + label + '</span><kbd>' + (i + 1) + '</kbd>',
-        k === focus ? 'active' : '',
+        (k === focus ? 'active ' : '') +
+          (k === 'depot' && g.state.orders.some((o) => o.ready) ? 'delivered' : ''),
+        false,
+        label,
       ),
     )
     .join('')
@@ -191,6 +197,7 @@ function updateHUD() {
     <nav>${nav}</nav></div>${guide}<div class="cycle">${icon('Hourglass')} Cycle ${g.cycles}</div>`
 }
 function draw(keep = false) {
+  if (page === 'weigh') return renderMeasure()
   if (!page || page === 'observe' || page === 'trace' || page === 'compare' || page === 'admire') return
   if (playing) {
     const show = page === 'alchemy'
@@ -213,6 +220,7 @@ function draw(keep = false) {
     devices: machines,
     log: ledger,
     crypt: reliquary,
+    depot: () => counter(tab),
   }
   const content = special[page]
     ? special[page]()
@@ -239,6 +247,7 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function open(id, section = id) {
+  if (page === 'depot' && id !== 'depot') scene.leaveChest()
   $('#toast').hidden = true
   page = id
   tab = section
@@ -249,6 +258,7 @@ function open(id, section = id) {
   draw()
 }
 function close() {
+  if (page === 'depot') scene.leaveChest()
   scene?.displayRelic()
   page = tab = ''
   veil.hidden = true
@@ -257,11 +267,13 @@ function close() {
   updateHUD()
 }
 function go(id, section = id) {
+  if (page === 'depot') scene.leaveChest()
   scene?.displayRelic()
   if (!playing) return
   if (g.state.expedition) return open('return')
-  if (id === 'crypt' || id === 'garden') {
-    if (id === 'crypt') scene.enterCrypt()
+  if (['crypt', 'garden', 'depot'].includes(id)) {
+    if (id === 'depot') scene.enterDepot()
+    else if (id === 'crypt') scene.enterCrypt()
     else scene.enterGarden()
     g.record('auto')
     close()
@@ -312,6 +324,8 @@ async function start(slot) {
           },
           notify,
           (ring, reverse) => dispatch((reverse ? 'reverse:' : 'forward:') + ring),
+          () => dispatch('use'),
+          (pan, reverse) => dispatch((reverse ? 'less:' : 'more:') + pan),
         )
       } catch (err) {
         console.error(err)
@@ -359,6 +373,7 @@ function put(id, n) {
 async function act(action, args, message) {
   const before = g.escaping
   const eggReady = g.state.egg?.ready
+  const parcels = g.state.orders.filter((o) => o.ready).length
   const oldLog = g.state.incidents.at(-1)
   const ready = g.state.plots.filter((p) => p?.ready).length
   const claims = readyCount()
@@ -368,7 +383,10 @@ async function act(action, args, message) {
   if (g.escaping && before !== g.escaping)
     notify('Évasion ! Rétablissez le courant puis reconfinez le spécimen.')
   else if (g.unsaved) notify('Espace de sauvegarde insuffisant.')
-  else if (!eggReady && g.state.egg?.ready) notify('Éclosion prête · N pour ouvrir la nurserie')
+  else if (parcels < g.state.orders.filter((o) => o.ready).length) {
+    notify('Livraison au comptoir · 9 pour rejoindre le coffre')
+    sound('gem')
+  } else if (!eggReady && g.state.egg?.ready) notify('Éclosion prête · N pour ouvrir la nurserie')
   else if (ready < g.state.plots.filter((p) => p?.ready).length)
     notify('Floraison dans la serre · 7 pour récolter')
   else if (action === 'tick' && g.state.incidents.at(-1)?.cycle > (oldLog?.cycle ?? -1))
@@ -498,8 +516,68 @@ async function reachHome() {
   time = 0
   notify('Retour · ' + count + ' / 3 éclats' + (bonus ? ' · +' + bonus + ' crédits' : ''))
 }
+function renderMeasure() {
+  scene.react()
+  const prior = document.activeElement?.dataset.act
+  hud.innerHTML = measureHud()
+  if (prior) {
+    const button = [...hud.querySelectorAll('button')].find((b) => b.dataset.act === prior)
+    if (button && !button.disabled) button.focus({ preventScroll: true })
+  }
+}
+function beginWeighing(id) {
+  const ingredient =
+    id ||
+    g.weighing?.ingredient ||
+    (g.state.inventory[g.held] && g.held) ||
+    (g.state.inventory[g.form.ingredient] ? g.form.ingredient : g.stock[0]?.[0])
+  if (
+    id &&
+    g.weighing &&
+    g.weighing.ingredient !== id &&
+    !confirm('Remplacer la pesée en cours ? Votre mélange au cercle sera conservé.')
+  )
+    return
+  const dose = id ? g.form.quantity : g.held === ingredient ? g.dose : g.form.ingredients[ingredient] || 1
+  beginMeasure(ingredient, dose)
+  if (g.place !== 'hall') scene.returnToHall()
+  close()
+  scene.displayRelic('balance')
+  page = 'weigh'
+  play.classList.add('observing')
+  renderMeasure()
+  g.record('auto')
+}
+function finishMeasure(action) {
+  const { count, target, ingredient } = g.weighing
+  if (action === 'measure' && (count !== target || count > g.state.inventory[ingredient])) return
+  if (action !== 'suspend') g.weighing = null
+  play.classList.remove('observing')
+  close()
+  g.form.ingredient = ingredient
+  if (action === 'measure') {
+    put(ingredient, count)
+    sound('success')
+  } else g.record('auto')
+  go('ritual')
+}
+function showDesk(section) {
+  if (g.state.expedition) return open('return')
+  if (g.place !== 'depot') go('depot')
+  if (section === 'new') {
+    const f = g.form
+    f.quantity = Math.max(
+      1,
+      Math.min(g.catalog.delivery.maxQuantity, g.state.market_stock[f.ingredient], f.quantity),
+    )
+  }
+  scene.faceChest()
+  open('depot', section)
+}
+
 async function handle(command) {
   const [key, id] = command.split(':')
+  if (key.startsWith('backup-')) return backupAction(key, id, draw, notify)
   const { uid, form: f, state: s } = g
   switch (key) {
     case 'mute':
@@ -706,6 +784,11 @@ async function handle(command) {
         }
         return gather()
       }
+      if (g.place === 'depot') {
+        const parcel = selectedParcel()
+        if (!parcel?.ready) return showDesk(parcel ? 'track' : 'new')
+        return handle((parcel.opened ? 'store-order:' : 'open-order:') + parcel.id)
+      }
       if (g.place === 'crypt') {
         scene.faceAltar()
         return open('crypt')
@@ -755,6 +838,62 @@ async function handle(command) {
       f.ingredient = id
       f.quantity = 1
       go('market', 'trade')
+      break
+    case 'weigh':
+      if (!s.expedition) beginWeighing(id)
+      break
+    case 'more':
+    case 'less':
+      if (weigh(id, key === 'more' ? 1 : -1)) {
+        renderMeasure()
+        sound(g.weighing.count === g.weighing.target ? 'gem' : 'latch')
+      }
+      break
+    case 'measure':
+    case 'discard':
+    case 'suspend':
+      finishMeasure(key)
+      break
+    case 'desk':
+      showDesk(id)
+      break
+    case 'quote':
+      f.ingredient = id
+      showDesk('new')
+      break
+    case 'shipment':
+      f.orderId = id
+      showDesk('track')
+      g.record('auto')
+      break
+    case 'count':
+      f.quantity = Math.max(
+        1,
+        Math.min(g.catalog.delivery.maxQuantity, s.market_stock[f.ingredient], f.quantity + Number(id)),
+      )
+      draw(true)
+      break
+    case 'order':
+      await act('order', { ingredient: f.ingredient, quantity: f.quantity }, 'Commande expédiée')
+      sound('latch')
+      tab = 'track'
+      f.quantity = 1
+      draw()
+      break
+    case 'cancel-order':
+      await act('cancel_order', { id }, (n) => 'Remboursement · +' + n + ' crédits')
+      break
+    case 'open-order':
+      await act('open_order', { id }, 'Coffre ouvert · Le lot peut être rangé.')
+      sound('latch')
+      break
+    case 'store-order':
+      await act(
+        'store_order',
+        { id },
+        (r) => 'En réserve · ' + g.byId[r.ingredient].name + ' × ' + r.quantity,
+      )
+      sound('success')
       break
     case 'buy':
     case 'sell':
@@ -1019,12 +1158,14 @@ panel.addEventListener('change', (e) => {
   if (field === 'quality') markSettings(field, v)
   else if (field === 'uid') selectUid(v)
   else g.form[field] = field === 'value' && /^\d+$/.test(v) ? Number(v) : v
+  if (field === 'ingredient') g.form.quantity = 1
   if (field === 'archetype' || field === 'uid') g.record('auto')
   draw(true)
 })
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
   if (e.key === 'Escape') {
+    if (page === 'weigh') return dispatch('suspend')
     if (page === 'trace') return finishTrace()
     if (page === 'observe') return observe(false)
     if (page === 'admire') return dispatch('back-relics')
@@ -1034,7 +1175,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (
     playing &&
-    (!page || page === 'observe' || page === 'compare' || page === 'admire') &&
+    (!page || page === 'observe' || page === 'compare' || page === 'admire' || page === 'weigh') &&
     e.code === 'F8'
   ) {
     e.preventDefault()
@@ -1063,6 +1204,7 @@ document.addEventListener('keydown', (e) => {
     KeyT: g.state.expedition ? null : 'open:clock',
     KeyB: 'go:devices',
     KeyL: g.state.expedition ? null : 'family',
+    KeyV: g.state.expedition ? null : 'weigh',
     KeyN: g.state.expedition ? null : 'nursery',
     Tab: 'inventory',
     KeyC: 'open:contracts',
