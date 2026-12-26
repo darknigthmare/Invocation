@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { makeButterfly, butterflyColors } from './butterfly.js'
 import { makeManta, mantaColors } from './manta.js'
 import { dragonColors, makeDragon } from './dragon.js'
 
@@ -65,9 +66,11 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const random = randomSequence(seed)
   const spectral = rig === 'floating',
     avian = rig === 'flying'
+  const butterfly = avian && family === 'INS-105'
   const dragon = avian && family === 'REP-110'
   const manta = rig === 'serpentine' && family === 'AQU-105'
   const palette =
+    (butterfly ? (butterflyColors[anatomy.palette] ?? butterflyColors.verdigris) : null) ??
     (manta ? (mantaColors[anatomy.palette] ?? mantaColors.verdigris) : null) ??
     (dragon ? (dragonColors[anatomy.palette] ?? dragonColors.ember) : null) ??
     palettes[anatomy.palette] ??
@@ -1425,9 +1428,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     articulated_object: abyss,
   }
   let mantle
-  if (manta) {
-    group.name = 'Creature:AQU-105'
-    const ray = makeManta({
+  if (manta || butterfly) {
+    group.name = 'Creature:' + family
+    const make = butterfly ? makeButterfly : makeManta
+    const specimen = make({
       joint,
       body,
       anatomy,
@@ -1448,8 +1452,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       phaseLight,
       random,
     })
-    feedingAnchor = ray.mouth
-    mantle = ray.material
+    feedingAnchor = specimen.mouth
+    mantle = specimen.material
   } else if (dragon) {
     group.name = 'Creature:REP-110'
     feedingAnchor = makeDragon({
@@ -1570,7 +1574,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       aimX * attentionWeight * 0.33 + 0.045 * sin(time * 2.7),
       aimY * attentionWeight * 0.15,
       Math.max(blink, pose.sleeping * (1 - attentionWeight), 0.38 * recoil),
-      2.85 - welcome * 1.25 + 0.7 * recoil,
+      butterfly ? 1.17 - welcome * 0.25 + 0.35 * recoil : 2.85 - welcome * 1.25 + 0.7 * recoil,
     )
     // Short, local paths preserve habitat boundaries. The parent transform
     // remains reserved for placement, manifestation and portrait inspection.

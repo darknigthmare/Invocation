@@ -1,9 +1,10 @@
-"""Shared vial accounting and validation for the Creuset and Glass Tides."""
+"""Shared vial accounting and birth validation for special rituals."""
 import re
 
 from anatomy import MODULES
 import astral
 import tide
+import dream
 
 
 def consume(world, catalyst, amounts):
@@ -72,7 +73,7 @@ def validate(world):
         raise ValueError("Invalid vials")
     if world.egg:
         egg = world.egg.specimen
-        if egg.astral is not None or egg.tide is not None or egg.genome.version in (6, 7):
+        if egg.astral is not None or egg.tide is not None or egg.dream is not None or egg.genome.version in (6, 7, 8):
             raise ValueError("Invalid ritual egg")
     if "tide" in world.claimed and not any(e.tide is not None for e in world.entities.values()):
         raise ValueError("Invalid tide reward")
@@ -80,15 +81,16 @@ def validate(world):
     for entity in world.entities.values():
         version = entity.genome.version
         if ((entity.astral is not None and version != 6)
-                or (entity.tide is not None and version != 7)):
+                or (entity.tide is not None and version != 7)
+                or (entity.dream is not None and version != 8)):
             raise ValueError("Invalid ritual version")
-        if version not in (6, 7):
+        if version not in (6, 7, 8):
             continue
         if (entity.parents != [] or entity.egg_seed is not None or type(version) is not int
                 or type(entity.genome.seed) is not int or type(entity.genome.stability) is not float
-                or entity.genome.rig != ("flying" if version == 6 else "serpentine")):
+                or entity.genome.rig != ("serpentine" if version == 7 else "flying")):
             raise ValueError("Invalid ritual origin")
-        recipe = entity.astral if version == 6 else entity.tide
+        recipe = {6: entity.astral, 7: entity.tide, 8: entity.dream}[version]
         born = rewind_traits(entity)
         if entity.echo_of is not None:
             uid = entity.echo_of
@@ -100,6 +102,10 @@ def validate(world):
             if rewind_traits(source, born) != born:
                 raise ValueError("Invalid ritual echo traits")
             echoes.add(uid)
+            continue
+        if version == 8:
+            if recipe is None or dream.birth(recipe) != (entity.genome, born, entity.personality):
+                raise ValueError("Inconsistent dream birth")
             continue
         (genome, anatomy, personality, expected), amounts = replay(version, recipe)
         if (recipe != expected or entity.genome != genome or entity.personality != personality

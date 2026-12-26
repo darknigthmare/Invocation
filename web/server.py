@@ -21,6 +21,7 @@ from alchemy import RECIPES, experimental_recipes
 from anatomy import MODULES
 from astral import ASTRAL
 from tide import TIDE
+from dream import DREAM
 from cli import G, new_world
 from economy import BUILD_COST
 from estate import (
@@ -74,6 +75,7 @@ def catalog():
         "wing": WING,
         "astral": ASTRAL,
         "tide": TIDE,
+        "dream": DREAM,
         "mirror": MIRROR,
     }
 
@@ -154,6 +156,12 @@ ERRORS = {
     "Invalid mirror probe": "Choisissez le prisme ou le pouls.",
     "Invalid mirror side": "Désignez le véritable spécimen à gauche ou à droite.",
     "Missing mirror readings": "Relevez les deux indices avant de désigner le véritable spécimen.",
+    "Invalid dream nest": "Choisissez l’un des trois nids.",
+    "Invalid dream prism": "Choisissez l’une des trois positions du prisme.",
+    "Invalid dream kind": "Choisissez Lune, Soleil ou Étoile.",
+    "Occupied dream nest": "Ce nid abrite déjà une chrysalide.",
+    "Missing dream ingredients": "Il faut une chitine évolutive et un gel morphogène pour tisser la chrysalide.",
+    "Dream not ready": "Attendez que la chrysalide ait reçu ses trois lumières.",
     "Invalid tide dose": "Versez entre 20 et 80 ml d’ichor.",
     "Invalid tide turns": "Mélangez de zéro à huit tours complets.",
     "Invalid tide trace": "Fermez le trait en anneau ou en huit couché.",
@@ -353,7 +361,11 @@ def perform(world, action, args):
         return world.unlock_market()
     if action == "hatch":
         return world.hatch()
-    if action in ("summon", "hybridize", "incubate", "distill", "tide_cast"):
+    if action == "dream_turn":
+        return world.dream_turn(args["prism"])
+    if action == "dream_hatch":
+        return world.dream_hatch(args["index"])
+    if action in ("summon", "hybridize", "incubate", "distill", "tide_cast", "dream_weave"):
         seed = args.get("seed")
         if isinstance(seed, str) and re.fullmatch(r"-?[0-9]{1,20}", seed):
             seed = int(seed)
@@ -363,6 +375,8 @@ def perform(world, action, args):
             return world.hybridize(args["first"], args["second"], seed)
         if action == "incubate":
             return world.incubate(args["archetype"], seed)
+        if action == "dream_weave":
+            return world.dream_weave(args["index"], args["kind"], seed)
         if action == "tide_cast":
             return world.tide_cast(args["ichor"], args["turns"], args["path"], seed)
         if action == "distill":

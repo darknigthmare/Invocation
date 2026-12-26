@@ -33,6 +33,111 @@ class PortableTests(unittest.TestCase):
         with self.assertRaises((ValueError, KeyError, TypeError)):
             self.round_trip()
 
+    def test_pre_dream_world_preserves_egg_ray_and_reserved_airlock(self):
+        w = self.world
+        w.inventory.update(EGGS["SPE-1"]["ingredients"])
+        w.incubate("SPE-1", 42)
+        w.inventory.update({"ORG-002": 3, "LIQ-001": 1, "LIQ-002": 1})
+        ray = w.tide_cast(40, 4, sample("ring"), 42)
+        w.mirror_open(self.key, "physical")
+        w.mirror_probe("pulse")
+        previous = json.loads(w.dump())
+        del previous["dream"]
+        for row in previous["entities"].values():
+            del row["dream"]
+        with self.assertRaises(ValueError):
+            import_world(json.dumps(previous, sort_keys=True), CATALOG)
+        del previous["egg"]["specimen"]["dream"]
+        revived = import_world(json.dumps(previous, sort_keys=True), CATALOG)
+        self.assertEqual(revived.dump(), w.dump())
+        for i, kind in enumerate(("moon", "sun", "star")):
+            revived.dream_weave(i, kind, 2**64 - 1)
+        for prism in (0, 0, 2, 1):
+            revived.dream_turn(prism)
+            revived.tick()
+            revived = import_world(revived.dump(), CATALOG)
+        revived.dream_hatch(1)
+        revived = import_world(revived.dump(), CATALOG)
+        self.assertEqual((revived.mirror, revived.egg), (w.mirror, w.egg))
+        self.assertEqual(revived.entities[ray].tide, w.entities[ray].tide)
+        self.assertEqual(revived.vials, w.vials)
+        self.assertEqual(revived.dream["nests"][2]["hours"], [1, 2, 4])
+
+    def test_invalid_dream_state_and_impossible_prism_histories_are_refused(self):
+        w = self.world
+        w.claimed.append("dream")
+        self.reject()
+        w.claimed.clear()
+        w.inventory.update({"ORG-002": 3})
+        for i in range(3):
+            w.dream_weave(i, "moon", 42)
+        w.tick()
+        state = w.dream
+        self.round_trip()
+        for bad in (None, {}, [], {"prism": 0}, {**state, "nests": [None] * 4},
+                    {**state, "prism": True}, {**state, "prism": 3}, {**state, "extra": False}):
+            w.dream = bad
+            self.reject()
+        w.dream = state
+        nests = w.dream["nests"]
+        first = nests[0]
+        for field, value in (("seed", 42), ("seed", "042"), ("seed", "-0"), ("seed", str(2**64)),
+                             ("started", 1), ("started", False), ("step", True), ("step", 3),
+                             ("hours", []), ("hours", [True]), ("hours", [2]), ("kind", "other"),
+                             ("hatched", 1)):
+            nests[0] = {**first, field: value}
+            self.reject()
+        # At time 1, each moon needs a different position. Zero or two
+        # advances cannot be produced by any one setting of the prism.
+        nests[0] = nests[1].copy()
+        self.reject()
+        nests[0] = first
+        nests[1] = first.copy()
+        self.reject()
+        # A sun in slot II needs the same first setting as the moon in I.
+        nests[1]["kind"] = "sun"
+        self.round_trip()
+        nests[1].update(step=0, hours=[])
+        self.reject()
+
+    def test_dream_birth_replay_and_reuse_of_a_single_nest(self):
+        w = self.world
+        w.inventory.update({"ORG-002": 2})
+        w.dream_weave(0, "moon", -(2**63))
+        for p in (0, 2, 1):
+            w.dream_turn(p)
+            w.tick()
+        uid = w.dream_hatch(0)
+        e = w.entities[uid]
+        w.claim("dream")
+        w.dream_weave(0, "moon", 42)
+        self.round_trip()
+        w.dream["nests"][0]["started"] = 2
+        self.reject()
+        w.dream["nests"][0]["started"] = 3
+        recipe = e.dream
+        for key in recipe:
+            e.dream = recipe.copy()
+            del e.dream[key]
+            self.reject()
+        for field, value in (("index", True), ("seed", "42"), ("kind", "sun"),
+                             ("hatched", 2), ("started", -1), ("hours", [1, 2, 2]),
+                             ("hours", [1, 3, 2]), ("hours", [1, 2, 4]), ("step", 3)):
+            e.dream = {**recipe, field: value}
+            self.reject()
+        e.dream = None
+        self.reject()
+        e.dream = recipe
+        e.anatomy["palette"] = "ember"
+        self.reject()
+        e.anatomy["palette"] = "verdigris"
+        w.build_habitat("Volière", "flying")
+        w.transfer(uid, "Volière")
+        w.mutate(uid, "wings", 2)
+        self.round_trip()
+        e.mutations.clear()
+        self.reject()
+
     def test_punctuation_and_interrupted_seal(self):
         w = self.world
         name = "L’antre d’Ombre (étage-2)"

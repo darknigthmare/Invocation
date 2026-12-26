@@ -2,6 +2,12 @@
 Proposition UE5 : Lumen, Nanite pour meshes compatibles, Niagara, Chaos, Control Rig, IK, morph targets, PCG, MetaSounds, audio spatial, matériaux dynamiques, streaming. Valider performances et pipeline avant engagement. Solo hors ligne.
 ## Génome
 ID persistant, seed, version générateur, famille, origine, taille, membres, yeux, peau, tempérament, intelligence, régime, communication, pouvoir, mutation, stabilité, affinité, dangerosité. Séparer espèce, sous-espèce, mutation, individu. Génération déterministe à partir d'une configuration canonique et seed ; stocker aussi le résultat résolu pour éviter les changements après mise à jour. Bibliothèque d'étalons conçus manuellement, familles de squelettes, sockets typés, contraintes de proportions, collisions, locomotion et animations adaptées, raccords de matériaux, voix multicouches. Pas de combinaison incohérente. Mesurer diversité perceptible, pas uniquement permutations théoriques.
+### Incubation simultanée dans la Volière des songes
+
+Le [prisme](systems/DREAM.md) dessert trois nids persistants en parallèle de l’œuf astral. Les commandes `dream_weave`, `dream_turn` et `dream_hatch` séparent la dépense, le réglage gratuit et l’éclosion. Seule l’horloge partagée fait avancer les étapes. Les anciens mondes démarrent avec les nids vides. Le serveur vérifie la cohérence des heures de lumière entre chrysalides actives et papillons nés.
+
+Pour `INS-105`, le génome v8 dépend de la graine et de la robe. Les heures de maturation et le nid d’origine appartiennent à son histoire. Le client explore les états dans l’ordre du nombre d’heures écoulées, avec au plus 64 combinaisons d’étapes pour une disposition donnée. Trois solutions peuvent commencer par des positions différentes du prisme. À durée égale, le calcul privilégie son réglage actuel. La [prévisualisation C++17](../unreal/DREAM.md) reprend cette règle.
+
 ### Tracé libre et mélange des Marées de verre
 
 Le client et la simulation reconnaissent un trait fermé de 7 à 256 points entiers dans une grille de 1 000 unités de côté. La boîte englobante sert à normaliser le tracé. Des tests de longueur, de surface orientée et de nombre d’enroulements autour de points intérieurs distinguent l’anneau et les deux boucles du huit. Les deux sens, un départ quelconque et les orientations horizontale et verticale du huit sont pris en charge. La validation Python recalcule le signe à partir des points bruts. Le [calcul C++17](../unreal/TIDE.md) est testé hors moteur.

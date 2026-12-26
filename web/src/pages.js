@@ -1,3 +1,4 @@
+import { lights, roman, sign, dreamFinds } from './dream-rules.js'
 import { tideFinds, desc as tideDescription } from './tide-rules.js'
 import { discoveries as mirrorDiscoveries } from './mirror-rules.js'
 import { discoveries } from './astral.js'
@@ -332,7 +333,8 @@ export function alchemy(tab) {
     relics: 'Reliques',
     nursery: s.egg?.ready ? 'Nurserie ✦' : 'Nurserie',
   })
-  if (tab === 'nursery') return out + nursery()
+  if (tab === 'nursery')
+    return out + tool('go:dream', 'Volière des songes · Trois chrysalides', 'Sparkles') + nursery()
   if (tab === 'relics') return out + relics()
   if (tab === 'recipes')
     return (
@@ -352,6 +354,7 @@ export function alchemy(tab) {
   const ready = Object.entries(r.inputs).every(([id, n]) => s.inventory[id] >= n)
   return (
     out +
+    tool('go:dream', 'Volière des songes · Tisser une chrysalide', 'Sparkles') +
     tool('go:tide', 'Marées de verre · Mélanger deux liquides', 'Waves') +
     heading(bench[r.station]) +
     `<h4>${ingredientList(r.outputs)}</h4>` +
@@ -455,6 +458,7 @@ function profile(e) {
   return `<label class="field">Nom personnel
   <div class="supply"><input type="text" maxlength="32" id="nickname" value="${escape(e.name)}" placeholder="${name(e.genome.family)}">${ib('rename', 'Check', 'Enregistrer le nom')}</div></label>
   ${dataRow('Archétype', name(e.genome.family))}${e.egg_seed != null ? dataRow('Graine d’éclosion', escape(e.egg_seed)) : ''}${dataRow('Âge', e.age + (e.age > 1 ? ' cycles' : ' cycle'))}
+  ${e.dream ? note(dreamDescription(e.dream)) + tool('dream-visit:' + g.uid, 'Retrouver le papillon', 'Sparkles') : ''}
   ${e.tide ? note(tideDescription(e.tide)) + note(e.tidePlaced ? 'Contamination du premier transfert déjà appliquée.' : 'À la première installation · +' + e.tide.pollution + ' de contamination') + tool('tide-visit:' + g.uid, 'Retrouver la raie', 'Waves') : ''}
   ${dataRow('Cycles en habitat alimenté', e.resident_cycles)}
   ${dataRow('Repas reçus', e.meals)}
@@ -576,6 +580,65 @@ export function habitat(tab) {
   )
 }
 
+function dreamDescription(recipe) {
+  return (
+    'Nid ' +
+    roman[recipe.index] +
+    ' · ' +
+    sign(recipe.kind).name +
+    ' · ' +
+    g.catalog.dream.routes[recipe.kind].map((n) => lights[n].name).join(' → ')
+  )
+}
+function dreamBook() {
+  const stories = [
+    [
+      'Le fil pâle',
+      'Faire éclore une chrysalide de Lune.',
+      'Au bas de l’escalier noyé, une lune minuscule attendait sur la rampe. J’ai soufflé dessus. Elle est venue se poser sur mon doigt.',
+    ],
+    [
+      'L’heure dorée',
+      'Faire éclore une chrysalide de Soleil.',
+      'Au passage du Soleil, les roses peintes du vitrail ont jeté une ombre sur le mur. Celle du jardinier y est restée.',
+    ],
+    [
+      'Le ciel à l’envers',
+      'Faire éclore une chrysalide d’Étoile.',
+      'Les points de ses ailes dessinent la demeure vue d’en haut. Une fenêtre brille dans la cour, là où dort le vieux puits.',
+    ],
+    [
+      'Le nom dans la soie',
+      'Installer un papillon dans un habitat.',
+      'À l’aube, j’ai trouvé mon nom brodé dans la litière. La dernière lettre était encore accrochée à sa patte.',
+    ],
+  ]
+  const marks = dreamFinds(g.state.entities)
+  const count = marks.filter(Boolean).length
+  const ids = g.ids.filter((id) => g.state.entities[id].dream)
+  return (
+    heading('Carnet des songes') +
+    meter('Pages dévoilées · ' + count + ' / 4', count * 25) +
+    note(
+      'Au prisme, les trois lumières changent ensemble. Comparez le signe de chaque nid au premier symbole souligné. Les nids en attente ne perdent rien.',
+    ) +
+    duo(tool('go:dream', 'À la volière', 'Sparkles'), tool('tab:journal', 'Journal', 'BookOpen')) +
+    list(
+      stories.map(
+        ([title, hint, story], i) =>
+          `<article><h4>${icon(marks[i] ? 'Feather' : 'Lock')} ${title}</h4>${marks[i] ? note(story) : ''}${small(hint)}</article>`,
+      ),
+    ) +
+    heading('Éclosions · ' + ids.length) +
+    list(
+      ids.map((id) => {
+        const e = g.state.entities[id],
+          d = e.dream
+        return `<article>${heading(e.name ? escape(e.name) : 'Papillon · ' + id.slice(0, 6))}${note(dreamDescription(d))}${small('Graine ' + escape(d.seed) + ' · Cycles de lumière ' + d.hours.join(', '))}${duo(tool('dream-visit:' + id, 'Retrouver', 'Eye'), tool('dream-copy:' + id, 'Reproduire', 'RotateCcw'))}</article>`
+      }),
+    )
+  )
+}
 function tideAtlas() {
   const marks = tideFinds(g.state.entities)
   const leaves = [
@@ -726,6 +789,7 @@ export function grimoire(tab, playing) {
     journal: 'Journal',
     ...(playing ? { lineage: 'Lignées', studies: 'Études' } : {}),
   })
+  if (tab === 'dreams' && playing) return out + dreamBook()
   if (tab === 'atlas' && playing) return out + tideAtlas()
   if (tab === 'investigations' && playing) return out + investigations()
   if (tab === 'chronicle' && playing) return out + chronicle()
@@ -784,7 +848,10 @@ export function grimoire(tab, playing) {
     return (
       out +
       (playing
-        ? tool('tab:atlas', 'Atlas des marées', 'Waves') +
+        ? duo(
+            tool('tab:dreams', 'Carnet des songes', 'Sparkles'),
+            tool('tab:atlas', 'Atlas des marées', 'Waves'),
+          ) +
           duo(
             tool('tab:chronicle', 'Le carnet du Creuset', 'Feather'),
             tool('tab:investigations', 'Registre du sas', 'ScanEye'),
@@ -800,13 +867,13 @@ export function grimoire(tab, playing) {
               const e = g.state.entities[uid]
               if (!e) return ''
               return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + (e.echo_of ? ' · Écho' : ' · Graine ' + escape(args.seed)))}
-      ${note(e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.tide ? tideDescription(e.tide) : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
-      ${e.tide ? `<svg class="stroke" role="img" aria-label="Sceau des marées" viewBox="0 0 1000 1000"><polyline stroke-linecap="round" stroke-linejoin="round" points="${escape(e.tide.path.join(' '))}"/></svg>` : e.astral ? crownSketch(e.astral) : sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
+      ${note(e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.dream ? dreamDescription(e.dream) : e.tide ? tideDescription(e.tide) : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
+      ${e.dream ? small('Graine ' + escape(e.dream.seed)) : e.tide ? `<svg class="stroke" role="img" aria-label="Sceau des marées" viewBox="0 0 1000 1000"><polyline stroke-linecap="round" stroke-linejoin="round" points="${escape(e.tide.path.join(' '))}"/></svg>` : e.astral ? crownSketch(e.astral) : sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
       ${meter('Stabilité', e.genome.stability * 100)}
       ${list(Object.entries(e.anatomy).map(([k, v]) => dataRow(traits[k], values[v] || v)))}
       ${note(e.powers.map(name).join(' · '))}
       ${small(e.mutations.length + ' mutation(s) · ' + e.age + ' cycles')}
-      ${duo(tool('track:' + uid, 'Observer', 'Eye'), e.tide ? tool('tide-copy:' + uid, 'Reproduire', 'Waves') : e.astral ? tool('remake:' + uid, 'Reproduire', 'RotateCcw') : args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
+      ${duo(tool('track:' + uid, 'Observer', 'Eye'), e.dream ? tool('dream-copy:' + uid, 'Reproduire', 'Sparkles') : e.tide ? tool('tide-copy:' + uid, 'Reproduire', 'Waves') : e.astral ? tool('remake:' + uid, 'Reproduire', 'RotateCcw') : args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
             }),
           ))
     )
@@ -866,7 +933,7 @@ export function other(page, playing) {
         list(
           ['auto', 'slot1', 'slot2', 'slot3', ...(read('previous') ? ['previous'] : [])].map((slot, i) => {
             const file = read(slot)
-            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : file.place === 'whisper' ? note('Salon des murmures') : file.place === 'tide' ? note('Les Marées de verre') : file.place === 'mirror' ? note('Sas des doubles') : file.place === 'crucible' ? note('Creuset astral') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : file.place === 'whisper' ? note('Salon des murmures') : file.place === 'dream' ? note('La Volière des songes') : file.place === 'tide' ? note('Les Marées de verre') : file.place === 'mirror' ? note('Sas des doubles') : file.place === 'crucible' ? note('Creuset astral') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
           }),
         ) +
         note(
@@ -916,6 +983,7 @@ export function other(page, playing) {
           dataRow('Balance / Comptoir', 'V / 9'),
           dataRow('Crypte / Lignées', '8 / L'),
           dataRow('Plan / Temps / Automates', 'M / T / B'),
+          dataRow('Volière des songes', 'Maj + N'),
           dataRow('Les Marées de verre', 'F hors du salon'),
           dataRow('Sas des doubles', 'X'),
           dataRow('Creuset astral', 'Y'),
@@ -934,6 +1002,16 @@ export function other(page, playing) {
         ) +
         note(
           'Dans la réserve, sélectionnez un ingrédient puis Prendre en main. Rejoignez le cercle et versez la fiole. Le stock reste intact jusqu’à la manifestation.',
+        ) +
+        heading('La Volière des songes') +
+        note(
+          'Maj + N rejoint les trois nids. Sélectionnez-en un avec 1, 2 ou 3, choisissez une robe avec ↑ ou ↓ et tissez avec E. Chaque nid coûte une chitine évolutive et un gel morphogène.',
+        ) +
+        note(
+          'Chaque nid reçoit une lumière. Glissez sur les chrysalides ou utilisez ← et → pour tourner le prisme. Alignez la lumière du nid sur son signe souligné. E fait passer une heure dans toute la demeure. Le bouton à étincelles propose le trajet le plus court.',
+        ) +
+        note(
+          'Trois signes cochés permettent de faire éclore un papillon avec E. Le livre conserve la recette. Après deux naissances, choisissez Ballet pour les réunir.',
         ) +
         heading('Les Marées de verre') +
         note(

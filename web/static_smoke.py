@@ -1,4 +1,5 @@
 """Acceptance test for npm run build:static. Only dist/ is served to Chromium."""
+import json
 import shutil
 import threading
 from functools import partial
@@ -39,6 +40,9 @@ def play(page):
         assert page.locator('[data-field="uid"]').input_value() == uid
         assert "Enclos physique" in page.locator("#panel").inner_text()
         assert page.locator('[data-act="care"]').is_enabled()
+
+    version = json.loads(Path(__file__).with_name("package.json").read_text("utf-8"))["version"]
+    assert page.locator("#utilities span").inner_text() == "v" + version
 
     # Pre-game access to the bestiary must work without creating a save.
     click("open:grimoire")

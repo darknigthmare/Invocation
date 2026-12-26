@@ -1,3 +1,4 @@
+import { dreamDraft, validDream } from './dream-rules.js'
 import { tideDraft, validTide } from './tide-rules.js'
 import { draft, validDraft } from './astral.js'
 import { request } from './transport.js'
@@ -89,6 +90,9 @@ export const game = {
     this.dose = 1
     this.studies = []
     this.form = {
+      dream: dreamDraft(),
+      dreamMode: 'single',
+      dreamTip: false,
       tide: tideDraft(),
       tideMode: 'single',
       astral: draft(),
@@ -170,6 +174,7 @@ export const game = {
       held: this.held,
       weighing: this.weighing,
       dose: this.dose,
+      dream: this.form.dream,
       tide: this.form.tide,
       astral: this.form.astral,
       draft: { archetype, seed, glyphs, path, partial },
@@ -214,9 +219,18 @@ export const game = {
         this.reset()
         this.place =
           !this.state.expedition &&
-          ['garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper', 'crucible', 'mirror', 'tide'].includes(
-            file?.place,
-          )
+          [
+            'garden',
+            'crypt',
+            'depot',
+            'gallery',
+            'wing',
+            'whisper',
+            'crucible',
+            'mirror',
+            'tide',
+            'dream',
+          ].includes(file?.place)
             ? file.place
             : 'hall'
         if (typeof file?.ward === 'string' && Object.hasOwn(this.state.habitats, file.ward))
@@ -245,6 +259,7 @@ export const game = {
           w.count <= 10
         )
           this.weighing = { ingredient: w.ingredient, target: w.target, count: w.count }
+        if (validDream(file?.dream, this.state)) this.form.dream = file.dream
         if (validTide(file?.tide, this.state)) this.form.tide = file.tide
         if (validDraft(file?.astral, this.state, this.catalog.astral)) this.form.astral = file.astral
         const draft = file?.draft
@@ -318,8 +333,18 @@ export const game = {
       this.cycles = Math.max(this.cycles, this.state.cycles)
       if (action === 'order') this.form.orderId = data.result
       if (action === 'restore_echo') this.place = 'hall'
-      if (['summon', 'hybridize', 'hatch', 'restore_echo', 'distill', 'tide_cast'].includes(action)) {
+      if (
+        ['summon', 'hybridize', 'hatch', 'restore_echo', 'distill', 'tide_cast', 'dream_hatch'].includes(
+          action,
+        )
+      ) {
         this.uid = data.result
+        if (action === 'dream_hatch') {
+          const recipe = this.entity.dream
+          this.form.dream = dreamDraft(recipe.index, recipe, this.uid)
+          this.form.dreamMode = 'single'
+          args = { seed: recipe.seed, archetype: this.entity.genome.family }
+        }
         if (action === 'tide_cast') {
           const recipe = this.entity.tide
           this.form.tide = tideDraft(recipe, this.uid)

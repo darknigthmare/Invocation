@@ -64,7 +64,7 @@ def safe_tree(value, depth=0):
 def specimen(entity, rigs, rooms):
     g = entity.genome
     check(rigs[g.family] == g.rig and count(g.seed, 2**64 - 1))
-    check(count(g.version, 7) and g.version and type(g.stability) in (int, float) and 0 <= g.stability <= 1)
+    check(count(g.version, 8) and g.version and type(g.stability) in (int, float) and 0 <= g.stability <= 1)
     check(entity.habitat is None or g.rig in rooms[entity.habitat])
     check(type(entity.escaped) is bool and not (entity.escaped and entity.habitat))
     check(re.fullmatch(r"[\w ’'-]{0,32}", entity.name))
@@ -210,11 +210,17 @@ def import_world(raw, catalog):
     canonical = world.dump()
     pre_mirror = tree.keys().isdisjoint({"mirror", "reports"})
     pre_tide = bool(rows) and all("tide" not in row for row in rows)
-    if (pre_tide or pre_mirror or "vials" not in tree or "bonds" not in tree
+    if ("dream" not in tree or pre_tide or pre_mirror or "vials" not in tree or "bonds" not in tree
             or "wing" not in tree or "scout" not in tree["wing"]):
         # Compare with the original canonical layout before new defaults.
         # A partial block of missing fields still fails validation.
         legacy = json.loads(canonical)
+        if "dream" not in tree:
+            del legacy["dream"]
+            for row in legacy["entities"].values():
+                del row["dream"]
+            if legacy["egg"]:
+                del legacy["egg"]["specimen"]["dream"]
         if pre_tide:
             for row in legacy["entities"].values():
                 del row["tide"]

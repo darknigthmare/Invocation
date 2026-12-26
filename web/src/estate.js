@@ -1,3 +1,4 @@
+import { readyDreams } from './dream-rules.js'
 import { rooms, breachLabel } from './wards.js'
 import { game as g, settings, read } from './game.js'
 import { btn, ib, cap, cell, icon, escape, stations, field, options } from './ui.js'
@@ -10,6 +11,7 @@ const flora = {
 }
 const devices = { feeder: 'Apple', cleaner: 'Droplets', backup: 'Zap' }
 const landmarks = [
+  ['dream', 50, 6],
   ['garden', 50, 22],
   ['alchemy', 21, 38],
   ['habitat', 79, 38],
@@ -54,7 +56,8 @@ export function timeButton() {
 }
 
 export function mapButton() {
-  const count = pending() + orchids() + parcels() + Object.keys(g.state.breaches).length
+  const count =
+    readyDreams(g.state) + pending() + orchids() + parcels() + Object.keys(g.state.breaches).length
   return btn(
     'open:estate',
     icon('Map') + (count ? `<b>${count}</b>` : ''),
@@ -74,28 +77,32 @@ export function estate(playing, focus) {
   const pins = landmarks
     .map(([key, x, y]) => {
       const [label, symbol] =
-        key === 'wing'
-          ? ['Aile de verre', 'Network']
-          : key === 'whisper'
-            ? ['Murmures', 'Feather']
-            : key === 'crucible'
-              ? ['Creuset', 'FlaskConical']
-              : key === 'tide'
-                ? ['Marées', 'Waves']
-                : key === 'mirror'
-                  ? ['Sas', 'ScanEye']
-                  : stations[key]
+        key === 'dream'
+          ? ['Songes', 'Sparkles']
+          : key === 'wing'
+            ? ['Aile de verre', 'Network']
+            : key === 'whisper'
+              ? ['Murmures', 'Feather']
+              : key === 'crucible'
+                ? ['Creuset', 'FlaskConical']
+                : key === 'tide'
+                  ? ['Marées', 'Waves']
+                  : key === 'mirror'
+                    ? ['Sas', 'ScanEye']
+                    : stations[key]
       const ready =
         playing &&
-        (key === 'mirror'
-          ? Number(!!g.state.mirror)
-          : key === 'garden'
-            ? pending()
-            : key === 'gallery'
-              ? Object.keys(g.state.breaches).length
-              : key === 'wing'
-                ? orchids()
-                : key === 'depot' && parcels())
+        (key === 'dream'
+          ? readyDreams(g.state)
+          : key === 'mirror'
+            ? Number(!!g.state.mirror)
+            : key === 'garden'
+              ? pending()
+              : key === 'gallery'
+                ? Object.keys(g.state.breaches).length
+                : key === 'wing'
+                  ? orchids()
+                  : key === 'depot' && parcels())
       return `<button data-act="travel:${key}" class="pin ${here === key ? 'current' : ''}" style="left:${x}%;top:${y}%" ${here === key ? 'aria-current="location"' : ''}>${icon(symbol)}${label}${ready ? '<b>+' + ready + '</b>' : ''}</button>`
     })
     .join('')

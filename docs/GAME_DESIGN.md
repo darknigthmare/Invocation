@@ -9,6 +9,12 @@ Recherche → commandes → préparation physique → construction libre du cerc
 Saisir, tourner, ouvrir, verser, peser, broyer, mélanger, chauffer, distiller, filtrer, fermenter, sécher, cristalliser, imprégner, tracer, allumer, assembler, transporter, nettoyer, photographier. Chutes, casse, contamination et quantité influencent les résultats. Pochoirs et assistance déblocables.
 ## Demeure
 Départ : salle rituelle, atelier, réserve, bureau, deux cellules. Extensions : salle secondaire, bibliothèque, bestiaire, confinement, nurserie, vivarium, chambre spectrale, observation, laboratoire anatomique, mutation, fusion, crypte, portails, chambre personnelle, serre, purification, incinérateur, archives, trophées, chambre interdite, sous-sol vivant. Modules spécialisés : réanimation, recomposition, sanctuaire abyssal, labyrinthe, donjon, palais infernal, incubation, biomécanique, rêves, aquarium, gravité variable, miroirs, possession, mycélium, pactes, observatoire, reliques, ascension, quarantaine. Aménagement des murs, sols, lumières, portes, mobilier, cellules, capteurs, couloirs et extensions. Regrouper les fonctions dans des pièces modulaires pour maîtriser le périmètre.
+### La Volière des songes
+
+En suivant l’escalier sous le bassin, la veilleuse découvre une verrière où les roses des vitraux projettent des ombres vivantes. Dans [la Volière des songes](systems/DREAM.md), trois chrysalides attendent trois lumières chacune. Le prisme les éclaire toutes à la fois. Faut-il servir un seul nid maintenant pour pouvoir en éclairer trois ensemble à l’heure suivante ?
+
+Les gestes de réglage restent gratuits. C’est l’heure qui a un prix. Elle peut faire fleurir une orchidée mais aussi laisser s’ouvrir une faille ailleurs dans la demeure. Chaque nid garde ses progrès et attend l’éclosion manuelle. Les trois robes se reconnaissent au signe inscrit dans les ocelles des ailes. Les réunir dans le ballet et en installer une en habitat permet de lire les quatre fragments du carnet de la veilleuse.
+
 ### Les Marées de verre
 
 Deux colonnes de verre encadrent une roue immergée. Le joueur cherche à retrouver les trois robes décrites par la veilleuse de la tour. Il choisit le rapport entre les deux liquides et observe les remous pendant le brassage. La proportion fixe la robe. Une préparation incomplète ou trop brassée affaiblit la stabilité, fait apparaître des épines à partir de vingt points de pollution et laisse une trace lors de la première installation de la raie. Le joueur peut corriger son geste tant que le sceau reste à valider.

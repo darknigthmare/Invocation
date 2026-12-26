@@ -1,10 +1,10 @@
-# Abyssarium · Édition web 0.12.0
+# Abyssarium · Édition web 0.13.0
 
 Prototype solo à la première personne, en français. Le client Three.js utilise WebGL 2 et les modules Python simulent le monde. Le jeu fonctionne hors ligne une fois compilé. Dans l’archive prête à jouer, suivre le fichier `LIRE-MOI.txt` à la racine.
 
-**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0 ou 0.11.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
+**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0 ou 0.12.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
 
-Pour découvrir cette version, essayer [les Marées de verre](#les-marées-de-verre), [le Sas des doubles](#sas-des-doubles), [le Creuset astral](#creuset-astral), [le Salon des murmures](#salon-des-murmures), [l’Aile de verre](#aile-de-verre), [La première garde](#la-première-garde), le [Comptoir des Brumes](#comptoir-des-brumes), la [balance](#balance-dapothicaire), la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+Pour découvrir cette version, essayer [la Volière des songes](#la-volière-des-songes), [les Marées de verre](#les-marées-de-verre), [le Sas des doubles](#sas-des-doubles), [le Creuset astral](#creuset-astral), [le Salon des murmures](#salon-des-murmures), [l’Aile de verre](#aile-de-verre), [La première garde](#la-première-garde), le [Comptoir des Brumes](#comptoir-des-brumes), la [balance](#balance-dapothicaire), la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
 
 ## Édition autonome hors ligne
 
@@ -12,7 +12,7 @@ L’archive **Abyssarium-Portable** contient le site autonome et un lanceur loca
 
 Le lanceur sert les fichiers du jeu sur la machine. La simulation tourne dans le navigateur, comme sur Vercel. Il est donc possible d’y importer une partie exportée depuis le site. L’archive **Abyssarium-Web** utilise le serveur de simulation Python avec sa propre clé. L’archive **Abyssarium-Autonome** contient uniquement le site à héberger.
 
-Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.12.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
+Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.13.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
 
 ## Déploiement sur Vercel
 
@@ -53,7 +53,17 @@ Le serveur écoute sur `http://127.0.0.1:3000`. Garder le terminal ouvert et uti
 2. Conserver le diablotin INF-3, l’obsidienne spectrale et la graine 42. Activer les trois glyphes séparément ou les relier d’un seul geste dans **Tracer à la main**. Invoquer. Pour essayer les affinités, sélectionner la première option du champ Archétype à l’invocation suivante.
 3. Appuyer sur E pour transférer le diablotin dans l’enclos physique. Dans **Habitats → Soins**, le nourrir, jouer avec lui, le soigner et avancer de dix cycles. Récolter la cendre infernale et la vendre au marché, ou la réserver pour une invocation.
 4. Fermer le panneau avec Échap, appuyer sur C et encaisser la prime **Première ration**. Consulter **Grimoire → Études** pour progresser jusqu’à l’hybridation. Le journal conserve les cent dernières créations avec leurs graines et compositions. La graine saisie sert à reproduire le rituel. La valeur longue du génome correspond au résultat calculé.
-5. Fermer le panneau et ouvrir le plan avec **M**. Les quinze destinations donnent accès aux salles et au portail. Depuis le menu principal, **La demeure** permet de choisir directement une salle. Cette entrée reprend la sauvegarde automatique si elle existe. Une traversée en cours reprend dans la dimension visitée.
+5. Fermer le panneau et ouvrir le plan avec **M**. Les seize destinations donnent accès aux salles et au portail. Depuis le menu principal, **La demeure** permet de choisir directement une salle. Cette entrée reprend la sauvegarde automatique si elle existe. Une traversée en cours reprend dans la dimension visitée.
+
+## La Volière des songes
+
+1. Dans **La demeure**, choisissez **Songes**. Pendant la partie, **Maj + N** ouvre la volière. **N** ouvre la nurserie et son œuf astral. Les trois nids et l’œuf peuvent mûrir en même temps.
+2. Sélectionnez les nids avec **1**, **2** et **3**, ou en touchant les supports. Choisissez **Lune**, **Soleil**, puis **Étoile**, de gauche à droite. Tisser une chrysalide consomme une chitine évolutive et un gel morphogène. La graine détermine le génome avec la robe.
+3. Le symbole souligné est la prochaine lumière attendue. Glissez sur les nids ou utilisez **←** et **→** pour tourner le prisme. **A** donne un conseil. Avec cette disposition, réglez le premier nid sur **Lune → Lune → Étoile → Soleil** et avancez d’une heure à chaque fois. **E** confirme l’action du nid. Une lumière différente suspend sa progression.
+4. L’horloge automatique est en pause dans la volière. **Avancer 1 h** fait évoluer toute la demeure. Vous pouvez aussi sortir et laisser les nids travailler pendant vos autres activités. Les acquisitions sont enregistrées, même en cas d’interruption.
+5. Ouvrez la chrysalide et réclamez 95 crédits. Une nouvelle volière coûte 100 crédits. Dans le carnet, **Retrouver** montre le papillon existant et **Reproduire** prépare une nouvelle incubation dans un nid libre. Après deux naissances, choisissez **Ballet**. La vue privilégie trois robes différentes si elles sont disponibles.
+
+Le [guide de la volière](../docs/systems/DREAM.md) explique le mécanisme et les quatre pages du carnet. **F8** conserve une photo sans interface.
 
 ## Les Marées de verre
 
@@ -212,10 +222,14 @@ Dans **Habitats → Identité**, donner un nom de 32 caractères maximum, consig
 
 Avec deux spécimens issus de packs actifs, choisir **Comparer en 3D** dans **Grimoire → Journal** ou **Habitats → Identité**. Changer l’un des sujets avec les listes, pivoter ensemble avec la souris ou les flèches et consulter **Comparer les traits → Différences seules**. Échap ferme d’abord le tableau puis la visionneuse. Le temps reste suspendu pendant la comparaison.
 
-Les dix **Études** font progresser le rang. Les seize **Contrats** offrent chacun une prime à encaisser une fois par partie avec **C**. Six portent sur le premier repas, l’élevage de deux archétypes différents pendant dix cycles chacun en habitat alimenté, la mutation, l’hybridation, une première expédition complète puis l’exploration complète des trois dimensions.
+Les dix **Études** font progresser le rang. Les vingt **Contrats** offrent chacun une prime à encaisser une fois par partie avec **C**. Six portent sur le premier repas, l’élevage de deux archétypes différents pendant dix cycles chacun en habitat alimenté, la mutation, l’hybridation, une première expédition complète puis l’exploration complète des trois dimensions.
 
 | Contrat | Objectif | Prime en crédits |
 | --- | --- | ---: |
+| La Volière des songes | Faire éclore un papillon des songes | 95 |
+| Les Marées de verre | Invoquer une raie spectrale | 85 |
+| Le Sas des doubles | Démasquer une imitation et terminer la traversée | 75 |
+| Le Dragon des failles | Invoquer un dragon au Creuset | 65 |
 | À l’unisson | Nouer un premier lien au salon | 55 |
 | Architecte de verre | Récolter une première orchidée dans l’aile | 45 |
 | Veilleur des seuils | Sceller une première faille dans la galerie | 40 |
@@ -233,6 +247,7 @@ Les dix **Études** font progresser le rang. Les seize **Contrats** offrent chac
 | --- | --- |
 | ZQSD ou WASD, Maj | Marcher, courir |
 | Glisser sur la scène, flèches | Regarder autour de soi en vue subjective |
+| Maj + N | Volière des songes |
 | F | Marées de verre hors du salon, portrait dans le salon |
 | ← → / ↑ ↓ / E | Dose, brassage et validation à la verrière, hors du champ de saisie |
 | 1 / 2 / Retour arrière | Tracer un anneau, tracer un huit ou effacer dans la verrière |
@@ -298,7 +313,7 @@ Pour reprendre une partie 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0 ou 0.8
 
 Une partie issue de la 0.3.0 conserve notamment les plantations, les automates, les reliques et le registre. La nurserie commence vide avant la 0.4.0. La mise à jour depuis la 0.4.0 conserve l’œuf en cours. Le premier accès à la crypte se fait avec un sceau libre. Depuis les versions 0.1.0 et 0.2.0, la reprise initialise trois vasques vides, sans automate installé ni événement antérieur dans le registre. La version 0.2.0 conserve le nombre de cycles et les expéditions en cours. Si une sauvegarde 0.1.0 ne contient aucun compteur de cycles, l’horloge se fonde sur l’âge du plus ancien spécimen ou démarre au cycle zéro en son absence.
 
-Les parties antérieures à la 0.12.0 commencent sans brouillon de mélange et gardent les reliquats du Creuset. Les parties antérieures à la 0.11.0 commencent sans réservation ni rapport du sas. Les parties antérieures à la 0.10.0 conservent leurs stocks et commencent sans fiole entamée. Les parties antérieures à la 0.9.0 commencent sans lien de rappel. Les parties antérieures à la 0.8.0 reçoivent le plan de départ de l’aile et Myr au repos.
+Les parties antérieures à la 0.13.0 conservent leur œuf astral et disposent de trois nids libres. Les parties antérieures à la 0.12.0 commencent sans brouillon de mélange et gardent les reliquats du Creuset. Les parties antérieures à la 0.11.0 commencent sans réservation ni rapport du sas. Les parties antérieures à la 0.10.0 conservent leurs stocks et commencent sans fiole entamée. Les parties antérieures à la 0.9.0 commencent sans lien de rappel. Les parties antérieures à la 0.8.0 reçoivent le plan de départ de l’aile et Myr au repos.
 
 **Si la partie manque dans le menu**, vérifier le profil et l’adresse du jeu. **Si le serveur refuse la partie**, vérifier la clé d’origine avant de recommencer. La clé seule ne contient aucune partie. Supprimer les données du site ou quitter une session privée peut faire perdre les sauvegardes. Le serveur Python est prévu pour un usage local.
 
@@ -318,6 +333,7 @@ Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur, les
 
 | Commande depuis `web/` | Parcours |
 | --- | --- |
+| `python -B dream_smoke.py` | Trois chrysalides en parallèle, conseil, reprise tactile, éclosion, portrait et export |
 | `python -B tide_smoke.py` | Brassage, huit interrompu, reprise mobile, portrait, contamination au premier transfert, fioles partagées, banc et reproduction |
 | `python -B mirror_smoke.py` | Balayage, indices, erreur, reprise mobile, portrait, panne, traversée, prime et registre |
 | `python -B crucible_smoke.py` | Verse, tracé libre, reprise mobile, volière, photo, fond de fiole et export |
@@ -339,7 +355,7 @@ Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur, les
 
 En complément, `python -B lineage_smoke.py` contrôle les lignées avec des données synthétiques dans Vite. La version autonome reprend aussi le parcours de la crypte dans `static_smoke.py`.
 
-Après compilation, `python -B package_game.py ../Abyssarium-Web-0.12.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
+Après compilation, `python -B package_game.py ../Abyssarium-Web-0.13.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
 
 Contrôles du prototype depuis la racine du dépôt.
 

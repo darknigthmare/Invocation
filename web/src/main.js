@@ -1,3 +1,6 @@
+import { version } from '../package.json'
+import { mountDream, dreamAction, endDream } from './dream.js'
+import { dreamDraft, dreamKey, readyDreams } from './dream-rules.js'
 import { mountTide, tideAction, endTide } from './tide.js'
 import { tideDraft, tideKey } from './tide-rules.js'
 import { draft } from './astral.js'
@@ -72,7 +75,7 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.12.0</span>'
+    '<span>v' + version + '</span>'
 }
 function menu() {
   const auto = read('auto')
@@ -128,6 +131,7 @@ function updateHUD() {
     hud.innerHTML = expeditionHud(focus)
     return
   }
+  if (g.place === 'dream') return mountDream(hud, scene, dispatch)
   if (g.place === 'tide') return mountTide(hud, scene)
   if (g.place === 'mirror') return mirrorHud(hud, scene, dispatch)
   if (g.place === 'crucible') return mountCrucible(hud, scene)
@@ -296,6 +300,7 @@ function draw(keep = false) {
 }
 function open(id, section = id) {
   stopGesture()
+  endDream()
   endTide()
   endScan()
   if (page === 'myr' || id === 'myr') scene.inspectMyr(id === 'myr')
@@ -324,15 +329,30 @@ function close() {
 }
 function go(id, section = id) {
   stopGesture()
+  endDream()
   endTide()
   endScan()
   if (page === 'depot') scene.leaveChest()
   scene?.displayRelic()
   if (!playing) return
   if (g.state.expedition) return open('return')
-  if (['crypt', 'garden', 'depot', 'gallery', 'wing', 'whisper', 'crucible', 'mirror', 'tide'].includes(id)) {
+  if (
+    [
+      'crypt',
+      'garden',
+      'depot',
+      'gallery',
+      'wing',
+      'whisper',
+      'crucible',
+      'mirror',
+      'tide',
+      'dream',
+    ].includes(id)
+  ) {
     $('#toast').hidden = true
-    if (id === 'tide') scene.enterTide()
+    if (id === 'dream') scene.enterDream()
+    else if (id === 'tide') scene.enterTide()
     else if (id === 'mirror') scene.enterMirror()
     else if (id === 'crucible') scene.enterCrucible()
     else if (id === 'whisper') {
@@ -445,6 +465,7 @@ async function act(action, args, message) {
   const before = g.escaping
   const rescues = g.state.wing.scout.rescues
   const flower = g.state.wing.growth
+  const readyWings = readyDreams(g.state)
   const eggReady = g.state.egg?.ready
   const parcels = g.state.orders.filter((o) => o.ready).length
   const oldLog = g.state.incidents.at(-1)
@@ -469,6 +490,8 @@ async function act(action, args, message) {
     notify('Livraison au comptoir · 9 pour rejoindre le coffre')
     sound('gem')
   } else if (!eggReady && g.state.egg?.ready) notify('Éclosion prête · N pour ouvrir la nurserie')
+  else if (readyDreams(g.state) > readyWings && g.place !== 'dream')
+    notify('Éclosion en volière · Maj + N pour ouvrir les nids')
   else if (ready < g.state.plots.filter((p) => p?.ready).length)
     notify('Floraison dans la serre · 7 pour récolter')
   else if (flower !== g.state.wing.growth && g.state.wing.growth === g.catalog.wing.hours)
@@ -664,6 +687,15 @@ function showDesk(section) {
 
 async function handle(command) {
   const [key, id] = command.split(':')
+  if ((key === 'dream-copy' || key === 'dream-visit') && g.state?.entities[id]?.dream) {
+    const recipe = g.state.entities[id].dream
+    const index = key === 'dream-copy' ? g.state.dream.nests.indexOf(null) : recipe.index
+    if (index < 0) return notify('Les trois nids sont occupés. Faites d’abord éclore un papillon.')
+    g.form.dream = dreamDraft(index, recipe, key === 'dream-copy' ? null : id)
+    return go('dream')
+  }
+  if (key.startsWith('dream-') && playing && !page && g.place === 'dream')
+    return dreamAction(key, id, { scene, act, go, updateHUD, notify })
   if ((key === 'tide-copy' || key === 'tide-visit') && g.state?.entities[id]?.tide) {
     g.form.tide = tideDraft(g.state.entities[id].tide, key === 'tide-visit' ? id : null)
     return go('tide')
@@ -1011,7 +1043,7 @@ async function handle(command) {
         if (!parcel?.ready) return showDesk(parcel ? 'track' : 'new')
         return handle((parcel.opened ? 'store-order:' : 'open-order:') + parcel.id)
       }
-      if (['tide', 'mirror', 'crucible', 'whisper'].includes(g.place)) return open('help')
+      if (['dream', 'tide', 'mirror', 'crucible', 'whisper'].includes(g.place)) return open('help')
       if (g.place === 'wing') return handle('wing-use')
       if (g.place === 'gallery') return open('gallery')
       if (g.place === 'crypt') {
@@ -1394,11 +1426,13 @@ panel.addEventListener('change', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
-  if (e.target.matches?.('.a-seed input, .t-seed input') && !['F2', 'F8'].includes(e.code)) {
+  if (e.target.matches?.('.a-seed input, .t-seed input, .d-seed input') && !['F2', 'F8'].includes(e.code)) {
     if (e.key === 'Enter' || e.key === 'Escape') e.target.blur()
     return
   }
   if (e.key === 'Escape') {
+    if (!page && playing && g.place === 'dream' && g.form.dreamMode !== 'single')
+      return dispatch('dream-back')
     if (!page && playing && g.place === 'tide' && g.form.tideMode !== 'single') return dispatch('tide-back')
     if (!page && playing && g.place === 'mirror' && g.form.mirrorZoom >= 0) return dispatch('mirror-zoom-out')
     if (!page && playing && g.place === 'whisper' && g.form.portrait) return dispatch('portrait')
@@ -1451,6 +1485,19 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
+  if (g.place === 'dream') {
+    if (e.code === 'Tab') return
+    const action = dreamKey(
+      e.key.toLowerCase() === 'a' ? 'KeyA' : e.code,
+      g.form.dream,
+      g.state,
+      g.form.dreamMode,
+    )
+    if (action) {
+      e.preventDefault()
+      return dispatch(action)
+    }
+  }
   if (g.place === 'tide') {
     if (e.code === 'Tab') return
     if (e.target.matches?.('input[type="range"]') && e.code.startsWith('Arrow')) return
@@ -1501,7 +1548,7 @@ document.addEventListener('keydown', (e) => {
     KeyU: g.state.expedition ? null : 'go:wing',
     KeyL: g.state.expedition ? null : 'family',
     KeyV: g.state.expedition ? null : 'weigh',
-    KeyN: g.state.expedition ? null : 'nursery',
+    KeyN: g.state.expedition ? null : e.shiftKey ? 'go:dream' : 'nursery',
     Tab: 'inventory',
     KeyC: 'open:contracts',
     KeyP: 'go:portal',
@@ -1523,7 +1570,7 @@ setInterval(async () => {
   if (
     !playing ||
     page ||
-    ['tide', 'mirror', 'crucible', 'whisper'].includes(g.place) ||
+    ['dream', 'tide', 'mirror', 'crucible', 'whisper'].includes(g.place) ||
     document.hidden ||
     busy ||
     g.pending ||

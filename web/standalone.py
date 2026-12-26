@@ -67,6 +67,11 @@ fichier JSON autonome, vérifiez l’aperçu et sélectionnez un emplacement vid
 Confirmez l’import puis chargez la copie. Ne partagez pas vos notes privées.
 Les fichiers issus du serveur de simulation Python ne sont pas compatibles.
 
+Avec Maj + N, rejoignez la Volière des songes. Tissez Lune, Soleil et
+Étoile de gauche à droite. Tournez le prisme avec les flèches. Le nid I
+doit recevoir Lune, Lune, Étoile puis Soleil. Avancez de 1 h à chaque
+étape. Faites éclore les papillons, puis choisissez Ballet.
+
 Avec F hors du salon, rejoignez les Marées de verre. Réglez 30 ml
 d’ichor, faites quatre tours de roue et dessinez un anneau. E valide,
 1 et 2 fournissent des modèles. Installez la raie dans un bassin puis

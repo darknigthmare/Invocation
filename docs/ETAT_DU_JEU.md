@@ -1,10 +1,10 @@
 # Abyssarium · Où en est la bible du jeu ?
 
-**Version web 0.12.0 · Les Marées de verre.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
+**Version web 0.13.0 · La Volière des songes.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
 
 ## Un parcours pour découvrir les nouveautés
 
-Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va changer pendant son absence. Quinze décisions permettent de tester cette idée dans une partie neuve.
+Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va changer pendant son absence. Seize décisions permettent de tester cette idée dans une partie neuve.
 
 1. **Profiter de la nuit.** Dans le menu, choisir **La demeure → Serre**. À 18 h, planter un lys de lune. Il fleurira à 22 h. Dans l’atelier, forger et équiper le Sablier des Veilles avec le stock initial. Planter un deuxième lys à la même heure. Après trois heures d’attente, celui-ci est prêt. Le premier a encore besoin d’une heure.
 2. **Protéger un résident.** Invoquer un diablotin et le transférer dans l’enclos physique. Dans une cellule vide, installer un relais, couper le courant et avancer de trois heures. Le registre date la remise sous tension. Sans relais, la même panne dans une cellule occupée peut provoquer une évasion. Il faut réalimenter puis reconfiner le résident.
@@ -28,7 +28,9 @@ Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va cha
 14. **Démasquer le double.** Avec **X**, entrer dans le [Sas des doubles](systems/MIRROR.md). Choisir un résident et sa destination. Balayer les deux silhouettes au prisme, écouter les pulsations et retrouver le résident à partir de sa fiche. Accompagner le résident en quatre étapes. Le premier diagnostic reste dans le registre. Le contrat rapporte 75 crédits.
 15. **Faire naître la raie spectrale.** Avec **F** hors du salon, entrer dans [Les Marées de verre](systems/TIDE.md). Choisir 30 ml d’ichor et faire quatre tours de roue. Dessiner un anneau et invoquer. Encaisser 85 crédits, bâtir un bassin pour 80 et installer la raie. Essayer un huit avec 70 ml d’ichor, puis une troisième robe avec 50 ml. Observer le banc et ouvrir l’atlas.
 
-Les quinze repères du plan sont des accès rapides. Les stations du sanctuaire partagent la même salle. La serre, la crypte, le comptoir, la galerie, l’aile, le salon, le Creuset, le sas et la verrière sous-marine disposent de leurs propres espaces 3D. Les [commandes, recettes et délais](../web/README.md) servent de guide pour cette édition.
+16. **Faire éclore une nuée.** Avec **Maj + N**, ouvrir [la Volière des songes](systems/DREAM.md). Tisser Lune, Soleil et Étoile de gauche à droite. Régler la lumière du premier nid sur Lune, Lune, Étoile puis Soleil, une heure à chaque étape. Faire éclore les trois papillons et sélectionner **Ballet**. Après un premier transfert en volière, ouvrir le carnet pour retrouver le nom brodé dans la soie.
+
+Les seize repères du plan sont des accès rapides. Les stations du sanctuaire partagent la même salle. La serre, la crypte, le comptoir, la galerie, l’aile, le salon, le Creuset, le sas, la verrière sous-marine et la volière nocturne disposent de leurs propres espaces 3D. Les [commandes, recettes et délais](../web/README.md) servent de guide pour cette édition.
 
 ## Ce qui fonctionne et ce qui reste à approfondir
 
@@ -37,17 +39,17 @@ Les quinze repères du plan sont des accès rapides. Les stations du sanctuaire 
 | P0 · Manipulation | Balance, coffre, fiole inclinable et mélange de deux liquides à la roue. Les fioles entamées sont communes au Creuset et aux Marées. | Récupérer un récipient lâché en plein geste et éprouver les pertes sans duplication. |
 | P0 · Tracé | Trois sceaux, couronne à cinq étoiles et deux motifs libres. L’anneau et le huit tolèrent décalage, déformation et changement de sens. | Mesurer les erreurs de reconnaissance sur des dessins de joueurs et distinguer un troisième motif. |
 | P0 · Invocation | Affinités au cercle, couronne du dragon v6 et recette v7 de la raie. Mélange, brassage et signe influencent la naissance et le premier transfert. | Tester la transmission des caractères propres aux deux rituels lors d’un croisement. |
-| P0 · Créatures | Huit morphologies, cerbère, dragon, Ravisseur de voix et raie spectrale à membrane animée. Portrait, mémoire, noms et besoins. Banc de trois raies. | Vérifier intersections, appuis et transitions sur les tailles extrêmes et dans les bancs. |
+| P0 · Créatures | Huit morphologies, cerbère, dragon, Ravisseur de voix et raie spectrale à membrane animée. Portrait, mémoire, noms et besoins. Banc de trois raies et papillons aux ailes articulées. | Vérifier intersections, appuis et transitions sur les tailles extrêmes et dans les bancs. |
 | P0 · Confinement | Cellules par morphologie, alimentation, climat, reconfinement, rappel et sas à quatre étapes. Le premier transfert d’une raie applique sa pollution une seule fois. | Ajuster les appuis et le passage des ailes sur les plus grands gabarits. |
 | P0 · Conservation | Sauvegarde automatique, trois manuelles, état précédent et transfert de parties autonomes. Reprise des enquêtes et du tracé libre à mi-geste après relâchement. | Tester une interruption réelle pendant l’écriture et un transfert entre appareils physiques. |
 | P1 · Incidents surnaturels | Failles par cellule, avertissement de trois heures, choc unique, isolement manuel et sceau persistant. Identification d’une imitation par son signe et son pouls, rapport individuel conservé. | Lier les apparitions à l’historique des failles et aux témoins de chaque aile. |
 | Modes et récit | Départ classique ou première garde avec trois résidents, une lettre et trois objectifs. Le joueur conserve ses résidents après la relève. | Proposer les règles d’une partie personnalisée et tester différentes difficultés. |
 | P1 · Atelier et ressources | Marché, 384 ingrédients, 52 recettes, trois essences végétales et trois reliques. La roue brasse 100 ml de deux liquides en proportions réglables. | Donner un geste propre aux autres machines de l’atelier. |
 | P1 · Commandes et livraison | Cinq maisons marchandes, trois lots en parallèle, annulation, déballage et rangement au comptoir. | Regrouper plusieurs marchandises et laisser le joueur déplacer le colis jusqu’à la réserve. |
-| P1 · Incubation et nurserie | Un œuf à la fois, trois espèces, maturation selon les heures de jour et de nuit, inspection 3D et éclosion manuelle. | Tester une nurserie à plusieurs places avec des espèces aux besoins opposés. |
+| P1 · Incubation et nurserie | Un œuf astral et trois chrysalides en parallèle. Prisme partagé, besoins lumineux distincts et éclosion manuelle. | Évaluer les stratégies des joueurs face à deux espèces aux besoins opposés. |
 | P1 · Évolution | Mutation, hybridation, exploration des parents, ancêtres, enfants et échos. Comparaison 3D depuis une lignée. | Mesurer les transmissions, distinguer les traits acquis des traits hérités et dater les mutations. |
 | P1 · Crypte | Une empreinte par résident, trois anneaux, projection et restauration d’un écho doté de sa propre mémoire. | Étudier des empreintes archivées après le départ d’un résident et leur conservation à long terme. |
-| P1 · Progression | Dix études, dix-neuf contrats et six rangs. La première raie rapporte 85 crédits. L’atlas contient quatre observations à retrouver. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
+| P1 · Progression | Dix études, vingt contrats et six rangs. Le premier papillon rapporte 95 crédits. Le carnet révèle quatre pages. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
 | P1 · Architecture modulaire | Maquette à trois pièces, seize plans connectés, éclairage commun, orchidée et veine mobile. | Ajouter un quatrième module et éprouver les circulations avec plusieurs occupants. |
 | P2 · Assistants et défense | Myr franchit les ponts et isole une faille par heure. Sa ronde reprend après une coupure. | Laisser le joueur régler ses priorités et tester plusieurs assistants sur la même alerte. |
 | P2 · Automatisation | Distributeur, purificateur et relais par cellule. Horloge commune et registre des 64 derniers événements. | Autoriser des seuils configurables et simuler plusieurs incidents concurrents avec priorité aux résidents en danger. |
@@ -62,6 +64,8 @@ Les 358 archétypes du catalogue, dont 212 du noyau, partagent huit modèles de 
 Les vingt systèmes suivis disposent chacun d’au moins un parcours jouable. Cette liste regroupe les priorités du prototype. La production des modèles individuels, les interactions libres, la personnalisation des parties, le jeu en réseau et la campagne complète restent à développer.
 
 ## Qualité visuelle et validation
+
+Dans la volière, le prisme projette trois faisceaux colorés sur des supports de laiton. Les ocelles des papillons dessinent les signes du prisme. Leurs ailes se plient, les antennes suivent la tête et les rubans de la queue oscillent en vol. Le ballet réunit trois individus déjà créés, sans toucher à leur habitat.
 
 Sous la verrière, les deux fioles graduées et les courants de la lentille montrent la composition du mélange. La membrane de la raie porte ses propres motifs lumineux et se plie pendant la nage. La vue de banc réunit jusqu’à trois raies invoquées. Cette chorégraphie n’affecte ni la capacité des cellules ni les besoins simulés.
 

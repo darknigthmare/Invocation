@@ -1,3 +1,4 @@
+import { validDream } from './dream-rules.js'
 import { validTide } from './tide-rules.js'
 import { validDraft } from './astral.js'
 import { game, read, store, studies } from './game.js'
@@ -81,6 +82,7 @@ function validate(meta, state) {
     'orderId',
     'cycles',
     'weighing',
+    'dream',
     'tide',
     'astral',
   ])
@@ -97,9 +99,19 @@ function validate(meta, state) {
   check(count(meta.dose) && meta.dose > 0)
   if (meta.ward != null) check(typeof meta.ward === 'string' && Object.hasOwn(state.habitats, meta.ward))
   check(
-    ['hall', 'garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper', 'crucible', 'mirror', 'tide'].includes(
-      meta.place,
-    ),
+    [
+      'hall',
+      'garden',
+      'crypt',
+      'depot',
+      'gallery',
+      'wing',
+      'whisper',
+      'crucible',
+      'mirror',
+      'tide',
+      'dream',
+    ].includes(meta.place),
   )
   check(typeof meta.orderId === 'string' && /^([a-f0-9-]{36})?$/.test(meta.orderId))
   for (const p of [meta.pose, meta.gardenPose, meta.cryptPose, meta.depotPose]) pose(p)
@@ -109,6 +121,7 @@ function validate(meta, state) {
   )
   mix(meta.mix)
   ritual(meta.draft)
+  if (meta.dream !== undefined) check(validDream(meta.dream, state))
   if (meta.tide !== undefined) check(validTide(meta.tide, state))
   if (meta.astral !== undefined) check(validDraft(meta.astral, state, game.catalog.astral))
   check(Array.isArray(meta.journal) && meta.journal.length <= 100)
@@ -169,6 +182,7 @@ async function download(slot) {
     depotPose,
     ward,
     orderId = '',
+    dream,
     tide,
     astral,
     weighing = null,
@@ -191,6 +205,7 @@ async function download(slot) {
     depotPose,
     ward,
     orderId,
+    dream,
     tide,
     astral,
     weighing,
@@ -267,6 +282,7 @@ export function backupTools() {
           gallery: 'Galerie des Veilleurs',
           wing: 'Aile de verre',
           crucible: 'Creuset astral',
+          dream: 'La Volière des songes',
           tide: 'Les Marées de verre',
           mirror: 'Sas des doubles',
           whisper: 'Salon des murmures',

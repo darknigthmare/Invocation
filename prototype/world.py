@@ -8,6 +8,7 @@ from anatomy import resolve, MODULES
 import astral
 import brewing
 import tide
+import dream as dreams
 import bonds
 import mirror as doubles
 from packs import active_families
@@ -50,6 +51,7 @@ CONTRACTS = {
     "bond": ("À l’unisson", "Répondre aux trois demandes d’un même résident au salon des murmures.", 1, 55),
     "dragon": ("Le Dragon des failles", "Invoquer un dragon des failles au Creuset astral.", 1, 65),
     "mirror": ("Le Sas des doubles", "Démasquer une imitation et terminer la traversée du sas.", 1, 75),
+    "dream": ("La Volière des songes", "Faire éclore un papillon des songes.", 1, 95),
     "tide": ("Les Marées de verre", "Invoquer une raie spectrale avec deux liquides.", 1, 85),
 }
 
@@ -82,6 +84,7 @@ class Entity:
     echo_of: str | None = None
     astral: dict | None = None
     tide: dict | None = None
+    dream: dict | None = None
 
     @classmethod
     def restore(cls, row):
@@ -198,6 +201,7 @@ class World:
     vials: dict = field(default_factory=astral.empty_vials)
     mirror: dict | None = None
     reports: dict = field(default_factory=dict)
+    dream: dict = field(default_factory=dreams.empty)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -467,6 +471,7 @@ class World:
             "warden": self.sealed,
             "architect": self.wing["harvests"],
             "bond": sum(bonds.bonded(record) for record in self.bonds.values()),
+            "dream": sum(e.dream is not None for e in entities),
             "tide": sum(e.tide is not None for e in entities),
             "dragon": sum(e.astral is not None for e in entities),
             "mirror": len(self.reports),
@@ -926,6 +931,49 @@ class World:
                      entity=uid, liquid=liquid, dose=dose, score=recipe["score"])
         return uid
 
+    def _dream_nest(self, index):
+        if self.expedition is not None:
+            raise ValueError("Already exploring")
+        if "CORE" not in self.enabled_packs:
+            raise ValueError("Unavailable archetype")
+        if not dreams.position(index):
+            raise ValueError("Invalid dream nest")
+        return self.dream["nests"][index]
+
+    def dream_weave(self, index, kind, seed):
+        if self._dream_nest(index) is not None:
+            raise ValueError("Occupied dream nest")
+        cocoon = dreams.weave(kind, seed, self.cycles)
+        cost = dreams.DREAM["ingredients"]
+        if any(self.inventory.get(key, 0) < amount for key, amount in cost.items()):
+            raise ValueError("Missing dream ingredients")
+        for key, amount in cost.items():
+            self.inventory[key] -= amount
+        self.dream["nests"][index] = cocoon
+        self._record("dream_weave", f"Nid {index + 1} · Chrysalide tissée · {dreams.NAMES[kind]}.",
+                     nest=index, kind=kind)
+
+    def dream_turn(self, prism):
+        if self.expedition is not None:
+            raise ValueError("Already exploring")
+        if not dreams.position(prism):
+            raise ValueError("Invalid dream prism")
+        self.dream["prism"] = prism
+
+    def dream_hatch(self, index):
+        nest = self._dream_nest(index)
+        if nest is None or nest["step"] < 3:
+            raise ValueError("Dream not ready")
+        recipe = dict(index=index, hatched=self.cycles, kind=nest["kind"], seed=nest["seed"],
+                      started=nest["started"], hours=nest["hours"].copy())
+        genome, anatomy, personality = dreams.birth(recipe)
+        uid = str(uuid4())
+        self.entities[uid] = Entity(genome, anatomy=anatomy, personality=personality, dream=recipe)
+        self.dream["nests"][index] = None
+        self._record("dream_hatch", f"Nid {index + 1} · Éclosion du papillon · {dreams.NAMES[nest['kind']]}.",
+                     nest=index, kind=nest["kind"], entity=uid)
+        return uid
+
     def tide_cast(self, ichor, turns, path, seed):
         if self.expedition is not None:
             raise ValueError("Already exploring")
@@ -1197,6 +1245,10 @@ class World:
         if self.egg is not None and self.egg.ready_at == self.cycles:
             archetype = self.egg.specimen.genome.family
             self._record("egg_ready", f"Nurserie · Œuf {archetype} prêt à éclore.", archetype=archetype)
+        for index in dreams.advance(self.dream, self.cycles):
+            kind = self.dream["nests"][index]["kind"]
+            self._record("dream_ready", f"Nid {index + 1} · Chrysalide prête à éclore · {dreams.NAMES[kind]}.",
+                         nest=index, kind=kind)
         for index, plot in enumerate(self.plots):
             if plot is not None and plot["ready_at"] == self.cycles:
                 kind = plot["kind"]
@@ -1278,6 +1330,7 @@ class World:
         if isinstance(d.get("wing"), dict) and "scout" not in d["wing"]:
             d["wing"]["scout"] = new_scout()
         world = cls(**d)
+        dreams.validate(world)
         brewing.validate(world)
         doubles.validate(world)
         if not valid_wing(world.wing, world.cycles):

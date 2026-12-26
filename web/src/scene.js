@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { createMyr } from './myr.js'
+import { createDream } from './dream-view.js'
 import { createTide } from './tide-view.js'
 import { createMirrorView } from './mirror-view.js'
 import { selectMirror, endScan } from './mirror.js'
@@ -76,6 +77,43 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     daylight = 0.5
   const inGarden = () => game.place === 'garden'
   const inCrypt = () => game.place === 'crypt'
+  let dream
+  const inDream = () => game.place === 'dream'
+  function enterDream() {
+    clearProjection()
+    clear()
+    dream ??= createDream()
+    game.place = mode = focus = 'dream'
+    game.form.dreamMode = 'single'
+    game.form.dreamTip = false
+    const { uid } = game.form.dream
+    if (uid) game.uid = uid
+    offering.drop()
+    ambience('dream')
+    dream.resize(camera.aspect)
+    syncDream()
+    onFocus(focus)
+  }
+  function syncDream() {
+    const { dream: d, dreamMode } = game.form
+    const entities = game.state.entities
+    const subjects = d.uid ? [entities[d.uid]] : []
+    if (d.uid && dreamMode === 'flight') {
+      const shown = new Set([subjects[0].dream.kind])
+      const rest = game.visibleIds.filter((id) => id !== d.uid && entities[id].dream).reverse()
+      for (const id of rest) {
+        const e = entities[id]
+        if (!shown.has(e.dream.kind)) {
+          subjects.push(e)
+          shown.add(e.dream.kind)
+        }
+      }
+      for (const id of rest)
+        if (subjects.length < 3 && !subjects.includes(entities[id])) subjects.push(entities[id])
+    }
+    dream.sync(game.state.dream, game.catalog.dream.routes, d, subjects, dreamMode)
+    dirty = true
+  }
   let tide
   const inTide = () => game.place === 'tide'
   function enterTide() {
@@ -231,6 +269,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     gallery?.resize()
     salon?.resize(camera.aspect)
     crucible?.resize(camera.aspect)
+    dream?.resize(camera.aspect)
     tide?.resize(camera.aspect)
     mirror?.resize(camera.aspect)
     wing?.resize(camera.aspect)
@@ -388,7 +427,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   joystick.onpointermove = moveStick
   joystick.onlostpointercapture = clear
   function move(dt, raw = dt) {
-    if (inWing() || inSalon() || inCrucible() || inTide() || inMirror()) return
+    if (inWing() || inSalon() || inCrucible() || inDream() || inTide() || inMirror()) return
     const key = (k) => Number(keys.has(k))
     const dx = key('KeyD') - key('KeyA') + stick.x,
       dz = key('KeyS') - key('KeyW') + stick.z
@@ -672,6 +711,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     changeWorld()
   }
   function showCreature() {
+    if (inDream()) return syncDream()
     if (inTide()) return syncTide()
     if (inMirror()) return syncMirror()
     if (inCrucible()) return syncCrucible()
@@ -734,6 +774,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const cinematic =
       settings.cinema && (settings.quality === 'auto' ? auto : Number(settings.quality)) > 0.55
     if (studio) return optics.render(studio.scene, studio.camera, cinematic, 0.115)
+    if (inDream()) return optics.render(dream.scene, dream.camera, cinematic, 0.096)
     if (inTide()) return optics.render(tide.scene, tide.camera, cinematic, 0.096)
     if (inMirror()) return optics.render(mirror.scene, mirror.camera, cinematic, 0.103)
     if (inCrucible()) return optics.render(crucible.scene, crucible.camera, cinematic, 0.105)
@@ -763,7 +804,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inDream() ? 'Songes' : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -776,7 +817,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (
       !settings.motion &&
       !dirty &&
-      (inTide() ||
+      (inDream() ||
+        inTide() ||
         inMirror() ||
         inCrucible() ||
         inSalon() ||
@@ -836,6 +878,11 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     } else if (!paused) move(dt, raw)
     if (rift) {
       rift.update(t, dt)
+      renderWorld()
+      return
+    }
+    if (inDream()) {
+      dream.update(t, dt, settings.motion)
       renderWorld()
       return
     }
@@ -911,6 +958,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       traveller = null
     }
     daylight = game.state.clock.daylight
+    if (inDream()) return enterDream()
     if (inTide()) return enterTide()
     if (inMirror()) return enterMirror()
     if (inCrucible()) return enterCrucible()
@@ -952,6 +1000,12 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     inspectMyr(value) {
       if (!myr) return
       myr.inspect(value)
+      dirty = true
+    },
+    enterDream,
+    dreamGesture(kind, x, y) {
+      if (!inDream()) return
+      dream.gesture(kind, x, y)
       dirty = true
     },
     enterTide,
@@ -1063,6 +1117,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       myr = null
       endScan()
       heartbeat([])
+      dream?.dispose()
+      dream = null
       tide?.dispose()
       tide = null
       mirror?.dispose()

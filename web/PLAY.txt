@@ -1,10 +1,10 @@
-ABYSSARIUM — Édition web 0.12.0
+ABYSSARIUM — Édition web 0.13.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
 la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
 avec WebGL 2. Aucun paquet Python supplémentaire à installer.
 
-Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0 ou 0.11.0
+Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0 ou 0.12.0
 
   Gardez une copie de votre partie dans un emplacement manuel libre
   de l’ancien jeu, puis arrêtez l’ancien serveur avec Ctrl+C.
@@ -32,6 +32,11 @@ Lancement sous macOS et Linux
 Gardez le terminal ouvert pendant la partie. Si le navigateur ne s’ouvre
 pas, copiez l’adresse affichée par le serveur dans le navigateur.
 Arrêtez le serveur avec Ctrl+C. Le jeu fonctionne en local, hors ligne.
+
+Avec Maj + N, rejoignez la Volière des songes. Tissez Lune, Soleil et
+Étoile de gauche à droite. Tournez le prisme avec les flèches. Le nid I
+doit recevoir Lune, Lune, Étoile puis Soleil. Avancez de 1 h à chaque
+étape. Faites éclore les papillons, puis choisissez Ballet.
 
 Avec F hors du salon, rejoignez les Marées de verre. Réglez 30 ml
 d’ichor, faites quatre tours de roue et dessinez un anneau. E valide,

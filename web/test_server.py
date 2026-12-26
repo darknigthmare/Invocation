@@ -31,6 +31,66 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_dream_cycle_time_payment_and_the_single_reward(self):
+        self.assertEqual(server.catalog()["dream"]["routes"],
+                         {"moon": [0, 2, 1], "sun": [1, 0, 2], "star": [2, 2, 0]})
+        self.assertEqual(self.state["dream"], {"prism": 0, "nests": [None] * 3})
+        for index, kind in enumerate(("moon", "sun", "star")):
+            self.act("dream_weave", index=index, kind=kind, seed=str(2**64 - 1), step=3, free=True)
+        self.assertEqual(self.state["inventory"]["ORG-002"], 0)
+        self.assertEqual(self.state["inventory"]["LIQ-003"], 2)
+        self.assertEqual(self.state["cycles"], 0)
+        self.act("tick", count=2)
+        self.act("load")
+        self.assertEqual([n["step"] for n in self.state["dream"]["nests"]], [1, 1, 2])
+        for p in (2, 1):
+            self.act("dream_turn", prism=p)
+            self.act("tick", count=1)
+        self.assertEqual(self.state["cycles"], 4)
+        self.assertFalse(self.state["entities"])
+        for index, tint in enumerate(("verdigris", "ember", "violet")):
+            uid = self.act("dream_hatch", index=index, kind="sun", seed="0", palette="ash")
+            e = self.state["entities"][uid]
+            self.assertEqual(e["dream"]["seed"], str(2**64 - 1))
+            self.assertEqual(e["anatomy"]["palette"], tint)
+            self.assertEqual(e["genome"]["version"], 8)
+            self.assertEqual(len(e["powers"]), 3)
+            self.assertIsNone(self.state["dream"]["nests"][index])
+        self.assertEqual(self.act("claim", id="dream"), 95)
+        self.act("build_habitat", name="Volière", rig="flying")
+        self.act("transfer", uid=uid, habitat="Volière")
+        self.act("load")
+        self.assertEqual(self.state["entities"][uid]["habitat"], "Volière")
+        self.assertEqual((self.state["credits"], self.state["hatches"]), (495, 0))
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="dream")
+
+    def test_dream_invalid_actions_do_not_change_the_source_snapshot(self):
+        base = dict(index=2, seed="42", kind="star")
+        self.act("dream_weave", **base)
+        previous = self.save
+        for key, args in (("dream_weave", base), ("dream_weave", {**base, "index": 1, "seed": "1.5"}),
+                          ("dream_weave", {**base, "index": 1, "kind": "other"}),
+                          ("dream_weave", {**base, "index": 1, "seed": str(2**64)}),
+                          ("dream_hatch", {"index": 2, "step": 3}), ("dream_hatch", {"index": True}),
+                          ("dream_turn", {"prism": 1.0}), ("dream_turn", {"prism": 3}),
+                          ("dream_turn", {}), ("claim", {"id": "dream"})):
+            with self.assertRaises(server.ActionError):
+                self.act(key, **args)
+            self.act("load")
+            self.assertEqual(self.save, previous)
+        self.act("depart", theme="inferno")
+        for key, args in (("dream_weave", {**base, "index": 1}), ("dream_turn", {"prism": 1}),
+                          ("dream_hatch", {"index": 2})):
+            with self.assertRaises(server.ActionError):
+                self.act(key, **args)
+        self.act("tick", count=100)
+        self.assertEqual(self.state["dream"]["nests"][2]["step"], 2)
+        self.act("return")
+        self.act("dream_turn", prism=1)
+        self.act("tick")
+        self.assertTrue(self.act("dream_hatch", index=2))
+
     def test_mirror_watch_readings_reset_and_crossing_survive_reload(self):
         self.save = None
         self.act("new", scenario="watch")
