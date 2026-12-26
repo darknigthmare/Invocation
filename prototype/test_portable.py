@@ -8,6 +8,7 @@ from cli import G, new_world
 from estate import EGGS
 from economy import market_catalog
 from portable import import_world
+from tide_trace import sample
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 CATALOG = {
@@ -274,6 +275,71 @@ class PortableTests(unittest.TestCase):
         revived.inventory.update({"MIN-002": 1, "LIQ-001": 1})
         revived.distill("LIQ-001", 60, ASTRAL["points"], 42)
         self.assertEqual(import_world(revived.dump(), CATALOG).vials["LIQ-001"], 40)
+
+    def test_pre_tide_world_preserves_egg_dragon_and_reserved_airlock(self):
+        w = self.world
+        w.inventory.update(EGGS["SPE-1"]["ingredients"])
+        w.incubate("SPE-1", 42)
+        w.inventory.update({"MIN-002": 1, "LIQ-001": 1, "LIQ-002": 1})
+        dragon = w.distill("LIQ-001", 60, ASTRAL["points"], 42)
+        w.mirror_open(self.key, "physical")
+        w.mirror_probe("pulse")
+        previous = json.loads(w.dump())
+        for row in previous["entities"].values():
+            del row["tide"]
+        with self.assertRaises(ValueError):
+            import_world(json.dumps(previous, sort_keys=True), CATALOG)
+        del previous["egg"]["specimen"]["tide"]
+        revived = import_world(json.dumps(previous, sort_keys=True), CATALOG)
+        self.assertEqual(revived.dump(), w.dump())
+        revived.tide_cast(40, 4, sample("ring"), 42)
+        restored = import_world(revived.dump(), CATALOG)
+        self.assertEqual(restored.vials, {"LIQ-001": 0, "LIQ-002": 40})
+        self.assertEqual(restored.entities[dragon], w.entities[dragon])
+        self.assertEqual((restored.mirror, restored.egg), (w.mirror, w.egg))
+
+    def test_tide_transfer_recomputes_genome_appearance_and_both_remnants(self):
+        w = self.world
+        w.claimed.append("tide")
+        self.reject()
+        w.claimed.clear()
+        w.inventory["LIQ-001"] = 1
+        uid = w.tide_cast(36, 1, sample("eight"), 2**64 - 1)
+        w.claim("tide")
+        e = w.entities[uid]
+        recipe = e.tide
+        self.round_trip()
+        for key in recipe:
+            e.tide = recipe.copy()
+            del e.tide[key]
+            self.reject()
+        for field, value in (("seed", 42), ("seed", "42"), ("seed", "18446744073709551616"),
+                             ("ichor", 80), ("ichor", 36.0), ("turns", True), ("turns", 7),
+                             ("path", sample("ring")), ("path", sample("eight")[:5]),
+                             ("motif", "ring"), ("pollution", 0), ("pollution", 30.0),
+                             ("placed", True)):
+            e.tide = {**recipe, field: value}
+            self.reject()
+        e.tide = None
+        self.reject()
+        e.tide = recipe
+        w.entities[self.key].tide = recipe
+        self.reject()
+        w.entities[self.key].tide = None
+        for key in w.vials:
+            w.vials[key] += 1
+            self.reject()
+            w.vials[key] -= 1
+        e.anatomy["eyes"] = 2
+        self.reject()
+        e.anatomy["eyes"] = 4
+        w.build_habitat("Bassin", "serpentine")
+        w.transfer(uid, "Bassin")
+        w.mutate(uid, "eyes", 2)
+        revived = self.round_trip()
+        self.assertTrue(revived.tide_placed(uid))
+        e.mutations[-1]["before"] = 2
+        self.reject()
 
     def test_astral_transfer_validates_inputs_output_and_partial_vials(self):
         w = self.world

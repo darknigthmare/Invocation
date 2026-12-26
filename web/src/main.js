@@ -1,3 +1,5 @@
+import { mountTide, tideAction, endTide } from './tide.js'
+import { tideDraft, tideKey } from './tide-rules.js'
 import { draft } from './astral.js'
 import './edition.css'
 import './estate.css'
@@ -70,7 +72,7 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.11.0</span>'
+    '<span>v0.12.0</span>'
 }
 function menu() {
   const auto = read('auto')
@@ -126,6 +128,7 @@ function updateHUD() {
     hud.innerHTML = expeditionHud(focus)
     return
   }
+  if (g.place === 'tide') return mountTide(hud, scene)
   if (g.place === 'mirror') return mirrorHud(hud, scene, dispatch)
   if (g.place === 'crucible') return mountCrucible(hud, scene)
   if (g.place === 'whisper') {
@@ -293,6 +296,7 @@ function draw(keep = false) {
 }
 function open(id, section = id) {
   stopGesture()
+  endTide()
   endScan()
   if (page === 'myr' || id === 'myr') scene.inspectMyr(id === 'myr')
   if (page === 'gallery' || id === 'gallery') scene.frameCell(id === 'gallery')
@@ -320,14 +324,16 @@ function close() {
 }
 function go(id, section = id) {
   stopGesture()
+  endTide()
   endScan()
   if (page === 'depot') scene.leaveChest()
   scene?.displayRelic()
   if (!playing) return
   if (g.state.expedition) return open('return')
-  if (['crypt', 'garden', 'depot', 'gallery', 'wing', 'whisper', 'crucible', 'mirror'].includes(id)) {
+  if (['crypt', 'garden', 'depot', 'gallery', 'wing', 'whisper', 'crucible', 'mirror', 'tide'].includes(id)) {
     $('#toast').hidden = true
-    if (id === 'mirror') scene.enterMirror()
+    if (id === 'tide') scene.enterTide()
+    else if (id === 'mirror') scene.enterMirror()
     else if (id === 'crucible') scene.enterCrucible()
     else if (id === 'whisper') {
       duet.reset()
@@ -658,6 +664,12 @@ function showDesk(section) {
 
 async function handle(command) {
   const [key, id] = command.split(':')
+  if ((key === 'tide-copy' || key === 'tide-visit') && g.state?.entities[id]?.tide) {
+    g.form.tide = tideDraft(g.state.entities[id].tide, key === 'tide-visit' ? id : null)
+    return go('tide')
+  }
+  if (key.startsWith('tide-') && playing && !page && g.place === 'tide')
+    return tideAction(key, id, { scene, act, go, updateHUD })
   if (key === 'remake' && g.state.entities[id]?.astral) {
     g.form.astral = draft(g.state.entities[id].astral)
     return go('crucible')
@@ -999,7 +1011,7 @@ async function handle(command) {
         if (!parcel?.ready) return showDesk(parcel ? 'track' : 'new')
         return handle((parcel.opened ? 'store-order:' : 'open-order:') + parcel.id)
       }
-      if (['mirror', 'crucible', 'whisper'].includes(g.place)) return open('help')
+      if (['tide', 'mirror', 'crucible', 'whisper'].includes(g.place)) return open('help')
       if (g.place === 'wing') return handle('wing-use')
       if (g.place === 'gallery') return open('gallery')
       if (g.place === 'crypt') {
@@ -1382,11 +1394,12 @@ panel.addEventListener('change', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
-  if (e.target.matches?.('.a-seed input') && !['F2', 'F8'].includes(e.code)) {
+  if (e.target.matches?.('.a-seed input, .t-seed input') && !['F2', 'F8'].includes(e.code)) {
     if (e.key === 'Enter' || e.key === 'Escape') e.target.blur()
     return
   }
   if (e.key === 'Escape') {
+    if (!page && playing && g.place === 'tide' && g.form.tideMode !== 'single') return dispatch('tide-back')
     if (!page && playing && g.place === 'mirror' && g.form.mirrorZoom >= 0) return dispatch('mirror-zoom-out')
     if (!page && playing && g.place === 'whisper' && g.form.portrait) return dispatch('portrait')
     if (!page && playing && g.place === 'wing' && g.form.moving) return dispatch('wing-cancel')
@@ -1438,6 +1451,16 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
+  if (g.place === 'tide') {
+    if (e.code === 'Tab') return
+    if (e.target.matches?.('input[type="range"]') && e.code.startsWith('Arrow')) return
+    const action = tideKey(e.code, g.form.tide)
+    if (action) {
+      e.preventDefault()
+      return dispatch(action)
+    }
+    if (e.code === 'KeyE') return
+  }
   if (g.place === 'mirror') {
     if (e.code === 'Tab') return
     const code = e.key.toLowerCase() === 'q' ? 'KeyQ' : e.code
@@ -1471,6 +1494,7 @@ document.addEventListener('keydown', (e) => {
     KeyM: g.state.expedition ? 'return' : 'open:estate',
     KeyT: g.state.expedition ? null : 'open:clock',
     KeyB: 'go:devices',
+    KeyF: g.state.expedition ? null : 'go:tide',
     KeyX: g.state.expedition ? null : 'go:mirror',
     KeyY: g.state.expedition ? null : 'go:crucible',
     KeyO: g.state.expedition ? null : 'go:whisper',
@@ -1499,7 +1523,7 @@ setInterval(async () => {
   if (
     !playing ||
     page ||
-    ['mirror', 'crucible', 'whisper'].includes(g.place) ||
+    ['tide', 'mirror', 'crucible', 'whisper'].includes(g.place) ||
     document.hidden ||
     busy ||
     g.pending ||

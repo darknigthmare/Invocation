@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { createMyr } from './myr.js'
+import { createTide } from './tide-view.js'
 import { createMirrorView } from './mirror-view.js'
 import { selectMirror, endScan } from './mirror.js'
 import { createCrucible } from './crucible-view.js'
@@ -75,6 +76,36 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     daylight = 0.5
   const inGarden = () => game.place === 'garden'
   const inCrypt = () => game.place === 'crypt'
+  let tide
+  const inTide = () => game.place === 'tide'
+  function enterTide() {
+    clearProjection()
+    clear()
+    tide ??= createTide()
+    game.place = mode = focus = 'tide'
+    game.form.tideMode = 'single'
+    const { uid } = game.form.tide
+    if (uid) game.uid = uid
+    offering.drop()
+    ambience('tide')
+    tide.resize(camera.aspect)
+    syncTide()
+    onFocus(focus)
+  }
+  function syncTide() {
+    const { tide: a, tideMode } = game.form
+    const entities = game.state.entities
+    const subjects = a.uid ? [entities[a.uid]] : []
+    if (a.uid && tideMode === 'shoal')
+      subjects.push(
+        ...game.visibleIds
+          .filter((id) => id !== a.uid && entities[id].tide)
+          .slice(-2)
+          .map((id) => entities[id]),
+      )
+    tide?.sync(a, subjects, tideMode)
+    dirty = true
+  }
   let mirror
   const inMirror = () => game.place === 'mirror'
   function enterMirror() {
@@ -200,6 +231,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     gallery?.resize()
     salon?.resize(camera.aspect)
     crucible?.resize(camera.aspect)
+    tide?.resize(camera.aspect)
     mirror?.resize(camera.aspect)
     wing?.resize(camera.aspect)
     myr?.resize()
@@ -356,7 +388,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   joystick.onpointermove = moveStick
   joystick.onlostpointercapture = clear
   function move(dt, raw = dt) {
-    if (inWing() || inSalon() || inCrucible() || inMirror()) return
+    if (inWing() || inSalon() || inCrucible() || inTide() || inMirror()) return
     const key = (k) => Number(keys.has(k))
     const dx = key('KeyD') - key('KeyA') + stick.x,
       dz = key('KeyS') - key('KeyW') + stick.z
@@ -640,6 +672,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     changeWorld()
   }
   function showCreature() {
+    if (inTide()) return syncTide()
     if (inMirror()) return syncMirror()
     if (inCrucible()) return syncCrucible()
     if (inSalon()) return syncSalon()
@@ -701,6 +734,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const cinematic =
       settings.cinema && (settings.quality === 'auto' ? auto : Number(settings.quality)) > 0.55
     if (studio) return optics.render(studio.scene, studio.camera, cinematic, 0.115)
+    if (inTide()) return optics.render(tide.scene, tide.camera, cinematic, 0.096)
     if (inMirror()) return optics.render(mirror.scene, mirror.camera, cinematic, 0.103)
     if (inCrucible()) return optics.render(crucible.scene, crucible.camera, cinematic, 0.105)
     if (inSalon()) return optics.render(salon.scene, salon.camera, cinematic, 0.095)
@@ -729,7 +763,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -742,7 +776,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (
       !settings.motion &&
       !dirty &&
-      (inMirror() ||
+      (inTide() ||
+        inMirror() ||
         inCrucible() ||
         inSalon() ||
         inWing() ||
@@ -801,6 +836,11 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     } else if (!paused) move(dt, raw)
     if (rift) {
       rift.update(t, dt)
+      renderWorld()
+      return
+    }
+    if (inTide()) {
+      tide.update(t, dt, settings.motion)
       renderWorld()
       return
     }
@@ -871,6 +911,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       traveller = null
     }
     daylight = game.state.clock.daylight
+    if (inTide()) return enterTide()
     if (inMirror()) return enterMirror()
     if (inCrucible()) return enterCrucible()
     if (inSalon()) return enterWhisper()
@@ -911,6 +952,12 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     inspectMyr(value) {
       if (!myr) return
       myr.inspect(value)
+      dirty = true
+    },
+    enterTide,
+    tideGesture(kind, x, y) {
+      if (!inTide()) return
+      tide?.gesture(kind, x, y)
       dirty = true
     },
     enterMirror,
@@ -1016,6 +1063,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       myr = null
       endScan()
       heartbeat([])
+      tide?.dispose()
+      tide = null
       mirror?.dispose()
       mirror = null
       crucible?.dispose()

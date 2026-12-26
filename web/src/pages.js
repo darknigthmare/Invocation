@@ -1,3 +1,4 @@
+import { tideFinds, desc as tideDescription } from './tide-rules.js'
 import { discoveries as mirrorDiscoveries } from './mirror-rules.js'
 import { discoveries } from './astral.js'
 import { backupTools } from './backup.js'
@@ -183,6 +184,7 @@ export function ritual() {
   const rig = g.rig[f.archetype]
   return (
     tool('go:crucible', 'Creuset astral · Dragon des failles', 'FlaskConical') +
+    tool('go:tide', 'Les Marées de verre · Raie spectrale', 'Waves') +
     duo(target, seed()) +
     (rig
       ? small(
@@ -350,6 +352,7 @@ export function alchemy(tab) {
   const ready = Object.entries(r.inputs).every(([id, n]) => s.inventory[id] >= n)
   return (
     out +
+    tool('go:tide', 'Marées de verre · Mélanger deux liquides', 'Waves') +
     heading(bench[r.station]) +
     `<h4>${ingredientList(r.outputs)}</h4>` +
     small(r.id) +
@@ -452,6 +455,7 @@ function profile(e) {
   return `<label class="field">Nom personnel
   <div class="supply"><input type="text" maxlength="32" id="nickname" value="${escape(e.name)}" placeholder="${name(e.genome.family)}">${ib('rename', 'Check', 'Enregistrer le nom')}</div></label>
   ${dataRow('Archétype', name(e.genome.family))}${e.egg_seed != null ? dataRow('Graine d’éclosion', escape(e.egg_seed)) : ''}${dataRow('Âge', e.age + (e.age > 1 ? ' cycles' : ' cycle'))}
+  ${e.tide ? note(tideDescription(e.tide)) + note(e.tidePlaced ? 'Contamination du premier transfert déjà appliquée.' : 'À la première installation · +' + e.tide.pollution + ' de contamination') + tool('tide-visit:' + g.uid, 'Retrouver la raie', 'Waves') : ''}
   ${dataRow('Cycles en habitat alimenté', e.resident_cycles)}
   ${dataRow('Repas reçus', e.meals)}
   ${dataRow('Tempérament', personality[e.personality])}
@@ -572,6 +576,56 @@ export function habitat(tab) {
   )
 }
 
+function tideAtlas() {
+  const marks = tideFinds(g.state.entities)
+  const leaves = [
+    [
+      'La cloche noyée',
+      'Dessiner un anneau et invoquer une raie.',
+      'À chaque passage de la raie, un cercle se forme à la surface. Le dernier est resté suspendu au-dessus de l’eau. La cloche de la tour a sonné une fois.',
+    ],
+    [
+      'La passe jumelle',
+      'Invoquer une raie à quatre yeux avec un huit.',
+      'Une paire d’yeux suit mon doigt. L’autre fixe le reflet du couloir. Je me suis retournée juste à temps pour voir une seconde queue disparaître derrière les livres.',
+    ],
+    [
+      'Le puits de sel',
+      'Installer une raie dont le mélange a fait quatre tours.',
+      'Ce matin, le bassin était limpide. Au fond, dans le sel blanc, j’ai trouvé une petite clé qui porte la marque du Ravisseur.',
+    ],
+    [
+      'Le phare sous la tour',
+      'Réunir les robes Lagune, Corail et Améthyste.',
+      'Les trois raies sont passées sous la voûte, aile contre aile. Les taches de leur dos dessinent ensemble un escalier. Sa première marche est sous ma chaise.',
+    ],
+  ]
+  const residents = g.ids.filter((id) => g.state.entities[id].tide)
+  const count = marks.filter(Boolean).length
+  return (
+    heading('Atlas des marées') +
+    meter('Observations · ' + count + ' / 4', count * 25) +
+    note(
+      'Le cahier de la veilleuse porte encore des grains de sel. Pour varier les robes, essayez 30, 50 puis 70 ml d’ichor.',
+    ) +
+    duo(tool('go:tide', 'À la verrière', 'Waves'), tool('tab:journal', 'Journal', 'BookOpen')) +
+    list(
+      leaves.map(
+        ([title, hint, story], i) =>
+          `<article><h4>${icon(marks[i] ? 'Feather' : 'Lock')} ${title}</h4>${marks[i] ? note(story) : ''}${small(hint)}</article>`,
+      ),
+    ) +
+    heading('Raies observées · ' + residents.length) +
+    list(
+      residents.map((id) => {
+        const e = g.state.entities[id]
+        const label = e.name ? escape(e.name) : 'Raie · ' + id.slice(0, 6)
+        return `<article>${heading(label)}${note(tideDescription(e.tide))}${small('Graine ' + escape(e.tide.seed) + ' · Pollution initiale ' + e.tide.pollution + ' %')}${duo(tool('tide-visit:' + id, 'Retrouver', 'Eye'), tool('tide-copy:' + id, 'Reproduire', 'RotateCcw'))}</article>`
+      }),
+    )
+  )
+}
+
 function investigations() {
   const found = mirrorDiscoveries(g.state)
   const entries = [
@@ -672,6 +726,7 @@ export function grimoire(tab, playing) {
     journal: 'Journal',
     ...(playing ? { lineage: 'Lignées', studies: 'Études' } : {}),
   })
+  if (tab === 'atlas' && playing) return out + tideAtlas()
   if (tab === 'investigations' && playing) return out + investigations()
   if (tab === 'chronicle' && playing) return out + chronicle()
   if (tab === 'lineage' && playing) return out + lineage()
@@ -729,7 +784,8 @@ export function grimoire(tab, playing) {
     return (
       out +
       (playing
-        ? duo(
+        ? tool('tab:atlas', 'Atlas des marées', 'Waves') +
+          duo(
             tool('tab:chronicle', 'Le carnet du Creuset', 'Feather'),
             tool('tab:investigations', 'Registre du sas', 'ScanEye'),
           )
@@ -744,13 +800,13 @@ export function grimoire(tab, playing) {
               const e = g.state.entities[uid]
               if (!e) return ''
               return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + (e.echo_of ? ' · Écho' : ' · Graine ' + escape(args.seed)))}
-      ${note(e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
-      ${e.astral ? crownSketch(e.astral) : sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
+      ${note(e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.tide ? tideDescription(e.tide) : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
+      ${e.tide ? `<svg class="stroke" role="img" aria-label="Sceau des marées" viewBox="0 0 1000 1000"><polyline stroke-linecap="round" stroke-linejoin="round" points="${escape(e.tide.path.join(' '))}"/></svg>` : e.astral ? crownSketch(e.astral) : sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
       ${meter('Stabilité', e.genome.stability * 100)}
       ${list(Object.entries(e.anatomy).map(([k, v]) => dataRow(traits[k], values[v] || v)))}
       ${note(e.powers.map(name).join(' · '))}
       ${small(e.mutations.length + ' mutation(s) · ' + e.age + ' cycles')}
-      ${duo(tool('track:' + uid, 'Observer', 'Eye'), e.astral ? tool('remake:' + uid, 'Reproduire', 'RotateCcw') : args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
+      ${duo(tool('track:' + uid, 'Observer', 'Eye'), e.tide ? tool('tide-copy:' + uid, 'Reproduire', 'Waves') : e.astral ? tool('remake:' + uid, 'Reproduire', 'RotateCcw') : args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
             }),
           ))
     )
@@ -810,7 +866,7 @@ export function other(page, playing) {
         list(
           ['auto', 'slot1', 'slot2', 'slot3', ...(read('previous') ? ['previous'] : [])].map((slot, i) => {
             const file = read(slot)
-            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : file.place === 'whisper' ? note('Salon des murmures') : file.place === 'mirror' ? note('Sas des doubles') : file.place === 'crucible' ? note('Creuset astral') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : file.place === 'whisper' ? note('Salon des murmures') : file.place === 'tide' ? note('Les Marées de verre') : file.place === 'mirror' ? note('Sas des doubles') : file.place === 'crucible' ? note('Creuset astral') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
           }),
         ) +
         note(
@@ -860,6 +916,7 @@ export function other(page, playing) {
           dataRow('Balance / Comptoir', 'V / 9'),
           dataRow('Crypte / Lignées', '8 / L'),
           dataRow('Plan / Temps / Automates', 'M / T / B'),
+          dataRow('Les Marées de verre', 'F hors du salon'),
           dataRow('Sas des doubles', 'X'),
           dataRow('Creuset astral', 'Y'),
           dataRow('Salon des murmures / Duo / Portrait', 'O / D / F'),
@@ -877,6 +934,13 @@ export function other(page, playing) {
         ) +
         note(
           'Dans la réserve, sélectionnez un ingrédient puis Prendre en main. Rejoignez le cercle et versez la fiole. Le stock reste intact jusqu’à la manifestation.',
+        ) +
+        heading('Les Marées de verre') +
+        note(
+          'Dans la demeure, ouvrez les Marées avec F. Glissez le curseur pour doser l’ichor de 20 à 80 ml. L’ectoplasme complète les 100 ml. Tournez la roue dans le sens horaire ou utilisez ↑ et ↓. Quatre tours donnent un mélange sans pollution. Chaque tour de plus ou de moins ajoute dix points au premier transfert.',
+        ) +
+        note(
+          'Avec E, passez au tracé. Dessinez un anneau ou un huit sur la lentille, ou utilisez 1 et 2. Le huit produit une grande raie à quatre yeux. E confirme l’invocation et prélève le mélange et une obsidienne. La touche F8 garde un portrait sans interface. Le livre ouvre l’atlas et les recettes de chaque raie.',
         ) +
         heading('Sas des doubles') +
         note(

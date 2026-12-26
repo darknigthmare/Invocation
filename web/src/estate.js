@@ -23,6 +23,7 @@ const landmarks = [
   ['wing', 50, 74],
   ['crucible', 21, 21],
   ['mirror', 21, 89],
+  ['tide', 79, 89],
   ['whisper', 79, 21],
 ]
 const chip = (act, ico, label) => btn(act, icon(ico) + label, 'tool')
@@ -79,9 +80,11 @@ export function estate(playing, focus) {
             ? ['Murmures', 'Feather']
             : key === 'crucible'
               ? ['Creuset', 'FlaskConical']
-              : key === 'mirror'
-                ? ['Sas', 'ScanEye']
-                : stations[key]
+              : key === 'tide'
+                ? ['Marées', 'Waves']
+                : key === 'mirror'
+                  ? ['Sas', 'ScanEye']
+                  : stations[key]
       const ready =
         playing &&
         (key === 'mirror'

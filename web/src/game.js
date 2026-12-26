@@ -1,3 +1,4 @@
+import { tideDraft, validTide } from './tide-rules.js'
 import { draft, validDraft } from './astral.js'
 import { request } from './transport.js'
 export const studies = [
@@ -88,6 +89,8 @@ export const game = {
     this.dose = 1
     this.studies = []
     this.form = {
+      tide: tideDraft(),
+      tideMode: 'single',
       astral: draft(),
       mirrorZoom: -1,
       mirrorRoom: null,
@@ -167,6 +170,7 @@ export const game = {
       held: this.held,
       weighing: this.weighing,
       dose: this.dose,
+      tide: this.form.tide,
       astral: this.form.astral,
       draft: { archetype, seed, glyphs, path, partial },
       mix: this.form.ingredients,
@@ -210,7 +214,7 @@ export const game = {
         this.reset()
         this.place =
           !this.state.expedition &&
-          ['garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper', 'crucible', 'mirror'].includes(
+          ['garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper', 'crucible', 'mirror', 'tide'].includes(
             file?.place,
           )
             ? file.place
@@ -241,6 +245,7 @@ export const game = {
           w.count <= 10
         )
           this.weighing = { ingredient: w.ingredient, target: w.target, count: w.count }
+        if (validTide(file?.tide, this.state)) this.form.tide = file.tide
         if (validDraft(file?.astral, this.state, this.catalog.astral)) this.form.astral = file.astral
         const draft = file?.draft
         if (draft) {
@@ -313,8 +318,14 @@ export const game = {
       this.cycles = Math.max(this.cycles, this.state.cycles)
       if (action === 'order') this.form.orderId = data.result
       if (action === 'restore_echo') this.place = 'hall'
-      if (['summon', 'hybridize', 'hatch', 'restore_echo', 'distill'].includes(action)) {
+      if (['summon', 'hybridize', 'hatch', 'restore_echo', 'distill', 'tide_cast'].includes(action)) {
         this.uid = data.result
+        if (action === 'tide_cast') {
+          const recipe = this.entity.tide
+          this.form.tide = tideDraft(recipe, this.uid)
+          this.form.tideMode = 'single'
+          args = { seed: recipe.seed, archetype: this.entity.genome.family }
+        }
         if (action === 'distill') {
           const recipe = this.entity.astral
           this.form.astral = { ...draft(recipe), stage: 'arrived', uid: this.uid }

@@ -2,6 +2,10 @@
 
 Experimental C++ project targeting UE 5.6. Requires Unreal Engine and its supported C++ toolchain. Open Abyssarium.uproject and generate/build project files. Compilation has not yet been verified. No maps, meshes, Blueprint assets or playable pawn are supplied.
 
+## Les Marées de verre
+
+Le [guide du bassin](TIDE.md) présente le nœud Blueprint proposé pour reconnaître deux gestes et prévoir le mélange de la raie spectrale. Les 13 165 comparaisons du calcul C++17 avec Python ont réussi hors moteur. La compilation en éditeur et la mise en scène dans Unreal restent à réaliser.
+
 ## Sas des doubles
 
 Le [guide du sas](MIRROR.md) décrit les deux nœuds Blueprint proposés pour prévoir une action et vérifier les réservations. Le calcul C++17 des indices, des refus et des étapes de traversée a réussi 10 084 comparaisons avec Python. Les essais en éditeur, le déplacement réel des acteurs et la sauvegarde restent à réaliser.

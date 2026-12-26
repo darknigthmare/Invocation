@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { makeManta, mantaColors } from './manta.js'
 import { dragonColors, makeDragon } from './dragon.js'
 
 const { PI, sin, cos } = Math
@@ -65,7 +66,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const spectral = rig === 'floating',
     avian = rig === 'flying'
   const dragon = avian && family === 'REP-110'
+  const manta = rig === 'serpentine' && family === 'AQU-105'
   const palette =
+    (manta ? (mantaColors[anatomy.palette] ?? mantaColors.verdigris) : null) ??
     (dragon ? (dragonColors[anatomy.palette] ?? dragonColors.ember) : null) ??
     palettes[anatomy.palette] ??
     (spectral
@@ -1421,7 +1424,33 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     amorphous: abyss,
     articulated_object: abyss,
   }
-  if (dragon) {
+  let mantle
+  if (manta) {
+    group.name = 'Creature:AQU-105'
+    const ray = makeManta({
+      joint,
+      body,
+      anatomy,
+      palette,
+      moves,
+      pose,
+      gaze,
+      bake,
+      panel,
+      orb,
+      jewel,
+      glint,
+      brooch,
+      sweep,
+      eye,
+      bump,
+      resonance,
+      phaseLight,
+      random,
+    })
+    feedingAnchor = ray.mouth
+    mantle = ray.material
+  } else if (dragon) {
     group.name = 'Creature:REP-110'
     feedingAnchor = makeDragon({
       body,
@@ -1490,7 +1519,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   batches.clear()
   const phase = random() * PI * 2
   const size = T.MathUtils.clamp((anatomy.scale_percent ?? 100) / 100, 0.75, 1.5)
-  const hover = avian || spectral || rig === 'amorphous' || (rig === 'articulated_object' && !anatomy.legs)
+  const hover =
+    manta || avian || spectral || rig === 'amorphous' || (rig === 'articulated_object' && !anatomy.legs)
   const headHeight = rig === 'arachnid' || rig === 'amorphous' || rig === 'articulated_object' ? 1.16 : 1.72
 
   function trackObserver(dt) {
@@ -1593,6 +1623,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       group.traverse((o) => {
         if (o.isMesh) o.geometry.dispose()
       })
+      mantle?.dispose()
       for (const asset of [bump, gradient, lit, surface, aura, shadow.material, ration, food.material])
         asset.dispose()
     },

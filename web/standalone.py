@@ -67,6 +67,11 @@ fichier JSON autonome, vérifiez l’aperçu et sélectionnez un emplacement vid
 Confirmez l’import puis chargez la copie. Ne partagez pas vos notes privées.
 Les fichiers issus du serveur de simulation Python ne sont pas compatibles.
 
+Avec F hors du salon, rejoignez les Marées de verre. Réglez 30 ml
+d’ichor, faites quatre tours de roue et dessinez un anneau. E valide,
+1 et 2 fournissent des modèles. Installez la raie dans un bassin puis
+essayez 70 ml et un huit. Le livre ouvre l’atlas et les recettes.
+
 Avec X, entrez dans le Sas des doubles. Choisissez votre résident et
 sa destination. Comparez les signes avec Q et les battements avec E.
 Identifiez le vrai résident avec les flèches gauche et droite, puis

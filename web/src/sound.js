@@ -4,6 +4,7 @@ let ctx,
   wind,
   place = 'hall'
 const acoustics = {
+  tide: [435, 0.115, 2.4, 915],
   mirror: [316, 0.116, 2.1, 712],
   crucible: [504, 0.12, 2.4, 1090],
   whisper: [368, 0.083, 1.8, 644],

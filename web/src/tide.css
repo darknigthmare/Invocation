@@ -1,0 +1,353 @@
+#hud:has(.tide) + #joystick {
+  display: none;
+}
+.tide {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+  background: linear-gradient(#030d1bd9, transparent 23% 64%, #01101a88 74%, #01070ff7);
+  color: #fff2dc;
+  font: 550 clamp(13px, 1vw, 17px) Manrope;
+  text-align: center;
+}
+.tide .square,
+.tide .t-btn {
+  background: #021522bd;
+  border-color: #deb277ad;
+}
+.tide .t-btn {
+  font: 650 clamp(13px, 0.97vw, 18px) Manrope;
+  min-height: 42px;
+  padding: 8px 17px;
+  border-radius: 4px;
+  background: linear-gradient(125deg, #113346e8, #03111ff5);
+}
+.tide .hot {
+  background: linear-gradient(120deg, #0a4146, #156c69, #103844);
+  border: 1px solid #e8c185;
+  color: #ffebbe;
+  box-shadow: inset 0 0 15px #1ebeb32e;
+}
+.tide .t-btn:hover:enabled,
+.tide .square:hover:enabled {
+  box-shadow: 0 0 16px #59e7de47;
+  border-color: #ffdea4;
+}
+.tide .hot:disabled {
+  color: #858d90;
+  background: #0d1926;
+  border-color: #898780;
+}
+.t-head,
+.t-foot,
+.t-row,
+.t-title,
+.t-mix,
+.t-seed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.t-head,
+.t-foot,
+.t-title,
+.t-zone {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.t-head {
+  top: 3%;
+  width: 94%;
+  justify-content: space-between;
+}
+.t-title,
+.t-foot,
+.t-mix {
+  flex-direction: column;
+}
+.t-title {
+  gap: 1px;
+  top: -2px;
+  max-width: 57%;
+  text-shadow: 0 2px 6px #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.t-title strong {
+  max-width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font: 550 clamp(20px, 2.1vw, 39px) Cinzel;
+}
+.t-title small {
+  color: #f4cd94;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: clamp(10px, 0.87vw, 16px);
+}
+.t-label,
+.t-line,
+.t-cost {
+  text-shadow:
+    0 1px 5px #000,
+    0 1px 13px #000;
+}
+.t-label {
+  color: #ffddad;
+  padding: 4px 16px;
+  border-block: 1px solid #e6ca844f;
+  background: linear-gradient(90deg, transparent, #04101edd 20% 80%, transparent);
+}
+.t-label.pure {
+  color: #a6fff0;
+}
+.t-foot {
+  bottom: 3%;
+  width: min(97%, 820px);
+  gap: 10px;
+}
+.t-foot:before {
+  content: '';
+  position: absolute;
+  inset: -38px -12% -13vh;
+  z-index: -1;
+  background: radial-gradient(ellipse, #041321e6 12%, transparent 71%);
+}
+.t-line {
+  font: 500 clamp(18px, 1.48vw, 25px) / 1.07 Garamond;
+}
+.t-cost {
+  color: #e2d4b8;
+  font-size: clamp(11px, 0.88vw, 16px);
+}
+.t-turn {
+  width: 7ch;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: #f6cb90;
+}
+.t-mix {
+  gap: 0;
+  min-width: 132px;
+  color: #eefff6;
+  align-items: flex-start;
+}
+.t-mix:first-child {
+  align-items: flex-end;
+}
+.t-mix strong {
+  color: #68f6e5;
+  font-variant-numeric: tabular-nums;
+}
+.t-mix:first-child strong {
+  color: #ff9974;
+}
+.t-mix small {
+  font-size: 0.84em;
+  font-weight: 500;
+  color: #d9ddda;
+}
+.tide input {
+  pointer-events: auto;
+  font: inherit;
+}
+.tide input[type='range'] {
+  width: min(28vw, 258px);
+  appearance: none;
+  padding: 0;
+  border: none;
+  background: linear-gradient(90deg, #ff784c, #ebafff, #61ffeb) center / 100% 5px no-repeat;
+  cursor: ew-resize;
+  height: 34px;
+  touch-action: none;
+}
+.tide input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 19px;
+  height: 19px;
+  border: 2px solid #ffe3a3;
+  border-radius: 3px;
+  box-shadow: 0 0 10px #ffe4af99;
+  transform: rotate(45deg);
+  background: #112132;
+}
+.tide input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  transform: rotate(45deg);
+  background: #112132;
+  border: 2px solid #ffe3a3;
+  border-radius: 3px;
+}
+.t-seed input {
+  width: 112px;
+  padding: 7px 10px;
+  background: #020e1ee8;
+  color: #ffe0a6;
+  border: 1px solid #ffe3a364;
+  border-radius: 4px;
+}
+.t-zone {
+  width: min(65vh, 77vw);
+  aspect-ratio: 1;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.t-zone:active {
+  cursor: grabbing;
+}
+.t-arrived .t-zone {
+  width: 100%;
+  height: 100%;
+  cursor: move;
+}
+.t-trace .t-zone {
+  width: min(42vh, 42vw);
+  cursor: crosshair;
+}
+.t-ink {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke: #ffdd98;
+  filter: drop-shadow(0 0 4px #ffae5677);
+}
+.t-ink.recognised {
+  stroke: #dffff2;
+  filter: drop-shadow(0 0 5px #57ffed);
+}
+.t-foot .t-row {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+@media (max-width: 820px) and (min-height: 551px) {
+  .t-head {
+    top: 12px;
+  }
+  .t-title {
+    top: 52px;
+    max-width: 96%;
+  }
+  .t-title strong {
+    font-size: clamp(20px, 5.6vw, 27px);
+  }
+  .t-foot {
+    bottom: max(15px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 620px) {
+  .tide {
+    font-size: 12px;
+  }
+  .tide .t-btn {
+    font-size: 12px;
+    padding: 6px 9px;
+    min-height: 39px;
+    gap: 5px;
+  }
+  .tide .square {
+    width: 34px;
+    height: 34px;
+  }
+  .tide button svg {
+    width: 16px;
+    height: 16px;
+  }
+  .t-foot,
+  .t-row {
+    gap: 6px;
+  }
+  .t-mix {
+    min-width: 0;
+    max-width: 33vw;
+  }
+  .t-mix small {
+    font-size: 10px;
+  }
+  .t-line {
+    font-size: 16px;
+    max-width: 93vw;
+  }
+  .t-label {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+  .t-seed input {
+    width: 86px;
+  }
+}
+@media (max-width: 420px) {
+  .t-mix strong {
+    display: block;
+  }
+  .tide input[type='range'] {
+    width: 32vw;
+  }
+  .tide .t-btn svg {
+    display: none;
+  }
+  .t-mix {
+    width: 29vw;
+  }
+}
+@media (max-height: 550px) {
+  .tide .square {
+    width: 29px;
+    height: 29px;
+  }
+  .t-head {
+    top: 5px;
+    width: 97%;
+  }
+  .t-foot,
+  .t-row {
+    gap: 4px;
+  }
+  .t-title {
+    top: 0;
+    max-width: 47%;
+  }
+  .t-title small,
+  .t-cost,
+  .t-mix small {
+    display: none;
+  }
+  .t-title strong {
+    font-size: 17px;
+  }
+  .t-label {
+    font-size: 11px;
+    padding: 1px 4px;
+  }
+  .t-foot {
+    bottom: 4px;
+  }
+  .tide .t-btn,
+  .t-seed input {
+    font-size: 12px;
+    min-height: 30px;
+    padding: 3px 8px;
+  }
+  .tide input[type='range'] {
+    height: 21px;
+  }
+  .t-line {
+    font-size: 14px;
+  }
+  .tide .t-btn svg {
+    display: none;
+  }
+  .t-mix strong {
+    display: inline;
+  }
+}

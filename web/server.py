@@ -20,6 +20,7 @@ sys.path.insert(0, str(WEB.parent / "prototype"))
 from alchemy import RECIPES, experimental_recipes
 from anatomy import MODULES
 from astral import ASTRAL
+from tide import TIDE
 from cli import G, new_world
 from economy import BUILD_COST
 from estate import (
@@ -72,6 +73,7 @@ def catalog():
         "breach": BREACH,
         "wing": WING,
         "astral": ASTRAL,
+        "tide": TIDE,
         "mirror": MIRROR,
     }
 
@@ -138,6 +140,7 @@ def snapshot(key, world, result):
     del state["bonds"]
     for uid, entity in state["entities"].items():
         entity["bond"] = world.bond_status(uid)
+        entity["tidePlaced"] = world.tide_placed(uid)
         entity["genome"]["seed"] = str(entity["genome"]["seed"])
         entity["powers"] = powers(world.entities[uid].genome)
         entity["ability"] = world.ability(uid)
@@ -151,6 +154,10 @@ ERRORS = {
     "Invalid mirror probe": "Choisissez le prisme ou le pouls.",
     "Invalid mirror side": "Désignez le véritable spécimen à gauche ou à droite.",
     "Missing mirror readings": "Relevez les deux indices avant de désigner le véritable spécimen.",
+    "Invalid tide dose": "Versez entre 20 et 80 ml d’ichor.",
+    "Invalid tide turns": "Mélangez de zéro à huit tours complets.",
+    "Invalid tide trace": "Fermez le trait en anneau ou en huit couché.",
+    "Missing tide catalyst": "Il manque une obsidienne spectrale.",
     "Invalid astral liquid": "Choisissez l’ichor primordial ou l’essence ectoplasmique.",
     "Invalid astral dose": "Versez une dose entière de 20 à 100 ml.",
     "Invalid astral path": "Tracez la couronne dans le cadre avec 5 à 300 points.",
@@ -346,7 +353,7 @@ def perform(world, action, args):
         return world.unlock_market()
     if action == "hatch":
         return world.hatch()
-    if action in ("summon", "hybridize", "incubate", "distill"):
+    if action in ("summon", "hybridize", "incubate", "distill", "tide_cast"):
         seed = args.get("seed")
         if isinstance(seed, str) and re.fullmatch(r"-?[0-9]{1,20}", seed):
             seed = int(seed)
@@ -356,6 +363,8 @@ def perform(world, action, args):
             return world.hybridize(args["first"], args["second"], seed)
         if action == "incubate":
             return world.incubate(args["archetype"], seed)
+        if action == "tide_cast":
+            return world.tide_cast(args["ichor"], args["turns"], args["path"], seed)
         if action == "distill":
             return world.distill(args["liquid"], args["dose"], args["path"], seed)
         ingredients = args["ingredients"]

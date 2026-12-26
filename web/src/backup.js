@@ -1,3 +1,4 @@
+import { validTide } from './tide-rules.js'
 import { validDraft } from './astral.js'
 import { game, read, store, studies } from './game.js'
 import { request, standalone } from './transport.js'
@@ -80,6 +81,7 @@ function validate(meta, state) {
     'orderId',
     'cycles',
     'weighing',
+    'tide',
     'astral',
   ])
   check(count(meta.time) && meta.time <= 8.64e15 && count(meta.cycles))
@@ -95,7 +97,7 @@ function validate(meta, state) {
   check(count(meta.dose) && meta.dose > 0)
   if (meta.ward != null) check(typeof meta.ward === 'string' && Object.hasOwn(state.habitats, meta.ward))
   check(
-    ['hall', 'garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper', 'crucible', 'mirror'].includes(
+    ['hall', 'garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper', 'crucible', 'mirror', 'tide'].includes(
       meta.place,
     ),
   )
@@ -107,6 +109,7 @@ function validate(meta, state) {
   )
   mix(meta.mix)
   ritual(meta.draft)
+  if (meta.tide !== undefined) check(validTide(meta.tide, state))
   if (meta.astral !== undefined) check(validDraft(meta.astral, state, game.catalog.astral))
   check(Array.isArray(meta.journal) && meta.journal.length <= 100)
   for (const entry of meta.journal) {
@@ -166,6 +169,7 @@ async function download(slot) {
     depotPose,
     ward,
     orderId = '',
+    tide,
     astral,
     weighing = null,
     place = 'hall',
@@ -187,6 +191,7 @@ async function download(slot) {
     depotPose,
     ward,
     orderId,
+    tide,
     astral,
     weighing,
     place,
@@ -262,6 +267,7 @@ export function backupTools() {
           gallery: 'Galerie des Veilleurs',
           wing: 'Aile de verre',
           crucible: 'Creuset astral',
+          tide: 'Les Marées de verre',
           mirror: 'Sas des doubles',
           whisper: 'Salon des murmures',
           hall: 'Sanctuaire',

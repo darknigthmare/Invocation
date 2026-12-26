@@ -1,0 +1,65 @@
+"""Recognise closed tidal seals by winding, not proximity to fixed landmarks."""
+import math
+
+
+def sample(motif):
+    """An accessible single stroke for each seal, also used in tests."""
+    if motif not in ("ring", "eight"):
+        raise ValueError("Invalid tide trace")
+    return [[round(500 + 400 * math.cos(i * math.pi / 32)),
+             round(500 + 350 * math.sin(i * math.pi / (16 if motif == "eight" else 32)))]
+            for i in range(65)]
+
+
+def _winding(path, x, y):
+    turns = 0
+    for i, (bx, by) in enumerate(path):
+        ax, ay = path[i - 1]
+        cross = (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+        if ay <= y < by and cross > 0:
+            turns += 1
+        if by <= y < ay and cross < 0:
+            turns -= 1
+    return turns
+
+
+def recognise(path):
+    """Match web/src/tide-rules.js exactly, including integer normalisation.
+
+    Wrap four probes once for a ring, or the two opposing pairs in opposite
+    directions for a figure eight. Bound perimeter and area to reject scribbles,
+    repeated loops and backtracking. The seam may be anywhere on the drawing.
+    """
+    if (type(path) is not list or not 7 <= len(path) <= 256
+            or any(type(p) is not list or len(p) != 2 or any(
+                type(n) is not int or not 0 <= n <= 1000 for n in p) for p in path)):
+        raise ValueError("Invalid tide trace")
+    xs, ys = zip(*path)
+    x0, y0 = min(xs), min(ys)
+    w, h = max(xs) - x0, max(ys) - y0
+    span = max(w, h)
+    if span < 220 or min(w, h) * 7 < span * 2:
+        raise ValueError("Invalid tide trace")
+    if 10000 * ((xs[-1] - xs[0])**2 + (ys[-1] - ys[0])**2) > (26 * span)**2:
+        raise ValueError("Invalid tide trace")
+    pts = [((x - x0) * 1000 // w, (y - y0) * 1000 // h) for x, y in path]
+    length = area = 0
+    for i, (x, y) in enumerate(pts):
+        a, b = pts[i - 1]
+        length += abs(x - a) + abs(y - b)
+        area += a * y - b * x
+    # Twice the signed area and the Manhattan perimeter of the closed path.
+    if 3900 <= length <= 5500 and 1120000 <= abs(area) <= 1890000:
+        direction = 1 if area > 0 else -1
+        if all(_winding(pts, *p) == direction for p in
+               [(500, 500), (230, 500), (770, 500), (500, 230), (500, 770)]):
+            return "ring"
+    if 5650 <= length <= 7950 and abs(area) <= 745000:
+        for route in (pts, [(y, x) for x, y in pts]):
+            left = _winding(route, 220, 500)
+            if abs(left) != 1 or _winding(route, 780, 500) != -left:
+                continue
+            if (all(_winding(route, 220, y) == left and _winding(route, 780, y) == -left
+                    for y in (335, 665)) and any(320 <= x <= 680 and 320 <= y <= 680 for x, y in route)):
+                return "eight"
+    raise ValueError("Invalid tide trace")

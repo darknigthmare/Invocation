@@ -13,6 +13,8 @@ if __package__:
 else:
     import server
 
+from tide_trace import sample
+
 
 class SimulationTests(unittest.TestCase):
     def setUp(self):
@@ -974,6 +976,57 @@ class SimulationTests(unittest.TestCase):
         with self.assertRaises(server.ActionError):
             self.act("claim", id="expedition")
 
+    def test_tide_cast_ignores_forged_decisions_and_applies_pollution_once(self):
+        request = dict(ichor=70, turns=1, path=sample("eight"), seed="18446744073709551615")
+        uid = self.act("tide_cast", **request, family="INF-3", inventory={}, vials={},
+                       motif="ring", tidePlaced=True, pollution=0, stability=1.0)
+        ray = self.state["entities"][uid]
+        self.assertEqual(ray["tide"], {**request, "motif": "eight", "pollution": 30})
+        self.assertEqual((ray["genome"]["family"], ray["genome"]["version"]), ("AQU-105", 7))
+        self.assertEqual((ray["genome"]["stability"], ray["anatomy"]["eyes"]), (.7, 4))
+        self.assertFalse(ray["tidePlaced"])
+        self.assertEqual(ray["contamination"], 0)
+        self.assertEqual(self.state["vials"], {"LIQ-001": 30, "LIQ-002": 70})
+        self.assertEqual(self.state["inventory"], {**server.STARTER, "MIN-001": 4, "LIQ-001": 2, "LIQ-002": 2})
+        self.assertEqual(self.act("claim", id="tide", reward=9999), 85)
+        self.act("build_habitat", name="Bassin", rig="serpentine")
+        self.assertEqual(self.state["credits"], 505)
+        self.act("transfer", uid=uid, habitat="Bassin")
+        self.act("load")
+        self.assertTrue(self.state["entities"][uid]["tidePlaced"])
+        self.assertEqual(self.state["entities"][uid]["contamination"], 30)
+        self.act("clean", habitat="Bassin")
+        self.act("transfer", uid=uid, habitat="Bassin")
+        self.assertEqual(self.state["entities"][uid]["contamination"], 0)
+        again = self.act("tide_cast", **ray["tide"])
+        self.assertEqual(self.state["entities"][again]["genome"], ray["genome"])
+        self.assertEqual(self.state["vials"], {"LIQ-001": 60, "LIQ-002": 40})
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="tide")
+
+    def test_tide_invalid_gesture_stock_or_expedition_cannot_spend_liquid(self):
+        request = dict(ichor=50, turns=4, path=sample("ring"), seed="42")
+        self.act("trade", ingredient="LIQ-002", quantity=2, buy=False)
+        self.act("distill", liquid="LIQ-002", dose=51, path=server.catalog()["astral"]["points"], seed=50)
+        snapshot = self.state
+        for edits, text in (({}, "flacon"), ({"ichor": False}, "ml"), ({"turns": 9}, "tours"),
+                            ({"seed": True}, "64 bits"), ({"path": []}, "anneau")):
+            with self.assertRaisesRegex(server.ActionError, text):
+                self.act("tide_cast", **{**request, **edits})
+        self.act("load")
+        self.assertEqual(snapshot, self.state)
+        self.act("depart", theme="void")
+        request["ichor"] = 51
+        with self.assertRaisesRegex(server.ActionError, "Revenez"):
+            self.act("tide_cast", **request)
+        self.act("return")
+        uid = self.act("tide_cast", **request)
+        self.assertEqual(self.state["vials"], {"LIQ-001": 49, "LIQ-002": 0})
+        self.assertEqual(self.state["entities"][uid]["tide"]["pollution"], 0)
+        self.act("trade", ingredient="MIN-001", quantity=4, buy=False)
+        with self.assertRaisesRegex(server.ActionError, "obsidienne"):
+            self.act("tide_cast", **request)
+
     def test_distillation_is_authoritative_and_replay_survives_unused_liquid(self):
         points = server.catalog()["astral"]["points"]
         request = dict(liquid="LIQ-001", seed="18446744073709551615", dose=60, path=points)
@@ -1193,6 +1246,18 @@ class HTTPTests(unittest.TestCase):
         for nodes in data["realms"].values():
             self.assertEqual(len(set(nodes)), 3)
             self.assertTrue(set(nodes) <= set(data["market"]))
+
+    def test_tide_catalog_matches_starter_and_core_rig(self):
+        data = json.loads(self.request("GET", "/api/catalog"))
+        self.assertEqual(data["tide"], {
+            "family": "AQU-105", "liquids": ["LIQ-001", "LIQ-002"], "catalyst": "MIN-001",
+            "volume": 100, "minimum": 20, "maximum": 80, "optimal": 4, "maxTurns": 8,
+        })
+        self.assertEqual(next(r["pack"] for r in data["creatures"] if r["id"] == "AQU-105"), "CORE")
+        self.assertEqual(next(r["rig"] for r in data["rigs"] if r["id"] == "AQU-105"), "serpentine")
+        self.assertEqual(data["buildCosts"]["serpentine"], 80)
+        for key in data["tide"]["liquids"] + [data["tide"]["catalyst"]]:
+            self.assertGreater(server.STARTER[key], 0)
 
     def test_astral_crown_and_catalog_references(self):
         data = json.loads(self.request("GET", "/api/catalog"))

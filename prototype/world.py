@@ -6,6 +6,8 @@ from affinity import invoke_affinity
 from simulation import Genome
 from anatomy import resolve, MODULES
 import astral
+import brewing
+import tide
 import bonds
 import mirror as doubles
 from packs import active_families
@@ -48,6 +50,7 @@ CONTRACTS = {
     "bond": ("À l’unisson", "Répondre aux trois demandes d’un même résident au salon des murmures.", 1, 55),
     "dragon": ("Le Dragon des failles", "Invoquer un dragon des failles au Creuset astral.", 1, 65),
     "mirror": ("Le Sas des doubles", "Démasquer une imitation et terminer la traversée du sas.", 1, 75),
+    "tide": ("Les Marées de verre", "Invoquer une raie spectrale avec deux liquides.", 1, 85),
 }
 
 @dataclass
@@ -78,6 +81,7 @@ class Entity:
     egg_seed: str | None = None
     echo_of: str | None = None
     astral: dict | None = None
+    tide: dict | None = None
 
     @classmethod
     def restore(cls, row):
@@ -463,6 +467,7 @@ class World:
             "warden": self.sealed,
             "architect": self.wing["harvests"],
             "bond": sum(bonds.bonded(record) for record in self.bonds.values()),
+            "tide": sum(e.tide is not None for e in entities),
             "dragon": sum(e.astral is not None for e in entities),
             "mirror": len(self.reports),
         }
@@ -913,23 +918,27 @@ class World:
         if "CORE" not in self.enabled_packs:
             raise ValueError("Unavailable archetype")
         genome, anatomy, personality, recipe = astral.distill(liquid, dose, path, seed)
-        crystal = astral.ASTRAL["crystal"]
-        remaining = self.vials[liquid] - dose
-        if self.inventory.get(crystal, 0) < 1:
-            raise ValueError("Missing astral crystal")
-        if remaining < 0 and self.inventory.get(liquid, 0) < 1:
-            raise ValueError("Missing astral vial")
-
         uid = str(uuid4())
         specimen = Entity(genome, anatomy=anatomy, personality=personality, astral=recipe)
-        if remaining < 0:
-            self.inventory[liquid] -= 1
-            remaining += 100
-        self.vials[liquid] = remaining
-        self.inventory[crystal] -= 1
+        brewing.consume(self, astral.ASTRAL["crystal"], {liquid: dose})
         self.entities[uid] = specimen
         self._record("distill", f"Creuset astral · Dragon des failles · {dose} ml · Précision {recipe['score']} %.",
                      entity=uid, liquid=liquid, dose=dose, score=recipe["score"])
+        return uid
+
+    def tide_cast(self, ichor, turns, path, seed):
+        if self.expedition is not None:
+            raise ValueError("Already exploring")
+        if "CORE" not in self.enabled_packs:
+            raise ValueError("Unavailable archetype")
+        genome, anatomy, personality, recipe = tide.cast(ichor, turns, path, seed)
+        uid = str(uuid4())
+        specimen = Entity(genome, anatomy=anatomy, personality=personality, tide=recipe)
+        brewing.consume(self, tide.TIDE["catalyst"], tide.amounts(ichor))
+        self.entities[uid] = specimen
+        motif = "Anneau" if recipe["motif"] == "ring" else "Huit"
+        self._record("tide_cast", f"Marées de verre · Raie spectrale · {motif} · {ichor} ml d’ichor.",
+                     entity=uid, ichor=ichor, turns=turns, motif=recipe["motif"])
         return uid
 
     def summon(self, glyphs, ingredients, seed, *, experimental=False, archetype=None):
@@ -1153,7 +1162,19 @@ class World:
             raise ValueError("Mirror reserved")
         self._place(uid, self._destination(uid, habitat), habitat)
 
+    def tide_placed(self, uid):
+        # The only ways out of a habitat are escape and recall. A recall
+        # leaves a durable bond, so no additional save flag can go stale.
+        e = self.entities[uid]
+        return e.tide is not None and (e.habitat is not None or e.escaped or uid in self.bonds)
+
     def _place(self, uid, entity, habitat):
+        if entity.tide and not self.tide_placed(uid):
+            penalty = min(entity.tide["pollution"], 100 - entity.contamination)
+            entity.contamination += penalty
+            if penalty:
+                self._record("tide_pollution", f"Première immersion · Contamination +{penalty}.",
+                             entity=uid, habitat=habitat, contamination=penalty)
         if entity.escaped:
             self._record("recovery", "Spécimen reconfiné.", entity=uid, habitat=habitat)
         entity.habitat = habitat
@@ -1257,7 +1278,7 @@ class World:
         if isinstance(d.get("wing"), dict) and "scout" not in d["wing"]:
             d["wing"]["scout"] = new_scout()
         world = cls(**d)
-        astral.validate_dragons(world)
+        brewing.validate(world)
         doubles.validate(world)
         if not valid_wing(world.wing, world.cycles):
             raise ValueError("Invalid glass wing")
