@@ -1,3 +1,4 @@
+import { request } from './transport.js'
 export const studies = [
   [
     'summon',
@@ -96,6 +97,8 @@ export const game = {
       room: 'physical',
       bed: 0,
       relic: 'hourglass',
+      eggType: 'INF-3',
+      eggSeed: '42',
       trait: 'head',
       second: '',
       value: '',
@@ -136,9 +139,7 @@ export const game = {
   },
   async init() {
     if (this.catalog) return
-    const c = await fetch('/api/catalog')
-      .then((r) => r.json())
-      .catch(() => null)
+    const c = await request()
     if (!c?.ingredients) throw Error('Serveur de jeu inaccessible. Démarrez web/server.py.')
     this.catalog = c
     this.byId = Object.fromEntries(
@@ -184,13 +185,7 @@ export const game = {
     try {
       const file = slot ? read(slot) : null
       const save = action === 'new' ? null : slot ? file?.save : this.save
-      const data = await fetch('/api/action', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ save, action, args }),
-      })
-        .then((r) => r.json())
-        .catch(() => null)
+      const data = await request({ save, action, args })
       if (!data?.state) throw Error(data?.error || 'Connexion au serveur interrompue. Réessayez.')
       this.state = data.state
       this.save = data.save
@@ -242,13 +237,15 @@ export const game = {
         this.place = 'hall'
       }
       this.cycles = Math.max(this.cycles, this.state.cycles)
-      if (action === 'summon' || action === 'hybridize') {
+      if (action === 'summon' || action === 'hybridize' || action === 'hatch') {
         this.uid = data.result
         this.journal.unshift({ uid: this.uid, cycle: this.cycles, args })
         this.journal.length = Math.min(100, this.journal.length)
         this.form.rig = this.entity.genome.rig
-        this.form.glyphs = []
-        this.form.path = []
+        if (action !== 'hatch') {
+          this.form.glyphs = []
+          this.form.path = []
+        }
       }
       for (const [id, n] of Object.entries(this.form.ingredients)) {
         const max = this.state.inventory[id] || 0

@@ -488,3 +488,54 @@
   color: #ffddc6;
   margin-top: 3px;
 }
+
+.charges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.charge {
+  --tint:#ffd190;
+  background: linear-gradient(115deg, #c8832a25, #b88e390b);
+  display: grid;
+  grid-template-columns: 20px auto 1fr;
+  gap: 9px;
+  align-items: center;
+  padding: 14px;
+  color: var(--tint);
+  font-size: 14px;
+}
+.charge.dark {
+  --tint:#addcff;
+  background: linear-gradient(115deg, #4b91de30, #335d8a0a);
+}
+.charge.lit {
+  box-shadow: inset 0 2px var(--tint);
+}
+.charge b {
+  text-align: right;
+  font-size: 12px;
+}
+.charge progress {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 5px;
+  accent-color: var(--tint);
+}
+.charge progress::-webkit-progress-value {
+  background: var(--tint);
+}
+.charge progress::-webkit-progress-bar {
+  background: #242730;
+}
+@media (max-width: 500px) {
+  .charge {
+    padding: 9px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .charge b {
+    font-size: 11px;
+  }
+}

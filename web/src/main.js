@@ -1,6 +1,8 @@
 import './edition.css'
 import './estate.css'
 import './comparator.css'
+import { eggType } from './nursery.js'
+import { standalone } from './transport.js'
 import { compare } from './comparator.js'
 import {
   estate,
@@ -54,7 +56,7 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.3.0</span>'
+    '<span>v0.4.0</span>'
 }
 function menu() {
   const auto = read('auto')
@@ -185,7 +187,12 @@ function updateHUD() {
 }
 function draw(keep = false) {
   if (!page || page === 'observe' || page === 'trace' || page === 'compare' || page === 'admire') return
-  if (playing) scene.displayRelic(page === 'alchemy' && tab === 'relics' ? g.form.relic : undefined)
+  if (playing) {
+    const show = page === 'alchemy'
+    scene.displayRelic(
+      show && tab === 'relics' ? g.form.relic : show && tab === 'nursery' ? 'egg-' + eggType() : undefined,
+    )
+  }
   const previous = keep ? document.activeElement?.dataset.act : null
   const scroll = keep ? $('.body')?.scrollTop : 0
   const isStation = !!stations[page] || page === 'bed' || page === 'devices'
@@ -269,10 +276,24 @@ function go(id, section = id) {
   scene.visit(id)
   open(id, section)
 }
+async function initGame() {
+  if (!standalone || g.catalog) return g.init()
+  const loading = $('#loading'),
+    label = loading.querySelector('span')
+  const hidden = loading.hidden
+  loading.hidden = false
+  label.textContent = 'Éveil du moteur · Chargement sur cet appareil'
+  try {
+    await g.init()
+  } finally {
+    loading.hidden = hidden
+    label.textContent = 'Ouverture du sanctuaire'
+  }
+}
 async function start(slot) {
   $('#loading').hidden = false
   try {
-    await g.init()
+    await initGame()
     if (!scene) {
       const { createScene } = await import('./scene.js')
       try {
@@ -329,6 +350,7 @@ function put(id, n) {
 }
 async function act(action, args, message) {
   const before = g.escaping
+  const eggReady = g.state.egg?.ready
   const oldLog = g.state.incidents.at(-1)
   const ready = g.state.plots.filter((p) => p?.ready).length
   const claims = readyCount()
@@ -338,6 +360,7 @@ async function act(action, args, message) {
   if (g.escaping && before !== g.escaping)
     notify('Évasion ! Rétablissez le courant puis reconfinez le spécimen.')
   else if (g.unsaved) notify('Espace de sauvegarde insuffisant.')
+  else if (!eggReady && g.state.egg?.ready) notify('Éclosion prête · N pour ouvrir la nurserie')
   else if (ready < g.state.plots.filter((p) => p?.ready).length)
     notify('Floraison dans la serre · 7 pour récolter')
   else if (action === 'tick' && g.state.incidents.at(-1)?.cycle > (oldLog?.cycle ?? -1))
@@ -510,7 +533,7 @@ async function handle(command) {
       draw(true)
       break
     case 'open':
-      if (id === 'grimoire' || id === 'portal') await g.init()
+      if (id === 'grimoire' || id === 'portal') await initGame()
       open(id)
       break
     case 'travel':
@@ -729,6 +752,20 @@ async function handle(command) {
       put(f.ingredient, Math.min(f.quantity, s.inventory[f.ingredient]))
       go('ritual')
       break
+    case 'nursery':
+      go('alchemy', 'nursery')
+      break
+    case 'egg':
+      f.eggType = id
+      draw(true)
+      break
+    case 'incubate':
+      await act('incubate', { archetype: f.eggType, seed: f.eggSeed }, 'Incubation commencée')
+      sound('gem')
+      break
+    case 'hatch':
+      await manifest('hatch', { archetype: s.egg.archetype, seed: s.egg.seed })
+      break
     case 'relic':
       f.relic = id
       draw(true)
@@ -751,14 +788,14 @@ async function handle(command) {
       play.inert = title.inert = false
       scene.pause(false)
       play.classList.add('observing')
-      hud.innerHTML = `<div class="upper"><div class="location">${g.catalog.relics[f.relic].name}</div>
+      hud.innerHTML = `<div class="upper"><div class="location">${tab === 'nursery' ? 'Œuf astral · ' + cap(g.byId[eggType()].name) : g.catalog.relics[f.relic].name}</div>
         <div class="right">${ib('photo', 'Camera', 'Télécharger une photo PNG')}${ib('back-relics', 'X', 'Retour à l’atelier')}</div></div>
         <div class="viewer">Glisser pour pivoter</div>`
       break
     case 'back-relics':
       play.classList.remove('observing')
       updateHUD()
-      open('alchemy', 'relics')
+      open('alchemy', tab)
       break
     case 'gel':
     case 'recipe':
@@ -902,6 +939,12 @@ panel.addEventListener('input', (e) => {
   if (key) {
     g.form[key] = el.value
     if (key === 'seed') g.record('auto')
+    if (key === 'eggSeed') {
+      const ready = Object.entries(g.catalog.eggs[g.form.eggType].ingredients).every(
+        ([id, n]) => g.state.inventory[id] >= n,
+      )
+      $('[data-act="incubate"]').disabled = !el.value || !ready
+    }
     const submit = $('[data-act="invoke"]')
     if (submit)
       submit.disabled = !(el.value && g.form.glyphs.length === 3 && Object.keys(g.form.ingredients).length)
@@ -968,6 +1011,7 @@ document.addEventListener('keydown', (e) => {
     KeyM: g.state.expedition ? 'return' : 'open:estate',
     KeyT: g.state.expedition ? null : 'open:clock',
     KeyB: 'go:devices',
+    KeyN: g.state.expedition ? null : 'nursery',
     Tab: 'inventory',
     KeyC: 'open:contracts',
     KeyP: 'go:portal',

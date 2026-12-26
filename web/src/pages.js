@@ -1,3 +1,5 @@
+import { nursery } from './nursery.js'
+import { standalone } from './transport.js'
 import { realms } from './expeditions.js'
 import { game as g, read, settings, studies } from './game.js'
 import { btn, cap, cell, escape, field, ib, icon, meter, options, range, species, stations } from './ui.js'
@@ -302,7 +304,13 @@ function relics() {
 export function alchemy(tab) {
   const { catalog: c, state: s, form: f } = g
   const r = g.byId[f.recipe]
-  let out = tabs(tab, { alchemy: 'Préparer', recipes: 'Recettes', relics: 'Reliques' })
+  let out = tabs(tab, {
+    alchemy: 'Préparer',
+    recipes: 'Recettes',
+    relics: 'Reliques',
+    nursery: s.egg?.ready ? 'Nurserie ✦' : 'Nurserie',
+  })
+  if (tab === 'nursery') return out + nursery()
   if (tab === 'relics') return out + relics()
   if (tab === 'recipes')
     return (
@@ -406,7 +414,7 @@ function profile(e) {
   const showName = (entity) => (entity.name ? escape(entity.name) : name(entity.genome.family))
   return `<label class="field">Nom personnel
   <div class="supply"><input type="text" maxlength="32" id="nickname" value="${escape(e.name)}" placeholder="${name(e.genome.family)}">${ib('rename', 'Check', 'Enregistrer le nom')}</div></label>
-  ${dataRow('Archétype', name(e.genome.family))}${dataRow('Âge', e.age + (e.age > 1 ? ' cycles' : ' cycle'))}
+  ${dataRow('Archétype', name(e.genome.family))}${e.egg_seed != null ? dataRow('Graine d’éclosion', escape(e.egg_seed)) : ''}${dataRow('Âge', e.age + (e.age > 1 ? ' cycles' : ' cycle'))}
   ${dataRow('Cycles en habitat alimenté', e.resident_cycles)}
   ${dataRow('Repas reçus', e.meals)}
   ${dataRow('Tempérament', personality[e.personality])}
@@ -595,7 +603,7 @@ export function grimoire(tab, playing) {
               const e = g.state.entities[uid]
               if (!e) return ''
               return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + ' · Graine ' + escape(args.seed))}
-      ${note(args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
+      ${note(e.egg_seed != null ? 'Éclosion · Nurserie' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
       ${sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
       ${meter('Stabilité', e.genome.stability * 100)}
       ${list(Object.entries(e.anatomy).map(([k, v]) => dataRow(traits[k], values[v] || v)))}
@@ -700,6 +708,7 @@ export function other(page, playing) {
           dataRow('Tourner / Ranger la fiole', 'R / G'),
           dataRow('Accès aux salles', '1 – 7'),
           dataRow('Plan / Temps / Automates', 'M / T / B'),
+          dataRow('Nurserie', 'N'),
           dataRow('Réserve', 'Tab'),
           dataRow('Portail / Contrats', 'P / C'),
           dataRow('Grimoire / Études', 'J / K'),
@@ -716,6 +725,10 @@ export function other(page, playing) {
         heading('Comparateur') +
         note(
           'À partir de deux spécimens, ouvrez le Journal du grimoire ou Identité dans les habitats. Faites glisser les modèles pour les examiner sous le même angle. Le tableau des traits surligne leurs différences.',
+        ) +
+        heading('Nurserie') +
+        note(
+          'Ouvrez l’atelier puis la nurserie. Choisissez un œuf et laissez-le absorber les heures de jour et de nuit requises. Une fois la coquille fissurée, déclenchez l’éclosion et choisissez un habitat compatible.',
         ) +
         heading('Serre et automates') +
         note(
@@ -735,7 +748,7 @@ export function other(page, playing) {
         primary('close', 'Compris')
       )
     case 'credits':
-      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${small('Version 0.3.0 · Prototype jouable')}</div>`
+      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.4.0 · Prototype jouable')}</div>`
   }
 }
 export const pages = { ritual, market, alchemy, habitat, grimoire }

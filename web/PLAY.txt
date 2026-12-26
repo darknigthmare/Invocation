@@ -1,10 +1,10 @@
-ABYSSARIUM — Édition web 0.3.0
+ABYSSARIUM — Édition web 0.4.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
 la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
 avec WebGL 2. Aucun paquet Python supplémentaire à installer.
 
-Mise à jour depuis la version 0.1.0 ou 0.2.0
+Mise à jour depuis la version 0.1.0, 0.2.0 ou 0.3.0
 
   Gardez une copie de votre partie dans un emplacement manuel libre
   de l’ancien jeu, puis arrêtez l’ancien serveur avec Ctrl+C.
@@ -32,6 +32,15 @@ Lancement sous macOS et Linux
 Gardez le terminal ouvert pendant la partie. Si le navigateur ne s’ouvre
 pas, copiez l’adresse affichée par le serveur dans le navigateur.
 Arrêtez le serveur avec Ctrl+C. Le jeu fonctionne en local, hors ligne.
+
+Nurserie astrale
+
+  Appuyez sur N ou ouvrez Atelier > Nurserie. Choisissez un œuf,
+  saisissez une graine, puis lancez l’incubation. Les heures de jour
+  et de nuit chargent la coquille. Attendre fait avancer toute la
+  demeure. Lorsque les jauges sont pleines, choisissez Faire éclore.
+  Transférez le nouveau spécimen avec E puis réclamez 45 crédits avec C.
+  Le jeu en ligne et le serveur local ont des sauvegardes séparées.
 
 Première invocation
 

@@ -5,7 +5,7 @@ import json
 from affinity import invoke_affinity
 from simulation import Genome
 from anatomy import resolve, MODULES
-from estate import CROPS, DEVICES, LOG_LIMIT, PLOTS, RELICS, enchant
+from estate import CROPS, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS, egg_schedule, enchant
 import random
 import hashlib
 import re
@@ -32,6 +32,7 @@ CONTRACTS = {
     "herbarium": ("Herbier des Veilles", "Récolter chacune des trois variétés de la serre.", len(CROPS), 75),
     "mechanic": ("Mécanique occulte", "Installer un automate dans un habitat.", 1, 30),
     "watch": ("Veille autonome", "Laisser un automate intervenir dans un habitat.", 1, 45),
+    "hatching": ("Première éclosion", "Faire éclore un œuf astral à la nurserie.", 1, 45),
 }
 
 @dataclass
@@ -59,6 +60,15 @@ class Entity:
     meals: int = 0
     resident_cycles: int = 0
     activity_until: int = 0
+    egg_seed: str | None = None
+
+    @classmethod
+    def restore(cls, row):
+        # Preserve resolved anatomy, including mutations, even for an unhatched egg.
+        row["genome"] = Genome(**row["genome"])
+        if "anatomy" not in row:
+            row["anatomy"] = resolve(row["genome"])
+        return cls(**row)
 
     def clean(self):
         self.contamination = max(0, self.contamination - 40)
@@ -107,6 +117,29 @@ class Entity:
                 "territorial":"patrolling"}[self.personality]
 
 @dataclass
+class AstralEgg:
+    """A fixed future specimen, kept outside the population until manual hatching."""
+    uid: str
+    specimen: Entity
+    started: int
+    schedule: dict
+
+    @property
+    def ready_at(self):
+        return max(hours[-1] for hours in self.schedule.values())
+
+    def status(self, cycle):
+        acquired = {phase: sum(end <= cycle for end in hours) for phase, hours in self.schedule.items()}
+        total = sum(len(hours) for hours in self.schedule.values())
+        remaining = max(0, self.ready_at - cycle)
+        return {
+            "archetype": self.specimen.genome.family, "seed": self.specimen.egg_seed,
+            "started": self.started, **acquired, "growth": sum(acquired.values()) / total,
+            "remaining": remaining, "ready": remaining == 0,
+        }
+
+
+@dataclass
 class World:
     inventory: dict = field(default_factory=dict)
     entities: dict = field(default_factory=dict)
@@ -132,6 +165,7 @@ class World:
     incidents: list = field(default_factory=list)
     relics: list = field(default_factory=list)
     equipped: str | None = None
+    egg: AstralEgg | None = None
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -295,6 +329,7 @@ class World:
             "herbarium": sum(n > 0 for n in self.harvests.values()),
             "mechanic": len(devices),
             "watch": sum(d["uses"] for d in devices),
+            "hatching": self.hatches,
         }
         return [
             {"id": key, "title": title, "description": description,
@@ -537,6 +572,13 @@ class World:
             self.outages[habitat] = 0
 
     def summon(self, glyphs, ingredients, seed, *, experimental=False, archetype=None):
+        specimen = self._prepare_specimen(glyphs, ingredients, seed, experimental, archetype)
+        uid = str(uuid4())
+        self.entities[uid] = specimen
+        return uid
+
+    def _prepare_specimen(self, glyphs, ingredients, seed, experimental, archetype):
+        """Resolve the specimen and pay once, before manifestation or incubation."""
         if type(experimental) is not bool:
             raise ValueError("Invalid experimental setting")
         if archetype is not None:
@@ -551,14 +593,45 @@ class World:
             genome = invoke_affinity(glyphs, ingredients, seed)
         if any(self.inventory.get(k,0) < v for k,v in ingredients.items()):
             raise ValueError("Insufficient stock")
-        uid = str(uuid4())
-        remaining = self.inventory.copy()
-        for k,v in ingredients.items():
-            remaining[k] -= v
         from anatomy import resolve_extended
-        self.entities[uid] = Entity(genome, anatomy=resolve_extended(genome) if genome.version == 5 else resolve(genome), personality=random.Random(genome.seed).choice(["curious","docile","solitary","territorial"]))
+        anatomy = resolve_extended(genome) if genome.version == 5 else resolve(genome)
+        personality = random.Random(genome.seed).choice(["curious", "docile", "solitary", "territorial"])
+        specimen = Entity(genome, anatomy=anatomy, personality=personality)
+        remaining = self.inventory.copy()
+        for key, count in ingredients.items():
+            remaining[key] -= count
         self.inventory = remaining
-        return uid
+        return specimen
+
+    @property
+    def hatches(self):
+        return sum(entity.egg_seed is not None for entity in self.entities.values())
+
+    def incubate(self, archetype, seed):
+        if self.egg is not None:
+            raise ValueError("Nursery occupied")
+        if not isinstance(archetype, str) or archetype not in EGGS:
+            raise ValueError("Unknown astral egg")
+        if type(seed) is not int or not -(2**63) <= seed < 2**64:
+            raise ValueError("Invalid egg seed")
+        schedule = egg_schedule(archetype, self.cycles)
+        specimen = self._prepare_specimen(
+            ["origin", "form", "stability"], EGGS[archetype]["ingredients"], seed,
+            experimental=True, archetype=archetype,
+        )
+        specimen.egg_seed = str(seed)
+        self.egg = AstralEgg(str(uuid4()), specimen, self.cycles, schedule)
+        self._record("incubate", f"Nurserie · Œuf astral {archetype} en incubation.", archetype=archetype)
+
+    def hatch(self):
+        egg = self.egg
+        if egg is None or self.cycles < egg.ready_at:
+            raise ValueError("Egg not ready")
+        self.entities[egg.uid] = egg.specimen
+        self.egg = None
+        archetype = egg.specimen.genome.family
+        self._record("hatch", f"Nurserie · Éclosion de {archetype}.", archetype=archetype, entity=egg.uid)
+        return egg.uid
 
     def transfer(self, uid, habitat):
         entity = self.entities[uid]
@@ -577,6 +650,9 @@ class World:
 
     def tick(self):
         self.cycles += 1
+        if self.egg is not None and self.egg.ready_at == self.cycles:
+            archetype = self.egg.specimen.genome.family
+            self._record("egg_ready", f"Nurserie · Œuf {archetype} prêt à éclore.", archetype=archetype)
         for index, plot in enumerate(self.plots):
             if plot is not None and plot["ready_at"] == self.cycles:
                 kind = plot["kind"]
@@ -642,13 +718,12 @@ class World:
     @classmethod
     def load(cls,payload):
         d = json.loads(payload)
-        # Dataclass defaults fill missing fields on old saves. Never regenerate
-        # an existing resolved anatomy, including its mutations.
-        for uid, row in d["entities"].items():
-            row["genome"] = Genome(**row["genome"])
-            if "anatomy" not in row:
-                row["anatomy"] = resolve(row["genome"])
-            d["entities"][uid] = Entity(**row)
+        # Dataclass defaults fill missing fields on old saves.
+        d["entities"] = {uid: Entity.restore(row) for uid, row in d["entities"].items()}
+        if d.get("egg") is not None:
+            egg = d["egg"]
+            egg["specimen"] = Entity.restore(egg["specimen"])
+            d["egg"] = AstralEgg(**egg)
         if "power" not in d:
             d["power"] = dict.fromkeys(d["habitats"], True)
         if "cycles" not in d:

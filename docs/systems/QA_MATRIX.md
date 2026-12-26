@@ -37,3 +37,11 @@ Deux parcours complètent ce socle. `expedition_smoke.py` suit une traversée et
 - Les contrôles des catalogues ont accepté 384 ingrédients, 358 archétypes, 105 capacités et 48 recettes expérimentales. L’atelier propose aussi quatre recettes historiques.
 - Les cinq parcours Chromium ci-dessus ont réussi avec le serveur, les données, le client et la simulation extraits de l’archive de jeu 0.3.0. Playwright et les scripts de test proviennent de l’environnement de développement. Le rendu utilise SwiftShader.
 - Reprise vérifiée avec des parties créées par les distributions 0.1.0 et 0.2.0 et leur clé d’origine. La migration conserve les stocks et les génomes. La partie migrée peut équiper le sablier, récolter puis reprendre une sauvegarde.
+
+## Résultats de la livraison 0.4.0
+
+- 82 tests de simulation, 27 tests du serveur et 2 tests de navigation réussis. Les trois contrôles de données ont validé 384 ingrédients, 358 archétypes, 105 capacités et 48 recettes expérimentales.
+- Les tests de la nurserie couvrent chaque heure de départ pour les trois espèces, les ressources insuffisantes, une tentative d’éclosion prématurée, la reprise en incubation, le transfert et l’unicité de la prime. La reprise de parties locales des éditions 0.1.0, 0.2.0 et 0.3.0 a été vérifiée avec leur clé d’origine.
+- Les cinq parcours Chromium de l’édition locale couvrent le sanctuaire, la serre, les reliques, le comparateur et les trois destinations du portail. Les contrôles utilisent le rendu logiciel SwiftShader.
+- Après une installation npm à partir du fichier de verrouillage, la compilation autonome a reproduit les fichiers du déploiement temporaire Vercel. Le parcours de `static_smoke.py` a réussi sur un serveur statique local et à l’adresse publique. Il vérifie le grimoire, le rituel, le transfert, les soins, les sauvegardes manuelles et automatiques et une éclosion après reprise. Le test refuse toute requête vers une API de jeu ou une autre origine.
+- Les parties de l’édition autonome dépendent du profil du navigateur et du domaine. Les essais ne couvrent ni la migration entre domaines, ni l’intégration Git d’un compte Vercel, ni les performances sur un GPU physique.

@@ -1,10 +1,30 @@
-# Abyssarium · Édition web 0.3.0
+# Abyssarium · Édition web 0.4.0
 
 Prototype solo à la première personne, en français. Le client Three.js utilise WebGL 2 et les modules Python simulent le monde. Le jeu fonctionne hors ligne une fois compilé. Dans l’archive prête à jouer, suivre le fichier `LIRE-MOI.txt` à la racine.
 
-**Mise à jour depuis 0.1.0 ou 0.2.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
+**Mise à jour depuis 0.1.0, 0.2.0 ou 0.3.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
 
-Pour découvrir cette version, essayer la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+Pour découvrir cette version, essayer la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+
+## Déploiement sur Vercel
+
+1. Dans Vercel, importer le dépôt GitHub `darknigthmare/Invocation` ou connecter le dépôt au projet existant dans **Settings → Git**. Choisir la branche de production `main`. Conserver la racine du dépôt comme **Root Directory**, car le moteur a besoin des répertoires `data` et `prototype`.
+2. Laisser le préréglage **Other** et les commandes de [vercel.json](../vercel.json). Le site distribue uniquement `web/dist`. Les futurs envois à `main` déclenchent un déploiement lorsque l’intégration Git est active. Un déploiement temporaire de la CLI doit être rattaché à un compte Vercel avant son expiration. Ce rattachement et la connexion Git sont deux opérations distinctes.
+3. Vérifier la page d’accueil, ouvrir le grimoire et commencer une partie. Faire éclore un œuf depuis **N**, recharger la page puis choisir **Continuer**. Les images, le moteur, les polices et les données sont servis par la même origine.
+
+Pour reproduire la compilation à partir de la racine du dépôt avec Node.js 24 et npm 11, utiliser les commandes suivantes.
+
+```sh
+npm ci --include=dev --prefix web
+npm run build:static --prefix web
+npm run preview:static --prefix web
+```
+
+Le premier chargement du grimoire ou de la simulation télécharge le moteur Pyodide 0.27.7 avec Python 3.12.7. Le navigateur doit prendre en charge WebGL 2, WebAssembly, les Web Workers et le stockage local. Les fichiers compilés nécessitent un serveur HTTP ou HTTPS qui fournit le type `application/wasm`. Le worker appelle la même simulation que le serveur local. La partie et la clé de profil restent dans le navigateur. Cette protection locale ne garantit pas l’intégrité face au propriétaire de l’appareil.
+
+**Avant toute migration**, conserver l’adresse d’origine. Un autre navigateur, une autre origine, un domaine personnalisé ou un nouvel aperçu ne reprennent pas la partie. Les sauvegardes locales signées par le serveur Python restent associées à cette installation. Ne jamais copier `web/.runtime` dans un répertoire publié.
+
+Pour tester l’édition autonome depuis `web/`, lancer `python -B static_smoke.py` après `npm run build:static`. Le test exige Chromium et Playwright. Il refuse les requêtes à une API de jeu ou à un domaine externe et vérifie la reprise avec de nouveaux workers. Les deux modes de compilation remplacent le contenu de `dist`. Refaire `npm run build` pour revenir à l’édition locale.
 
 ## Lancer depuis les sources
 
@@ -17,7 +37,7 @@ npm run build
 python -B server.py --open
 ```
 
-Le serveur écoute sur `http://127.0.0.1:3000`. Garder le terminal ouvert et utiliser Ctrl+C pour l’arrêter. L’option `--open` ouvre le navigateur par défaut. Sans cette option, utiliser l’adresse affichée. Pour modifier le client à chaud, laisser le serveur Python actif et lancer `npm run dev` dans un second terminal depuis `web/`. Vite relaie les appels vers le serveur Python. Les fichiers compilés seuls ne suffisent pas pour jouer sur un hébergement statique.
+Le serveur écoute sur `http://127.0.0.1:3000`. Garder le terminal ouvert et utiliser Ctrl+C pour l’arrêter. L’option `--open` ouvre le navigateur par défaut. Sans cette option, utiliser l’adresse affichée. Pour modifier le client à chaud, laisser le serveur Python actif et lancer `npm run dev` dans un second terminal depuis `web/`. Vite relaie les appels vers le serveur Python. Pour un hébergement statique, utiliser la commande `npm run build:static` décrite plus haut.
 
 ## Premiers pas
 
@@ -26,6 +46,18 @@ Le serveur écoute sur `http://127.0.0.1:3000`. Garder le terminal ouvert et uti
 3. Appuyer sur E pour transférer le diablotin dans l’enclos physique. Dans **Habitats → Soins**, le nourrir, jouer avec lui, le soigner et avancer de dix cycles. Récolter la cendre infernale et la vendre au marché, ou la réserver pour une invocation.
 4. Fermer le panneau avec Échap, appuyer sur C et encaisser la prime **Première ration**. Consulter **Grimoire → Études** pour progresser jusqu’à l’hybridation. Le journal conserve les cent dernières créations avec leurs graines et compositions. La graine saisie sert à reproduire le rituel. La valeur longue du génome correspond au résultat calculé.
 5. Fermer le panneau et ouvrir le plan avec **M**. Les sept destinations donnent accès aux salles et au portail. Depuis le menu principal, **La demeure** permet de choisir directement une salle. Cette entrée reprend la sauvegarde automatique si elle existe. Une traversée en cours reprend dans la dimension visitée.
+
+## Nurserie astrale
+
+Utiliser **N** ou **Atelier → Nurserie** pour choisir un œuf et sa graine. Les matériaux indiqués sont prélevés une seule fois, à la mise en incubation. Les heures de jour comptent de 6 h à 18 h et celles de nuit de 18 h à 6 h. Le jeu conserve les heures déjà acquises, même après rechargement.
+
+| Espèce | Jour | Nuit | Éclosion possible pour un départ à 18 h |
+| --- | ---: | ---: | --- |
+| Diablotin INF-3 | 3 h | 3 h | Le lendemain à 9 h |
+| Cerbère INF-4 | 4 h | 2 h | Le lendemain à 10 h |
+| Fantôme SPE-1 | 2 h | 4 h | Le lendemain à 8 h |
+
+Observer la coquille en 3D ou avancer par étapes avec l’horloge. **Attendre** avance aussi les besoins des résidents et les pannes. Choisir **Faire éclore** quand les deux jauges sont pleines. Le nouvel individu apparaît au cercle. Utiliser **E** pour choisir une cellule compatible et **C** pour encaisser la prime de première éclosion. Le journal conserve la graine et l’origine de la créature.
 
 ## Serre des Veilles
 
@@ -80,10 +112,11 @@ Dans **Habitats → Identité**, donner un nom de 32 caractères maximum, consig
 
 Avec deux spécimens issus de packs actifs, choisir **Comparer en 3D** dans **Grimoire → Journal** ou **Habitats → Identité**. Changer l’un des sujets avec les listes, pivoter ensemble avec la souris ou les flèches et consulter **Comparer les traits → Différences seules**. Échap ferme d’abord le tableau puis la visionneuse. Le temps reste suspendu pendant la comparaison.
 
-Les dix **Études** font progresser le rang. Les dix **Contrats** offrent chacun une prime à encaisser une fois par partie avec **C**. Six portent sur le premier repas, l’élevage de deux archétypes différents pendant dix cycles chacun en habitat alimenté, la mutation, l’hybridation, une première expédition complète puis l’exploration complète des trois dimensions.
+Les dix **Études** font progresser le rang. Les onze **Contrats** offrent chacun une prime à encaisser une fois par partie avec **C**. Six portent sur le premier repas, l’élevage de deux archétypes différents pendant dix cycles chacun en habitat alimenté, la mutation, l’hybridation, une première expédition complète puis l’exploration complète des trois dimensions.
 
-| Nouveau contrat | Objectif | Prime en crédits |
+| Contrat | Objectif | Prime en crédits |
 | --- | --- | ---: |
+| Première éclosion | Faire éclore un œuf astral | 45 |
 | Première floraison | Récolter une première vasque | 25 |
 | Herbier des Veilles | Récolter les trois variétés | 75 |
 | Mécanique occulte | Équiper une cellule | 30 |
@@ -99,6 +132,7 @@ Les dix **Études** font progresser le rang. Les dix **Contrats** offrent chacun
 | R, G | Tourner ou ranger une fiole prise en réserve |
 | 1 à 7 | Rejoindre la réserve, l’atelier, le rituel, les habitats, le grimoire, le portail ou la serre |
 | M | Ouvrir le plan de la demeure ou préparer le retour d’une expédition |
+| N | Ouvrir la nurserie de l’atelier |
 | T, B | Consulter l’horloge ou gérer les automates |
 | Tab, I | Accéder à la réserve ou au marché |
 | P, C | Ouvrir le portail ou les contrats |
@@ -134,13 +168,13 @@ Le serveur vérifie la signature de l’état du monde. Celui-ci comprend les cy
 
 **État précédent** apparaît dans les sauvegardes quand une copie de secours est disponible. L’autosauvegarde tente de conserver la dernière version du monde avant modification, y compris les cycles automatiques. Une préparation seule ne fait pas tourner cette copie. L’espace libre du navigateur limite cette protection. Les emplacements manuels permettent de conserver une étape plus ancienne.
 
-Pour reprendre une partie 0.1.0 ou 0.2.0, ou déplacer l’installation sur le même ordinateur, suivre ces étapes.
+Pour reprendre une partie 0.1.0, 0.2.0 ou 0.3.0, ou déplacer l’installation sur le même ordinateur, suivre ces étapes.
 
 1. Avant de changer de version, ouvrir la partie dans l’ancien jeu et la conserver dans un emplacement manuel libre avec **F2**. Arrêter le serveur avec Ctrl+C et conserver l’ancien dossier. La clé privée `web/.runtime/save.key` est créée au premier démarrage. Garder cette clé confidentielle.
 2. Si le jeu est décompressé dans un nouveau dossier, y copier le dossier caché `web/.runtime` de l’ancienne installation au même endroit **avant le premier lancement**. Préserver toute clé existante qui servirait à d’autres parties.
 3. Utiliser le même profil de navigateur et la même origine, soit le même protocole, le même nom d’hôte et le même port. Le navigateur distingue `localhost` de `127.0.0.1` et le port de Vite du port 3000. Choisir **Continuer** ou **Charger une partie**.
 
-La reprise initialise trois vasques vides, sans automate installé ni événement antérieur dans le registre. La version 0.2.0 conserve le nombre de cycles et les expéditions en cours. Si une sauvegarde 0.1.0 ne contient aucun compteur de cycles, l’horloge se fonde sur l’âge du plus ancien spécimen ou démarre au cycle zéro en son absence.
+Une partie issue de la 0.3.0 conserve notamment les plantations, les automates, les reliques et le registre. La nurserie commence vide pour les anciennes parties. Depuis les versions 0.1.0 et 0.2.0, la reprise initialise trois vasques vides, sans automate installé ni événement antérieur dans le registre. La version 0.2.0 conserve le nombre de cycles et les expéditions en cours. Si une sauvegarde 0.1.0 ne contient aucun compteur de cycles, l’horloge se fonde sur l’âge du plus ancien spécimen ou démarre au cycle zéro en son absence.
 
 **Si la partie manque dans le menu**, vérifier le profil et l’adresse du jeu. **Si le serveur refuse la partie**, vérifier la clé d’origine avant de recommencer. La clé seule ne contient aucune partie. Supprimer les données du site ou quitter une session privée peut faire perdre les sauvegardes. Le serveur Python est prévu pour un usage local.
 
@@ -156,7 +190,7 @@ Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur et l
 | `python -B comparison_smoke.py` | Dosage, reprise de la préparation, comparaison de deux morphologies, photo, portrait mobile et copie de secours |
 | `python -B relic_smoke.py` | Examen des trois reliques, forge, équipement, retrait et effet persistant du sablier sur une seule plantation |
 
-Après compilation, `python -B package_game.py ../Abyssarium-Web-0.3.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
+Après compilation, `python -B package_game.py ../Abyssarium-Web-0.4.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
 
 Contrôles du prototype depuis la racine du dépôt.
 

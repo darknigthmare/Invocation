@@ -1,0 +1,7 @@
+Abyssarium · Édition autonome
+Le moteur distribue le paquet Pyodide 0.27.7 (MPL 2.0) et CPython 3.12.7.
+Sources et scripts de compilation du moteur sans modification locale
+https://github.com/pyodide/pyodide/tree/0.27.7
+https://github.com/python/cpython/tree/v3.12.7
+Les fichiers Pyodide.txt et Python.txt contiennent les licences correspondantes.
+Les autres fichiers de ce répertoire couvrent les polices, Three.js et les icônes Lucide.

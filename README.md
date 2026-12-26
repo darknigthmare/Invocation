@@ -4,9 +4,13 @@ Dans cette simulation solo à la première personne, vous dirigez une demeure d�
 
 ## Jouer dans le navigateur
 
-La [version web jouable 0.3.0](web/README.md) associe Three.js, WebGL 2 et la simulation Python. Elle fonctionne en local, hors ligne après compilation. Dans l’archive prête à jouer, suivez `LIRE-MOI.txt`. Depuis les sources, consultez le [guide de lancement](web/README.md#lancer-depuis-les-sources).
+La [version 0.4.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
 
-**Vous avez déjà une partie en 0.1.0 ou 0.2.0 ?** [Conservez la clé locale et les données du navigateur](web/README.md#sauvegardes) avant de changer d’installation.
+**Pour publier sur Vercel**, importer ce dépôt depuis la racine avec la branche `main`. Le fichier [vercel.json](vercel.json) configure la compilation et le répertoire public. Suivre le [guide Vercel](web/README.md#déploiement-sur-vercel) pour les vérifications. Aucune clé de jeu à configurer.
+
+**Pour retrouver une partie locale 0.1.0, 0.2.0 ou 0.3.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
+
+**Nouveau · La Nurserie astrale.** Depuis la demeure, appuyer sur **N** ou choisir **Atelier → Nurserie**. Incuber un diablotin, un cerbère ou un fantôme. Guetter les premières fissures, puis faire éclore le spécimen et le transférer en habitat. Un œuf mature peut attendre le retour d’une expédition.
 
 Depuis le menu, choisissez **La demeure → Serre**. Le jeu commence à 18 h. Un lys de lune planté à cette heure donne deux obsidiennes spectrales en quatre cycles. La lumière évolue dans la serre et le sanctuaire. Pendant vos expéditions, des automates peuvent nourrir les résidents, nettoyer les cellules et rétablir le courant. Le registre conserve les 64 derniers événements de la demeure.
 

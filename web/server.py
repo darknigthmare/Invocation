@@ -21,7 +21,7 @@ from alchemy import RECIPES, experimental_recipes
 from anatomy import MODULES
 from cli import G, new_world
 from economy import BUILD_COST, market_catalog
-from estate import CROPS, DEVICES, RELICS, clock, plot_status
+from estate import CROPS, DEVICES, EGGS, RELICS, clock, plot_status
 from habitats import KEYS, defaults
 from packs import manifest
 from power_profiles import resolve_powers
@@ -60,6 +60,7 @@ def catalog():
         "crops": CROPS,
         "devices": DEVICES,
         "relics": RELICS,
+        "eggs": EGGS,
     }
 
 
@@ -110,6 +111,8 @@ def snapshot(key, world, result):
     state["expeditionBonus"] = world.expedition_bonus
     state["clock"] = clock(world.cycles)
     state["plots"] = [plot_status(plot, world.cycles) for plot in world.plots]
+    state["egg"] = world.egg.status(world.cycles) if world.egg else None
+    state["hatches"] = world.hatches
     for uid, entity in state["entities"].items():
         entity["genome"]["seed"] = str(entity["genome"]["seed"])
         entity["powers"] = powers(world.entities[uid].genome)
@@ -118,6 +121,10 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Nursery occupied": "Un œuf est déjà dans la nurserie.",
+    "Unknown astral egg": "Cette espèce ne possède pas d’œuf astral.",
+    "Invalid egg seed": "La graine doit être un nombre entier sur 64 bits.",
+    "Egg not ready": "Aucun œuf n’est prêt à éclore.",
     "Invalid relic": "Relique inconnue.",
     "Already crafted": "Cette relique a déjà été fabriquée.",
     "Unowned relic": "Fabriquez cette relique avant de l’équiper.",
@@ -216,7 +223,9 @@ def perform(world, action, args):
         return world.interact(args["uid"], action)
     if action == "unlock_market":
         return world.unlock_market()
-    if action in ("summon", "hybridize"):
+    if action == "hatch":
+        return world.hatch()
+    if action in ("summon", "hybridize", "incubate"):
         seed = args.get("seed")
         if isinstance(seed, str) and re.fullmatch(r"-?[0-9]{1,20}", seed):
             seed = int(seed)
@@ -224,6 +233,8 @@ def perform(world, action, args):
             raise ActionError("La graine doit être un nombre entier sur 64 bits.")
         if action == "hybridize":
             return world.hybridize(args["first"], args["second"], seed)
+        if action == "incubate":
+            return world.incubate(args["archetype"], seed)
         ingredients = args["ingredients"]
         glyphs = args.get("glyphs", G)
         if not isinstance(ingredients, dict) or not isinstance(glyphs, list):

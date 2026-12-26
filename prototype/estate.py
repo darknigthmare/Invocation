@@ -1,4 +1,4 @@
-"""Time, enchanted planters, relics and habitat equipment for the fictional estate."""
+"""Time, astral eggs, enchanted planters and equipment for the fictional estate."""
 from math import cos, tau
 
 
@@ -53,6 +53,12 @@ RELICS = {
     },
 }
 
+EGGS = {
+    "INF-3": {"ingredients": {"MIN-001": 1, "POU-004": 1}, "light": 3, "dark": 3},
+    "INF-4": {"ingredients": {"MIN-001": 2, "ANA-001": 1}, "light": 4, "dark": 2},
+    "SPE-1": {"ingredients": {"MIN-002": 1, "LIQ-002": 1}, "light": 2, "dark": 4},
+}
+
 PLOTS = 3
 LOG_LIMIT = 64
 START_HOUR = 18
@@ -62,6 +68,17 @@ def clock(cycle):
     day, hour = divmod(START_HOUR + cycle, 24)
     daylight = round((1 - cos(tau * hour / 24)) / 2, 6)
     return {"day": day + 1, "hour": hour, "daylight": daylight}
+
+
+def egg_schedule(archetype, started):
+    """Keep the end cycles of the six hours that charge the astral egg."""
+    recipe = EGGS[archetype]
+    schedule = {"light": [], "dark": []}
+    for cycle in range(started, started + 24):
+        phase = "light" if 6 <= (START_HOUR + cycle) % 24 < 18 else "dark"
+        if len(schedule[phase]) < recipe[phase]:
+            schedule[phase].append(cycle + 1)
+    return schedule
 
 
 def _gain(kind, cycle, boosted):

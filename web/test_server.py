@@ -29,6 +29,82 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_pre_nursery_save_preserves_the_estate_and_expedition(self):
+        uid = self.summon()
+        self.act("transfer", uid=uid, habitat="physical")
+        self.act("craft_relic", id="hourglass")
+        self.act("equip_relic", id="hourglass")
+        self.act("sow", index=2, kind="star")
+        self.act("install", habitat="physical", device="backup")
+        self.act("claim", id="mechanic")
+        self.act("depart", theme="inferno")
+        self.act("collect", index=0)
+        self.act("tick", count=2)
+        legacy = json.loads(server.restore(self.key, self.save).dump())
+        del legacy["egg"], legacy["entities"][uid]["egg_seed"]
+        payload = "v1:" + base64.urlsafe_b64encode(json.dumps(legacy).encode()).decode()
+        self.save = payload + "." + server.signature(self.key, payload)
+        before = self.state
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.assertIsNone(self.state["egg"])
+        self.assertIsNone(self.state["entities"][uid]["egg_seed"])
+        self.assertEqual(self.state["hatches"], 0)
+        self.act("return")
+        self.act("incubate", archetype="SPE-1", seed=7)
+        self.assertEqual(self.state["egg"]["remaining"], 12)
+
+    def test_nursery_matures_on_expedition_and_requires_manual_hatching(self):
+        seed = str(2**64 - 1)
+        self.act("incubate", archetype="INF-3", seed=seed, ingredients={}, ready=True, remaining=0)
+        self.assertEqual(self.state["inventory"]["MIN-001"], server.STARTER["MIN-001"] - 1)
+        self.assertEqual(self.state["inventory"]["POU-004"], server.STARTER["POU-004"] - 1)
+        self.assertEqual(self.state["egg"], {
+            "archetype": "INF-3", "seed": seed, "started": 0, "light": 0, "dark": 0,
+            "growth": 0, "remaining": 15, "ready": False,
+        })
+        self.act("depart", theme="void")
+        self.act("tick", count=12)
+        before = self.state
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.assertEqual(self.state["egg"]["remaining"], 3)
+        self.assertEqual(self.state["egg"]["growth"], 0.5)
+        self.act("tick", count=3)
+        self.assertTrue(self.state["egg"]["ready"])
+        self.assertEqual(self.state["incidents"][-1]["type"], "egg_ready")
+        self.assertFalse(self.state["entities"])
+        with self.assertRaises(server.ActionError):
+            self.act("hatch")
+        self.act("return")
+        uid = self.act("hatch", seed="1", archetype="SPE-1")
+        born = self.state["entities"][uid]
+        self.assertEqual(born["egg_seed"], seed)
+        self.assertEqual(born["genome"]["family"], "INF-3")
+        self.assertEqual(born["ability"], "ember")
+        self.assertEqual(len(born["powers"]), 3)
+        self.act("transfer", uid=uid, habitat="physical")
+        self.assertEqual(self.act("claim", id="hatching"), 45)
+        self.act("load")
+        self.assertEqual(self.state["hatches"], 1)
+        self.assertIsNone(self.state["egg"])
+        self.assertEqual(self.state["entities"][uid]["habitat"], "physical")
+        with self.assertRaises(server.ActionError):
+            self.act("hatch")
+
+    def test_invalid_egg_inputs_and_early_hatch_do_not_change_previous_save(self):
+        for archetype, seed in (("INF-1", 1), ([], 1), ("INF-4", True), ("SPE-1", str(2**64))):
+            with self.assertRaises(server.ActionError):
+                self.act("incubate", archetype=archetype, seed=seed)
+        self.act("incubate", archetype="SPE-1", seed="0")
+        before = self.state
+        with self.assertRaises(server.ActionError):
+            self.act("hatch", ready=True, growth=1)
+        with self.assertRaises(server.ActionError):
+            self.act("incubate", archetype="INF-4", seed=6)
+        self.act("load")
+        self.assertEqual(self.state, before)
+
     def test_pre_relic_save_keeps_existing_growth_and_equipment(self):
         self.act("install", habitat="physical", device="cleaner")
         self.act("sow", index=0, kind="moon")
@@ -403,6 +479,17 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(set(data["devices"]), {"feeder", "cleaner", "backup"})
         for crop in data["crops"].values():
             self.assertIn(crop["ingredient"], data["market"])
+
+    def test_egg_recipes_are_core_only_and_affordable_at_start(self):
+        data = json.loads(self.request("GET", "/api/catalog"))
+        creatures = {c["id"]: c for c in data["creatures"]}
+        self.assertEqual(set(data["eggs"]), {"INF-3", "INF-4", "SPE-1"})
+        for archetype, recipe in data["eggs"].items():
+            self.assertEqual(creatures[archetype]["pack"], "CORE")
+            for key, count in recipe["ingredients"].items():
+                self.assertTrue(0 < count <= server.STARTER[key])
+            self.assertTrue(0 < recipe["light"] <= 12)
+            self.assertTrue(0 < recipe["dark"] <= 12)
 
     def test_relic_catalog(self):
         data = json.loads(self.request("GET", "/api/catalog"))

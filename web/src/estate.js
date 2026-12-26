@@ -156,6 +156,7 @@ export function clock() {
   return `<div class="timepiece"><div class="sundial" style="--angle:${(hour - 12) * 15}deg"><i></i>${icon(symbol)}<strong>${hourLabel(hour)}</strong><small>${phase} · Jour ${day}</small></div>
   <div class="tabs">${times.map((n) => btn('tick:' + n, '+' + n + ' h')).join('')}</div>
   <div class="duo">${wait(next(6), 'Aube')}${wait(next(18), 'Soir')}</div>
+  ${g.state.egg ? chip('nursery', 'Moon', g.state.egg.ready ? 'Éclosion prête' : 'Nurserie · Encore ' + g.state.egg.remaining + ' h') : ''}
   ${emergencies()}<p>Une heure correspond à un cycle. Le temps agit sur les essences, les résidents et les pannes.</p>
   ${g.state.plots.map((p, i) => (p ? `<div class="row"><span>${plots[i]} · ${g.catalog.crops[p.kind].name}</span><b>${p.ready ? 'Prête' : p.remaining + ' h restantes'}</b></div>` : '')).join('')}
   ${btn('close', 'Reprendre', 'primary')}</div>`

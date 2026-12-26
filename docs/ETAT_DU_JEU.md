@@ -1,14 +1,15 @@
 # Abyssarium · Où en est la bible du jeu ?
 
-**Version web 0.3.0 · La Serre des Veilles.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
+**Version web 0.4.0 · La Nurserie astrale.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
 
 ## Un parcours pour découvrir les nouveautés
 
-Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va changer pendant son absence. Trois décisions permettent de tester cette idée dans une partie neuve.
+Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va changer pendant son absence. Quatre décisions permettent de tester cette idée dans une partie neuve.
 
 1. **Profiter de la nuit.** Dans le menu, choisir **La demeure → Serre**. À 18 h, planter un lys de lune. Il fleurira à 22 h. Dans l’atelier, forger et équiper le Sablier des Veilles avec le stock initial. Planter un deuxième lys à la même heure. Après trois heures d’attente, celui-ci est prêt. Le premier a encore besoin d’une heure.
 2. **Protéger un résident.** Invoquer un diablotin et le transférer dans l’enclos physique. Dans une cellule vide, installer un relais, couper le courant et avancer de trois heures. Le registre date la remise sous tension. Sans relais, la même panne dans une cellule occupée peut provoquer une évasion. Il faut réalimenter puis reconfiner le résident.
 3. **Vérifier une hypothèse.** Invoquer un second individu avec une autre graine. Dans **Grimoire → Journal → Comparer en 3D**, faire pivoter les deux sujets, afficher uniquement leurs différences, puis prendre une photo avec F8. Refaire un rituel à l’identique reproduit le génome pour la même version du générateur. L’identité et le vécu restent propres à chaque individu.
+4. **Préparer une éclosion.** Dans l’atelier, choisir un œuf de fantôme à 18 h. Après douze heures, les quatre heures d’obscurité sont acquises. Enregistrer et recharger. À 8 h, les deux heures de jour sont acquises aussi. Faire éclore le spécimen et le transférer dans une chambre spectrale.
 
 Les sept repères du plan sont des accès rapides. Les stations du sanctuaire partagent la même salle. La serre est un espace 3D distinct. Les [commandes, recettes et délais](../web/README.md) servent de guide pour cette édition.
 
@@ -23,8 +24,9 @@ Les sept repères du plan sont des accès rapides. Les stations du sanctuaire pa
 | P0 · Confinement | Deux cellules initiales, nouvelles cellules par morphologie, climat, alimentation, contamination et reconfinement. | Montrer plusieurs résidents en même temps dans des volumes séparés. Faire traverser le sas à chaque silhouette. |
 | P0 · Conservation | Une sauvegarde automatique, trois manuelles, copie de l’état précédent si disponible, persistance du mélange, de la dose et des glyphes. | Tester une interruption réelle pendant l’écriture et prévoir l’export des parties. Le stockage actuel dépend de la clé locale et du profil du navigateur. |
 | P1 · Atelier et ressources | Marché, 384 ingrédients, 52 recettes, trois essences végétales et trois reliques dont une seule active à la fois. | Passer de la commande instantanée à la livraison et donner un geste distinct à chaque machine. |
+| P1 · Incubation et nurserie | Un œuf à la fois, trois espèces, maturation selon les heures de jour et de nuit, inspection 3D et éclosion manuelle. | Tester une nurserie à plusieurs places avec des espèces aux besoins opposés. |
 | P1 · Évolution | Mutation, hybridation de donneurs compatibles, consultation des parents, comparaison des traits et des générations. | Explorer une lignée entière, mesurer les transmissions, distinguer les traits acquis des traits hérités. |
-| P1 · Progression | Dix études, dix contrats et six rangs. Les quatre nouveaux contrats récompensent floraison, herbier, installation et intervention. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
+| P1 · Progression | Dix études, onze contrats et six rangs. La première éclosion rapporte 45 crédits. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
 | P2 · Automatisation | Distributeur, purificateur et relais par cellule. Horloge commune et registre des 64 derniers événements. | Autoriser des seuils configurables et simuler plusieurs incidents concurrents avec priorité aux résidents en danger. |
 | P2 · Exploration | Trois ambiances dimensionnelles, navigation sur les ponts, astrolabe, butin, retour et reprise de traversée. | Varier les chemins et les énigmes, puis vérifier chaque retour après interruption. |
 | Contenus et confort | Onze packs optionnels activables, désactivation réversible, réduction de mouvement, commandes tactiles, qualité adaptative. | Fournir les variantes artistiques propres aux packs et les filtres par ressource. Tester manette, remappage et lisibilité avec des joueurs. |
@@ -38,7 +40,6 @@ Ces propositions de la bible n’ont pas encore de boucle jouable complète. L�
 | Chantier | Premier essai jouable proposé | Critère de réussite |
 | --- | --- | --- |
 | P1 · Crypte et réanimation fictive | Restaurer l’écho d’une créature à partir de son sceau dans le grimoire. | L’écho conserve un lien avec son origine. Annuler laisse intacts l’original et les composants. |
-| P1 · Incubation et nurserie | Protéger un œuf astral pendant une alternance de lumière et d’obscurité. | Une reprise à mi-parcours conserve le temps restant et le résultat de l’éclosion. |
 | P1 · Architecture modulaire | Relier un sas, une réserve et un vivarium à une alimentation commune. | Le joueur peut encore rejoindre la sortie après déplacement d’un module ou coupure de courant. |
 | P1 · Commandes et livraison | Commander un lot, suivre son arrivée, le déballer et le ranger. | Aucun achat ou colis en double après fermeture puis reprise du jeu. |
 | P1 · Incidents surnaturels | Isoler une faille persistante ou détecter une imitation dans une cellule. | Au moins un avertissement lisible et une résolution sans redémarrage. |
@@ -53,3 +54,7 @@ La rosace, les vitraux, le métal patiné et les faisceaux de lumière servent d
 Sur matériel compatible, le rendu utilise des cibles HDR intermédiaires, des halos à plusieurs échelles et une conversion filmique vers l’écran. Le mode Performance coupe ce traitement. Les captures WebGL illustrent un prototype stylisé. Pour atteindre la [direction artistique cible](systems/ART_BIBLE.md), il reste à produire et valider les modèles individuels, les textures PBR, les niveaux de détail, les collisions et les animations de contact.
 
 Les scénarios de [vérification](systems/QA_MATRIX.md) couvrent des parcours sous Chromium avec rendu logiciel. Le jalon M2 reste ouvert jusqu’au profilage sur une configuration cible. Aucun débit d’images sur GPU physique, test utilisateur ou résultat Unreal n’est déduit de ces essais.
+
+## Édition autonome
+
+La version Vercel exécute le moteur de simulation en Python dans un worker WebAssembly. La partie reste sur l’appareil, dans le profil et sur le domaine utilisés. Le jeu local conserve son serveur et sa clé. Le déploiement autonome, les anciennes sauvegardes locales et le projet Unreal ont des environnements distincts.

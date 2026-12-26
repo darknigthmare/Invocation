@@ -12,6 +12,8 @@ DEPS = ["three", "lucide", "@fontsource-variable/cinzel",
 def package(path):
     if not (WEB / "dist/index.html").is_file():
         raise SystemExit("Exécutez npm run build dans web avant de créer l’archive.")
+    if (WEB / "dist/engine/game.json").exists():
+        raise SystemExit("Compilation autonome détectée. Exécutez npm run build pour le serveur local.")
     with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
         files = [WEB / "server.py", WEB / "README.md"]
         files.extend((WEB / "dist").rglob("*"))

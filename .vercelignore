@@ -1,0 +1,10 @@
+**/.runtime
+**/*.key
+**/.env*
+**/__pycache__
+**/node_modules
+web/dist
+unreal
+docs
+.agents
+.github

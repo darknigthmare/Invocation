@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { createEgg } from './egg.js'
 import { createRelic } from './relics.js'
 import { createStudio } from './studio.js'
 import { createManifestation } from './manifestation.js'
@@ -44,7 +45,7 @@ export function createScene(viewport, onFocus, onError) {
         camera.lookAt(stand.position)
         magic = 0
       }
-      relic = createRelic(id)
+      relic = id.startsWith('egg-') ? createEgg(id.slice(4)) : createRelic(id)
       stand.rotation.y = 0
       stand.add(relic.group)
     } else if (relicPose) {
@@ -395,7 +396,7 @@ export function createScene(viewport, onFocus, onError) {
     }
     if (relic) {
       stand.rotation.y += (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2
-      relic.update(settings.motion ? t : 0, settings.motion ? dt : 0)
+      relic.update(settings.motion ? t : 0, settings.motion ? dt : 0, game.state.egg?.growth || 0)
     } else if (studying && beast) {
       const offset = (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2
       beast.group.rotation.y += offset

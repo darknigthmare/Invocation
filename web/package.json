@@ -1,13 +1,15 @@
 {
   "name": "abyssarium",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "start": "python -B server.py",
-    "test": "python -B -m unittest -v test_server && node --test test_bridges.js"
+    "test": "python -B -m unittest -v test_server && node --test test_bridges.js",
+    "build:static": "vite build --mode standalone && node build-static.mjs",
+    "preview:static": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
     "@fontsource-variable/cinzel": "6.0.0",
@@ -17,6 +19,7 @@
     "three": "0.180.0"
   },
   "devDependencies": {
+    "pyodide": "0.27.7",
     "vite": "7.3.8"
   }
 }
