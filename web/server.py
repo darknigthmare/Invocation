@@ -128,7 +128,9 @@ def snapshot(key, world, result):
     state["hatches"] = world.hatches
     if state["crypt"] is not None:
         state["crypt"]["ready"] = world.seal_ready
+    del state["bonds"]
     for uid, entity in state["entities"].items():
+        entity["bond"] = world.bond_status(uid)
         entity["genome"]["seed"] = str(entity["genome"]["seed"])
         entity["powers"] = powers(world.entities[uid].genome)
         entity["ability"] = world.ability(uid)
@@ -136,6 +138,12 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Unknown bond partner": "Choisissez un spécimen de la demeure.",
+    "Invalid charm": "Choisissez la lune, la plume ou le soleil.",
+    "Stale offering": "Cette demande a changé. Écoutez le nouveau murmure.",
+    "Bond already charged": "Le lien est complet. Gardez le rappel pour une évasion.",
+    "Not escaped": "Seul un spécimen en fuite peut être rappelé au cercle.",
+    "Recall not charged": "Le rappel de ce spécimen n’est pas chargé.",
     "Unknown wing room": "Choisissez une pièce de l’aile de verre.",
     "Invalid wing slot": "Choisissez l’une des neuf cases du plan.",
     "Fixed wing gate": "Le sas doit rester en place.",
@@ -255,6 +263,10 @@ def perform(world, action, args):
         raise ActionError("Revenez à la demeure pour effectuer cette action.")
     if action == "depart":
         return world.depart(args["theme"])
+    if action == "offer":
+        return world.offer(args["uid"], args["charm"], args["step"])
+    if action == "recall":
+        return world.recall(args["uid"])
     if action == "wing_move":
         return world.wing_move(args["room"], args["slot"])
     if action == "wing_walk":

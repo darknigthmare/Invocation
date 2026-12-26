@@ -119,6 +119,7 @@ export function galleryPanel() {
       '</p>'
   const help = e
     ? `<div class="duo">${action('ward-feed', 'Apple', 'Nourrir')}${action('ward-wash', 'Droplets', 'Nettoyer')}</div>
+    ${action('whisper-ward', 'Feather', 'Salon des murmures')}
     ${action('rescue:' + uid, 'Heart', 'Soins et transfert')}`
     : occupied
       ? action('go:grimoire', 'BookOpen', 'Voir le grimoire')

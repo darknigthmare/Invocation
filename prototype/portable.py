@@ -11,6 +11,7 @@ from graphlib import TopologicalSorter
 from uuid import UUID
 
 from anatomy import MODULES, SURFACES
+from bonds import bonded
 from estate import (
     BREACH, CROPS, DELIVERY, DEVICES, LOG_LIMIT, PLOTS, RELICS, breach_target, egg_schedule,
     enchant, market_offers, seal_target,
@@ -100,6 +101,7 @@ def validate_world(w, catalog):
     check(w.expeditions.keys() == REALMS.keys() and w.harvests.keys() == CROPS.keys())
     choices(w.claimed, CONTRACTS)
     check("architect" not in w.claimed or w.wing["harvests"] > 0)
+    check("bond" not in w.claimed or any(bonded(record) for record in w.bonds.values()))
     choices(w.relics, RELICS)
     check(w.equipped is None or w.equipped in w.relics)
     packs = manifest()
@@ -205,18 +207,18 @@ def import_world(raw, catalog):
     safe_tree(tree)
     world = World.load(raw)
     canonical = world.dump()
-    if "wing" not in tree:
-        # Compare with the exact 0.7 or 0.6 layout. Partial blocks of missing
-        # fields must still fail validation rather than resetting defaults.
+    if "bonds" not in tree or "wing" not in tree or "scout" not in tree["wing"]:
+        # Compare with the original canonical layout before new defaults.
+        # A partial block of missing fields still fails validation.
         legacy = json.loads(canonical)
-        del legacy["wing"]
-        if tree.keys().isdisjoint({"breaches", "sealed", "scenario"}):
-            del legacy["breaches"], legacy["sealed"], legacy["scenario"]
-        canonical = json.dumps(legacy, sort_keys=True)
-    elif "scout" not in tree["wing"]:
-        # Early glass-wing snapshots predate the optional patrol.
-        legacy = json.loads(canonical)
-        del legacy["wing"]["scout"]
+        if "bonds" not in tree:
+            del legacy["bonds"]
+        if "wing" not in tree:
+            del legacy["wing"]
+            if tree.keys().isdisjoint({"breaches", "sealed", "scenario"}):
+                del legacy["breaches"], legacy["sealed"], legacy["scenario"]
+        elif "scout" not in tree["wing"]:
+            del legacy["wing"]["scout"]
         canonical = json.dumps(legacy, sort_keys=True)
     check(canonical == raw)
     validate_world(world, catalog)

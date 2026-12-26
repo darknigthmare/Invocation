@@ -204,7 +204,7 @@ export const game = {
       if (action === 'new' || action === 'load') {
         this.reset()
         this.place =
-          !this.state.expedition && ['garden', 'crypt', 'depot', 'gallery', 'wing'].includes(file?.place)
+          !this.state.expedition && ['garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper'].includes(file?.place)
             ? file.place
             : 'hall'
         if (typeof file?.ward === 'string' && Object.hasOwn(this.state.habitats, file.ward))

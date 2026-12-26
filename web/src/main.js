@@ -22,6 +22,8 @@ import {
 } from './estate.js'
 import { expeditionHud, readyCount, atlas, contracts, cargo, realms } from './expeditions.js'
 import { briefing, report, milestones } from './garde.js'
+import { whisperHud, duet } from './whispers.js'
+import { whisperKey } from './concord.js'
 import { wingHud, blueprint, sentry, wingAction, wingKey } from './wing.js'
 import { galleryHud, galleryPanel } from './gallery.js'
 import { rooms, wards } from './wards.js'
@@ -64,7 +66,7 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.8.0</span>'
+    '<span>v0.9.0</span>'
 }
 function menu() {
   const auto = read('auto')
@@ -118,6 +120,18 @@ function updateHUD() {
   if (!playing) return
   if (g.state.expedition) {
     hud.innerHTML = expeditionHud(focus)
+    return
+  }
+  if (g.place === 'whisper') {
+    const previous = hud.contains(document.activeElement) && document.activeElement.dataset.act
+    hud.innerHTML = whisperHud()
+    if (previous) {
+      const enabled = [...hud.querySelectorAll('button:enabled')]
+      const next =
+        enabled.find((b) => b.dataset.act === previous) ||
+        enabled.find((b) => /^(second|present|claim|visit-ward)/.test(b.dataset.act))
+      next?.focus({ preventScroll: true })
+    }
     return
   }
   if (g.place === 'wing') {
@@ -276,6 +290,7 @@ function open(id, section = id) {
   if (page === 'gallery' || id === 'gallery') scene.frameCell(id === 'gallery')
   if (page === 'depot' && id !== 'depot') scene.leaveChest()
   $('#toast').hidden = true
+  if (g.place === 'whisper') duet.reset(duet.team)
   page = id
   tab = section
   scene?.pause(true, playing && (!!stations[id] || id === 'bed' || id === 'devices'))
@@ -300,9 +315,12 @@ function go(id, section = id) {
   scene?.displayRelic()
   if (!playing) return
   if (g.state.expedition) return open('return')
-  if (['crypt', 'garden', 'depot', 'gallery', 'wing'].includes(id)) {
+  if (['crypt', 'garden', 'depot', 'gallery', 'wing', 'whisper'].includes(id)) {
     $('#toast').hidden = true
-    if (id === 'wing') scene.enterWing()
+    if (id === 'whisper') {
+      duet.reset()
+      scene.enterWhisper()
+    } else if (id === 'wing') scene.enterWing()
     else if (id === 'gallery') scene.enterGallery()
     else if (id === 'depot') scene.enterDepot()
     else if (id === 'crypt') scene.enterCrypt()
@@ -366,6 +384,7 @@ async function start(slot, scenario = 'classic') {
         throw Error('Impossible de créer la scène. Vérifiez WebGL 2 et l’accélération graphique.')
       }
     }
+    duet.reset()
     await g.act(slot ? 'load' : 'new', slot ? {} : { scenario }, slot)
     title.hidden = true
     play.hidden = false
@@ -661,6 +680,58 @@ async function handle(command) {
       title.hidden = false
       menu()
       break
+    case 'whisper-ward':
+      selectUid(wards(g).current.uid)
+      return go('whisper')
+    case 'portrait':
+      if (g.place !== 'whisper' || !g.visibleIds.includes(g.uid)) return
+      duet.reset()
+      f.portrait = !f.portrait
+      scene.frameFace(f.portrait)
+      return updateHUD()
+    case 'listen': {
+      const ids = g.visibleIds
+      if (ids.length < 2) return
+      duet.reset(duet.team)
+      selectUid(ids[(ids.indexOf(uid) + Number(id) + ids.length) % ids.length])
+      g.record('auto')
+      return updateHUD()
+    }
+    case 'duet':
+      if (!g.entity?.bond.request) return
+      scene.cancelGift()
+      duet.reset(!duet.team)
+      return updateHUD()
+    case 'present':
+    case 'second': {
+      const bond = g.entity?.bond
+      if (!bond?.request || g.place !== 'whisper' || page) return
+      const choice = duet.present(key === 'present' ? 1 : 2, id)
+      if (choice === 'ignore') return
+      if (choice !== 'offer') {
+        if (choice === 'retry') notify('Vos choix diffèrent. Écoutez le murmure et réessayez.')
+        return updateHUD()
+      }
+      // Restore both inputs if a transport error interrupts the pair.
+      let result
+      try {
+        result = await act('offer', { uid, charm: id, step: bond.step })
+      } catch (error) {
+        updateHUD()
+        throw error
+      }
+      scene.respond(id, result)
+      sound(result === 'wrong' ? 'stone' : result === 'bonded' ? 'success' : 'gem')
+      if (!g.entity.bond.request) duet.reset()
+      break
+    }
+    case 'recall':
+      await act('recall', { uid }, 'Retour au cercle · Choisissez un habitat alimenté')
+      sound('portal')
+      break
+    case 'salon-power':
+      await act('set_power', { habitat: g.entity.habitat, enabled: true }, 'Courant rétabli')
+      break
     case 'patrol':
       await act('wing_patrol', { enabled: !s.wing.scout.enabled })
       sound('latch')
@@ -908,6 +979,7 @@ async function handle(command) {
         if (!parcel?.ready) return showDesk(parcel ? 'track' : 'new')
         return handle((parcel.opened ? 'store-order:' : 'open-order:') + parcel.id)
       }
+      if (g.place === 'whisper') return open('help')
       if (g.place === 'wing') return handle('wing-use')
       if (g.place === 'gallery') return open('gallery')
       if (g.place === 'crypt') {
@@ -1286,6 +1358,7 @@ panel.addEventListener('change', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
   if (e.key === 'Escape') {
+    if (!page && playing && g.place === 'whisper' && g.form.portrait) return dispatch('portrait')
     if (!page && playing && g.place === 'wing' && g.form.moving) return dispatch('wing-cancel')
     if (page === 'weigh') return dispatch('suspend')
     if (page === 'trace') return finishTrace()
@@ -1335,6 +1408,16 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
+  if (g.place === 'whisper') {
+    if (e.code === 'Tab') return
+    if (e.code === 'KeyF') return dispatch('portrait')
+    if (g.form.portrait && !['ArrowLeft', 'ArrowRight'].includes(e.code)) return
+    const action = whisperKey(e.code, duet.team)
+    if (action) {
+      e.preventDefault()
+      return dispatch(action)
+    }
+  }
   if (g.place === 'wing') {
     const action = wingKey(e.code)
     if (action) {
@@ -1348,6 +1431,7 @@ document.addEventListener('keydown', (e) => {
     KeyM: g.state.expedition ? 'return' : 'open:estate',
     KeyT: g.state.expedition ? null : 'open:clock',
     KeyB: 'go:devices',
+    KeyO: g.state.expedition ? null : 'go:whisper',
     KeyU: g.state.expedition ? null : 'go:wing',
     KeyL: g.state.expedition ? null : 'family',
     KeyV: g.state.expedition ? null : 'weigh',
@@ -1370,7 +1454,7 @@ document.addEventListener('keydown', (e) => {
   }
 })
 setInterval(async () => {
-  if (!playing || page || document.hidden || busy || g.pending || ++time < 12) return
+  if (!playing || page || g.place === 'whisper' || document.hidden || busy || g.pending || ++time < 12) return
   time = 0
   try {
     await act('tick', { count: 1 })

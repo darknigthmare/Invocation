@@ -4,13 +4,15 @@ Dans cette simulation solo à la première personne, vous dirigez une demeure d�
 
 ## Jouer dans le navigateur
 
-La [version 0.8.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
+La [version 0.9.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
 
 **Pour publier sur Vercel**, importer ce dépôt depuis la racine avec la branche `main`. Le fichier [vercel.json](vercel.json) configure la compilation et le répertoire public. Suivre le [guide Vercel](web/README.md#déploiement-sur-vercel) pour les vérifications. Aucune clé de jeu à configurer.
 
-**Pour retrouver une partie locale 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0 ou 0.7.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
+**Pour retrouver une partie locale 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0 ou 0.8.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
 
-**Nouveau · L’Aile de verre.** Dans le menu, choisissez **La demeure → Aile de verre** ou appuyez sur **U** pendant une partie. Prenez une graine à la réserve et plantez-la au vivarium. Glissez le vivarium sur les cristaux violets en C3 pour obtenir trois obsidiennes au lieu de deux. Vous pouvez aussi confier une ronde à Myr. Elle isolera les failles de la galerie pendant votre absence. Le [chapitre de l’aile](docs/systems/WING.md) détaille les seize plans et les limites de la sentinelle.
+**Nouveau · Le Salon des murmures.** Dans **La première garde**, appuyez sur **O**. Écoutez le fantôme et présentez-lui un talisman. Trois accords permettent de rappeler ce résident au cercle s’il s’échappe. Avec **D**, jouez à deux sur le même écran. Avec **F**, guidez le regard du résident et prenez son portrait avec **F8**. Le [chapitre du salon](docs/systems/WHISPERS.md) explique les besoins et le rappel.
+
+**L’Aile de verre.** Dans le menu, choisissez **La demeure → Aile de verre** ou appuyez sur **U** pendant une partie. Prenez une graine à la réserve et plantez-la au vivarium. Glissez le vivarium sur les cristaux violets en C3 pour obtenir trois obsidiennes au lieu de deux. Vous pouvez aussi confier une ronde à Myr. Elle isolera les failles de la galerie pendant votre absence. Le [chapitre de l’aile](docs/systems/WING.md) détaille les seize plans et les limites de la sentinelle.
 
 **La Galerie des Veilleurs.** Dans le menu, choisissez **La première garde** pour commencer avec un diablotin, un fantôme et un cerbère. Appuyez sur **E** et isolez la faille de la chambre II avant 21 h. Terminez les trois signes, nourrissez un résident et encaissez la prime avec **C**. Ce départ remplace la sauvegarde automatique. Pour conserver votre progression, choisissez **Continuer** et ouvrez la galerie avec **0**. Le [chapitre de la galerie](docs/systems/GALLERY.md) détaille les incidents simultanés et les conditions de reprise.
 

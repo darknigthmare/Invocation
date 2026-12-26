@@ -21,6 +21,7 @@ const landmarks = [
   ['depot', 21, 55],
   ['gallery', 79, 55],
   ['wing', 50, 74],
+  ['whisper', 79, 21],
 ]
 const chip = (act, ico, label) => btn(act, icon(ico) + label, 'tool')
 const hourLabel = (h) => String(h).padStart(2, '0') + ' h'
@@ -69,7 +70,12 @@ export function estate(playing, focus) {
       : 'Choisissez une salle pour commencer votre partie.'
   const pins = landmarks
     .map(([key, x, y]) => {
-      const [label, symbol] = key === 'wing' ? ['Aile de verre', 'Network'] : stations[key]
+      const [label, symbol] =
+        key === 'wing'
+          ? ['Aile de verre', 'Network']
+          : key === 'whisper'
+            ? ['Murmures', 'Feather']
+            : stations[key]
       const ready =
         playing &&
         (key === 'garden'

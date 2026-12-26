@@ -48,4 +48,4 @@ Le joueur doit encore composer le sceau. Myr ne se charge ni des failles déjà 
 
 ## Limites de cette version
 
-La maquette correspond à une aile spécialisée. Déplacer sa réserve ne déplace pas le marché du sanctuaire. Les intérieurs en vue subjective, les extensions au-delà des trois pièces et les priorités configurables des sentinelles restent à produire. La coopération demeure à l’étude.
+La maquette correspond à une aile spécialisée. Déplacer sa réserve ne déplace pas le marché du sanctuaire. Les intérieurs en vue subjective, les extensions au-delà des trois pièces et les priorités configurables des sentinelles restent à produire. Le [duo local](WHISPERS.md) est disponible dans le salon.

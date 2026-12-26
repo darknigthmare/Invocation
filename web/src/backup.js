@@ -92,7 +92,7 @@ function validate(meta, state) {
   }
   check(count(meta.dose) && meta.dose > 0)
   if (meta.ward != null) check(typeof meta.ward === 'string' && Object.hasOwn(state.habitats, meta.ward))
-  check(['hall', 'garden', 'crypt', 'depot', 'gallery', 'wing'].includes(meta.place))
+  check(['hall', 'garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper'].includes(meta.place))
   check(typeof meta.orderId === 'string' && /^([a-f0-9-]{36})?$/.test(meta.orderId))
   for (const p of [meta.pose, meta.gardenPose, meta.cryptPose, meta.depotPose]) pose(p)
   choices(
@@ -252,6 +252,7 @@ export function backupTools() {
           depot: 'Comptoir',
           gallery: 'Galerie des Veilleurs',
           wing: 'Aile de verre',
+          whisper: 'Salon des murmures',
           hall: 'Sanctuaire',
         }[place]
     const targets = manual.map((s) => [s, slotName(s) + (read(s) ? ' · Remplacer' : ' · Vide')])

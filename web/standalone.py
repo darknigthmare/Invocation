@@ -67,6 +67,13 @@ fichier JSON autonome, vérifiez l’aperçu et sélectionnez un emplacement vid
 Confirmez l’import puis chargez la copie. Ne partagez pas vos notes privées.
 Les fichiers issus du serveur de simulation Python ne sont pas compatibles.
 
+Dans la première garde ou avec une créature déjà transférée, appuyez
+sur O pour ouvrir le Salon des murmures. Glissez un talisman vers le
+résident ou utilisez 1 (lune), 2 (plume), 3 (soleil). Trois accords
+débloquent le rappel au cercle en cas de fuite. Avec D, jouez à deux.
+J1 choisit le talisman. J2 choisit le besoin avec les flèches gauche
+(calme), bas (repos), droite (jeu). F cadre le portrait et F8 le conserve.
+
 Choisissez La demeure puis Aile de verre ou appuyez sur U dans la demeure.
 E guide la culture de l’orchidée. Déplacez le vivarium sur C3 avant votre
 première récolte pour obtenir trois obsidiennes. Cliquez sur Myr pour lui

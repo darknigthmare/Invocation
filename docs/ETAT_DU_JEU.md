@@ -1,10 +1,10 @@
 # Abyssarium · Où en est la bible du jeu ?
 
-**Version web 0.8.0 · L’Aile de verre.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
+**Version web 0.9.0 · Le Salon des murmures.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
 
 ## Un parcours pour découvrir les nouveautés
 
-Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va changer pendant son absence. Dix décisions permettent de tester cette idée dans une partie neuve.
+Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va changer pendant son absence. Douze décisions permettent de tester cette idée dans une partie neuve.
 
 1. **Profiter de la nuit.** Dans le menu, choisir **La demeure → Serre**. À 18 h, planter un lys de lune. Il fleurira à 22 h. Dans l’atelier, forger et équiper le Sablier des Veilles avec le stock initial. Planter un deuxième lys à la même heure. Après trois heures d’attente, celui-ci est prêt. Le premier a encore besoin d’une heure.
 2. **Protéger un résident.** Invoquer un diablotin et le transférer dans l’enclos physique. Dans une cellule vide, installer un relais, couper le courant et avancer de trois heures. Le registre date la remise sous tension. Sans relais, la même panne dans une cellule occupée peut provoquer une évasion. Il faut réalimenter puis reconfiner le résident.
@@ -20,7 +20,11 @@ Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va cha
 
 10. **Confier la veille à Myr.** Activer sa ronde dans l’aile. Provoquer une faille dans une cellule occupée de la galerie. Avancer d’une heure avec **T**. Myr a interrompu son trajet pour isoler la chambre et consigner son intervention. Saisir les trois signes pour terminer le travail.
 
-Les onze repères du plan sont des accès rapides. Les stations du sanctuaire partagent la même salle. La serre, la crypte, le comptoir, la galerie et l’aile disposent de leurs propres espaces 3D. Les [commandes, recettes et délais](../web/README.md) servent de guide pour cette édition.
+11. **Tisser un lien.** Avec **O**, entrer dans le [Salon des murmures](systems/WHISPERS.md). Écouter le résident et rapprocher un talisman de son visage. Après trois accords, réclamer 55 crédits. Si ce résident s’échappe, le rappeler au cercle et choisir une cellule alimentée. Avec **F**, diriger son regard puis conserver un portrait avec **F8**.
+
+12. **Interpréter à deux.** Avec **D** dans le salon, partager le clavier. Dans la première garde, le fantôme cherche du réconfort. J1 choisit le soleil avec **3**, J2 répond par le calme avec **←**. Si les choix concordent, le résident reçoit une seule proposition.
+
+Les douze repères du plan sont des accès rapides. Les stations du sanctuaire partagent la même salle. La serre, la crypte, le comptoir, la galerie, l’aile et le salon disposent de leurs propres espaces 3D. Les [commandes, recettes et délais](../web/README.md) servent de guide pour cette édition.
 
 ## Ce qui fonctionne et ce qui reste à approfondir
 
@@ -29,8 +33,8 @@ Les onze repères du plan sont des accès rapides. Les stations du sanctuaire pa
 | P0 · Manipulation | Fiole en main, balance à deux plateaux, pesée interrompue, validation du dosage et coffre à ouvrir. | Incliner le récipient librement, interrompre un versement et récupérer le contenu restant. |
 | P0 · Tracé | Trois sceaux, geste continu ou interrompu, saisie clavier, repère de reprise et sauvegarde du brouillon. | Reconnaître des formes libres et mesurer la précision. La géométrie dessinée ne change pas encore le génome. |
 | P0 · Invocation | Cible choisie ou affinités, stabilité estimée, génome versionné et manifestation lumineuse. | Relier la précision, l’ordre et la contamination au résultat avec une nouvelle version du générateur, sans modifier les anciens individus. |
-| P0 · Créatures | Huit morphologies procédurales animées. Besoins, comportements, mémoire, nom, notes, transfert et photo. La visionneuse double conserve les écarts de taille. | Donner un effet visible à chaque trait, puis vérifier les intersections, les appuis et les transitions sur des tailles extrêmes. |
-| P0 · Confinement | Deux cellules initiales, nouvelles cellules par morphologie, climat, alimentation, contamination et reconfinement. Trois résidents visibles dans des cellules séparées. | Faire traverser le sas à chaque silhouette en conservant ses appuis et son volume. |
+| P0 · Créatures | Huit morphologies procédurales animées. Besoins, comportements, mémoire, nom, notes, transfert et photo. Huit morphologies suivent un talisman. Les trois têtes du cerbère partagent une cible. Le portrait complète la comparaison à taille réelle. | Donner un effet visible à chaque trait, puis vérifier les intersections, les appuis et les transitions sur des tailles extrêmes. |
+| P0 · Confinement | Deux cellules initiales, nouvelles cellules par morphologie, climat, alimentation, contamination et reconfinement. Rappel au cercle par lien individuel. Trois résidents visibles dans des cellules séparées. | Faire traverser le sas à chaque silhouette en conservant ses appuis et son volume. |
 | P0 · Conservation | Sauvegarde automatique, trois manuelles, état précédent et transfert de parties autonomes par fichier avec aperçu. | Tester une interruption réelle pendant l’écriture et un transfert entre appareils physiques. |
 | P1 · Incidents surnaturels | Failles par cellule, avertissement de trois heures, choc unique, isolement manuel et sceau persistant. | Détecter une imitation par deux indices indépendants et conserver le diagnostic dans le registre. |
 | Modes et récit | Départ classique ou première garde avec trois résidents, une lettre et trois objectifs. Le joueur conserve ses résidents après la relève. | Proposer les règles d’une partie personnalisée et tester différentes difficultés. |
@@ -39,24 +43,23 @@ Les onze repères du plan sont des accès rapides. Les stations du sanctuaire pa
 | P1 · Incubation et nurserie | Un œuf à la fois, trois espèces, maturation selon les heures de jour et de nuit, inspection 3D et éclosion manuelle. | Tester une nurserie à plusieurs places avec des espèces aux besoins opposés. |
 | P1 · Évolution | Mutation, hybridation, exploration des parents, ancêtres, enfants et échos. Comparaison 3D depuis une lignée. | Mesurer les transmissions, distinguer les traits acquis des traits hérités et dater les mutations. |
 | P1 · Crypte | Une empreinte par résident, trois anneaux, projection et restauration d’un écho doté de sa propre mémoire. | Étudier des empreintes archivées après le départ d’un résident et leur conservation à long terme. |
-| P1 · Progression | Dix études, quinze contrats et six rangs. Le premier lot rangé rapporte 30 crédits. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
+| P1 · Progression | Dix études, seize contrats et six rangs. Le premier lot rangé rapporte 30 crédits. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
 | P1 · Architecture modulaire | Maquette à trois pièces, seize plans connectés, éclairage commun, orchidée et veine mobile. | Ajouter un quatrième module et éprouver les circulations avec plusieurs occupants. |
 | P2 · Assistants et défense | Myr franchit les ponts et isole une faille par heure. Sa ronde reprend après une coupure. | Laisser le joueur régler ses priorités et tester plusieurs assistants sur la même alerte. |
 | P2 · Automatisation | Distributeur, purificateur et relais par cellule. Horloge commune et registre des 64 derniers événements. | Autoriser des seuils configurables et simuler plusieurs incidents concurrents avec priorité aux résidents en danger. |
 | P2 · Exploration | Trois ambiances dimensionnelles, navigation sur les ponts, astrolabe, butin, retour et reprise de traversée. | Varier les chemins et les énigmes, puis vérifier chaque retour après interruption. |
 | Contenus et confort | Onze packs optionnels activables, désactivation réversible, réduction de mouvement, commandes tactiles, qualité adaptative. | Fournir les variantes artistiques propres aux packs et les filtres par ressource. Tester manette, remappage et lisibilité avec des joueurs. |
+| P3 · Coopération facultative | Dialogue partagé sur un écran. J1 choisit un talisman et J2 interprète le besoin. Une paire compatible déclenche une seule opération. | Tester une ressource épuisable et une déconnexion entre les deux choix sur des appareils distincts. |
 
 Les 358 archétypes du catalogue, dont 212 du noyau, partagent huit modèles de base. Les 105 capacités répertoriées ne disposent pas chacune d’une animation et d’une action distinctes. Le [catalogue](systems/CATALOGS.md) décrit les données de conception.
 
-## Système à commencer
+## Périmètre du bilan
 
-La coopération reste facultative. La boucle solo doit conserver son autonomie.
-
-| Chantier | Premier essai jouable proposé | Critère de réussite |
-| --- | --- | --- |
-| P3 · Coopération facultative | Étudier une interaction à deux sur une station partagée. | Une seule opération est validée lorsque les deux joueurs prennent le dernier objet. |
+Les vingt systèmes suivis disposent chacun d’au moins un parcours jouable. Cette liste regroupe les priorités du prototype. La production des modèles individuels, les interactions libres, la personnalisation des parties, le jeu en réseau et la campagne complète restent à développer.
 
 ## Qualité visuelle et validation
+
+Le Salon des murmures place le résident devant un vitrail ailé entre deux bibliothèques. La lune, la plume et le soleil sont des objets 3D déplaçables. L’orientation de la tête, les pupilles ou la boussole du spectre révèlent ce qui attire son attention. Un refus provoque un recul et un accord un rapprochement. Le joueur peut isoler le visage dans le viseur.
 
 La rosace, les vitraux, le métal patiné et les faisceaux de lumière servent de repères dans le sanctuaire. La verrière et les lanternes changent avec l’heure. Les fleurs passent du bouton à l’ouverture. Chaque relique a son propre modèle. Le studio de comparaison emploie une projection orthographique pour conserver une échelle commune.
 

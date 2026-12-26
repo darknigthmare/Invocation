@@ -412,6 +412,13 @@ function specimen(e) {
     note(
       'Une récolte tous les 10 cycles avec au moins 50 % d’énergie, moins de 40 % de stress et de 60 % de contamination, sous tension.',
     ) +
+    (e.habitat || e.bond?.ready
+      ? tool(
+          'go:whisper',
+          'Salon des murmures · ' + (e.bond?.ready ? 'Rappel prêt' : (e.bond?.progress || 0) + ' / 3'),
+          'Feather',
+        )
+      : '') +
     (e.habitat ? tool('visit-ward', 'Observer dans la galerie', 'ScanEye') : '') +
     (e.habitat && !e.echo_of ? tool('go:crypt', 'Visiter la Crypte des Échos', 'Landmark') : '') +
     (e.habitat && transfer ? heading('Déplacer') + transfer : '')
@@ -742,6 +749,7 @@ export function other(page, playing) {
           dataRow('Balance / Comptoir', 'V / 9'),
           dataRow('Crypte / Lignées', '8 / L'),
           dataRow('Plan / Temps / Automates', 'M / T / B'),
+          dataRow('Salon des murmures / Duo / Portrait', 'O / D / F'),
           dataRow('Aile de verre / Aménager', 'U / R'),
           dataRow('Nurserie', 'N'),
           dataRow('Réserve', 'Tab'),
@@ -756,6 +764,13 @@ export function other(page, playing) {
         ) +
         note(
           'Dans la réserve, sélectionnez un ingrédient puis Prendre en main. Rejoignez le cercle et versez la fiole. Le stock reste intact jusqu’à la manifestation.',
+        ) +
+        heading('Salon des murmures') +
+        note(
+          'Avec O, écoutez un résident et glissez un talisman vers lui. Les touches 1, 2 et 3 correspondent à la lune, la plume et le soleil. Après trois accords, le lien permet de le rappeler au cercle en cas de fuite. Le temps automatique est suspendu dans le salon.',
+        ) +
+        note(
+          'Avec D, jouez à deux sur cet écran. J1 choisit le talisman avec 1, 2 ou 3. J2 choisit le besoin avec les flèches gauche (calme), bas (repos) ou droite (jeu). Vos deux réponses doivent correspondre pour présenter le talisman.',
         ) +
         heading('Aile de verre') +
         note(
@@ -799,7 +814,7 @@ export function other(page, playing) {
         primary('close', 'Compris')
       )
     case 'credits':
-      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.8.0 · Prototype jouable')}</div>`
+      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.9.0 · Prototype jouable')}</div>`
   }
 }
 export const pages = { ritual, market, alchemy, habitat, grimoire }

@@ -4,6 +4,7 @@ let ctx,
   wind,
   place = 'hall'
 const acoustics = {
+  whisper: [368, 0.083, 1.8, 644],
   wing: [488, 0.082, 1.48, 1070],
   gallery: [211, 0.12, 1.32, 830],
   depot: [342, 0.075, 1.25, 545],

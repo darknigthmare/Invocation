@@ -127,7 +127,7 @@ class PortableTests(unittest.TestCase):
         w.order("MIN-001", 2)
         w.tick()
         previous = json.loads(w.dump())
-        del previous["wing"], previous["breaches"]
+        del previous["wing"], previous["breaches"], previous["bonds"]
         with self.assertRaises(ValueError):
             import_world(json.dumps(previous, sort_keys=True), CATALOG)
         del previous["sealed"], previous["scenario"]
@@ -147,7 +147,7 @@ class PortableTests(unittest.TestCase):
         w.isolate_breach("physical")
         w.press_symbol("physical", w.breaches["physical"]["target"][0])
         previous = json.loads(w.dump())
-        del previous["wing"]
+        del previous["wing"], previous["bonds"]
         restored = import_world(json.dumps(previous, sort_keys=True), CATALOG)
         self.assertEqual(restored.dump(), w.dump())
         restored.wing_move("dome", 8)
@@ -156,6 +156,52 @@ class PortableTests(unittest.TestCase):
         previous["claimed"].append("architect")
         with self.assertRaises(ValueError):
             import_world(json.dumps(previous, sort_keys=True), CATALOG)
+
+    def test_old_scout_and_incomplete_conversation_survive_transfer(self):
+        w = self.world
+        w.transfer(self.key, "physical")
+        w.wing_patrol(True)
+        w.tick()
+        previous = json.loads(w.dump())
+        del previous["bonds"]
+        imported = import_world(json.dumps(previous, sort_keys=True), CATALOG)
+        self.assertEqual(imported.dump(), w.dump())
+        first = w.bond_status(self.key)["request"]
+        w.offer(self.key, first, 0)
+        w.offer(self.key, first, 1)
+        restored = self.round_trip()
+        self.assertFalse(restored.bond_status(self.key)["accepted"])
+        for step in (1, 2):
+            restored.offer(self.key, restored.bond_status(self.key)["request"], step)
+        restored.set_power("physical", False)
+        for _ in range(3):
+            restored.tick()
+        restored.recall(self.key)
+        self.assertEqual(restored.claim("bond"), 55)
+        self.assertEqual(import_world(restored.dump(), CATALOG).bond_status(self.key)["recalls"], 1)
+
+    def test_reject_inconsistent_bond_records_and_unearned_claims(self):
+        w = self.world
+        w.transfer(self.key, "physical")
+        status = w.bond_status(self.key)
+        w.offer(self.key, status["request"], 0)
+        record = w.bonds[self.key]
+        w.bonds = {"unknown": record}
+        self.reject()
+        for field, value in (("played", ["moon", "moon"]), ("played", ["other"]), ("played", "moon"),
+                             ("recalls", True), ("recalls", 1), ("recalls", -1), ("ready", True),
+                             ("miss", {"wanted": "sun", "offered": "sun"}),
+                             ("miss", {"wanted": status["request"], "offered": "moon"}),
+                             ("miss", {"wanted": "sun", "offered": None}), ("miss", [])):
+            w.bonds = {self.key: {**record, field: value}}
+            self.reject()
+        for key in record:
+            w.bonds = {self.key: record.copy()}
+            del w.bonds[self.key][key]
+            self.reject()
+        w.bonds = {self.key: record}
+        w.claimed.append("bond")
+        self.reject()
 
     def test_wing_partial_growth_and_power_resume_after_transfer(self):
         w = self.world

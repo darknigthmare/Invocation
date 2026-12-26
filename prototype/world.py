@@ -5,6 +5,7 @@ import json
 from affinity import invoke_affinity
 from simulation import Genome
 from anatomy import resolve, MODULES
+import bonds
 from wing import ROOMS, WING, adjacent, new_scout, new_wing, patrol_step, relocate, valid_wing, yield_quantity
 from estate import (
     BREACH, CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
@@ -41,6 +42,7 @@ CONTRACTS = {
     "delivery": ("Première livraison", "Ouvrir un coffre du comptoir et ranger son contenu.", 1, 30),
     "warden": ("Veilleur des seuils", "Isoler et sceller une faille persistante dans une cellule.", 1, 40),
     "architect": ("Architecte de verre", "Récolter une orchidée de verre dans le vivarium de l’aile.", 1, 45),
+    "bond": ("À l’unisson", "Répondre aux trois demandes d’un même résident au salon des murmures.", 1, 55),
 }
 
 @dataclass
@@ -182,6 +184,7 @@ class World:
     sealed: int = 0
     scenario: str = "classic"
     wing: dict = field(default_factory=new_wing)
+    bonds: dict = field(default_factory=dict)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -450,6 +453,7 @@ class World:
             "delivery": self.deliveries,
             "warden": self.sealed,
             "architect": self.wing["harvests"],
+            "bond": sum(bonds.bonded(record) for record in self.bonds.values()),
         }
         return [
             {"id": key, "title": title, "description": description,
@@ -493,6 +497,63 @@ class World:
             raise ValueError("Powered habitat required")
         entity.interact(action, self.cycles)
         self.events.append({"type": action, "entity": uid, "cycle": self.cycles})
+
+    def _can_offer(self, entity):
+        return (not entity.escaped and entity.habitat is not None and self.power.get(entity.habitat, True)
+                and entity.genome.rig in self.habitats.get(entity.habitat, ()))
+
+    def bond_status(self, uid):
+        entity = self.entities[uid]
+        visible = entity.genome.family in bonds.active_families(tuple(self.enabled_packs))
+        record = self.bonds.get(uid) or bonds.new_bond()
+        return bonds.bond_status(entity, record, visible=visible,
+                                 available=self.expedition is None and self._can_offer(entity))
+
+    def _bond_partner(self, uid):
+        if self.expedition is not None:
+            raise ValueError("Already exploring")
+        if type(uid) is not str or uid not in self.entities:
+            raise ValueError("Unknown bond partner")
+        entity = self.entities[uid]
+        if entity.genome.family not in bonds.active_families(tuple(self.enabled_packs)):
+            raise ValueError("Unavailable archetype")
+        return entity
+
+    def offer(self, uid, charm, step):
+        entity = self._bond_partner(uid)
+        if not self._can_offer(entity):
+            raise ValueError("Powered habitat required")
+        if charm not in bonds.CHARMS:
+            raise ValueError("Invalid charm")
+        record = self.bonds.get(uid) or bonds.new_bond()
+        if type(step) is not int or step != bonds.step(record):
+            raise ValueError("Stale offering")
+        result = bonds.respond(entity, record, charm, self.cycles)
+        self.bonds[uid] = record
+        if result == "bonded":
+            self._record("bond", "Trois réponses en accord. Rappel d’urgence disponible.",
+                         habitat=entity.habitat, entity=uid, charm=charm)
+        elif result == "correct":
+            self._record("offer", f"Talisman accepté · {len(record['played'])} sur 3.",
+                         habitat=entity.habitat, entity=uid, charm=charm)
+        return result
+
+    def recall(self, uid):
+        entity = self._bond_partner(uid)
+        if not entity.escaped:
+            raise ValueError("Not escaped")
+        record = self.bonds.get(uid)
+        if not record or len(record["played"]) != len(bonds.CHARMS):
+            raise ValueError("Recall not charged")
+        # The circle is always reachable, even with no powered or empty cell.
+        record["played"].clear()
+        record["recalls"] += 1
+        entity.habitat = None
+        entity.escaped = False
+        entity.behavior = "awaiting_transfer"
+        entity.activity_until = 0
+        self._record("recall", "Salon des murmures · Le spécimen a rejoint le cercle.", entity=uid)
+        return uid
 
     def build_habitat(self, name, rig, *, paid=False):
         from habitats import defaults
@@ -1075,4 +1136,8 @@ class World:
         world = cls(**d)
         if not valid_wing(world.wing, world.cycles):
             raise ValueError("Invalid glass wing")
+        if (type(world.bonds) is not dict or not world.bonds.keys() <= world.entities.keys()
+                or any(not bonds.valid_record(record, world.entities[uid], world.cycles)
+                       for uid, record in world.bonds.items())):
+            raise ValueError("Invalid bond")
         return world

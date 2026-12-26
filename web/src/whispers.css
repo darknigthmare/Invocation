@@ -1,0 +1,412 @@
+#hud:has(.whisper) + #joystick {
+  display: none;
+}
+.whisper {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#030408de, #06091768 17%, transparent 31% 73%, #0607137a 85%, #08070cf5);
+  --edge: clamp(14px, 3vw, 64px);
+}
+.w-nav,
+.w-profile,
+.w-side,
+.w-foot,
+.w-tools,
+.w-actions,
+.w-choices,
+.w-jewels,
+.w-profile small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.w-nav,
+.w-foot {
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+  justify-content: space-between;
+}
+.w-nav {
+  top: 2.8%;
+}
+.w-heading {
+  font: 520 clamp(18px, 1.65vw, 33px) Cinzel;
+  color: #ffdfa6;
+}
+.w-profile,
+.w-side {
+  position: absolute;
+  top: max(10%, 74px);
+}
+.w-profile {
+  left: var(--edge);
+  text-align: center;
+  padding: 8px 0;
+  max-width: 27%;
+  background: radial-gradient(ellipse, #030811cc, transparent 76%);
+}
+.w-profile div {
+  overflow: hidden;
+}
+.w-profile strong {
+  display: block;
+  font: 500 clamp(22px, 2.1vw, 39px) Garamond;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.w-profile span,
+.w-profile small,
+.w-tip,
+.w-clue span {
+  font: 600 clamp(12px, 0.97vw, 17px) Manrope;
+  color: #e7cca7;
+  justify-content: center;
+}
+.w-profile small svg {
+  width: 14px;
+  color: #ff9979;
+}
+.w-profile button {
+  flex: none;
+}
+.w-side {
+  right: var(--edge);
+  flex-direction: column;
+  align-items: flex-end;
+}
+.w-mode,
+.w-action,
+.w-choices button {
+  background: linear-gradient(#29222de8, #0b0b13ed);
+  border: 1px solid #ebc28770;
+  padding: 11px 17px;
+  min-height: 43px;
+  color: #f7d8a6;
+}
+.whisper button:enabled:is(:hover, :focus-visible) {
+  color: #fff4d6;
+  background: #663523;
+  border-color: #ffdea3;
+}
+.duet .w-mode {
+  color: #82e7d8;
+}
+.w-clue {
+  position: absolute;
+  left: 50%;
+  top: 3%;
+  transform: translateX(-50%);
+  text-align: center;
+  width: min(41%, 690px);
+  text-wrap: balance;
+  filter: drop-shadow(0 1px 5px #000);
+}
+.w-clue p {
+  font: 500 clamp(19px, 1.66vw, 35px) / 1.08 Garamond;
+  color: #fff3dc;
+}
+.w-clue span {
+  display: block;
+  margin-top: 5px;
+  color: #95f0e2;
+}
+.w-clue .refused {
+  color: #ffa18d;
+}
+.w-jewels {
+  justify-content: center;
+  gap: 17px;
+  margin: 4px auto 13px;
+}
+.w-jewels:before,
+.w-jewels:after {
+  content: '';
+  width: 58px;
+  height: 1px;
+  background: var(--line);
+}
+.w-jewels i {
+  width: 11px;
+  height: 11px;
+  transform: rotate(45deg);
+  border: 1px solid #deb074;
+  background: #110e11;
+}
+.w-jewels .lit {
+  background: #a0fff0;
+  box-shadow: 0 0 11px #43ffde;
+  border-color: #ffffff;
+}
+.w-foot {
+  bottom: 3%;
+  align-items: flex-end;
+}
+.w-actions {
+  justify-content: center;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+.w-votes {
+  width: min(100%, 117dvh);
+}
+.w-tip {
+  text-align: center;
+  margin-bottom: 8px;
+  color: #ffedc8;
+}
+.w-choices {
+  width: 100%;
+}
+.w-choices + .w-choices {
+  margin-top: 5px;
+}
+.w-choices b {
+  width: 38px;
+  font-size: 12px;
+  color: var(--gold);
+}
+.w-choices button {
+  flex: 1;
+  gap: 9px;
+  color: var(--tint);
+  border-top: 2px solid currentColor;
+  font: 540 clamp(17px, 1.3vw, 26px) Garamond;
+}
+.w-choices svg {
+  flex: none;
+}
+.w-choices .moon {
+  --tint: #c1d9ff;
+}
+.w-choices .feather {
+  --tint: #9ff4d7;
+}
+.w-choices .sun {
+  --tint: #ffd689;
+}
+.w-choices kbd {
+  font: 600 12px Manrope;
+}
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .w-heading {
+    font-size: clamp(13px, 3.8vw, 22px);
+  }
+  .w-nav {
+    top: 1.6%;
+  }
+  .w-profile,
+  .w-side {
+    top: max(8%, 54px);
+  }
+  .w-profile {
+    max-width: 60%;
+    gap: 3px;
+    padding: 0;
+  }
+  .w-profile strong {
+    font-size: 21px;
+  }
+  .w-profile small,
+  .w-profile span {
+    font-size: 11px;
+  }
+  .w-tools {
+    gap: 3px;
+  }
+  .w-mode {
+    font: 600 12px Manrope;
+    padding: 5px 8px;
+    min-height: 35px;
+  }
+  .whisper .square {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 3px;
+  }
+  .w-clue {
+    width: 94%;
+    top: max(18%, 124px);
+  }
+  .w-clue p {
+    font-size: clamp(18px, 4.2vw, 24px);
+  }
+  .w-jewels {
+    margin: 1px auto 8px;
+  }
+  .w-choices {
+    gap: 4px;
+  }
+  .w-choices button {
+    padding: 6px;
+    gap: 5px;
+  }
+  .w-choices b {
+    width: 25px;
+  }
+  .w-foot {
+    bottom: 1.75%;
+  }
+  .w-actions {
+    gap: 4px;
+  }
+  .w-action {
+    padding: 9px;
+  }
+}
+@media (max-width: 640px) {
+  .whisper {
+    --edge: 9px;
+  }
+  .w-foot {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .w-actions {
+    flex: 1 0 100%;
+    order: -1;
+  }
+  .w-tip {
+    font-size: 11px;
+  }
+  .w-choices kbd {
+    display: none;
+  }
+  .w-choices svg {
+    width: 16px;
+  }
+  .w-choices button {
+    min-height: 37px;
+  }
+  .w-tools button[data-act='photo'] {
+    display: none;
+  }
+}
+@media (max-height: 720px) and (min-aspect-ratio: 1/1) {
+  .whisper {
+    --edge: 12px;
+  }
+  .w-heading {
+    font-size: 15px;
+  }
+  .w-clue {
+    top: 2.5%;
+    width: 45%;
+  }
+  .w-profile,
+  .w-side {
+    top: 53px;
+    max-width: 29%;
+  }
+  .w-clue p {
+    font-size: 18px;
+  }
+  .w-jewels {
+    margin: 2px auto 6px;
+  }
+  .w-tip {
+    display: none;
+  }
+  .w-foot {
+    bottom: 1.8%;
+    flex-wrap: nowrap;
+  }
+  .w-actions {
+    flex: 1;
+    order: 0;
+  }
+  .w-choices button {
+    min-height: 33px;
+    padding: 4px 8px;
+  }
+  .w-votes {
+    width: min(100%, max(113dvh, 360px));
+  }
+  .w-tools {
+    gap: 3px;
+  }
+  .w-mode {
+    padding: 4px 8px;
+  }
+  .whisper .square {
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+    padding: 2px;
+  }
+  .w-choices kbd {
+    display: none;
+  }
+  .w-choices svg {
+    width: 14px;
+  }
+}
+
+.w-choices .meaning {
+  --tint: #f0dfc7;
+}
+.w-choices b {
+  flex: none;
+}
+.w-choices button {
+  justify-content: center;
+  min-width: 0;
+}
+.w-choices button:disabled {
+  opacity: 0.55;
+}
+@media (min-width: 700px) {
+  .w-choices {
+    position: relative;
+  }
+  .w-choices b {
+    position: absolute;
+    right: 100%;
+    text-align: center;
+  }
+}
+@media (max-width: 760px) {
+  .w-choices b {
+    position: static;
+  }
+}
+@media (max-height: 640px) {
+  .w-clue span {
+    font-size: 11px;
+    line-height: 1.16;
+  }
+  .w-clue p {
+    font-size: 16px;
+  }
+}
+.w-camera {
+  margin-inline: auto;
+  text-align: center;
+}
+.w-camera button {
+  margin: auto;
+}
+.w-portrait .w-heading {
+  max-width: 80%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 900px) {
+  .w-side {
+    gap: 4px;
+  }
+  .w-side .alarm {
+    display: none;
+  }
+}
+@media (max-width: 460px) {
+  .w-side .w-mode {
+    font: 600 11px Manrope;
+    min-height: 32px;
+    padding: 3px 6px;
+  }
+}

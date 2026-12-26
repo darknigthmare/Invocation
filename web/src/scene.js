@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { createMyr } from './myr.js'
+import { createWhisperView } from './whisper-view.js'
 import { createWingView } from './wing-view.js'
 import { wingView } from './wing.js'
 import { roomAt } from './wing-plan.js'
@@ -23,7 +24,7 @@ import { createCreature } from './creatures.js'
 import { game, settings } from './game.js'
 import { ambience, sound } from './sound.js'
 
-export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, onWard, onWing) {
+export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, onWard, dispatch) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.outputColorSpace = T.SRGBColorSpace
@@ -71,6 +72,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     daylight = 0.5
   const inGarden = () => game.place === 'garden'
   const inCrypt = () => game.place === 'crypt'
+  let salon
+  const inSalon = () => game.place === 'whisper'
   let wing, myr
   const inWing = () => game.place === 'wing'
   let gallery
@@ -82,17 +85,20 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   let crypt, cryptScene, projection, projectedKey
   const rings = []
   const dialRay = new T.Raycaster()
+  function cursor(e) {
+    const box = canvas.getBoundingClientRect()
+    return new T.Vector2(
+      (2 * (e.clientX - box.left)) / box.width - 1,
+      1 - (2 * (e.clientY - box.top)) / box.height,
+    )
+  }
   function pickObject(e) {
     if (
       paused ||
       !(relicId === 'balance' || inWing() || inGallery() || inDepot() || (inCrypt() && game.state.crypt))
     )
       return
-    const box = canvas.getBoundingClientRect()
-    const ndc = new T.Vector2(
-      (2 * (e.clientX - box.left)) / box.width - 1,
-      1 - (2 * (e.clientY - box.top)) / box.height,
-    )
+    const ndc = cursor(e)
     if (inWing()) return wing?.pick(ndc, dialRay)
     if (inGallery()) return gallery?.pick(ndc, dialRay)
     dialRay.setFromCamera(ndc, camera)
@@ -147,6 +153,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     camera.aspect = innerWidth / innerHeight
     studio?.resize(camera.aspect)
     gallery?.resize()
+    salon?.resize(camera.aspect)
     wing?.resize(camera.aspect)
     myr?.resize()
     camera.fov = Math.min(86, 62 / Math.min(1, camera.aspect ** 0.55))
@@ -189,6 +196,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     keys.clear()
     stick.x = stick.z = 0
     pointer.id = null
+    cancelGift()
     canvas.style.cursor = ''
     document.querySelector('#joystick i').style.transform = ''
   }
@@ -222,6 +230,11 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   })
   canvas.addEventListener('pointerdown', (e) => {
     if (paused || pointer.id != null || e.button !== 0) return
+    if (inSalon()) {
+      if (!salon.grab(cursor(e), dialRay)) return
+      canvas.style.cursor = 'grabbing'
+      dirty = true
+    }
     pointer.source = inWing() ? roomAt(game.state.wing.rooms, pickObject(e)) : null
     pointer.drag = false
     Object.assign(pointer, { id: e.pointerId, x: e.clientX, y: e.clientY, travel: 0 })
@@ -229,14 +242,18 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   })
   canvas.addEventListener('pointermove', (e) => {
     if (pointer.id == null && e.pointerType === 'mouse') {
-      canvas.style.cursor = pickObject(e) != null ? 'pointer' : ''
+      const match = inSalon() && !paused ? salon.pick(cursor(e), dialRay) : pickObject(e)
+      canvas.style.cursor = match != null ? 'pointer' : ''
     }
     if (e.pointerId !== pointer.id || paused) return
     pointer.travel += Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y)
-    if (inWing()) {
+    if (inSalon()) {
+      salon.drag(cursor(e), dialRay)
+      dirty = true
+    } else if (inWing()) {
       if (!pointer.drag && pointer.travel > 9 && ['store', 'dome'].includes(pointer.source)) {
         pointer.drag = true
-        onWing('wing-edit:' + pointer.source)
+        dispatch('wing-edit:' + pointer.source)
         canvas.style.cursor = 'grabbing'
       }
     } else pan(e.clientX - pointer.x, e.clientY - pointer.y)
@@ -245,14 +262,21 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   })
   canvas.addEventListener('pointerup', (e) => {
     if (e.pointerId !== pointer.id || e.button !== 0) return
+    if (inSalon()) {
+      const charm = salon.release(cursor(e), dialRay, pointer.travel <= 9)
+      canvas.style.cursor = ''
+      dirty = true
+      if (charm) dispatch('present:' + charm)
+      return
+    }
     if (inWing()) {
       const slot = pickObject(e)
       canvas.style.cursor = ''
       if (pointer.drag) {
         if (game.form.moving !== pointer.source) return
-        return onWing(slot == null ? 'wing-cancel' : 'wing-slot:' + slot)
+        return dispatch(slot == null ? 'wing-cancel' : 'wing-slot:' + slot)
       }
-      if (pointer.travel <= 9 && slot != null) onWing('wing-slot:' + slot)
+      if (pointer.travel <= 9 && slot != null) dispatch('wing-slot:' + slot)
       return
     }
     if (pointer.travel > 6) return
@@ -263,9 +287,13 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (index != null) onDial(index, e.shiftKey)
   })
   canvas.addEventListener('pointercancel', (e) => {
-    if (e.pointerId === pointer.id && inWing() && pointer.drag) onWing('wing-cancel')
+    if (e.pointerId === pointer.id && inWing() && pointer.drag) dispatch('wing-cancel')
   })
-  canvas.addEventListener('lostpointercapture', () => (pointer.id = null))
+  canvas.addEventListener('lostpointercapture', (e) => {
+    if (e.pointerId !== pointer.id) return
+    if (inSalon()) cancelGift()
+    pointer.id = null
+  })
   const joystick = document.getElementById('joystick')
   const moveStick = (e) => {
     if (!joystick.hasPointerCapture(e.pointerId)) return
@@ -281,7 +309,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   joystick.onpointermove = moveStick
   joystick.onlostpointercapture = clear
   function move(dt, raw = dt) {
-    if (inWing()) return
+    if (inWing() || inSalon()) return
     const key = (k) => Number(keys.has(k))
     const dx = key('KeyD') - key('KeyA') + stick.x,
       dz = key('KeyS') - key('KeyW') + stick.z
@@ -358,6 +386,30 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       focus = id
       onFocus(id)
     }
+  }
+  function syncSalon() {
+    const ids = game.visibleIds
+    if (!ids.includes(game.uid) && ids.length) game.uid = ids[0]
+    salon.sync(game.uid, ids.length ? game.entity : null)
+    dirty = true
+  }
+  function enterWhisper() {
+    clearProjection()
+    clear()
+    salon ??= createWhisperView()
+    game.place = mode = focus = 'whisper'
+    offering.drop()
+    game.form.portrait = false
+    salon.frameFace(false)
+    ambience('whisper')
+    salon.resize(camera.aspect)
+    syncSalon()
+    onFocus(focus)
+  }
+  function cancelGift() {
+    if (!salon) return
+    salon.cancel()
+    dirty = true
   }
   function enterWing() {
     clearProjection()
@@ -540,6 +592,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     changeWorld()
   }
   function showCreature() {
+    if (inSalon()) return syncSalon()
     if (inWing()) return syncWing()
     if (inGallery()) {
       gallery.sync()
@@ -593,6 +646,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const cinematic =
       settings.cinema && (settings.quality === 'auto' ? auto : Number(settings.quality)) > 0.55
     if (studio) return optics.render(studio.scene, studio.camera, cinematic, 0.115)
+    if (inSalon()) return optics.render(salon.scene, salon.camera, cinematic, 0.095)
     if (inWing() && myr.detail) return optics.render(myr.scene, myr.camera, cinematic, 0.12)
     if (inWing()) return optics.render(wing.scene, wing.camera, cinematic, 0.095)
     if (inGallery()) return optics.render(gallery.scene, gallery.camera, cinematic, 0.09)
@@ -618,7 +672,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -631,7 +685,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (
       !settings.motion &&
       !dirty &&
-      (inWing() || inDepot() || inGallery() || relicId === 'balance') &&
+      (inSalon() || inWing() || inDepot() || inGallery() || relicId === 'balance') &&
       !keys.size &&
       !stick.x &&
       !stick.z
@@ -687,6 +741,11 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       renderWorld()
       return
     }
+    if (inSalon()) {
+      salon.update(t, dt, settings.motion)
+      renderWorld()
+      return
+    }
     if (inWing()) {
       myr.update(game.state.wing, t, dt, settings.motion)
       if (!myr.detail) wing.update(settings.motion ? t : 0, dt, settings.motion)
@@ -739,6 +798,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       traveller = null
     }
     daylight = game.state.clock.daylight
+    if (inSalon()) return enterWhisper()
     if (inWing()) return enterWing()
     if (inGallery()) return enterGallery()
     if (inDepot()) return enterDepot(true)
@@ -776,6 +836,16 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     inspectMyr(value) {
       if (!myr) return
       myr.inspect(value)
+      dirty = true
+    },
+    enterWhisper,
+    cancelGift,
+    frameFace(value) {
+      salon.frameFace(value)
+      dirty = true
+    },
+    respond(charm, result) {
+      salon.respond(charm, result)
       dirty = true
     },
     enterWing,
@@ -857,6 +927,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       rings.length = 0
       myr?.dispose()
       myr = null
+      salon?.dispose()
+      salon = null
       wing?.dispose()
       wing = null
       gallery?.dispose()

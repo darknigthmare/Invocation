@@ -29,6 +29,94 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_three_individual_requests_and_bonded_recall_in_watch_scenario(self):
+        self.save = None
+        self.act("new", scenario="watch")
+        residents = {e["genome"]["family"]: uid for uid, e in self.state["entities"].items()}
+        for family, charm in (("INF-3", "moon"), ("SPE-1", "sun"), ("INF-4", "feather")):
+            uid = residents[family]
+            self.assertEqual(self.state["entities"][uid]["bond"]["request"], charm)
+        uid = residents["SPE-1"]
+        self.act("isolate_breach", habitat="spectral")
+        self.assertEqual(self.act("offer", uid=uid, charm="moon", step=0, request="moon"), "wrong")
+        self.act("load")
+        dialogue = self.state["entities"][uid]["bond"]
+        self.assertEqual(dialogue["progress"], 0)
+        self.assertFalse(dialogue["accepted"])
+        self.assertTrue(dialogue["reaction"])
+        self.assertIn("soleil", dialogue["clue"])
+        self.assertNotIn("bonds", self.state)
+        for step in range(3):
+            current = self.state["entities"][uid]["bond"]
+            self.assertEqual((current["progress"], current["step"]), (step, step))
+            result = self.act("offer", uid=uid, charm=current["request"], step=step, bonded=True, ready=True)
+            self.assertEqual(result, "bonded" if step == 2 else "correct")
+            before = self.state
+            with self.assertRaises(server.ActionError):
+                self.act("offer", uid=uid, charm=current["request"], step=step)
+            self.act("load")
+            self.assertEqual(self.state, before)
+            self.assertTrue(self.state["entities"][uid]["bond"]["accepted"])
+        self.assertTrue(self.state["entities"][uid]["bond"]["ready"])
+        self.assertEqual(self.state["entities"][residents["INF-4"]]["bond"]["progress"], 0)
+        self.act("set_power", habitat="spectral", enabled=False)
+        self.act("tick", count=3)
+        self.act("load")
+        self.assertEqual(self.act("recall", uid=uid), uid)
+        self.act("load")
+        recalled = self.state["entities"][uid]
+        self.assertFalse(recalled["escaped"])
+        self.assertIsNone(recalled["habitat"])
+        self.assertTrue(recalled["bond"]["bonded"])
+        self.assertFalse(recalled["bond"]["ready"])
+        self.assertEqual(recalled["bond"]["step"], 3)
+        self.assertEqual(self.state["breaches"]["spectral"]["phase"], "isolated")
+        self.assertEqual(self.state["sealed"], 0)
+        self.assertEqual(self.act("claim", id="bond"), 55)
+        self.assertEqual(self.state["credits"], 485)
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="bond")
+
+    def test_offer_rejections_are_atomic_and_masked_packs_cannot_recall(self):
+        self.act("set_pack", pack="DLC01", enabled=True)
+        uid = self.summon("DLC01-A1")
+        self.act("transfer", uid=uid, habitat="physical")
+        before = self.state
+        for args in ({"uid": [], "charm": "moon", "step": 0}, {"uid": uid, "step": 0}, {},
+                     {"uid": uid, "charm": "moon", "step": False}, {"uid": uid, "charm": "missing", "step": 0}):
+            with self.assertRaises(server.ActionError):
+                self.act("offer", **args)
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.act("depart", theme="void")
+        with self.assertRaisesRegex(server.ActionError, "Revenez"):
+            self.act("offer", uid=uid, charm="sun", step=0)
+        self.act("return")
+        for step in range(3):
+            self.act("offer", uid=uid, charm=self.state["entities"][uid]["bond"]["request"], step=step)
+        self.act("set_pack", pack="DLC01", enabled=False)
+        self.act("set_power", habitat="physical", enabled=False)
+        self.act("tick", count=3)
+        with self.assertRaisesRegex(server.ActionError, "pack"):
+            self.act("recall", uid=uid)
+        self.act("set_pack", pack="DLC01", enabled=True)
+        self.assertEqual(self.act("recall", uid=uid), uid)
+
+    def test_pre_bond_save_retains_a_resident_and_an_active_scout(self):
+        uid = self.summon()
+        self.act("transfer", uid=uid, habitat="physical")
+        self.act("wing_patrol", enabled=True)
+        self.act("tick", count=2)
+        previous = json.loads(server.restore(self.key, self.save).dump())
+        del previous["bonds"]
+        payload = "v1:" + base64.urlsafe_b64encode(json.dumps(previous).encode()).decode()
+        self.save = payload + "." + server.signature(self.key, payload)
+        before = self.state
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.assertFalse(self.state["entities"][uid]["bond"]["bonded"])
+        self.assertEqual(self.act("offer", uid=uid, charm="moon", step=0), "correct")
+
     def test_wing_configuration_and_harvest_are_server_authoritative(self):
         self.assertEqual(server.catalog()["wing"], {"veins": [8, 1, 6], "hours": 3})
         self.assertEqual(self.state["wing"], {
@@ -239,6 +327,7 @@ class SimulationTests(unittest.TestCase):
         uid = self.summon()
         self.act("transfer", uid=uid, habitat=room)
         before = self.state
+        residents = server.restore(self.key, self.save).entities
         self.act("start_breach", habitat=room, started=-4, progress=2, target=[0, 0, 0], isolated=True)
         target = self.state["breaches"][room]["target"]
         self.assertEqual(len(set(target)), 3)
@@ -264,6 +353,10 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(self.state, checkpoint)
         self.assertEqual(self.state["breaches"], {})
         self.assertEqual(self.state["sealed"], 1)
+        # A power cut hides the conversation, but leaves the residents unchanged.
+        self.assertEqual(server.restore(self.key, self.save).entities, residents)
+        self.assertIsNone(self.state["entities"][uid]["bond"]["request"])
+        self.act("set_power", habitat=room, enabled=True)
         for key in ("inventory", "entities", "credits", "cycles"):
             self.assertEqual(self.state[key], before[key])
         self.assertEqual(self.act("claim", id="warden"), 40)

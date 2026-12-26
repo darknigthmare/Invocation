@@ -1,10 +1,10 @@
-ABYSSARIUM — Édition web 0.8.0
+ABYSSARIUM — Édition web 0.9.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
 la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
 avec WebGL 2. Aucun paquet Python supplémentaire à installer.
 
-Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0 ou 0.7.0
+Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0 ou 0.8.0
 
   Gardez une copie de votre partie dans un emplacement manuel libre
   de l’ancien jeu, puis arrêtez l’ancien serveur avec Ctrl+C.
@@ -32,6 +32,15 @@ Lancement sous macOS et Linux
 Gardez le terminal ouvert pendant la partie. Si le navigateur ne s’ouvre
 pas, copiez l’adresse affichée par le serveur dans le navigateur.
 Arrêtez le serveur avec Ctrl+C. Le jeu fonctionne en local, hors ligne.
+
+Le Salon des murmures
+
+Dans la première garde ou avec une créature déjà transférée, appuyez
+sur O pour ouvrir le Salon des murmures. Glissez un talisman vers le
+résident ou utilisez 1 (lune), 2 (plume), 3 (soleil). Trois accords
+débloquent le rappel au cercle en cas de fuite. Avec D, jouez à deux.
+J1 choisit le talisman. J2 choisit le besoin avec les flèches gauche
+(calme), bas (repos), droite (jeu). F cadre le portrait et F8 le conserve.
 
 La première garde
 

@@ -9,6 +9,12 @@ Recherche → commandes → préparation physique → construction libre du cerc
 Saisir, tourner, ouvrir, verser, peser, broyer, mélanger, chauffer, distiller, filtrer, fermenter, sécher, cristalliser, imprégner, tracer, allumer, assembler, transporter, nettoyer, photographier. Chutes, casse, contamination et quantité influencent les résultats. Pochoirs et assistance déblocables.
 ## Demeure
 Départ : salle rituelle, atelier, réserve, bureau, deux cellules. Extensions : salle secondaire, bibliothèque, bestiaire, confinement, nurserie, vivarium, chambre spectrale, observation, laboratoire anatomique, mutation, fusion, crypte, portails, chambre personnelle, serre, purification, incinérateur, archives, trophées, chambre interdite, sous-sol vivant. Modules spécialisés : réanimation, recomposition, sanctuaire abyssal, labyrinthe, donjon, palais infernal, incubation, biomécanique, rêves, aquarium, gravité variable, miroirs, possession, mycélium, pactes, observatoire, reliques, ascension, quarantaine. Aménagement des murs, sols, lumières, portes, mobilier, cellules, capteurs, couloirs et extensions. Regrouper les fonctions dans des pièces modulaires pour maîtriser le périmètre.
+### Le Salon des murmures
+
+Dans le [salon](systems/WHISPERS.md), chaque résident exprime un besoin selon son état et sa personnalité. Le joueur déplace un talisman et observe son regard. La confiance facilite les retrouvailles après une évasion. Un lien chargé permet de rappeler l’individu au cercle une fois. Le joueur doit ensuite trouver un habitat alimenté.
+
+Deux personnes peuvent partager le même écran. L’une choisit entre la lune, la plume et le soleil. L’autre interprète une envie de calme, de repos ou de jeu. Une proposition commune entraîne une seule réaction du résident. La partie reste entièrement jouable en solo.
+
 ### L’Aile de verre
 
 Dans [l’aile modulable](systems/WING.md), le joueur déplace des pièces entières depuis une maquette suspendue dans un observatoire. Le sas alimente la réserve et le vivarium. Une veine d’améthyste se déplace à chaque récolte. Amener le vivarium sur ses cristaux augmente le rendement de l’orchidée de verre. Les occupants et leur progression suivent la pièce.
