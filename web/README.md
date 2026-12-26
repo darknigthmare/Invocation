@@ -1,10 +1,10 @@
-# Abyssarium · Édition web 0.7.0
+# Abyssarium · Édition web 0.8.0
 
 Prototype solo à la première personne, en français. Le client Three.js utilise WebGL 2 et les modules Python simulent le monde. Le jeu fonctionne hors ligne une fois compilé. Dans l’archive prête à jouer, suivre le fichier `LIRE-MOI.txt` à la racine.
 
-**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0 ou 0.6.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
+**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0 ou 0.7.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
 
-Pour découvrir cette version, essayer [La première garde](#la-première-garde), le [Comptoir des Brumes](#comptoir-des-brumes), la [balance](#balance-dapothicaire), la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+Pour découvrir cette version, essayer [l’Aile de verre](#aile-de-verre), [La première garde](#la-première-garde), le [Comptoir des Brumes](#comptoir-des-brumes), la [balance](#balance-dapothicaire), la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
 
 ## Édition autonome hors ligne
 
@@ -12,7 +12,7 @@ L’archive **Abyssarium-Portable** contient le site autonome et un lanceur loca
 
 Le lanceur sert les fichiers du jeu sur la machine. La simulation tourne dans le navigateur, comme sur Vercel. Il est donc possible d’y importer une partie exportée depuis le site. L’archive **Abyssarium-Web** utilise le serveur de simulation Python avec sa propre clé. L’archive **Abyssarium-Autonome** contient uniquement le site à héberger.
 
-Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.7.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
+Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.8.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
 
 ## Déploiement sur Vercel
 
@@ -53,7 +53,15 @@ Le serveur écoute sur `http://127.0.0.1:3000`. Garder le terminal ouvert et uti
 2. Conserver le diablotin INF-3, l’obsidienne spectrale et la graine 42. Activer les trois glyphes séparément ou les relier d’un seul geste dans **Tracer à la main**. Invoquer. Pour essayer les affinités, sélectionner la première option du champ Archétype à l’invocation suivante.
 3. Appuyer sur E pour transférer le diablotin dans l’enclos physique. Dans **Habitats → Soins**, le nourrir, jouer avec lui, le soigner et avancer de dix cycles. Récolter la cendre infernale et la vendre au marché, ou la réserver pour une invocation.
 4. Fermer le panneau avec Échap, appuyer sur C et encaisser la prime **Première ration**. Consulter **Grimoire → Études** pour progresser jusqu’à l’hybridation. Le journal conserve les cent dernières créations avec leurs graines et compositions. La graine saisie sert à reproduire le rituel. La valeur longue du génome correspond au résultat calculé.
-5. Fermer le panneau et ouvrir le plan avec **M**. Les dix destinations donnent accès aux salles et au portail. Depuis le menu principal, **La demeure** permet de choisir directement une salle. Cette entrée reprend la sauvegarde automatique si elle existe. Une traversée en cours reprend dans la dimension visitée.
+5. Fermer le panneau et ouvrir le plan avec **M**. Les onze destinations donnent accès aux salles et au portail. Depuis le menu principal, **La demeure** permet de choisir directement une salle. Cette entrée reprend la sauvegarde automatique si elle existe. Une traversée en cours reprend dans la dimension visitée.
+
+## Aile de verre
+
+1. Dans **La demeure**, choisir **Aile de verre**. La touche **U** y conduit directement hors expédition. Le personnage à capuche part du sas. Les ponts relient les pièces voisines. Un clic sur la pièce, une flèche ou les boutons du bas permettent de passer d’une pièce à l’autre.
+2. **E** propose la prochaine étape de culture. Aller à la réserve, prendre une graine gratuite, rejoindre le vivarium et planter. Trois heures sous tension suffisent à l’orchidée. **T** permet d’attendre. Les résidents et les alertes suivent la même horloge.
+3. Glisser le vivarium sur la veine violette en **C3** ou choisir **Aménager → C3**. L’action conserve les occupants et la plante. Le jeu refuse tout plan qui couperait le chemin du retour. La veine apporte une troisième obsidienne au moment de la récolte. Elle passe ensuite en B1 puis en A3. Le bouton **Veine** affiche le plan et les règles.
+4. Au sas, couper le courant pour suspendre la croissance et la ronde. Les passerelles restent ouvertes. Retourner au sas et rétablir l’alimentation pour reprendre.
+5. Avec **Myr → Commencer la ronde**, activer la sentinelle. À chaque heure alimentée, elle isole à distance la faille la plus urgente encore en avertissement ou avance d’un pont. Rejoindre la galerie avec **0** pour terminer le sceau à la main. Le [guide de l’aile](../docs/systems/WING.md) détaille sa tournée.
 
 ## La première garde
 
@@ -165,10 +173,11 @@ Dans **Habitats → Identité**, donner un nom de 32 caractères maximum, consig
 
 Avec deux spécimens issus de packs actifs, choisir **Comparer en 3D** dans **Grimoire → Journal** ou **Habitats → Identité**. Changer l’un des sujets avec les listes, pivoter ensemble avec la souris ou les flèches et consulter **Comparer les traits → Différences seules**. Échap ferme d’abord le tableau puis la visionneuse. Le temps reste suspendu pendant la comparaison.
 
-Les dix **Études** font progresser le rang. Les quatorze **Contrats** offrent chacun une prime à encaisser une fois par partie avec **C**. Six portent sur le premier repas, l’élevage de deux archétypes différents pendant dix cycles chacun en habitat alimenté, la mutation, l’hybridation, une première expédition complète puis l’exploration complète des trois dimensions.
+Les dix **Études** font progresser le rang. Les quinze **Contrats** offrent chacun une prime à encaisser une fois par partie avec **C**. Six portent sur le premier repas, l’élevage de deux archétypes différents pendant dix cycles chacun en habitat alimenté, la mutation, l’hybridation, une première expédition complète puis l’exploration complète des trois dimensions.
 
 | Contrat | Objectif | Prime en crédits |
 | --- | --- | ---: |
+| Architecte de verre | Récolter une première orchidée dans l’aile | 45 |
 | Veilleur des seuils | Sceller une première faille dans la galerie | 40 |
 | Première livraison | Ranger le contenu d’un coffre livré | 30 |
 | Résonance retrouvée | Restaurer l’écho d’un résident | 50 |
@@ -183,7 +192,10 @@ Les dix **Études** font progresser le rang. Les quatorze **Contrats** offrent c
 | Commande | Fonction |
 | --- | --- |
 | ZQSD ou WASD, Maj | Marcher, courir |
-| Glisser sur la scène, flèches | Regarder autour de soi |
+| Glisser sur la scène, flèches | Regarder autour de soi en vue subjective |
+| U | Rejoindre l’Aile de verre |
+| Glisser un module, flèches | Dans l’aile, déplacer un bâtiment ou marcher d’un pont |
+| R puis ← ou → puis 1 à 9 | Dans l’aile, choisir une pièce et la placer de A1 à C3. Échap annule la sélection |
 | E | Interagir, verser une fiole au cercle, suivre la piste ou recueillir un éclat |
 | R, G | Tourner ou ranger une fiole prise en réserve |
 | 1 à 7 | Rejoindre la réserve, l’atelier, le rituel, les habitats, le grimoire, le portail ou la serre |
@@ -231,13 +243,15 @@ Le serveur vérifie la signature de l’état du monde. Celui-ci comprend les cy
 
 **État précédent** apparaît dans les sauvegardes quand une copie de secours est disponible. L’autosauvegarde tente de conserver la dernière version du monde avant modification, y compris les cycles automatiques. Une préparation seule ne fait pas tourner cette copie. L’espace libre du navigateur limite cette protection. Les emplacements manuels permettent de conserver une étape plus ancienne.
 
-Pour reprendre une partie 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0 ou 0.6.0, ou déplacer l’installation sur le même ordinateur, suivre ces étapes.
+Pour reprendre une partie 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0 ou 0.7.0, ou déplacer l’installation sur le même ordinateur, suivre ces étapes.
 
 1. Avant de changer de version, ouvrir la partie dans l’ancien jeu et la conserver dans un emplacement manuel libre avec **F2**. Arrêter le serveur avec Ctrl+C et conserver l’ancien dossier. La clé privée `web/.runtime/save.key` est créée au premier démarrage. Garder cette clé confidentielle.
 2. Si le jeu est décompressé dans un nouveau dossier, y copier le dossier caché `web/.runtime` de l’ancienne installation au même endroit **avant le premier lancement**. Préserver toute clé existante qui servirait à d’autres parties.
 3. Utiliser le même profil de navigateur et la même origine, soit le même protocole, le même nom d’hôte et le même port. Le navigateur distingue `localhost` de `127.0.0.1` et le port de Vite du port 3000. Choisir **Continuer** ou **Charger une partie**.
 
 Une partie issue de la 0.3.0 conserve notamment les plantations, les automates, les reliques et le registre. La nurserie commence vide avant la 0.4.0. La mise à jour depuis la 0.4.0 conserve l’œuf en cours. Le premier accès à la crypte se fait avec un sceau libre. Depuis les versions 0.1.0 et 0.2.0, la reprise initialise trois vasques vides, sans automate installé ni événement antérieur dans le registre. La version 0.2.0 conserve le nombre de cycles et les expéditions en cours. Si une sauvegarde 0.1.0 ne contient aucun compteur de cycles, l’horloge se fonde sur l’âge du plus ancien spécimen ou démarre au cycle zéro en son absence.
+
+Les parties antérieures à la 0.8.0 reçoivent le plan de départ de l’aile et Myr au repos.
 
 **Si la partie manque dans le menu**, vérifier le profil et l’adresse du jeu. **Si le serveur refuse la partie**, vérifier la clé d’origine avant de recommencer. La clé seule ne contient aucune partie. Supprimer les données du site ou quitter une session privée peut faire perdre les sauvegardes. Le serveur Python est prévu pour un usage local.
 
@@ -257,6 +271,8 @@ Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur, les
 
 | Commande depuis `web/` | Parcours |
 | --- | --- |
+| `python -B wing_smoke.py` | Maquette 3D, déplacements, courant coupé, reprise sur mobile, récolte et prime |
+| `python -B myr_smoke.py` | Ronde, reprise, isolement à distance, photo et fermeture manuelle |
 | `python -B garde_smoke.py` | Départ scénarisé, reprise, trois objectifs, prime, annulation et passage à une deuxième travée |
 | `python -B gallery_smoke.py` | Partie classique, trois résidents, deux failles, clic sur la vitre, erreur, reprise, écran étroit et clavier |
 | `python -B delivery_smoke.py` | Commande, annulation, reprise en transit, clic sur le coffre, rangement unique et prime |
@@ -272,7 +288,7 @@ Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur, les
 
 En complément, `python -B lineage_smoke.py` contrôle les lignées avec des données synthétiques dans Vite. La version autonome reprend aussi le parcours de la crypte dans `static_smoke.py`.
 
-Après compilation, `python -B package_game.py ../Abyssarium-Web-0.7.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
+Après compilation, `python -B package_game.py ../Abyssarium-Web-0.8.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
 
 Contrôles du prototype depuis la racine du dépôt.
 

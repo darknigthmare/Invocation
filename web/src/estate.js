@@ -20,6 +20,7 @@ const landmarks = [
   ['crypt', 50, 39],
   ['depot', 21, 55],
   ['gallery', 79, 55],
+  ['wing', 50, 74],
 ]
 const chip = (act, ico, label) => btn(act, icon(ico) + label, 'tool')
 const hourLabel = (h) => String(h).padStart(2, '0') + ' h'
@@ -31,6 +32,7 @@ const timeInfo = (h) =>
       : h < 17
         ? ['Sun', 'Jour']
         : ['Sunset', 'Crépuscule']
+const orchids = () => Number(g.state.wing.growth === g.catalog.wing.hours)
 const parcels = () => g.state.orders.filter((o) => o.ready).length
 const pending = () => g.state.plots.filter((p) => p?.ready).length
 const progress = (p) => (p.ready ? 'À récolter' : Math.floor(p.growth * 100) + ' %')
@@ -48,7 +50,7 @@ export function timeButton() {
 }
 
 export function mapButton() {
-  const count = pending() + parcels() + Object.keys(g.state.breaches).length
+  const count = pending() + orchids() + parcels() + Object.keys(g.state.breaches).length
   return btn(
     'open:estate',
     icon('Map') + (count ? `<b>${count}</b>` : ''),
@@ -67,14 +69,16 @@ export function estate(playing, focus) {
       : 'Choisissez une salle pour commencer votre partie.'
   const pins = landmarks
     .map(([key, x, y]) => {
-      const [label, symbol] = stations[key]
+      const [label, symbol] = key === 'wing' ? ['Aile de verre', 'Network'] : stations[key]
       const ready =
         playing &&
         (key === 'garden'
           ? pending()
           : key === 'gallery'
             ? Object.keys(g.state.breaches).length
-            : key === 'depot' && parcels())
+            : key === 'wing'
+              ? orchids()
+              : key === 'depot' && parcels())
       return `<button data-act="travel:${key}" class="pin ${here === key ? 'current' : ''}" style="left:${x}%;top:${y}%" ${here === key ? 'aria-current="location"' : ''}>${icon(symbol)}${label}${ready ? '<b>+' + ready + '</b>' : ''}</button>`
     })
     .join('')
@@ -167,6 +171,7 @@ export function clock() {
   return `<div class="timepiece"><div class="sundial" style="--angle:${(hour - 12) * 15}deg"><i></i>${icon(symbol)}<strong>${hourLabel(hour)}</strong><small>${phase} · Jour ${day}</small></div>
   <div class="tabs">${times.map((n) => btn('tick:' + n, '+' + n + ' h')).join('')}</div>
   <div class="duo">${wait(next(6), 'Aube')}${wait(next(18), 'Soir')}</div>
+  ${g.state.wing.growth !== null ? chip('go:wing', 'Sprout', 'Orchidée de verre · ' + (orchids() ? 'Prête' : g.state.wing.power ? 'Encore ' + (g.catalog.wing.hours - g.state.wing.growth) + ' h' : 'Courant coupé')) : ''}
   ${g.state.egg ? chip('nursery', 'Moon', g.state.egg.ready ? 'Éclosion prête' : 'Nurserie · Encore ' + g.state.egg.remaining + ' h') : ''}
   ${g.state.orders.map((o) => chip('shipment:' + o.id, 'Package', cap(g.byId[o.ingredient].name) + (o.ready ? ' · Livré' : ' · Dans ' + o.remaining + ' h'))).join('')}
   ${emergencies()}<p>Une heure correspond à un cycle. Le temps agit sur les essences, les résidents et les pannes.</p>
@@ -212,6 +217,8 @@ function alerts() {
     'Faille · ' + cell(room),
     breachLabel(b),
   ])
+  if (!g.state.wing.power && g.state.wing.growth !== null && !orchids())
+    warnings.push(['go:wing', 'Orchidée de verre', 'Croissance suspendue'])
   // Link by index in this snapshot. Custom room names can contain colons.
   Object.keys(habitats).forEach((room, i) => {
     if (power[room]) return

@@ -1,10 +1,10 @@
 # Abyssarium · Où en est la bible du jeu ?
 
-**Version web 0.7.0 · La Galerie des Veilleurs.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
+**Version web 0.8.0 · L’Aile de verre.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
 
 ## Un parcours pour découvrir les nouveautés
 
-Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va changer pendant son absence. Huit décisions permettent de tester cette idée dans une partie neuve.
+Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va changer pendant son absence. Dix décisions permettent de tester cette idée dans une partie neuve.
 
 1. **Profiter de la nuit.** Dans le menu, choisir **La demeure → Serre**. À 18 h, planter un lys de lune. Il fleurira à 22 h. Dans l’atelier, forger et équiper le Sablier des Veilles avec le stock initial. Planter un deuxième lys à la même heure. Après trois heures d’attente, celui-ci est prêt. Le premier a encore besoin d’une heure.
 2. **Protéger un résident.** Invoquer un diablotin et le transférer dans l’enclos physique. Dans une cellule vide, installer un relais, couper le courant et avancer de trois heures. Le registre date la remise sous tension. Sans relais, la même panne dans une cellule occupée peut provoquer une évasion. Il faut réalimenter puis reconfiner le résident.
@@ -16,7 +16,11 @@ Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va cha
 
 8. **Tenir la garde.** Avec **0**, rejoindre la [galerie](systems/GALLERY.md). Choisir un résident et provoquer une faille. Isoler avant la troisième heure. Composer un signe puis quitter la cellule. Reprendre depuis le registre et terminer le sceau. Pour jouer immédiatement avec un diablotin, un fantôme et un cerbère, choisir **La première garde** dans le menu. Sauvegarder manuellement la partie actuelle avant ce nouveau départ.
 
-Les dix repères du plan sont des accès rapides. Les stations du sanctuaire partagent la même salle. La serre, la crypte, le comptoir et la galerie disposent de leurs propres espaces 3D. Les [commandes, recettes et délais](../web/README.md) servent de guide pour cette édition.
+9. **Déplacer une pièce.** Rejoindre [l’Aile de verre](systems/WING.md) avec **U**. Prendre une graine à la réserve et la planter au vivarium. Déplacer celui-ci en C3 sur les cristaux violets. Couper le courant au sas et attendre trois heures. La fleur conserve son stade. Rétablir le courant, attendre la floraison et récolter trois obsidiennes au lieu de deux. La veine se déplace en B1.
+
+10. **Confier la veille à Myr.** Activer sa ronde dans l’aile. Provoquer une faille dans une cellule occupée de la galerie. Avancer d’une heure avec **T**. Myr a interrompu son trajet pour isoler la chambre et consigner son intervention. Saisir les trois signes pour terminer le travail.
+
+Les onze repères du plan sont des accès rapides. Les stations du sanctuaire partagent la même salle. La serre, la crypte, le comptoir, la galerie et l’aile disposent de leurs propres espaces 3D. Les [commandes, recettes et délais](../web/README.md) servent de guide pour cette édition.
 
 ## Ce qui fonctionne et ce qui reste à approfondir
 
@@ -35,26 +39,28 @@ Les dix repères du plan sont des accès rapides. Les stations du sanctuaire par
 | P1 · Incubation et nurserie | Un œuf à la fois, trois espèces, maturation selon les heures de jour et de nuit, inspection 3D et éclosion manuelle. | Tester une nurserie à plusieurs places avec des espèces aux besoins opposés. |
 | P1 · Évolution | Mutation, hybridation, exploration des parents, ancêtres, enfants et échos. Comparaison 3D depuis une lignée. | Mesurer les transmissions, distinguer les traits acquis des traits hérités et dater les mutations. |
 | P1 · Crypte | Une empreinte par résident, trois anneaux, projection et restauration d’un écho doté de sa propre mémoire. | Étudier des empreintes archivées après le départ d’un résident et leur conservation à long terme. |
-| P1 · Progression | Dix études, quatorze contrats et six rangs. Le premier lot rangé rapporte 30 crédits. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
+| P1 · Progression | Dix études, quinze contrats et six rangs. Le premier lot rangé rapporte 30 crédits. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
+| P1 · Architecture modulaire | Maquette à trois pièces, seize plans connectés, éclairage commun, orchidée et veine mobile. | Ajouter un quatrième module et éprouver les circulations avec plusieurs occupants. |
+| P2 · Assistants et défense | Myr franchit les ponts et isole une faille par heure. Sa ronde reprend après une coupure. | Laisser le joueur régler ses priorités et tester plusieurs assistants sur la même alerte. |
 | P2 · Automatisation | Distributeur, purificateur et relais par cellule. Horloge commune et registre des 64 derniers événements. | Autoriser des seuils configurables et simuler plusieurs incidents concurrents avec priorité aux résidents en danger. |
 | P2 · Exploration | Trois ambiances dimensionnelles, navigation sur les ponts, astrolabe, butin, retour et reprise de traversée. | Varier les chemins et les énigmes, puis vérifier chaque retour après interruption. |
 | Contenus et confort | Onze packs optionnels activables, désactivation réversible, réduction de mouvement, commandes tactiles, qualité adaptative. | Fournir les variantes artistiques propres aux packs et les filtres par ressource. Tester manette, remappage et lisibilité avec des joueurs. |
 
 Les 358 archétypes du catalogue, dont 212 du noyau, partagent huit modèles de base. Les 105 capacités répertoriées ne disposent pas chacune d’une animation et d’une action distinctes. Le [catalogue](systems/CATALOGS.md) décrit les données de conception.
 
-## Systèmes à commencer
+## Système à commencer
 
-Ces propositions de la bible n’ont pas encore de boucle jouable complète. L’ordre ci-dessous privilégie les interactions que les systèmes existants permettent de vérifier.
+La coopération reste facultative. La boucle solo doit conserver son autonomie.
 
 | Chantier | Premier essai jouable proposé | Critère de réussite |
 | --- | --- | --- |
-| P1 · Architecture modulaire | Relier un sas, une réserve et un vivarium à une alimentation commune. | Le joueur peut encore rejoindre la sortie après déplacement d’un module ou coupure de courant. |
-| P2 · Assistants et défense | Confier une tournée à un assistant et lui faire signaler une anomalie. | Une tâche suspendue reprend sans double prélèvement ni conflit avec les automates. |
 | P3 · Coopération facultative | Étudier une interaction à deux sur une station partagée. | Une seule opération est validée lorsque les deux joueurs prennent le dernier objet. |
 
 ## Qualité visuelle et validation
 
 La rosace, les vitraux, le métal patiné et les faisceaux de lumière servent de repères dans le sanctuaire. La verrière et les lanternes changent avec l’heure. Les fleurs passent du bouton à l’ouverture. Chaque relique a son propre modèle. Le studio de comparaison emploie une projection orthographique pour conserver une échelle commune.
+
+L’Aile de verre est une maquette jouable. L’or repère votre position, les socles turquoise désignent les destinations possibles et l’améthyste marque la veine active. Le vitrail de Myr se déploie à chaque battement de ses ailes. Son portrait agrandi permet d’examiner l’œil central et les nervures dorées.
 
 Dans la Galerie des Veilleurs, les trois vitrages gravés séparent les résidents. La lumière des socles indique l’occupation et la phase de la faille. Les signes de fermeture s’allument à mesure que le joueur reconstitue le sceau. Le premier épisode emploie les mêmes règles et le même registre que les expériences libres.
 

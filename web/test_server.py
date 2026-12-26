@@ -29,6 +29,155 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_wing_configuration_and_harvest_are_server_authoritative(self):
+        self.assertEqual(server.catalog()["wing"], {"veins": [8, 1, 6], "hours": 3})
+        self.assertEqual(self.state["wing"], {
+            "rooms": {"gate": 7, "store": 4, "dome": 3}, "at": "gate",
+            "power": True, "seed": False, "growth": None, "harvests": 0,
+            "scout": {"enabled": False, "at": "gate", "rescues": 0, "rounds": 0, "leg": 0},
+        })
+        self.act("wing_walk", room="store")
+        self.act("wing_seed")
+        self.act("load")
+        self.assertTrue(self.state["wing"]["seed"])
+        self.act("wing_move", room="dome", slot=4)
+        self.assertEqual(self.state["wing"]["rooms"], {"gate": 7, "store": 3, "dome": 4})
+        self.assertEqual(self.state["wing"]["at"], "store")
+        self.act("wing_walk", room="dome")
+        self.act("wing_plant", growth=3)
+        self.assertEqual(self.state["wing"]["growth"], 0)
+        self.act("tick", count=2)
+        with self.assertRaises(server.ActionError):
+            self.act("wing_harvest", growth=3)
+        self.act("wing_walk", room="gate")
+        self.act("wing_power")
+        self.act("tick", count=20)
+        self.act("load")
+        self.assertFalse(self.state["wing"]["power"])
+        self.assertEqual(self.state["wing"]["growth"], 2)
+        self.act("wing_power")
+        self.act("tick")
+        self.act("wing_walk", room="dome")
+        self.act("wing_move", room="store", slot=4)
+        self.act("wing_move", room="dome", slot=8)
+        self.assertIn("C3", self.state["incidents"][-1]["message"])
+        self.act("load")
+        self.assertEqual(self.state["wing"]["at"], "dome")
+        self.assertEqual(self.state["wing"]["growth"], 3)
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="architect")
+        result = self.act("wing_harvest", quantity=9999, ingredient="MIN-002", harvests=100)
+        self.assertEqual(result, {"ingredient": "MIN-001", "quantity": 3})
+        self.assertEqual(self.state["inventory"], {**server.STARTER, "MIN-001": 8})
+        self.assertEqual(self.state["wing"]["harvests"], 1)
+        self.assertIsNone(self.state["wing"]["growth"])
+        self.assertEqual(self.act("claim", id="architect"), 45)
+        self.act("load")
+        self.assertEqual(self.state["credits"], 545)
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="architect")
+        with self.assertRaises(server.ActionError):
+            self.act("wing_harvest")
+
+    def test_invalid_wing_requests_preserve_the_plan_and_estate(self):
+        before = self.state
+        for action, args in (
+            ("wing_move", {}), ("wing_move", {"room": "gate", "slot": 4}),
+            ("wing_move", {"room": "store", "slot": 7}), ("wing_move", {"room": [], "slot": 1}),
+            ("wing_move", {"room": "dome", "slot": True}), ("wing_move", {"room": "dome", "slot": "8"}),
+            ("wing_move", {"room": "dome", "slot": 0}), ("wing_move", {"room": "dome", "slot": 3.0}),
+            ("wing_walk", {"room": "dome"}), ("wing_walk", {"room": "gate"}), ("wing_walk", {"room": []}),
+            ("wing_seed", {"at": "store"}), ("wing_plant", {"seed": True}), ("wing_harvest", {"growth": 3}),
+        ):
+            with self.subTest(action=action, args=args), self.assertRaises(server.ActionError):
+                self.act(action, **args)
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.act("wing_power")
+        self.act("wing_walk", room="store")
+        with self.assertRaisesRegex(server.ActionError, "sas"):
+            self.act("wing_seed")
+        with self.assertRaisesRegex(server.ActionError, "sas"):
+            self.act("wing_power")
+
+    def test_wing_ages_on_expedition_but_actions_require_return(self):
+        self.act("wing_walk", room="store")
+        self.act("wing_seed")
+        self.act("wing_walk", room="dome")
+        self.act("wing_plant")
+        self.act("depart", theme="inferno")
+        self.act("tick", count=9)
+        self.act("load")
+        for action in ("wing_walk", "wing_move", "wing_power", "wing_seed", "wing_plant", "wing_harvest", "wing_patrol"):
+            with self.assertRaisesRegex(server.ActionError, "Revenez"):
+                self.act(action, room="store", slot=4)
+        self.assertEqual(self.state["incidents"][-1]["type"], "wing_ready")
+        self.assertEqual(self.state["incidents"][-1]["cycle"], 3)
+        self.act("return")
+        self.assertEqual(self.act("wing_harvest", bonus=True)["quantity"], 2)
+
+    def test_patrol_can_save_the_watch_on_its_last_hour_but_never_signs_for_the_player(self):
+        self.save = None
+        self.act("new", scenario="watch")
+        self.act("tick", count=2)
+        self.act("wing_patrol", enabled=True, rescues=10, at="dome", rounds=8)
+        self.act("tick")
+        self.act("load")
+        self.assertEqual(self.state["wing"]["scout"],
+                         {"enabled": True, "at": "gate", "rescues": 1, "rounds": 0, "leg": 0})
+        breach = self.state["breaches"]["spectral"]
+        self.assertEqual(breach["phase"], "isolated")
+        self.assertFalse(breach["aggravated"])
+        self.assertEqual(breach["progress"], 0)
+        self.assertEqual(self.state["incidents"][-1]["type"], "wing_rescue")
+        self.assertEqual(self.state["incidents"][-1]["habitat"], "spectral")
+        self.assertEqual(self.state["credits"], 430)
+        self.assertEqual(self.state["sealed"], 0)
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="warden")
+        for symbol in breach["target"]:
+            self.act("press_symbol", habitat="spectral", symbol=symbol)
+        self.assertEqual(self.act("claim", id="warden"), 40)
+
+    def test_scout_accepts_only_boolean_orders_and_waits_for_power(self):
+        for enabled in (1, 0, "false", None, [], {}, 0.0):
+            with self.assertRaisesRegex(server.ActionError, "Myr"):
+                self.act("wing_patrol", enabled=enabled)
+        self.act("wing_patrol", enabled=True)
+        self.act("tick")
+        self.act("wing_power")
+        self.act("tick", count=20)
+        self.act("load")
+        self.assertEqual(self.state["wing"]["scout"]["at"], "store")
+        self.act("wing_power")
+        self.act("tick")
+        self.assertEqual(self.state["wing"]["scout"]["at"], "dome")
+        self.act("wing_patrol", enabled=False)
+        self.act("tick", count=8)
+        self.assertEqual(self.state["wing"]["scout"]["at"], "dome")
+        self.assertEqual(self.state["wing"]["scout"]["rounds"], 0)
+
+    def test_pre_wing_save_keeps_watch_scenario_and_partial_breach(self):
+        self.save = None
+        self.act("new", scenario="watch")
+        self.act("isolate_breach", habitat="spectral")
+        self.act("press_symbol", habitat="spectral", symbol=5)
+        previous = json.loads(server.restore(self.key, self.save).dump())
+        del previous["wing"]
+        payload = "v1:" + base64.urlsafe_b64encode(json.dumps(previous).encode()).decode()
+        self.save = payload + "." + server.signature(self.key, payload)
+        before = self.state
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.act("wing_walk", room="store")
+        self.assertEqual(self.state["breaches"]["spectral"]["progress"], 1)
+        self.assertEqual(self.state["scenario"], "watch")
+        previous["wing"] = {"at": "unknown"}
+        payload = "v1:" + base64.urlsafe_b64encode(json.dumps(previous).encode()).decode()
+        self.save = payload + "." + server.signature(self.key, payload)
+        with self.assertRaises(server.ActionError):
+            self.act("load")
+
     def test_watch_start_matches_paid_construction_and_three_real_rituals(self):
         self.assertEqual(self.state["scenario"], "classic")
         pen = "Enclos des braises"

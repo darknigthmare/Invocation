@@ -127,7 +127,7 @@ class PortableTests(unittest.TestCase):
         w.order("MIN-001", 2)
         w.tick()
         previous = json.loads(w.dump())
-        del previous["breaches"]
+        del previous["wing"], previous["breaches"]
         with self.assertRaises(ValueError):
             import_world(json.dumps(previous, sort_keys=True), CATALOG)
         del previous["sealed"], previous["scenario"]
@@ -139,6 +139,111 @@ class PortableTests(unittest.TestCase):
         del previous["orders"]
         with self.assertRaises(ValueError):
             import_world(json.dumps(previous, sort_keys=True), CATALOG)
+
+    def test_legacy_07_exports_keep_a_partial_seal_and_gain_a_fresh_wing(self):
+        w = self.world
+        w.transfer(self.key, "physical")
+        w.start_breach("physical")
+        w.isolate_breach("physical")
+        w.press_symbol("physical", w.breaches["physical"]["target"][0])
+        previous = json.loads(w.dump())
+        del previous["wing"]
+        restored = import_world(json.dumps(previous, sort_keys=True), CATALOG)
+        self.assertEqual(restored.dump(), w.dump())
+        restored.wing_move("dome", 8)
+        self.assertEqual(restored.breaches["physical"]["progress"], 1)
+        self.assertEqual(w.wing["rooms"]["dome"], 3)
+        previous["claimed"].append("architect")
+        with self.assertRaises(ValueError):
+            import_world(json.dumps(previous, sort_keys=True), CATALOG)
+
+    def test_wing_partial_growth_and_power_resume_after_transfer(self):
+        w = self.world
+        w.wing_walk("store")
+        w.wing_seed()
+        w.wing_walk("dome")
+        w.wing_plant()
+        w.tick()
+        w.wing_move("dome", 8)
+        w.wing_walk("gate")
+        w.wing_power()
+        restored = self.round_trip()
+        restored.tick()
+        self.assertEqual(restored.wing["growth"], 1)
+        restored.wing_power()
+        restored.tick()
+        restored.tick()
+        restored.wing_walk("dome")
+        self.assertEqual(restored.wing_harvest()["quantity"], 3)
+        self.assertEqual(restored.claim("architect"), 45)
+        self.assertEqual(import_world(restored.dump(), CATALOG).wing["harvests"], 1)
+
+    def test_wing_import_rejects_malformed_or_impossible_states(self):
+        w = self.world
+        for _ in range(5):
+            w.tick()
+        wing = w.wing
+        for rooms in (None, [], {"gate": 7}, {"gate": 7, "store": 4, "dome": 1, "lab": 0},
+                      {"gate": 6, "store": 4, "dome": 3}, {"gate": 7, "store": 4, "dome": 4},
+                      {"gate": 7, "store": 4, "dome": True}, {"gate": 7, "store": 4, "dome": 3.0},
+                      {"gate": 7, "store": 8, "dome": 9}, {"gate": 7, "store": 4, "dome": 0}):
+            w.wing = {**wing, "rooms": rooms}
+            self.reject()
+        for field, value in (("seed", 1), ("power", 0), ("growth", False), ("growth", 1.0),
+                             ("growth", -1), ("growth", 4), ("harvests", -1), ("harvests", True),
+                             ("harvests", 2), ("at", "roof"), ("at", []), ("vein", 8)):
+            w.wing = {**wing, field: value}
+            self.reject()
+        w.wing = {**wing, "harvests": 1, "growth": 3}
+        self.reject()
+        w.wing = {**wing, "seed": True, "growth": 0}
+        self.reject()
+        for key in wing.keys() - {"scout"}:
+            w.wing = wing.copy()
+            del w.wing[key]
+            self.reject()
+        w.wing = wing
+        w.claimed.append("architect")
+        self.reject()
+
+    def test_scout_migration_and_resumption_while_unpowered(self):
+        w = self.world
+        w.wing_move("dome", 8)
+        prior = json.loads(w.dump())
+        del prior["wing"]["scout"]
+        imported = import_world(json.dumps(prior, sort_keys=True), CATALOG)
+        self.assertEqual(imported.wing, w.wing)
+        w.transfer(self.key, "physical")
+        w.wing_patrol(True)
+        w.tick()
+        w.start_breach("physical")
+        w.tick()
+        w.wing_power()
+        restored = self.round_trip()
+        restored.tick()
+        self.assertEqual(restored.wing["scout"]["at"], "store")
+        self.assertEqual(restored.wing["scout"]["rescues"], 1)
+        restored.wing_power()
+        restored.tick()
+        self.assertEqual(restored.wing["scout"]["leg"], 1)
+        self.assertEqual(restored.wing["scout"]["at"], "gate")
+
+    def test_scout_validation_checks_room_phase_and_elapsed_time(self):
+        w = self.world
+        for _ in range(5):
+            w.tick()
+        scout = w.wing["scout"]
+        for key in scout:
+            w.wing["scout"] = scout.copy()
+            del w.wing["scout"][key]
+            self.reject()
+        for field, value in (("enabled", 1), ("at", "unknown"), ("at", "store"), ("at", []),
+                             ("rescues", -1), ("rescues", 6), ("rounds", True), ("rounds", 2),
+                             ("leg", 3), ("leg", False), ("leg", -1), ("leg", 1.0), ("extra", True)):
+            w.wing["scout"] = {**scout, field: value}
+            self.reject()
+        w.wing["scout"] = {**scout, "rescues": 3, "rounds": 1}
+        self.reject()
 
     def test_scenario_rejects_unknown_variants(self):
         for variant in (None, True, 1, [], "other"):

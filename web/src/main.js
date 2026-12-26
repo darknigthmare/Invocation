@@ -22,6 +22,7 @@ import {
 } from './estate.js'
 import { expeditionHud, readyCount, atlas, contracts, cargo, realms } from './expeditions.js'
 import { briefing, report, milestones } from './garde.js'
+import { wingHud, blueprint, sentry, wingAction, wingKey } from './wing.js'
 import { galleryHud, galleryPanel } from './gallery.js'
 import { rooms, wards } from './wards.js'
 import { createLock } from './seal.js'
@@ -63,7 +64,7 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.7.0</span>'
+    '<span>v0.8.0</span>'
 }
 function menu() {
   const auto = read('auto')
@@ -117,6 +118,17 @@ function updateHUD() {
   if (!playing) return
   if (g.state.expedition) {
     hud.innerHTML = expeditionHud(focus)
+    return
+  }
+  if (g.place === 'wing') {
+    const previous = hud.contains(document.activeElement) && document.activeElement.dataset.act
+    scene.syncWing()
+    hud.innerHTML = wingHud()
+    if (previous) {
+      const current = [...hud.querySelectorAll('button:enabled')].find((b) => b.dataset.act === previous)
+      const next = current || hud.querySelector('.wing-do, .wing-choices button')
+      next?.focus({ preventScroll: true })
+    }
     return
   }
   if (g.place === 'gallery') {
@@ -215,7 +227,7 @@ function draw(keep = false) {
   }
   const previous = keep ? document.activeElement?.dataset.act : null
   const scroll = keep ? $('.body')?.scrollTop : 0
-  const isStation = !!stations[page] || page === 'bed' || page === 'devices'
+  const isStation = page === 'myr' || !!stations[page] || page === 'bed' || page === 'devices'
   const special = {
     portal: () => atlas(tab, playing),
     contracts,
@@ -230,6 +242,8 @@ function draw(keep = false) {
     crypt: reliquary,
     depot: () => counter(tab),
     gallery: galleryPanel,
+    blueprint,
+    myr: sentry,
     brief: briefing,
     report,
   }
@@ -258,6 +272,7 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function open(id, section = id) {
+  if (page === 'myr' || id === 'myr') scene.inspectMyr(id === 'myr')
   if (page === 'gallery' || id === 'gallery') scene.frameCell(id === 'gallery')
   if (page === 'depot' && id !== 'depot') scene.leaveChest()
   $('#toast').hidden = true
@@ -270,6 +285,7 @@ function open(id, section = id) {
   draw()
 }
 function close() {
+  if (page === 'myr') scene.inspectMyr(false)
   if (page === 'gallery') scene.frameCell(false)
   if (page === 'depot') scene.leaveChest()
   scene?.displayRelic()
@@ -284,9 +300,10 @@ function go(id, section = id) {
   scene?.displayRelic()
   if (!playing) return
   if (g.state.expedition) return open('return')
-  if (['crypt', 'garden', 'depot', 'gallery'].includes(id)) {
+  if (['crypt', 'garden', 'depot', 'gallery', 'wing'].includes(id)) {
     $('#toast').hidden = true
-    if (id === 'gallery') scene.enterGallery()
+    if (id === 'wing') scene.enterWing()
+    else if (id === 'gallery') scene.enterGallery()
     else if (id === 'depot') scene.enterDepot()
     else if (id === 'crypt') scene.enterCrypt()
     else scene.enterGarden()
@@ -342,6 +359,7 @@ async function start(slot, scenario = 'classic') {
           () => dispatch('use'),
           (pan, reverse) => dispatch((reverse ? 'less:' : 'more:') + pan),
           (index) => dispatch('ward:' + index),
+          dispatch,
         )
       } catch (err) {
         console.error(err)
@@ -388,6 +406,8 @@ function put(id, n) {
 }
 async function act(action, args, message) {
   const before = g.escaping
+  const rescues = g.state.wing.scout.rescues
+  const flower = g.state.wing.growth
   const eggReady = g.state.egg?.ready
   const parcels = g.state.orders.filter((o) => o.ready).length
   const oldLog = g.state.incidents.at(-1)
@@ -404,12 +424,18 @@ async function act(action, args, message) {
   else if (opening.some(([room]) => g.state.breaches[room]?.phase === 'open')) {
     notify('Faille ouverte · 0 pour rejoindre la galerie')
     sound('rupture')
+  } else if (g.state.wing.scout.rescues > rescues) {
+    const n = g.state.wing.scout.rescues - rescues
+    notify('Myr · ' + (n === 1 ? 'Une faille isolée' : n + ' failles isolées') + ' · 0 pour sceller')
+    sound('latch')
   } else if (parcels < g.state.orders.filter((o) => o.ready).length) {
     notify('Livraison au comptoir · 9 pour rejoindre le coffre')
     sound('gem')
   } else if (!eggReady && g.state.egg?.ready) notify('Éclosion prête · N pour ouvrir la nurserie')
   else if (ready < g.state.plots.filter((p) => p?.ready).length)
     notify('Floraison dans la serre · 7 pour récolter')
+  else if (flower !== g.state.wing.growth && g.state.wing.growth === g.catalog.wing.hours)
+    notify('L’orchidée de verre a fleuri · U pour rejoindre le vivarium')
   else if (action === 'tick' && g.state.incidents.at(-1)?.cycle > (oldLog?.cycle ?? -1))
     notify(g.state.incidents.at(-1).message)
   else if (message || readyCount() > claims) {
@@ -602,6 +628,12 @@ function showDesk(section) {
 async function handle(command) {
   const [key, id] = command.split(':')
   if (key.startsWith('backup-')) return backupAction(key, id, draw, notify)
+  if (key === 'wing-build') {
+    close()
+    return handle('wing-edit:dome')
+  }
+  if (key.startsWith('wing-') && playing && !page && g.place === 'wing')
+    return wingAction(key, id, { act, handle, notify, updateHUD })
   const { uid, form: f, state: s } = g
   switch (key) {
     case 'mute':
@@ -628,6 +660,10 @@ async function handle(command) {
       play.hidden = true
       title.hidden = false
       menu()
+      break
+    case 'patrol':
+      await act('wing_patrol', { enabled: !s.wing.scout.enabled })
+      sound('latch')
       break
     case 'watch':
       await start(null, 'watch')
@@ -872,6 +908,7 @@ async function handle(command) {
         if (!parcel?.ready) return showDesk(parcel ? 'track' : 'new')
         return handle((parcel.opened ? 'store-order:' : 'open-order:') + parcel.id)
       }
+      if (g.place === 'wing') return handle('wing-use')
       if (g.place === 'gallery') return open('gallery')
       if (g.place === 'crypt') {
         scene.faceAltar()
@@ -1249,6 +1286,7 @@ panel.addEventListener('change', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
   if (e.key === 'Escape') {
+    if (!page && playing && g.place === 'wing' && g.form.moving) return dispatch('wing-cancel')
     if (page === 'weigh') return dispatch('suspend')
     if (page === 'trace') return finishTrace()
     if (page === 'observe') return observe(false)
@@ -1259,7 +1297,12 @@ document.addEventListener('keydown', (e) => {
   }
   if (
     playing &&
-    (!page || page === 'observe' || page === 'compare' || page === 'admire' || page === 'weigh') &&
+    (!page ||
+      page === 'myr' ||
+      page === 'observe' ||
+      page === 'compare' ||
+      page === 'admire' ||
+      page === 'weigh') &&
     e.code === 'F8'
   ) {
     e.preventDefault()
@@ -1292,11 +1335,20 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
+  if (g.place === 'wing') {
+    const action = wingKey(e.code)
+    if (action) {
+      e.preventDefault()
+      return dispatch(action)
+    }
+    if (e.code === 'Tab') return
+  }
   const station = e.code.startsWith('Digit') && Object.keys(stations).at(Number(e.code.slice(5)) - 1)
   const cmd = {
     KeyM: g.state.expedition ? 'return' : 'open:estate',
     KeyT: g.state.expedition ? null : 'open:clock',
     KeyB: 'go:devices',
+    KeyU: g.state.expedition ? null : 'go:wing',
     KeyL: g.state.expedition ? null : 'family',
     KeyV: g.state.expedition ? null : 'weigh',
     KeyN: g.state.expedition ? null : 'nursery',

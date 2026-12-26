@@ -99,6 +99,7 @@ def validate_world(w, catalog):
     stock(w.harvests, CROPS)
     check(w.expeditions.keys() == REALMS.keys() and w.harvests.keys() == CROPS.keys())
     choices(w.claimed, CONTRACTS)
+    check("architect" not in w.claimed or w.wing["harvests"] > 0)
     choices(w.relics, RELICS)
     check(w.equipped is None or w.equipped in w.relics)
     packs = manifest()
@@ -204,11 +205,18 @@ def import_world(raw, catalog):
     safe_tree(tree)
     world = World.load(raw)
     canonical = world.dump()
-    if tree.keys().isdisjoint({"breaches", "sealed", "scenario"}):
-        # Compare with the exact 0.6 layout. Missing fields in either layout
-        # must still fail validation rather than silently resetting defaults.
+    if "wing" not in tree:
+        # Compare with the exact 0.7 or 0.6 layout. Partial blocks of missing
+        # fields must still fail validation rather than resetting defaults.
         legacy = json.loads(canonical)
-        del legacy["breaches"], legacy["sealed"], legacy["scenario"]
+        del legacy["wing"]
+        if tree.keys().isdisjoint({"breaches", "sealed", "scenario"}):
+            del legacy["breaches"], legacy["sealed"], legacy["scenario"]
+        canonical = json.dumps(legacy, sort_keys=True)
+    elif "scout" not in tree["wing"]:
+        # Early glass-wing snapshots predate the optional patrol.
+        legacy = json.loads(canonical)
+        del legacy["wing"]["scout"]
         canonical = json.dumps(legacy, sort_keys=True)
     check(canonical == raw)
     validate_world(world, catalog)

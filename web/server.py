@@ -28,6 +28,7 @@ from estate import (
 from habitats import KEYS, defaults
 from packs import manifest
 from power_profiles import resolve_powers
+from wing import WING
 from world import EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -67,6 +68,7 @@ def catalog():
         "eggs": EGGS,
         "crypt": CRYPT,
         "breach": BREACH,
+        "wing": WING,
     }
 
 
@@ -100,7 +102,10 @@ def restore(key, save):
     if isinstance(save, str) and save.isascii():
         payload, _, tag = save.partition(".")
         if payload.startswith("v1:") and hmac.compare_digest(signature(key, payload), tag):
-            return World.load(base64.urlsafe_b64decode(payload[3:]))
+            try:
+                return World.load(base64.urlsafe_b64decode(payload[3:]))
+            except ValueError as exc:
+                raise ActionError("Sauvegarde incompatible ou endommagée.") from exc
     raise ActionError("Sauvegarde invalide ou créée sur un autre serveur.")
 
 
@@ -131,6 +136,21 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Unknown wing room": "Choisissez une pièce de l’aile de verre.",
+    "Invalid wing slot": "Choisissez l’une des neuf cases du plan.",
+    "Fixed wing gate": "Le sas doit rester en place.",
+    "Unchanged wing slot": "Cette pièce occupe déjà la case choisie.",
+    "Disconnected wing": "Gardez un chemin vers le sas. Les pièces doivent partager un mur.",
+    "Wing room not adjacent": "Passez par une pièce voisine reliée par une porte.",
+    "Reach wing gate": "Rejoignez le sas pour changer l’alimentation.",
+    "Reach wing store": "Rejoignez la réserve de l’aile pour prendre une graine.",
+    "Reach wing dome": "Rejoignez le vivarium de l’aile.",
+    "Wing unpowered": "Rétablissez le courant depuis le sas.",
+    "Invalid patrol setting": "Choisissez de lancer ou de suspendre la ronde de Myr.",
+    "Already carrying wing seed": "Vous transportez déjà une graine.",
+    "Wing planter occupied": "Récoltez d’abord l’orchidée du vivarium.",
+    "Missing wing seed": "Prenez une graine dans la réserve de l’aile.",
+    "Wing flower not ready": "Aucune orchidée n’est prête à récolter.",
     "Breach already active": "Scellez la faille de cette cellule avant de lancer une autre expérience.",
     "Breach requires resident": "Transférez un résident dans cette cellule avant de lancer l’expérience.",
     "No active breach": "Aucune faille active dans cette cellule.",
@@ -235,6 +255,20 @@ def perform(world, action, args):
         raise ActionError("Revenez à la demeure pour effectuer cette action.")
     if action == "depart":
         return world.depart(args["theme"])
+    if action == "wing_move":
+        return world.wing_move(args["room"], args["slot"])
+    if action == "wing_walk":
+        return world.wing_walk(args["room"])
+    if action == "wing_power":
+        return world.wing_power()
+    if action == "wing_patrol":
+        return world.wing_patrol(args["enabled"])
+    if action == "wing_seed":
+        return world.wing_seed()
+    if action == "wing_plant":
+        return world.wing_plant()
+    if action == "wing_harvest":
+        return world.wing_harvest()
     if action == "start_breach":
         return world.start_breach(args["habitat"])
     if action == "isolate_breach":

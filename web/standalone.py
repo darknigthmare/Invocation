@@ -67,6 +67,11 @@ fichier JSON autonome, vérifiez l’aperçu et sélectionnez un emplacement vid
 Confirmez l’import puis chargez la copie. Ne partagez pas vos notes privées.
 Les fichiers issus du serveur de simulation Python ne sont pas compatibles.
 
+Choisissez La demeure puis Aile de verre ou appuyez sur U dans la demeure.
+E guide la culture de l’orchidée. Déplacez le vivarium sur C3 avant votre
+première récolte pour obtenir trois obsidiennes. Cliquez sur Myr pour lui
+confier une ronde. Elle peut isoler les failles de la galerie à distance.
+
 La première garde ouvre une nouvelle partie avec trois résidents.
 Appuyez sur E pour examiner la cellule II et isolez la faille avant 21 h.
 Reproduisez les trois signes, nourrissez un résident et encaissez la prime

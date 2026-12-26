@@ -5,6 +5,7 @@ import json
 from affinity import invoke_affinity
 from simulation import Genome
 from anatomy import resolve, MODULES
+from wing import ROOMS, WING, adjacent, new_scout, new_wing, patrol_step, relocate, valid_wing, yield_quantity
 from estate import (
     BREACH, CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
     breach_target, egg_schedule, enchant, ingredient_names, market_offers, seal_target,
@@ -39,6 +40,7 @@ CONTRACTS = {
     "echo": ("Résonance retrouvée", "Restaurer l’écho d’un résident dans la crypte.", 1, 50),
     "delivery": ("Première livraison", "Ouvrir un coffre du comptoir et ranger son contenu.", 1, 30),
     "warden": ("Veilleur des seuils", "Isoler et sceller une faille persistante dans une cellule.", 1, 40),
+    "architect": ("Architecte de verre", "Récolter une orchidée de verre dans le vivarium de l’aile.", 1, 45),
 }
 
 @dataclass
@@ -179,6 +181,7 @@ class World:
     breaches: dict = field(default_factory=dict)
     sealed: int = 0
     scenario: str = "classic"
+    wing: dict = field(default_factory=new_wing)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -223,6 +226,106 @@ class World:
     @property
     def expedition_bonus(self):
         return EXPEDITION_BONUS + (30 if self.equipped == "ring" else 0)
+
+    def _in_wing(self, room=None):
+        if self.expedition is not None:
+            raise ValueError("Already exploring")
+        if room is not None and self.wing["at"] != room:
+            raise ValueError(f"Reach wing {room}")
+        if room in ("store", "dome") and not self.wing["power"]:
+            raise ValueError("Wing unpowered")
+        return self.wing
+
+    def wing_move(self, room, slot):
+        wing = self._in_wing()
+        rooms = wing["rooms"]
+        wing["rooms"] = relocate(rooms, room, slot)
+        if slot in rooms.values():
+            message = "Réserve et vivarium intervertis."
+        else:
+            row, column = divmod(slot, 3)
+            message = f"{ROOMS[room]} en case {'ABC'[column]}{row + 1}."
+        self._record("wing_move", f"Aile de verre · {message}", room=room, slot=slot)
+
+    def wing_walk(self, room):
+        wing = self._in_wing()
+        if type(room) is not str or room not in ROOMS:
+            raise ValueError("Unknown wing room")
+        rooms = wing["rooms"]
+        if not adjacent(rooms[wing["at"]], rooms[room]):
+            raise ValueError("Wing room not adjacent")
+        wing["at"] = room
+        self._record("wing_walk", f"Aile de verre · {ROOMS[room]}.", room=room)
+
+    def wing_power(self):
+        wing = self._in_wing("gate")
+        wing["power"] = not wing["power"]
+        status = "Courant rétabli." if wing["power"] else "Courant coupé. Croissance suspendue."
+        self._record("wing_power", f"Aile de verre · {status}", power=wing["power"])
+
+    def wing_patrol(self, enabled):
+        wing = self._in_wing()
+        if type(enabled) is not bool:
+            raise ValueError("Invalid patrol setting")
+        scout = wing["scout"]
+        if enabled == scout["enabled"]:
+            return
+        scout["enabled"] = enabled
+        if enabled:
+            status = "Myr part en ronde." if wing["power"] else "Myr attend le retour du courant pour sa ronde."
+        else:
+            status = "Ronde de Myr suspendue."
+        self._record("wing_patrol", f"Aile de verre · {status}", enabled=enabled)
+
+    def _advance_patrol(self):
+        scout = self.wing["scout"]
+        if not (scout["enabled"] and self.wing["power"]):
+            return
+        # Respond to the most urgent warning at the start of this hour. Even
+        # the last hour before the pulse counts. Report the rescue at tick end.
+        start = self.cycles - 1
+        alerts = ((b["deadline"], room) for room, b in self.breaches.items()
+                  if b["isolated"] is None and b["deadline"] > start)
+        alert = min(alerts, default=None)
+        if alert is None:
+            patrol_step(self.wing)
+            return
+        _, habitat = alert
+        self.breaches[habitat]["isolated"] = start
+        scout["rescues"] += 1
+        self._record("wing_rescue", "Myr a isolé la faille à distance. Composez le sceau.", habitat=habitat)
+
+    def wing_seed(self):
+        wing = self._in_wing("store")
+        if wing["growth"] is not None:
+            raise ValueError("Wing planter occupied")
+        if wing["seed"]:
+            raise ValueError("Already carrying wing seed")
+        wing["seed"] = True
+        self._record("wing_seed", "Aile de verre · Graine d’orchidée de verre en main.")
+
+    def wing_plant(self):
+        wing = self._in_wing("dome")
+        if wing["growth"] is not None:
+            raise ValueError("Wing planter occupied")
+        if not wing["seed"]:
+            raise ValueError("Missing wing seed")
+        wing["seed"] = False
+        wing["growth"] = 0
+        self._record("wing_plant", "Aile de verre · Orchidée de verre plantée.")
+
+    def wing_harvest(self):
+        wing = self._in_wing("dome")
+        if wing["growth"] != WING["hours"]:
+            raise ValueError("Wing flower not ready")
+        # A vein rewards the final layout, including moves made after flowering.
+        quantity = yield_quantity(wing)
+        self.inventory["MIN-001"] = self.inventory.get("MIN-001", 0) + quantity
+        wing["harvests"] += 1
+        wing["growth"] = None
+        self._record("wing_harvest", f"Aile de verre · {quantity} obsidiennes spectrales récoltées.",
+                     ingredient="MIN-001", quantity=quantity)
+        return {"ingredient": "MIN-001", "quantity": quantity}
 
     def _plot(self, index):
         if type(index) is not int or not 0 <= index < len(self.plots):
@@ -346,6 +449,7 @@ class World:
             "echo": sum(e.echo_of is not None for e in entities),
             "delivery": self.deliveries,
             "warden": self.sealed,
+            "architect": self.wing["harvests"],
         }
         return [
             {"id": key, "title": title, "description": description,
@@ -877,7 +981,13 @@ class World:
 
     def tick(self):
         self.cycles += 1
+        self._advance_patrol()
         before_pulse = self._open_breaches()
+        growth = self.wing["growth"]
+        if self.wing["power"] and growth is not None and growth < WING["hours"]:
+            self.wing["growth"] += 1
+            if self.wing["growth"] == WING["hours"]:
+                self._record("wing_ready", "Aile de verre · Orchidée de verre prête à récolter.")
         for order in self.orders:
             if order["arrival"] == self.cycles:
                 self._record_order("arrival", order, "Livraison arrivée. Coffre à ouvrir.")
@@ -960,4 +1070,9 @@ class World:
             d["power"] = dict.fromkeys(d["habitats"], True)
         if "cycles" not in d:
             d["cycles"] = max((e.age for e in d["entities"].values()), default=0)
-        return cls(**d)
+        if isinstance(d.get("wing"), dict) and "scout" not in d["wing"]:
+            d["wing"]["scout"] = new_scout()
+        world = cls(**d)
+        if not valid_wing(world.wing, world.cycles):
+            raise ValueError("Invalid glass wing")
+        return world

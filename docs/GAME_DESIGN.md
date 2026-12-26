@@ -9,6 +9,12 @@ Recherche → commandes → préparation physique → construction libre du cerc
 Saisir, tourner, ouvrir, verser, peser, broyer, mélanger, chauffer, distiller, filtrer, fermenter, sécher, cristalliser, imprégner, tracer, allumer, assembler, transporter, nettoyer, photographier. Chutes, casse, contamination et quantité influencent les résultats. Pochoirs et assistance déblocables.
 ## Demeure
 Départ : salle rituelle, atelier, réserve, bureau, deux cellules. Extensions : salle secondaire, bibliothèque, bestiaire, confinement, nurserie, vivarium, chambre spectrale, observation, laboratoire anatomique, mutation, fusion, crypte, portails, chambre personnelle, serre, purification, incinérateur, archives, trophées, chambre interdite, sous-sol vivant. Modules spécialisés : réanimation, recomposition, sanctuaire abyssal, labyrinthe, donjon, palais infernal, incubation, biomécanique, rêves, aquarium, gravité variable, miroirs, possession, mycélium, pactes, observatoire, reliques, ascension, quarantaine. Aménagement des murs, sols, lumières, portes, mobilier, cellules, capteurs, couloirs et extensions. Regrouper les fonctions dans des pièces modulaires pour maîtriser le périmètre.
+### L’Aile de verre
+
+Dans [l’aile modulable](systems/WING.md), le joueur déplace des pièces entières depuis une maquette suspendue dans un observatoire. Le sas alimente la réserve et le vivarium. Une veine d’améthyste se déplace à chaque récolte. Amener le vivarium sur ses cristaux augmente le rendement de l’orchidée de verre. Les occupants et leur progression suivent la pièce.
+
+Myr, sentinelle aux ailes de vitrail, reçoit le premier ordre de ronde. Une alerte dans la galerie l’oblige à interrompre son trajet. Elle peut arrêter une ouverture imminente. Le joueur reste seul capable de refermer la faille. Une coupure de l’aile laisse tous les ponts ouverts et suspend la sentinelle et la plante.
+
 ### La Galerie des Veilleurs
 
 Dans la [galerie](systems/GALLERY.md), le joueur observe plusieurs résidents de part et d’autre des arches de verre. Il peut agir pendant l’avertissement ou étudier l’effet d’une ouverture sur la cellule. L’isolement arrête la menace. Les trois signes permettent ensuite de la sceller. La demeure continue de fonctionner autour de l’incident.

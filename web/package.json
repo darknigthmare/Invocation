@@ -1,13 +1,13 @@
 {
   "name": "abyssarium",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "start": "python -B server.py",
-    "test": "python -B -m unittest -v test_server && node --test test_bridges.js test_stroke.js test_wards.js",
+    "test": "python -B -m unittest -v test_server && node --test test_bridges.js test_stroke.js test_wards.js test_wing.js",
     "build:static": "vite build --mode standalone && node build-static.mjs",
     "preview:static": "vite preview --host 127.0.0.1"
   },

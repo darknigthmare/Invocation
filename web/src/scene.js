@@ -1,4 +1,8 @@
 import * as T from 'three'
+import { createMyr } from './myr.js'
+import { createWingView } from './wing-view.js'
+import { wingView } from './wing.js'
+import { roomAt } from './wing-plan.js'
 import { createGallery } from './gallery-view.js'
 import { createEgg } from './egg.js'
 import { createRelic } from './relics.js'
@@ -19,7 +23,7 @@ import { createCreature } from './creatures.js'
 import { game, settings } from './game.js'
 import { ambience, sound } from './sound.js'
 
-export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, onWard) {
+export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, onWard, onWing) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.outputColorSpace = T.SRGBColorSpace
@@ -67,6 +71,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     daylight = 0.5
   const inGarden = () => game.place === 'garden'
   const inCrypt = () => game.place === 'crypt'
+  let wing, myr
+  const inWing = () => game.place === 'wing'
   let gallery
   const inGallery = () => game.place === 'gallery'
   const inDepot = () => game.place === 'depot'
@@ -77,13 +83,17 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   const rings = []
   const dialRay = new T.Raycaster()
   function pickObject(e) {
-    if (paused || !(relicId === 'balance' || inGallery() || inDepot() || (inCrypt() && game.state.crypt)))
+    if (
+      paused ||
+      !(relicId === 'balance' || inWing() || inGallery() || inDepot() || (inCrypt() && game.state.crypt))
+    )
       return
     const box = canvas.getBoundingClientRect()
     const ndc = new T.Vector2(
       (2 * (e.clientX - box.left)) / box.width - 1,
       1 - (2 * (e.clientY - box.top)) / box.height,
     )
+    if (inWing()) return wing?.pick(ndc, dialRay)
     if (inGallery()) return gallery?.pick(ndc, dialRay)
     dialRay.setFromCamera(ndc, camera)
     if (relicId === 'balance') return relic.pick(dialRay)
@@ -137,6 +147,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     camera.aspect = innerWidth / innerHeight
     studio?.resize(camera.aspect)
     gallery?.resize()
+    wing?.resize(camera.aspect)
+    myr?.resize()
     camera.fov = Math.min(86, 62 / Math.min(1, camera.aspect ** 0.55))
     if (studying) camera.fov /= zoom
     if (inDepot() && chestView) faceChest()
@@ -209,7 +221,9 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (studying) magnify(-Math.sign(e.deltaY) * 0.1)
   })
   canvas.addEventListener('pointerdown', (e) => {
-    if (paused) return
+    if (paused || pointer.id != null || e.button !== 0) return
+    pointer.source = inWing() ? roomAt(game.state.wing.rooms, pickObject(e)) : null
+    pointer.drag = false
     Object.assign(pointer, { id: e.pointerId, x: e.clientX, y: e.clientY, travel: 0 })
     canvas.setPointerCapture(e.pointerId)
   })
@@ -219,17 +233,37 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     }
     if (e.pointerId !== pointer.id || paused) return
     pointer.travel += Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y)
-    pan(e.clientX - pointer.x, e.clientY - pointer.y)
+    if (inWing()) {
+      if (!pointer.drag && pointer.travel > 9 && ['store', 'dome'].includes(pointer.source)) {
+        pointer.drag = true
+        onWing('wing-edit:' + pointer.source)
+        canvas.style.cursor = 'grabbing'
+      }
+    } else pan(e.clientX - pointer.x, e.clientY - pointer.y)
     pointer.x = e.clientX
     pointer.y = e.clientY
   })
   canvas.addEventListener('pointerup', (e) => {
-    if (e.pointerId !== pointer.id || pointer.travel > 6 || e.button !== 0) return
+    if (e.pointerId !== pointer.id || e.button !== 0) return
+    if (inWing()) {
+      const slot = pickObject(e)
+      canvas.style.cursor = ''
+      if (pointer.drag) {
+        if (game.form.moving !== pointer.source) return
+        return onWing(slot == null ? 'wing-cancel' : 'wing-slot:' + slot)
+      }
+      if (pointer.travel <= 9 && slot != null) onWing('wing-slot:' + slot)
+      return
+    }
+    if (pointer.travel > 6) return
     const index = pickObject(e)
     if (index != null && inGallery()) return onWard(index)
     if (index === 'count' || index === 'target') return onPan(index, e.shiftKey)
     if (index === 'chest') return onChest()
     if (index != null) onDial(index, e.shiftKey)
+  })
+  canvas.addEventListener('pointercancel', (e) => {
+    if (e.pointerId === pointer.id && inWing() && pointer.drag) onWing('wing-cancel')
   })
   canvas.addEventListener('lostpointercapture', () => (pointer.id = null))
   const joystick = document.getElementById('joystick')
@@ -247,6 +281,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   joystick.onpointermove = moveStick
   joystick.onlostpointercapture = clear
   function move(dt, raw = dt) {
+    if (inWing()) return
     const key = (k) => Number(keys.has(k))
     const dx = key('KeyD') - key('KeyA') + stick.x,
       dz = key('KeyS') - key('KeyW') + stick.z
@@ -323,6 +358,25 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       focus = id
       onFocus(id)
     }
+  }
+  function enterWing() {
+    clearProjection()
+    clear()
+    wing ??= createWingView()
+    myr ??= createMyr(wing.scene)
+    myr.inspect(false)
+    game.form.moving = null
+    game.place = mode = focus = 'wing'
+    offering.drop()
+    ambience('wing')
+    wing.resize(camera.aspect)
+    syncWing()
+    onFocus(focus)
+  }
+  function syncWing() {
+    if (!inWing() || !wing) return
+    wing.sync(...wingView())
+    dirty = true
   }
   function enterGallery() {
     clearProjection()
@@ -486,6 +540,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     changeWorld()
   }
   function showCreature() {
+    if (inWing()) return syncWing()
     if (inGallery()) {
       gallery.sync()
       dirty = true
@@ -538,6 +593,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const cinematic =
       settings.cinema && (settings.quality === 'auto' ? auto : Number(settings.quality)) > 0.55
     if (studio) return optics.render(studio.scene, studio.camera, cinematic, 0.115)
+    if (inWing() && myr.detail) return optics.render(myr.scene, myr.camera, cinematic, 0.12)
+    if (inWing()) return optics.render(wing.scene, wing.camera, cinematic, 0.095)
     if (inGallery()) return optics.render(gallery.scene, gallery.camera, cinematic, 0.09)
     optics.render(current, camera, cinematic, rift || inGarden() ? 0.12 : 0.105)
   }
@@ -546,11 +603,14 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     // Keep fine detail even in Performance mode. Cap the export at 4 MP.
     const exportRatio = Math.min(Math.sqrt(4000000 / (innerWidth * innerHeight)), Math.max(1, ratio))
     let snapshot
+    const portrait = inWing() && myr.detail
     try {
+      if (portrait) myr.resize(true)
       if (exportRatio !== ratio) renderer.setPixelRatio(exportRatio)
       renderWorld()
       snapshot = new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
     } finally {
+      if (portrait) myr.resize()
       if (exportRatio !== ratio) renderer.setPixelRatio(ratio)
       dirty = true
     }
@@ -558,7 +618,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -571,7 +631,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (
       !settings.motion &&
       !dirty &&
-      (inDepot() || inGallery() || relicId === 'balance') &&
+      (inWing() || inDepot() || inGallery() || relicId === 'balance') &&
       !keys.size &&
       !stick.x &&
       !stick.z
@@ -583,7 +643,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (
       paused &&
       !dirty &&
-      !((portalPreview || relic || inCrypt() || inDepot() || inGallery()) && settings.motion) &&
+      !(
+        (portalPreview || myr?.detail || relic || inCrypt() || inDepot() || inGallery()) &&
+        settings.motion
+      ) &&
       responding <= ms
     )
       return
@@ -621,6 +684,12 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     } else if (!paused) move(dt, raw)
     if (rift) {
       rift.update(t, dt)
+      renderWorld()
+      return
+    }
+    if (inWing()) {
+      myr.update(game.state.wing, t, dt, settings.motion)
+      if (!myr.detail) wing.update(settings.motion ? t : 0, dt, settings.motion)
       renderWorld()
       return
     }
@@ -670,6 +739,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       traveller = null
     }
     daylight = game.state.clock.daylight
+    if (inWing()) return enterWing()
     if (inGallery()) return enterGallery()
     if (inDepot()) return enterDepot(true)
     if (inCrypt()) return enterCrypt(true)
@@ -703,6 +773,13 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     visitBed,
     returnToHall,
     enterCrypt,
+    inspectMyr(value) {
+      if (!myr) return
+      myr.inspect(value)
+      dirty = true
+    },
+    enterWing,
+    syncWing,
     enterGallery,
     frameCell,
     enterDepot,
@@ -778,6 +855,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       running = false
       clearProjection()
       rings.length = 0
+      myr?.dispose()
+      myr = null
+      wing?.dispose()
+      wing = null
       gallery?.dispose()
       gallery = null
       depot?.dispose()

@@ -1,0 +1,51 @@
+# L’Aile de verre
+
+**Jouable dans l’édition web 0.8.0.** Le joueur aménage trois pièces depuis une maquette suspendue dans un observatoire. Les récoltes vont dans la réserve de la partie. Les heures écoulées sur la maquette comptent pour toute la demeure.
+
+> J’ai laissé le sas sous tension. Quand le verre chantera, regarde où les cristaux ont repoussé. La fleur aime avoir les pieds dans la pierre.
+>
+> Sélène, veilleuse de jour
+
+## Un plan qui se déplace avec vous
+
+Dans le menu, choisir **La demeure → Aile de verre**. En exploration, **U** ouvre la maquette. La capuche rouge et la bordure dorée indiquent votre position. Les ponts se forment entre les pièces qui partagent un côté. Les flèches suivent ces ponts. On peut aussi toucher le bâtiment ou utiliser le bandeau du bas. Si une pièce est à deux ponts, le bandeau donne le nom de l’étape intermédiaire.
+
+| Au départ | Fonction | Repère |
+| --- | --- | --- |
+| B3 · Sas fixe | Couper ou rétablir l’alimentation commune | Deux tours bleues |
+| B2 · Réserve | Prendre une graine gratuite | Étagères de fioles et alambic |
+| A2 · Vivarium | Planter et récolter une orchidée de verre | Coupole verte |
+| C3 · Veine | Offrir un supplément si le vivarium la recouvre à la récolte | Cristaux violets |
+
+Les colonnes A, B, C vont de gauche à droite. Les rangées 1, 2, 3 partent du fond. Les neuf touches de la rangée numérique suivent cet ordre en mode aménagement. **1** désigne A1 et **9** désigne C3.
+
+Glisser la réserve ou le vivarium sur une case turquoise. Autre possibilité, choisir **Aménager** ou **R**, sélectionner la pièce avec les flèches gauche et droite, puis toucher sa destination ou appuyer sur la touche correspondante. **Échap** quitte ce mode sans déplacement. Le jeu valide le plan complet avant de changer la position des pièces. Pour inverser deux pièces, déposer l’une sur l’autre ou choisir **Échanger**.
+
+Tous les plans conservent une issue praticable vers le sas. Les pièces peuvent se toucher en diagonale mais aucun pont ne les relie en diagonale. Seize dispositions sont possibles. A1 et C1 restent hors de portée avec trois modules et le sas en B3. Le déplacement emporte les occupants, la graine en main, la plante et sa croissance. Les noms des pièces identifient les lieux dans la sauvegarde. Les coordonnées indiquent où ils se trouvent à cet instant.
+
+## Suivre la veine d’améthyste
+
+La touche **E** propose la prochaine étape. Rejoindre la réserve et prendre une graine. Passer au vivarium puis planter. Une seule culture est possible à la fois. Après **trois heures sous tension**, l’orchidée fleurit. **T** ouvre l’horloge. Une heure s’écoule aussi toutes les douze secondes d’exploration active. Les panneaux suspendent l’avance automatique. La plante continue de pousser pendant une expédition.
+
+La récolte donne deux obsidiennes spectrales. **Sur la veine, elle en donne trois.** Seul l’emplacement au moment de la récolte compte. On peut encore déplacer la fleur adulte. La veine suit le cycle C3 → B1 → A3 → C3. Le bouton violet ouvre un plan qui précise sa position. Une récolte hors de la veine déplace aussi les cristaux. La première récolte débloque la prime unique **Architecte de verre** de 45 crédits, à réclamer avec **C**.
+
+Une coupure suspend les interactions de culture, la croissance et la ronde de Myr. La fleur conserve ses acquis. Une graine en main reste disponible. L’alimentation des habitats de la galerie est indépendante. L’aménagement, la marche, le plan et le retour au sanctuaire restent disponibles.
+
+## Myr, sentinelle de verre
+
+Le bouton **Myr** ouvre la fiche et le portrait de la sentinelle. **F8** permet de conserver son portrait sans le panneau. La ronde est facultative et commence sur ordre. Le joueur peut la suspendre à tout moment. Myr reste alors sur sa dernière pièce et garde sa prochaine étape en mémoire.
+
+Myr quitte le sas, visite la réserve, rejoint le vivarium puis rentre au sas. Elle avance d’un pont par heure alimentée. Une ronde sans intervention dure quatre heures sur un plan fixe. Lors d’un réaménagement, elle recalcule le prochain pont. Traverser le sas en chemin vers le vivarium ne termine pas une ronde.
+
+À chaque heure, une faille encore en avertissement dans la [Galerie des Veilleurs](GALLERY.md) a priorité sur la marche. Myr isole à distance celle dont l’échéance est la plus proche. À échéance égale, l’identifiant interne de la cellule les départage. L’intervention remplace le déplacement de cette heure. Elle est encore possible au début de la dernière heure avant le choc. Le registre indique la cellule protégée. La sentinelle n’utilise ni ration ni ingrédient.
+
+Le joueur doit encore composer le sceau. Myr ne se charge ni des failles déjà ouvertes ni des cellules isolées. Elle ne nettoie pas la contamination et ne touche pas aux automates. Elle reste en service pendant une expédition tant que l’aile est alimentée.
+
+## Deux parcours à reproduire
+
+1. **Une livraison de cristal.** Commencer avec cinq obsidiennes et 500 crédits. Déplacer le vivarium en C3, prendre une graine et planter. Couper le courant au sas, passer trois heures et enregistrer dans un emplacement manuel. Recharger et retrouver la croissance inchangée. Alimenter l’aile, attendre trois heures et récolter. Le stock atteint huit obsidiennes et la prime porte le solde à 545 crédits. La veine se trouve maintenant en B1.
+2. **La relève de Sélène.** Dans une nouvelle première garde, rejoindre l’aile et activer Myr avant 21 h. Avancer d’une heure. La chambre II est isolée. Suspendre la ronde, sauvegarder et reprendre. Réactiver Myr et rejoindre la galerie. Terminer le sceau avec Onde, Lune puis Soleil. La mission et les primes gardent les mêmes conditions que lors d’un isolement manuel.
+
+## Limites de cette version
+
+La maquette correspond à une aile spécialisée. Déplacer sa réserve ne déplace pas le marché du sanctuaire. Les intérieurs en vue subjective, les extensions au-delà des trois pièces et les priorités configurables des sentinelles restent à produire. La coopération demeure à l’étude.
