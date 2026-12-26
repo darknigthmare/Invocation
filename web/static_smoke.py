@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
+from crypt_smoke import journey
+
 
 class StaticFiles(SimpleHTTPRequestHandler):
     def end_headers(self):
@@ -122,6 +124,8 @@ def play(page):
     click("tab:journal")
     assert "Éclosion" in page.locator("#panel").inner_text()
     assert page.locator('[data-act="compare"]:visible').is_enabled()
+    click("close")
+    journey(page, uid)
 
 
 def check(browser, origin):

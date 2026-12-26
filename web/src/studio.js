@@ -270,7 +270,7 @@ export function createStudio() {
     scale = footprint = 1
     stages.forEach((stage, i) => {
       const e = entities[i]
-      const key = e && JSON.stringify([String(e.genome.seed), e.genome.rig, e.anatomy])
+      const key = e && JSON.stringify([String(e.genome.seed), e.genome.rig, e.anatomy, e.echo_of])
       stage.behavior = e?.behavior
       if (e) {
         const size = T.MathUtils.clamp((e.anatomy?.scale_percent ?? 100) / 100, 0.75, 1.5)
@@ -285,6 +285,7 @@ export function createStudio() {
       stage.actor = null
       if (!e) return
       const actor = createCreature(e.genome.rig, Number(BigInt(e.genome.seed) % 4294967296n), e.anatomy)
+      if (e.echo_of) actor.resonance.value = 0.29
       stage.actor = actor
       actor.group.rotation.y = yaw
       scene.add(actor.group)

@@ -85,6 +85,10 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
   const scaled = anatomy.surface === 'scaled' || anatomy.surface === 'chitin'
   const translucent = spectral || anatomy.surface === 'crystal' || anatomy.surface === 'spectral'
   const rim = new T.Color(fire).lerp(new T.Color(0x82c9f8), 0.64).multiplyScalar(translucent ? 0.91 : 0.39)
+  // The reliquary projects the original rig. A weaker rim remains on a
+  // restored echo without altering its saved anatomy or palette.
+  const resonance = { value: 0 },
+    phaseLight = { value: 0 }
   const surface = new T.MeshStandardMaterial({
     vertexColors: true,
     side: T.DoubleSide,
@@ -95,10 +99,15 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
   })
   // Preserve the silhouette against dark walls even away from the braziers.
   surface.onBeforeCompile = (shader) => {
+    shader.uniforms.resonance = resonance
+    shader.uniforms.phaseLight = phaseLight
     shader.uniforms.rimTint = { value: rim }
     shader.uniforms.scaledSkin = { value: Number(scaled) }
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 rimTint;\nuniform float scaledSkin;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform vec3 rimTint;\nuniform float scaledSkin; uniform float resonance, phaseLight;',
+      )
       .replace(
         '#include <color_fragment>',
         `
@@ -122,6 +131,13 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
         `
       float edge = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
       outgoingLight += diffuseColor.rgb * 0.25 + rimTint * edge;
+      if(resonance>0.){
+        float wave=sin(10.*vViewPosition.y+phaseLight*2.+4.*grain);
+        float thread=smoothstep(.95,1.,wave);
+        vec3 ice=vec3(.09,.86,.92);
+        outgoingLight=mix(outgoingLight,outgoingLight*vec3(.12,.54,.67)+
+          ice*(.055+.045*wave+thread*.15+1.37*edge+.41*veins),resonance);
+      }
       #include <opaque_fragment>
     `,
       )
@@ -1168,6 +1184,7 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
     eyePitch = T.MathUtils.damp(eyePitch, pitch, 4.2, dt)
   }
   function update(t, dt, behavior = 'idle') {
+    phaseLight.value = t
     const active = behavior === 'escaped' ? 'agitated' : behavior === 'seeking_energy' ? 'hungry' : behavior
     for (const name of channels) {
       pose[name] = T.MathUtils.damp(pose[name], Number(name === active), 5, dt)
@@ -1221,6 +1238,7 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
   update(0, 0)
   return {
     group,
+    resonance,
     update,
     dispose() {
       group.removeFromParent()

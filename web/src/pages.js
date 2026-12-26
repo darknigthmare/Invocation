@@ -1,3 +1,4 @@
+import { lineage } from './lineage.js'
 import { nursery } from './nursery.js'
 import { standalone } from './transport.js'
 import { realms } from './expeditions.js'
@@ -191,8 +192,13 @@ export function ritual() {
     heading('II · Activer les trois glyphes') +
     glyphs +
     (f.path.length
-      ? `<div class="traced">${sketch(f.path)}${tool('trace', 'Retracer', 'Orbit')}${ib('erase', 'RotateCcw', 'Effacer les glyphes')}</div>`
-      : tool('trace', 'Tracer à la main', 'Orbit')) +
+      ? `<div class="traced">${sketch(f.path)}${tool('trace', f.partial ? 'Reprendre le tracé' : 'Retracer', 'Orbit')}${ib('erase', 'RotateCcw', 'Effacer les glyphes')}</div>`
+      : tool('trace', f.partial ? 'Reprendre le tracé' : 'Tracer à la main', 'Orbit')) +
+    (f.partial
+      ? small(
+          'Trait en attente · Reprenez au repère lumineux ou effacez le brouillon dans le cercle de tracé.',
+        )
+      : '') +
     primary(
       'invoke',
       'Invoquer' + (f.archetype ? ' · ' + name(f.archetype) : ''),
@@ -395,6 +401,7 @@ function specimen(e) {
     note(
       'Une récolte tous les 10 cycles avec au moins 50 % d’énergie, moins de 40 % de stress et de 60 % de contamination, sous tension.',
     ) +
+    (e.habitat && !e.echo_of ? tool('go:crypt', 'Visiter la Crypte des Échos', 'Landmark') : '') +
     (e.habitat && transfer ? heading('Déplacer') + transfer : '')
   )
 }
@@ -418,6 +425,8 @@ function profile(e) {
   ${dataRow('Cycles en habitat alimenté', e.resident_cycles)}
   ${dataRow('Repas reçus', e.meals)}
   ${dataRow('Tempérament', personality[e.personality])}
+  ${e.echo_of ? dataRow('Écho de', showName(g.state.entities[e.echo_of]) + ' · ' + e.echo_of.slice(0, 6)) : ''}
+  ${tool('family:' + g.uid, 'Explorer la lignée', 'Network')}
   ${heading('Mémoire récente')}${note(record || 'Aucune interaction enregistrée.')}
   ${note('Alternez jeu et nourriture pour gagner sa confiance. Une satiété ou une stimulation faible augmente son stress.')}
   ${parents.length ? heading('Filiation') + parents.map((entity, i) => entry('track:' + e.parents[i], showName(entity), e.parents[i].slice(0, 6), icon('Eye'))).join('') : ''}
@@ -538,8 +547,9 @@ export function grimoire(tab, playing) {
     powers: 'Pouvoirs',
     packs: 'Packs',
     journal: 'Journal',
-    ...(playing ? { studies: 'Études' } : {}),
+    ...(playing ? { lineage: 'Lignées', studies: 'Études' } : {}),
   })
+  if (tab === 'lineage' && playing) return out + lineage()
   if (tab === 'studies')
     return (
       out +
@@ -602,14 +612,14 @@ export function grimoire(tab, playing) {
             g.journal.map(({ uid, args, cycle }) => {
               const e = g.state.entities[uid]
               if (!e) return ''
-              return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + ' · Graine ' + escape(args.seed))}
-      ${note(e.egg_seed != null ? 'Éclosion · Nurserie' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
+              return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + (e.echo_of ? ' · Écho' : ' · Graine ' + escape(args.seed)))}
+      ${note(e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
       ${sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
       ${meter('Stabilité', e.genome.stability * 100)}
       ${list(Object.entries(e.anatomy).map(([k, v]) => dataRow(traits[k], values[v] || v)))}
       ${note(e.powers.map(name).join(' · '))}
       ${small(e.mutations.length + ' mutation(s) · ' + e.age + ' cycles')}
-      ${duo(tool('track:' + uid, 'Observer', 'Eye'), args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : '')}</article>`
+      ${duo(tool('track:' + uid, 'Observer', 'Eye'), args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
             }),
           ))
     )
@@ -665,7 +675,7 @@ export function other(page, playing) {
         list(
           ['auto', 'slot1', 'slot2', 'slot3', ...(read('previous') ? ['previous'] : [])].map((slot, i) => {
             const file = read(slot)
-            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
           }),
         ) +
         note(
@@ -706,7 +716,8 @@ export function other(page, playing) {
           dataRow('Courir', 'Maj'),
           dataRow('Interagir / Verser', 'E'),
           dataRow('Tourner / Ranger la fiole', 'R / G'),
-          dataRow('Accès aux salles', '1 – 7'),
+          dataRow('Accès aux salles', '1 – 8'),
+          dataRow('Crypte / Lignées', '8 / L'),
           dataRow('Plan / Temps / Automates', 'M / T / B'),
           dataRow('Nurserie', 'N'),
           dataRow('Réserve', 'Tab'),
@@ -725,6 +736,10 @@ export function other(page, playing) {
         heading('Comparateur') +
         note(
           'À partir de deux spécimens, ouvrez le Journal du grimoire ou Identité dans les habitats. Faites glisser les modèles pour les examiner sous le même angle. Le tableau des traits surligne leurs différences.',
+        ) +
+        heading('Crypte des Échos') +
+        note(
+          'Après un transfert, appuyez sur 8 puis E. Choisissez un résident, alignez les trois anneaux sur son empreinte et restaurez son écho. L’original garde ses acquis. Une seule restauration par résident. Avec L, suivez les échos et les descendants dans les lignées du grimoire.',
         ) +
         heading('Nurserie') +
         note(
@@ -748,7 +763,7 @@ export function other(page, playing) {
         primary('close', 'Compris')
       )
     case 'credits':
-      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.4.0 · Prototype jouable')}</div>`
+      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.5.0 · Prototype jouable')}</div>`
   }
 }
 export const pages = { ritual, market, alchemy, habitat, grimoire }

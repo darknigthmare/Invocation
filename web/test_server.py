@@ -29,6 +29,82 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_pre_crypt_save_keeps_residents_and_an_unhatched_egg(self):
+        uid = self.summon()
+        self.act("transfer", uid=uid, habitat="physical")
+        self.act("incubate", archetype="SPE-1", seed=str(2**64 - 1))
+        self.act("tick", count=5)
+        legacy = json.loads(server.restore(self.key, self.save).dump())
+        del legacy["crypt"], legacy["entities"][uid]["echo_of"], legacy["egg"]["specimen"]["echo_of"]
+        payload = "v1:" + base64.urlsafe_b64encode(json.dumps(legacy).encode()).decode()
+        self.save = payload + "." + server.signature(self.key, payload)
+        before = self.state
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.assertIsNone(self.state["crypt"])
+        self.act("attune", uid=uid)
+        self.act("tick", count=self.state["egg"]["remaining"])
+        newborn = self.act("hatch")
+        self.assertIsNone(self.state["entities"][newborn]["echo_of"])
+        self.assertEqual(self.state["crypt"]["source"], uid)
+
+    def test_seal_and_echo_are_server_authoritative_and_persistent(self):
+        uid = self.summon()
+        self.act("transfer", uid=uid, habitat="physical")
+        original = self.state["entities"][uid]
+        inventory = self.state["inventory"]
+        self.act("attune", uid=uid, ready=True, target=[0, 0, 0])
+        target = self.state["crypt"]["target"]
+        self.assertEqual(self.state["crypt"], {
+            "source": uid, "ready": False, "rings": [0, 0, 0], "target": target,
+        })
+        self.assertNotEqual(target, [0, 0, 0])
+        with self.assertRaises(server.ActionError):
+            self.act("restore_echo", ready=True, rings=target)
+        for ring, count in enumerate(target):
+            for _ in range(count):
+                self.act("turn_ring", ring=ring, step=1)
+            before = self.state
+            self.act("load")
+            self.assertEqual(self.state, before)
+        self.assertTrue(self.state["crypt"]["ready"])
+        self.assertEqual(self.state["inventory"], inventory)
+        echo = self.act("restore_echo", uid="invalid", ingredients={}, cost=0, seed="1")
+        self.assertIsNone(self.state["crypt"])
+        self.assertEqual(self.state["inventory"]["MIN-001"], inventory["MIN-001"] - 1)
+        self.assertEqual(self.state["inventory"]["LIQ-002"], inventory["LIQ-002"] - 1)
+        self.act("load")
+        self.assertEqual(self.state["entities"][uid], original)
+        restored = self.state["entities"][echo]
+        self.assertEqual(restored["echo_of"], uid)
+        self.assertIsNone(restored["habitat"])
+        for key in ("genome", "anatomy", "powers", "ability"):
+            self.assertEqual(restored[key], original[key])
+        self.assertEqual(self.act("claim", id="echo"), 50)
+        with self.assertRaises(server.ActionError):
+            self.act("attune", uid=uid)
+
+    def test_invalid_moves_and_expedition_do_not_replace_the_seal(self):
+        uid = self.summon()
+        self.act("transfer", uid=uid, habitat="physical")
+        self.act("attune", uid=uid)
+        self.act("turn_ring", ring=2, step=-1)
+        for args in ({"ring": 0, "step": True}, {"ring": [], "step": 1}, {"ring": 3}, {}):
+            with self.assertRaises(server.ActionError):
+                self.act("turn_ring", **args)
+        self.act("depart", theme="void")
+        with self.assertRaises(server.ActionError):
+            self.act("turn_ring", ring=2, step=1)
+        with self.assertRaises(server.ActionError):
+            self.act("release_seal")
+        self.act("load")
+        self.assertEqual(self.state["crypt"]["rings"], [0, 0, 5])
+        self.act("return")
+        stock = self.state["inventory"]
+        self.act("release_seal")
+        self.assertIsNone(self.state["crypt"])
+        self.assertEqual(self.state["inventory"], stock)
+
     def test_pre_nursery_save_preserves_the_estate_and_expedition(self):
         uid = self.summon()
         self.act("transfer", uid=uid, habitat="physical")
@@ -479,6 +555,14 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(set(data["devices"]), {"feeder", "cleaner", "backup"})
         for crop in data["crops"].values():
             self.assertIn(crop["ingredient"], data["market"])
+
+    def test_crypt_catalog(self):
+        crypt = json.loads(self.request("GET", "/api/catalog"))["crypt"]
+        self.assertEqual(len(crypt["symbols"]), 6)
+        self.assertEqual(len(set(crypt["symbols"])), 6)
+        self.assertEqual(crypt["ingredients"], {"MIN-001": 1, "LIQ-002": 1})
+        for key, quantity in crypt["ingredients"].items():
+            self.assertGreaterEqual(server.STARTER[key], quantity)
 
     def test_egg_recipes_are_core_only_and_affordable_at_start(self):
         data = json.loads(self.request("GET", "/api/catalog"))

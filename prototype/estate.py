@@ -59,9 +59,24 @@ EGGS = {
     "SPE-1": {"ingredients": {"MIN-002": 1, "LIQ-002": 1}, "light": 2, "dark": 4},
 }
 
+CRYPT = {
+    "ingredients": {"MIN-001": 1, "LIQ-002": 1},
+    "symbols": ["Lune", "Soleil", "Étoile", "Œil", "Flamme", "Onde"],
+}
+
 PLOTS = 3
 LOG_LIMIT = 64
 START_HOUR = 18
+
+
+def seal_target(seed):
+    """Choose three distinct symbols from the genome, excluding the starting mark."""
+    available = list(range(1, len(CRYPT["symbols"])))
+    target = []
+    for _ in range(3):
+        seed, position = divmod(seed, len(available))
+        target.append(available.pop(position))
+    return target
 
 
 def clock(cycle):

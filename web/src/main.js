@@ -1,6 +1,7 @@
 import './edition.css'
 import './estate.css'
 import './comparator.css'
+import { echoHud, reliquary } from './echo.js'
 import { eggType } from './nursery.js'
 import { standalone } from './transport.js'
 import { compare } from './comparator.js'
@@ -56,7 +57,7 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.4.0</span>'
+    '<span>v0.5.0</span>'
 }
 function menu() {
   const auto = read('auto')
@@ -113,6 +114,10 @@ function updateHUD() {
   if (!playing) return
   if (g.state.expedition) {
     hud.innerHTML = expeditionHud(focus)
+    return
+  }
+  if (g.place === 'crypt') {
+    hud.innerHTML = echoHud()
     return
   }
   if (g.place === 'garden') {
@@ -207,6 +212,7 @@ function draw(keep = false) {
     clock,
     devices: machines,
     log: ledger,
+    crypt: reliquary,
   }
   const content = special[page]
     ? special[page]()
@@ -254,14 +260,15 @@ function go(id, section = id) {
   scene?.displayRelic()
   if (!playing) return
   if (g.state.expedition) return open('return')
-  if (id === 'garden') {
-    scene.enterGarden()
+  if (id === 'crypt' || id === 'garden') {
+    if (id === 'crypt') scene.enterCrypt()
+    else scene.enterGarden()
     g.record('auto')
     close()
     return
   }
-  if (g.place === 'garden') {
-    scene.leaveGarden()
+  if (g.place !== 'hall') {
+    scene.returnToHall()
     g.record('auto')
   }
   if (id === 'devices') {
@@ -304,6 +311,7 @@ async function start(slot) {
             updateHUD()
           },
           notify,
+          (ring, reverse) => dispatch((reverse ? 'reverse:' : 'forward:') + ring),
         )
       } catch (err) {
         console.error(err)
@@ -379,6 +387,7 @@ async function act(action, args, message) {
 }
 async function manifest(action, args) {
   await g.act(action, args)
+  if (action === 'restore_echo') scene.changeWorld()
   carry(null)
   close()
   scene.manifest()
@@ -410,6 +419,7 @@ function finishTrace(order, path) {
   scene.trace(false)
   if (order) {
     g.form.glyphs = order
+    g.form.partial = null
     g.form.path = path
     g.record('auto')
   }
@@ -563,7 +573,7 @@ async function handle(command) {
       scene.react()
       break
     case 'sanctuary':
-      scene.leaveGarden()
+      scene.returnToHall()
       g.record('auto')
       close()
       break
@@ -696,6 +706,10 @@ async function handle(command) {
         }
         return gather()
       }
+      if (g.place === 'crypt') {
+        scene.faceAltar()
+        return open('crypt')
+      }
       if (g.place === 'garden') return handle('bed:' + preferredBed(focus))
       if (g.held) return pour()
       if (focus === 'ritual' && (g.escaping || g.target)) {
@@ -706,12 +720,14 @@ async function handle(command) {
     case 'erase':
       f.glyphs = []
       f.path = []
+      f.partial = null
       g.record('auto')
       draw(true)
       break
     case 'glyph':
       f.glyphs = f.glyphs.includes(id) ? f.glyphs.filter((x) => x !== id) : [...f.glyphs, id]
       f.path = []
+      f.partial = null
       g.record('auto')
       draw(true)
       if (f.glyphs.length === 3) $('[data-act=invoke]').scrollIntoView({ block: 'nearest' })
@@ -751,6 +767,26 @@ async function handle(command) {
     case 'offer':
       put(f.ingredient, Math.min(f.quantity, s.inventory[f.ingredient]))
       go('ritual')
+      break
+    case 'attune':
+      await act('attune', { uid: id })
+      sound('portal')
+      break
+    case 'release-seal':
+      await act('release_seal', {}, 'Sceau délié · Offrande conservée')
+      break
+    case 'dial':
+    case 'forward':
+    case 'reverse': {
+      const ring = Number(id)
+      await act('turn_ring', { ring, step: key === 'reverse' ? -1 : 1 })
+      const { rings, target, ready } = g.state.crypt
+      sound(ready ? 'success' : rings[ring] === target[ring] ? 'gem' : 'stone')
+      break
+    }
+    case 'restore':
+      await manifest('restore_echo', {})
+      notify('Écho restauré · Transférez-le avec E et consultez sa lignée avec L.')
       break
     case 'nursery':
       go('alchemy', 'nursery')
@@ -828,17 +864,31 @@ async function handle(command) {
       close()
       scene.visit('habitat')
       break
+    case 'family':
+      f.lineage = id || g.uid
+      go('grimoire', 'lineage')
+      break
+    case 'lineage':
+      f.lineage = id
+      draw()
+      break
+    case 'kincompare':
     case 'compare': {
       const previous = [page, tab]
       close()
       page = 'compare'
       play.classList.add('observing')
-      comparison = compare(hud, scene, () => {
-        comparison = null
-        play.classList.remove('observing')
-        updateHUD()
-        open(...previous)
-      })
+      comparison = compare(
+        hud,
+        scene,
+        () => {
+          comparison = null
+          play.classList.remove('observing')
+          updateHUD()
+          open(...previous)
+        },
+        key === 'kincompare' ? [f.lineage, id] : [],
+      )
       break
     }
     case 'end-compare':
@@ -902,6 +952,7 @@ async function handle(command) {
         seed: args.seed,
         glyphs: [...args.glyphs],
         path: args.path || [],
+        partial: null,
       })
       g.record('auto')
       go('ritual')
@@ -1011,6 +1062,7 @@ document.addEventListener('keydown', (e) => {
     KeyM: g.state.expedition ? 'return' : 'open:estate',
     KeyT: g.state.expedition ? null : 'open:clock',
     KeyB: 'go:devices',
+    KeyL: g.state.expedition ? null : 'family',
     KeyN: g.state.expedition ? null : 'nursery',
     Tab: 'inventory',
     KeyC: 'open:contracts',

@@ -77,6 +77,7 @@ export const game = {
   theme: 'void',
   place: 'hall',
   gardenPose: null,
+  cryptPose: null,
   pose: null,
   pending: false,
   unsaved: false,
@@ -90,6 +91,7 @@ export const game = {
       seed: '42',
       glyphs: [],
       path: [],
+      partial: null,
       ingredient: 'MIN-001',
       quantity: 1,
       recipe: 'morphogenic_gel',
@@ -97,6 +99,7 @@ export const game = {
       room: 'physical',
       bed: 0,
       relic: 'hourglass',
+      lineage: '',
       eggType: 'INF-3',
       eggSeed: '42',
       trait: 'head',
@@ -150,17 +153,18 @@ export const game = {
     this.reset()
   },
   record(slot) {
-    const { archetype, seed, glyphs, path } = this.form
+    const { archetype, seed, glyphs, path, partial } = this.form
     const snapshot = {
       save: this.save,
       studies: this.studies,
       held: this.held,
       dose: this.dose,
-      draft: { archetype, seed, glyphs, path },
+      draft: { archetype, seed, glyphs, path, partial },
       mix: this.form.ingredients,
       pose: this.pose,
       place: this.place,
       gardenPose: this.gardenPose,
+      cryptPose: this.cryptPose,
       destination: this.state.expedition?.theme,
       expeditionBonus: this.state.expeditionBonus,
       cycles: this.cycles,
@@ -191,7 +195,8 @@ export const game = {
       this.save = data.save
       if (action === 'new' || action === 'load') {
         this.reset()
-        this.place = !this.state.expedition && file?.place === 'garden' ? 'garden' : 'hall'
+        this.place = !this.state.expedition && ['garden', 'crypt'].includes(file?.place) ? file.place : 'hall'
+        this.cryptPose = file?.cryptPose || null
         this.gardenPose = file?.gardenPose || null
         this.pose = this.state.expedition ? file?.pose : null
         if (Array.isArray(file?.studies))
@@ -221,6 +226,20 @@ export const game = {
             draft.path.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite))
           )
             this.form.path = draft.path
+          const points = draft.partial
+          if (
+            Array.isArray(points) &&
+            points.length > 0 &&
+            points.length <= 300 &&
+            points.every(
+              (p) =>
+                Array.isArray(p) &&
+                p.length === 2 &&
+                p.every((n) => Number.isFinite(n) && n >= 0 && n <= 580),
+            )
+          ) {
+            this.form.partial = points
+          }
         }
         if (this.state.inventory[file?.held] > 0) {
           this.held = file.held
@@ -237,14 +256,16 @@ export const game = {
         this.place = 'hall'
       }
       this.cycles = Math.max(this.cycles, this.state.cycles)
-      if (action === 'summon' || action === 'hybridize' || action === 'hatch') {
+      if (action === 'restore_echo') this.place = 'hall'
+      if (['summon', 'hybridize', 'hatch', 'restore_echo'].includes(action)) {
         this.uid = data.result
         this.journal.unshift({ uid: this.uid, cycle: this.cycles, args })
         this.journal.length = Math.min(100, this.journal.length)
         this.form.rig = this.entity.genome.rig
-        if (action !== 'hatch') {
+        if (action === 'summon' || action === 'hybridize') {
           this.form.glyphs = []
           this.form.path = []
+          this.form.partial = null
         }
       }
       for (const [id, n] of Object.entries(this.form.ingredients)) {

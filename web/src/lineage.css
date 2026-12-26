@@ -1,0 +1,327 @@
+#veil.side:has(.lineage) {
+  padding: 0;
+  justify-items: center;
+  background: #03070bba;
+}
+#panel:has(.lineage) {
+  width: min(95vw, 720px);
+}
+@media (max-width: 395px) {
+  #panel[data-page='grimoire'] .tabs:has([data-act='tab:lineage']) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.lineage {
+  --thread: #ddb17b;
+  --mist: #db9842;
+  --etch: #b581496b;
+  isolation: isolate;
+}
+.kin-echo {
+  --thread: #94e4ec;
+  --mist: #3ab3ce;
+  --etch: #59d1e479;
+}
+.kin-controls,
+.kin-key,
+.kin-key span,
+.kin-center,
+.kin-link {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.kin-controls select {
+  flex: 1;
+  min-width: 0;
+}
+.kin-key span {
+  gap: 7px;
+  color: var(--thread);
+  font-size: 12px;
+}
+.kin-key span:before {
+  content: '';
+  width: 22px;
+  border-top: 1px solid;
+}
+.kin-key .kin-echo:before {
+  border-top-style: dashed;
+}
+.kin-help {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.kin-help svg {
+  color: var(--gold);
+  width: 16px;
+  margin-right: 4px;
+}
+.kin-tree {
+  margin: 16px 0 12px;
+  padding: 15px 9px;
+  background:
+    radial-gradient(ellipse at 50% 48%, #93613627, transparent 62%),
+    radial-gradient(ellipse at 80% 73%, #14526328, transparent 52%),
+    linear-gradient(150deg, #121a20, #050b10 72%);
+  position: relative;
+  border-block: 1px solid var(--rim);
+  isolation: isolate;
+}
+.kin-tree:before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  background:
+    radial-gradient(#ffce92a8 0.6px, transparent 1px) 7px 8px / 73px 51px,
+    radial-gradient(#deffff73 0.65px, transparent 1.1px) 3px 22px / 39px 65px;
+  z-index: -1;
+}
+.kin-center {
+  justify-content: center;
+  gap: 18px;
+  width: fit-content;
+  max-width: min(100%, 390px);
+  margin: auto;
+  padding: 15px 0;
+  overflow-wrap: anywhere;
+}
+.kin-center h4 {
+  font:
+    500 clamp(26px, 4vw, 36px) / 1.1 Garamond,
+    serif;
+  margin: 4px 0;
+}
+.kin-center small:first-child {
+  color: var(--thread);
+  letter-spacing: 0.14em;
+  font-size: 10px;
+  text-transform: uppercase;
+}
+.kin-seal {
+  color: var(--thread);
+  width: 44px;
+  height: auto;
+}
+.kin-center .kin-seal {
+  width: clamp(74px, 17vw, 98px);
+  filter: drop-shadow(0 0 6px var(--mist));
+  background: radial-gradient(closest-side, #070a10af, #06080b6e 81%, transparent);
+}
+.kin-up,
+.kin-down {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}
+.kin-branch {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+  max-width: calc(50% - 8px);
+}
+.kin-branch h4 {
+  font:
+    550 14px/1.25 Cinzel,
+    serif;
+  letter-spacing: 0.05em;
+  text-align: center;
+  margin-bottom: 8px;
+  color: var(--thread);
+}
+.kin-links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  max-height: clamp(136px, 24vh, 240px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.kin-up .kin-branch:before,
+.kin-down .kin-branch:before {
+  content: '';
+  display: block;
+  height: 21px;
+  width: calc(50% + 8px);
+  border-width: 0;
+  border-style: solid;
+  border-color: var(--thread);
+  opacity: 0.75;
+}
+.kin-up .kin-branch:before {
+  position: absolute;
+  bottom: 0;
+}
+.kin-up .kin-branch {
+  padding-bottom: 21px;
+}
+.kin-down .kin-branch:before {
+  margin-bottom: 7px;
+}
+.kin-up .kin-branch:first-child:not(:only-child):before,
+.kin-down .kin-branch:first-child:not(:only-child):before {
+  margin-left: 50%;
+  border-left-width: 1px;
+}
+.kin-up .kin-branch:last-child:not(:only-child):before,
+.kin-down .kin-branch:last-child:not(:only-child):before {
+  margin-left: -8px;
+  border-right-width: 1px;
+}
+.kin-up .kin-branch:not(:only-child):before {
+  border-bottom-width: 1px;
+}
+.kin-down .kin-branch:not(:only-child):before {
+  border-top-width: 1px;
+}
+.kin-tree .kin-branch:only-child:before {
+  width: 0;
+  margin-left: 50%;
+  border-left-width: 1px;
+}
+.kin-tree .kin-branch.kin-echo:before {
+  border-style: dashed;
+}
+.kin-up .kin-branch:last-child:after,
+.kin-down .kin-branch:last-child:after {
+  position: absolute;
+  content: '';
+  width: 7px;
+  height: 7px;
+  left: -11px;
+  bottom: -3px;
+  background: var(--thread);
+  box-shadow: 0 0 10px var(--mist);
+  transform: rotate(45deg);
+}
+.kin-down .kin-branch:last-child:after {
+  top: -3px;
+}
+.kin-tree .kin-branch:only-child:after {
+  left: calc(50% - 3px);
+}
+.kin-link {
+  min-width: 0;
+  border: 1px solid var(--etch);
+  background: linear-gradient(120deg, #1d2022, #0a1219);
+  gap: 0;
+  padding: 3px;
+  min-height: 59px;
+}
+.kin-link:hover,
+.kin-link:focus-within {
+  border-color: var(--thread);
+}
+.kin-link button:focus-visible {
+  outline-offset: -1px;
+}
+.kin-link .square {
+  color: var(--thread);
+  border: 0;
+  border-radius: 0;
+  border-left: 1px solid var(--etch);
+}
+.kin-person {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 5px;
+  gap: 9px;
+}
+.kin-person:hover,
+.kin-link .square:hover {
+  background: #ffffff0e;
+}
+.kin-person span {
+  min-width: 0;
+}
+.kin-person b,
+.kin-person small {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.kin-person b {
+  font:
+    500 19px/1.2 Garamond,
+    serif;
+}
+.kin-person small {
+  font-size: 11px;
+}
+.kin-history {
+  margin-block: 12px;
+}
+.kin-history summary {
+  color: var(--gold);
+  cursor: pointer;
+  font-size: 14px;
+}
+.kin-history .kin-branch {
+  max-width: 100%;
+  margin-top: 16px;
+}
+.kin-history .kin-links {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 620px) {
+  .kin-controls {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .kin-controls select {
+    flex-basis: 100%;
+  }
+  .kin-history .kin-links {
+    grid-template-columns: 1fr;
+  }
+  .kin-tree {
+    margin-inline: -8px;
+    padding-inline: 5px;
+  }
+  .kin-up,
+  .kin-down {
+    gap: 10px;
+  }
+  .kin-branch {
+    max-width: calc(50% - 5px);
+  }
+  .kin-tree .kin-branch:only-child {
+    max-width: min(100%, 290px);
+  }
+  .kin-tree .kin-branch:not(:only-child) .kin-seal {
+    display: none;
+  }
+  .kin-tree .kin-branch:not(:only-child):before {
+    width: calc(50% + 5px);
+  }
+  .kin-tree .kin-branch:last-child:not(:only-child):before {
+    margin-left: -5px;
+  }
+  .kin-tree .kin-branch:last-child:not(:only-child):after {
+    left: -8px;
+  }
+  .kin-person b {
+    font-size: 17px;
+  }
+  .kin-person small {
+    font-size: 10px;
+  }
+  .kin-branch h4 {
+    font-size: 12px;
+  }
+  .kin-link .square {
+    width: 33px;
+  }
+  .kin-link .square svg {
+    width: 17px;
+  }
+}

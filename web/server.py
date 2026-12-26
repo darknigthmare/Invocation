@@ -21,7 +21,7 @@ from alchemy import RECIPES, experimental_recipes
 from anatomy import MODULES
 from cli import G, new_world
 from economy import BUILD_COST, market_catalog
-from estate import CROPS, DEVICES, EGGS, RELICS, clock, plot_status
+from estate import CROPS, CRYPT, DEVICES, EGGS, RELICS, clock, plot_status
 from habitats import KEYS, defaults
 from packs import manifest
 from power_profiles import resolve_powers
@@ -61,6 +61,7 @@ def catalog():
         "devices": DEVICES,
         "relics": RELICS,
         "eggs": EGGS,
+        "crypt": CRYPT,
     }
 
 
@@ -113,6 +114,8 @@ def snapshot(key, world, result):
     state["plots"] = [plot_status(plot, world.cycles) for plot in world.plots]
     state["egg"] = world.egg.status(world.cycles) if world.egg else None
     state["hatches"] = world.hatches
+    if state["crypt"] is not None:
+        state["crypt"]["ready"] = world.seal_ready
     for uid, entity in state["entities"].items():
         entity["genome"]["seed"] = str(entity["genome"]["seed"])
         entity["powers"] = powers(world.entities[uid].genome)
@@ -121,6 +124,13 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Unknown echo source": "Sélectionnez un résident de la demeure.",
+    "Echo cannot be a source": "Un écho ne peut pas servir d’origine à un autre écho.",
+    "Echo already restored": "Ce spécimen possède déjà un écho.",
+    "Seal already active": "Libérez le sceau actuel avant de choisir un autre résident.",
+    "No active seal": "Aucun sceau actif dans la crypte.",
+    "Invalid ring turn": "Tournez l’un des trois anneaux d’un cran vers la gauche ou la droite.",
+    "Misaligned seal": "Alignez les trois anneaux sur les symboles du sceau.",
     "Nursery occupied": "Un œuf est déjà dans la nurserie.",
     "Unknown astral egg": "Cette espèce ne possède pas d’œuf astral.",
     "Invalid egg seed": "La graine doit être un nombre entier sur 64 bits.",
@@ -203,6 +213,14 @@ def perform(world, action, args):
         raise ActionError("Revenez à la demeure pour effectuer cette action.")
     if action == "depart":
         return world.depart(args["theme"])
+    if action == "attune":
+        return world.attune(args["uid"])
+    if action == "turn_ring":
+        return world.turn_ring(args["ring"], args["step"])
+    if action == "release_seal":
+        return world.release_seal()
+    if action == "restore_echo":
+        return world.restore_echo()
     if action == "craft_relic":
         return world.craft_relic(args["id"])
     if action == "equip_relic":

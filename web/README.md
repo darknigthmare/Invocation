@@ -1,10 +1,10 @@
-# Abyssarium · Édition web 0.4.0
+# Abyssarium · Édition web 0.5.0
 
 Prototype solo à la première personne, en français. Le client Three.js utilise WebGL 2 et les modules Python simulent le monde. Le jeu fonctionne hors ligne une fois compilé. Dans l’archive prête à jouer, suivre le fichier `LIRE-MOI.txt` à la racine.
 
-**Mise à jour depuis 0.1.0, 0.2.0 ou 0.3.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
+**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0 ou 0.4.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
 
-Pour découvrir cette version, essayer la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+Pour découvrir cette version, essayer la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
 
 ## Déploiement sur Vercel
 
@@ -45,7 +45,23 @@ Le serveur écoute sur `http://127.0.0.1:3000`. Garder le terminal ouvert et uti
 2. Conserver le diablotin INF-3, l’obsidienne spectrale et la graine 42. Activer les trois glyphes séparément ou les relier d’un seul geste dans **Tracer à la main**. Invoquer. Pour essayer les affinités, sélectionner la première option du champ Archétype à l’invocation suivante.
 3. Appuyer sur E pour transférer le diablotin dans l’enclos physique. Dans **Habitats → Soins**, le nourrir, jouer avec lui, le soigner et avancer de dix cycles. Récolter la cendre infernale et la vendre au marché, ou la réserver pour une invocation.
 4. Fermer le panneau avec Échap, appuyer sur C et encaisser la prime **Première ration**. Consulter **Grimoire → Études** pour progresser jusqu’à l’hybridation. Le journal conserve les cent dernières créations avec leurs graines et compositions. La graine saisie sert à reproduire le rituel. La valeur longue du génome correspond au résultat calculé.
-5. Fermer le panneau et ouvrir le plan avec **M**. Les sept destinations donnent accès aux salles et au portail. Depuis le menu principal, **La demeure** permet de choisir directement une salle. Cette entrée reprend la sauvegarde automatique si elle existe. Une traversée en cours reprend dans la dimension visitée.
+5. Fermer le panneau et ouvrir le plan avec **M**. Les huit destinations donnent accès aux salles et au portail. Depuis le menu principal, **La demeure** permet de choisir directement une salle. Cette entrée reprend la sauvegarde automatique si elle existe. Une traversée en cours reprend dans la dimension visitée.
+
+## Crypte des Échos
+
+1. Dans la demeure, appuyer sur **8** ou choisir **Crypte** dans le plan. La galerie est accessible dès le début. Pour restaurer un écho, il faut d’abord un résident dans une cellule alimentée.
+2. Appuyer sur **E** pour cadrer le reliquaire et choisir une empreinte. À gauche, lire le symbole recherché pour chaque anneau. À droite, changer le symbole avec les flèches. Chaque anneau aligné reçoit une coche.
+3. En quittant le panneau avec **Observer**, les symboles demandés restent visibles en haut à gauche, de l’anneau intérieur à l’anneau extérieur. Toucher un anneau directement sur le mur le fait avancer d’un cran. **Maj + clic** inverse le sens. Appuyer sur **E** pour revenir au panneau. **Délier le sceau** efface les réglages sans dépense.
+4. Choisir **Restaurer l’écho** pour dépenser une obsidienne spectrale et une essence ectoplasmique. Au cercle, appuyer sur **E**. Une seule créature occupe chaque cellule. Si nécessaire, choisir **Bâtir** et construire un habitat compatible avant le transfert.
+5. Avec **L** ou **Grimoire → Lignées**, suivre un lien de filiation ou d’écho. Le bouton de comparaison à côté d’un nom ouvre le sujet et cet individu dans le studio. Le résident sélectionné dans les habitats reste inchangé pendant la consultation.
+
+La crypte conserve un seul sceau en cours. Un original ne peut donner qu’un seul écho. Un écho ne peut pas servir de source. L’empreinte d’un pack désactivé reste en veille jusqu’à sa réactivation. Le [chapitre de conception](../docs/systems/CRYPT.md) précise les règles.
+
+## Reprendre un tracé
+
+Dans **Rituel → Tracer à la main**, relier les trois glyphes en un ou plusieurs gestes. Un point bleu indique le dernier point du trait. Repartir de ce repère ou choisir **Recommencer** pour supprimer le brouillon. Avec le clavier, atteindre les glyphes par **Tab** et les valider avec **Entrée** ou **Espace**. Le panneau affiche les noms des glyphes manquants.
+
+Un brouillon de 300 points au maximum peut coexister avec un trait déjà validé. Seul un nouveau tracé complet remplace celui-ci. Une sélection manuelle de glyphes depuis le panneau du rituel annule le brouillon. La saisie du dessin ne prélève aucun ingrédient.
 
 ## Nurserie astrale
 
@@ -112,10 +128,11 @@ Dans **Habitats → Identité**, donner un nom de 32 caractères maximum, consig
 
 Avec deux spécimens issus de packs actifs, choisir **Comparer en 3D** dans **Grimoire → Journal** ou **Habitats → Identité**. Changer l’un des sujets avec les listes, pivoter ensemble avec la souris ou les flèches et consulter **Comparer les traits → Différences seules**. Échap ferme d’abord le tableau puis la visionneuse. Le temps reste suspendu pendant la comparaison.
 
-Les dix **Études** font progresser le rang. Les onze **Contrats** offrent chacun une prime à encaisser une fois par partie avec **C**. Six portent sur le premier repas, l’élevage de deux archétypes différents pendant dix cycles chacun en habitat alimenté, la mutation, l’hybridation, une première expédition complète puis l’exploration complète des trois dimensions.
+Les dix **Études** font progresser le rang. Les douze **Contrats** offrent chacun une prime à encaisser une fois par partie avec **C**. Six portent sur le premier repas, l’élevage de deux archétypes différents pendant dix cycles chacun en habitat alimenté, la mutation, l’hybridation, une première expédition complète puis l’exploration complète des trois dimensions.
 
 | Contrat | Objectif | Prime en crédits |
 | --- | --- | ---: |
+| Résonance retrouvée | Restaurer l’écho d’un résident | 50 |
 | Première éclosion | Faire éclore un œuf astral | 45 |
 | Première floraison | Récolter une première vasque | 25 |
 | Herbier des Veilles | Récolter les trois variétés | 75 |
@@ -131,6 +148,8 @@ Les dix **Études** font progresser le rang. Les onze **Contrats** offrent chacu
 | E | Interagir, verser une fiole au cercle, suivre la piste ou recueillir un éclat |
 | R, G | Tourner ou ranger une fiole prise en réserve |
 | 1 à 7 | Rejoindre la réserve, l’atelier, le rituel, les habitats, le grimoire, le portail ou la serre |
+| 8 | Descendre dans la crypte |
+| L | Explorer les lignées du grimoire |
 | M | Ouvrir le plan de la demeure ou préparer le retour d’une expédition |
 | N | Ouvrir la nurserie de l’atelier |
 | T, B | Consulter l’horloge ou gérer les automates |
@@ -157,40 +176,44 @@ Dans **Paramètres**, la qualité **Adaptative** réduit la résolution si le re
 - Dans le sanctuaire, seul le spécimen sélectionné apparaît. Les cellules construites partagent un espace de visualisation. Les autres individus continuent leur simulation. Le tracé assisté reconnaît trois nœuds. La manipulation physique se limite à la fiole et au dépôt assisté. La dose se règle avec + et − dans la vue en main. Le tracé vectoriel terminé est visible dans le journal. Seuls les trois sceaux activés interviennent dans la validation du tracé.
 - La serre comporte trois vasques fixes. Les automates assurent trois tâches précises. Le joueur reste responsable du jeu, du repos, des réglages et des reconfinements. La simulation s’arrête quand le jeu est fermé.
 - Les trois expéditions partagent un réseau de ponts et trois points de collecte. Chaque destination a son décor et ses ingrédients. Le dernier sceau se réinitialise si on le ferme avant de le résoudre. Les comportements des créatures reposent sur des règles et une mémoire limitée aux 32 dernières interactions enregistrées.
-- Le menu, le plan et l’atlas utilisent des illustrations fixes. Le sanctuaire, la serre, les personnages et les effets en jeu sont créés par code. Les effets audio utilisent Web Audio. Les polices et bibliothèques sont embarquées.
+- Le menu, le plan et l’atlas utilisent des illustrations fixes. Le sanctuaire, la serre, la crypte, les personnages et les effets en jeu sont créés par code. Les effets audio utilisent Web Audio. Les polices et bibliothèques sont embarquées.
 - Il reste notamment à produire les modèles individuels, les salles extensibles, la physique complète, les animations avancées, la campagne et les contenus artistiques des packs. Les performances sur matériel cible, la prise en charge des manettes et le projet Unreal Engine 5.6 restent à valider.
 
 ## Sauvegardes
 
-Une sauvegarde automatique et trois emplacements manuels utilisent le stockage du navigateur. Fermer les panneaux et appuyer sur **F2** pour créer une sauvegarde manuelle, y compris dans la serre ou en expédition. Une nouvelle partie remplace la sauvegarde automatique et conserve les emplacements manuels.
+Une sauvegarde automatique et trois emplacements manuels utilisent le stockage du navigateur. Fermer les panneaux et appuyer sur **F2** pour créer une sauvegarde manuelle, y compris dans la serre, la crypte ou en expédition. Une nouvelle partie remplace la sauvegarde automatique et conserve les emplacements manuels.
 
-Le serveur vérifie la signature de l’état du monde. Celui-ci comprend les cycles, les créatures, les stocks, les éclats acquis, les primes encaissées, les cultures en cours, les récoltes, les automates, les reliques et le registre. Le navigateur conserve aussi les réglages, le carnet d’études, le journal des créations et la position en expédition ou dans la serre. La préparation conserve la dose tenue, le mélange, l’archétype, la graine et les glyphes. Un geste encore en cours de dessin est perdu si la page se ferme.
+Le serveur vérifie la signature de l’état du monde. Celui-ci comprend les cycles, les créatures, les stocks, les éclats acquis, les primes encaissées, les cultures en cours, les récoltes, les automates, les reliques, l’œuf, le sceau de la crypte et le registre. Le navigateur conserve aussi les réglages, le carnet d’études, le journal des créations et la position en expédition, dans la serre ou dans la crypte. La préparation conserve la dose tenue, le mélange, l’archétype, la graine et les glyphes. Le brouillon du dessin est enregistré au relâchement du geste. Une fermeture brutale pendant le geste peut perdre les derniers points.
 
 **État précédent** apparaît dans les sauvegardes quand une copie de secours est disponible. L’autosauvegarde tente de conserver la dernière version du monde avant modification, y compris les cycles automatiques. Une préparation seule ne fait pas tourner cette copie. L’espace libre du navigateur limite cette protection. Les emplacements manuels permettent de conserver une étape plus ancienne.
 
-Pour reprendre une partie 0.1.0, 0.2.0 ou 0.3.0, ou déplacer l’installation sur le même ordinateur, suivre ces étapes.
+Pour reprendre une partie 0.1.0, 0.2.0, 0.3.0 ou 0.4.0, ou déplacer l’installation sur le même ordinateur, suivre ces étapes.
 
 1. Avant de changer de version, ouvrir la partie dans l’ancien jeu et la conserver dans un emplacement manuel libre avec **F2**. Arrêter le serveur avec Ctrl+C et conserver l’ancien dossier. La clé privée `web/.runtime/save.key` est créée au premier démarrage. Garder cette clé confidentielle.
 2. Si le jeu est décompressé dans un nouveau dossier, y copier le dossier caché `web/.runtime` de l’ancienne installation au même endroit **avant le premier lancement**. Préserver toute clé existante qui servirait à d’autres parties.
 3. Utiliser le même profil de navigateur et la même origine, soit le même protocole, le même nom d’hôte et le même port. Le navigateur distingue `localhost` de `127.0.0.1` et le port de Vite du port 3000. Choisir **Continuer** ou **Charger une partie**.
 
-Une partie issue de la 0.3.0 conserve notamment les plantations, les automates, les reliques et le registre. La nurserie commence vide pour les anciennes parties. Depuis les versions 0.1.0 et 0.2.0, la reprise initialise trois vasques vides, sans automate installé ni événement antérieur dans le registre. La version 0.2.0 conserve le nombre de cycles et les expéditions en cours. Si une sauvegarde 0.1.0 ne contient aucun compteur de cycles, l’horloge se fonde sur l’âge du plus ancien spécimen ou démarre au cycle zéro en son absence.
+Une partie issue de la 0.3.0 conserve notamment les plantations, les automates, les reliques et le registre. La nurserie commence vide avant la 0.4.0. La mise à jour depuis la 0.4.0 conserve l’œuf en cours. Le premier accès à la crypte se fait avec un sceau libre. Depuis les versions 0.1.0 et 0.2.0, la reprise initialise trois vasques vides, sans automate installé ni événement antérieur dans le registre. La version 0.2.0 conserve le nombre de cycles et les expéditions en cours. Si une sauvegarde 0.1.0 ne contient aucun compteur de cycles, l’horloge se fonde sur l’âge du plus ancien spécimen ou démarre au cycle zéro en son absence.
 
 **Si la partie manque dans le menu**, vérifier le profil et l’adresse du jeu. **Si le serveur refuse la partie**, vérifier la clé d’origine avant de recommencer. La clé seule ne contient aucune partie. Supprimer les données du site ou quitter une session privée peut faire perdre les sauvegardes. Le serveur Python est prévu pour un usage local.
 
 ## Vérification et distribution
 
-Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur et les chemins sur les ponts. Après `npm run build`, les cinq parcours navigateur requièrent le module Python Playwright et Chromium. Chacun utilise un serveur éphémère, une clé temporaire et un profil isolé. Définir la variable `SCREENSHOTS` sur un dossier existant pour y conserver les captures.
+Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur et les chemins sur les ponts et la géométrie des tracés. Après `npm run build`, les sept parcours de jeu requièrent le module Python Playwright et Chromium. Chacun utilise un serveur éphémère, une clé temporaire et un profil isolé. Définir la variable `SCREENSHOTS` sur un dossier existant pour y conserver les captures.
 
 | Commande depuis `web/` | Parcours |
 | --- | --- |
+| `python -B crypt_smoke.py` | Cadran en 3D, reprise, restauration, lignée, comparaison et deuxième cellule |
+| `python -B trace_smoke.py` | Interruption, reprise sur mobile, perte de capture et clavier |
 | `python -B smoke.py` | Rituel, transfert, soins, identité, photo et reprise |
 | `python -B expedition_smoke.py` | Trois dimensions, collecte, astrolabe, reprise en traversée et retour |
 | `python -B estate_smoke.py` | Plan, serre, attente, récolte, relais, coupure, registre, contrats et restauration de l’horloge et d’une floraison en cours |
 | `python -B comparison_smoke.py` | Dosage, reprise de la préparation, comparaison de deux morphologies, photo, portrait mobile et copie de secours |
 | `python -B relic_smoke.py` | Examen des trois reliques, forge, équipement, retrait et effet persistant du sablier sur une seule plantation |
 
-Après compilation, `python -B package_game.py ../Abyssarium-Web-0.4.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
+En complément, `python -B lineage_smoke.py` contrôle les lignées avec des données synthétiques dans Vite. La version autonome reprend aussi le parcours de la crypte dans `static_smoke.py`.
+
+Après compilation, `python -B package_game.py ../Abyssarium-Web-0.5.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
 
 Contrôles du prototype depuis la racine du dépôt.
 

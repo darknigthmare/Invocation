@@ -7,6 +7,7 @@ import { createOffering } from './offering.js'
 import { createPortal } from './portal.js'
 import { createRift } from './rift.js'
 import { navigateRift } from './navigation.js'
+import { createCrypt } from './crypt.js'
 import { createGarden } from './garden.js'
 import { createOptics } from './optics.js'
 import { createHall } from './hall.js'
@@ -14,7 +15,7 @@ import { createCreature } from './creatures.js'
 import { game, settings } from './game.js'
 import { ambience, sound } from './sound.js'
 
-export function createScene(viewport, onFocus, onError) {
+export function createScene(viewport, onFocus, onError, onDial) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.outputColorSpace = T.SRGBColorSpace
@@ -58,6 +59,20 @@ export function createScene(viewport, onFocus, onError) {
   let garden,
     daylight = 0.5
   const inGarden = () => game.place === 'garden'
+  const inCrypt = () => game.place === 'crypt'
+  let crypt, cryptScene, projection, projectedKey
+  const rings = []
+  const dialRay = new T.Raycaster()
+  function pickRing(e) {
+    if (!inCrypt() || !game.state.crypt || paused) return
+    const box = canvas.getBoundingClientRect()
+    const ndc = new T.Vector2(
+      (2 * (e.clientX - box.left)) / box.width - 1,
+      1 - (2 * (e.clientY - box.top)) / box.height,
+    )
+    dialRay.setFromCamera(ndc, camera)
+    return dialRay.intersectObjects(rings, false)[0]?.object.userData.cryptRing
+  }
   const portal = createPortal(scene)
   const stations = [...hall.stations, { id: 'portal', x: 0, y: 2.75, z: 4.95, view: [0, 1.2] }]
   let rift,
@@ -133,6 +148,7 @@ export function createScene(viewport, onFocus, onError) {
     keys.clear()
     stick.x = stick.z = 0
     pointer.id = null
+    canvas.style.cursor = ''
     document.querySelector('#joystick i').style.transform = ''
   }
   window.addEventListener('blur', clear)
@@ -163,14 +179,23 @@ export function createScene(viewport, onFocus, onError) {
   })
   canvas.addEventListener('pointerdown', (e) => {
     if (paused) return
-    Object.assign(pointer, { id: e.pointerId, x: e.clientX, y: e.clientY })
+    Object.assign(pointer, { id: e.pointerId, x: e.clientX, y: e.clientY, travel: 0 })
     canvas.setPointerCapture(e.pointerId)
   })
   canvas.addEventListener('pointermove', (e) => {
+    if (pointer.id == null && e.pointerType === 'mouse') {
+      canvas.style.cursor = pickRing(e) != null ? 'pointer' : ''
+    }
     if (e.pointerId !== pointer.id || paused) return
+    pointer.travel += Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y)
     pan(e.clientX - pointer.x, e.clientY - pointer.y)
     pointer.x = e.clientX
     pointer.y = e.clientY
+  })
+  canvas.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== pointer.id || pointer.travel > 6 || e.button !== 0) return
+    const index = pickRing(e)
+    if (index != null) onDial(index, e.shiftKey)
   })
   canvas.addEventListener('lostpointercapture', () => (pointer.id = null))
   const joystick = document.getElementById('joystick')
@@ -208,7 +233,7 @@ export function createScene(viewport, onFocus, onError) {
       const p = camera.position,
         x = p.x + (dx * c + dz * s) * velocity,
         z = p.z + (dz * c - dx * s) * velocity
-      const world = rift || (inGarden() ? garden : hall)
+      const world = rift || (inGarden() ? garden : inCrypt() ? crypt : hall)
       if (length > 0.02) {
         if (world.canWalk(x, p.z)) p.x = x
         if (world.canWalk(p.x, z)) p.z = z
@@ -225,13 +250,14 @@ export function createScene(viewport, onFocus, onError) {
     camera.getWorldDirection(ahead)
     let id = '',
       best = -1
-    if (inGarden()) {
-      game.gardenPose = {
+    if (inGarden() || inCrypt()) {
+      game[inGarden() ? 'gardenPose' : 'cryptPose'] = {
         x: camera.position.x,
         z: camera.position.z,
         pitch: camera.rotation.x,
         yaw: camera.rotation.y,
       }
+      if (inCrypt()) return
       garden.beds.forEach(([x, z], i) => {
         ray.set(x, 1.42, z).sub(camera.position)
         const distance = ray.length(),
@@ -256,7 +282,68 @@ export function createScene(viewport, onFocus, onError) {
       onFocus(id)
     }
   }
+  function faceAltar() {
+    camera.position.set(0, 1.65, 4.4)
+    camera.lookAt(0, 1.35, 0)
+    move(0)
+    dirty = true
+  }
+  function enterCrypt(restore = false) {
+    clear()
+    if (!crypt) {
+      cryptScene = new T.Scene()
+      crypt = createCrypt(cryptScene)
+      cryptScene.traverse((node) => {
+        if (node.userData.cryptRing != null) rings.push(node)
+      })
+    }
+    game.place = 'crypt'
+    mode = 'crypt'
+    offering.drop()
+    ambience('crypt')
+    camera.far = 80
+    camera.updateProjectionMatrix()
+    const pose = restore && game.cryptPose
+    focus = 'crypt'
+    onFocus(focus)
+    if (
+      pose &&
+      [pose.x, pose.z, pose.yaw, pose.pitch].every(Number.isFinite) &&
+      crypt.canWalk(pose.x, pose.z)
+    ) {
+      camera.position.set(pose.x, 1.65, pose.z)
+      camera.rotation.set(T.MathUtils.clamp(pose.pitch, -1.47, 1.47), pose.yaw, 0, 'YXZ')
+    } else faceAltar()
+    refreshProjection()
+  }
+  function clearProjection() {
+    projection?.dispose()
+    projection = null
+    projectedKey = null
+  }
+  function refreshProjection() {
+    dirty = true
+    const seal = game.state.crypt
+    const source = seal && game.state.entities[seal.source]
+    if (!source || !game.active.includes(game.byId[source.genome.family].pack)) return clearProjection()
+    const key = JSON.stringify([seal.source, source.genome.seed, source.anatomy])
+    if (key !== projectedKey) {
+      clearProjection()
+      projection = createCreature(
+        source.genome.rig,
+        Number(BigInt(source.genome.seed) % 4294967296n),
+        source.anatomy,
+      )
+      projection.group.position.y = 0.21
+      projection.group.scale.setScalar(Math.min(1, 108 / (source.anatomy.scale_percent || 100)))
+      cryptScene.add(projection.group)
+      projectedKey = key
+    }
+    const marks = seal.rings.filter((symbol, i) => symbol === seal.target[i]).length
+    projection.resonance.value = 0.52 + marks * 0.16
+  }
   function enterGarden(restore = false) {
+    clearProjection()
     clear()
     garden ??= createGarden()
     game.place = 'garden'
@@ -294,14 +381,15 @@ export function createScene(viewport, onFocus, onError) {
     move(0)
     dirty = true
   }
-  function leaveGarden() {
+  function returnToHall() {
     game.place = 'hall'
     changeWorld()
   }
   function showCreature() {
+    if (inCrypt()) return refreshProjection()
     const e = game.entity
     const enabled = e && game.active.includes(game.byId[e.genome.family].pack)
-    const key = enabled ? JSON.stringify([game.uid, e.anatomy]) : ''
+    const key = enabled ? JSON.stringify([game.uid, e.anatomy, e.echo_of]) : ''
     if (signature !== key) {
       if (beast) {
         scene.remove(beast.group)
@@ -310,6 +398,7 @@ export function createScene(viewport, onFocus, onError) {
       }
       if (enabled) {
         beast = createCreature(e.genome.rig, Number(BigInt(e.genome.seed) % 4294967296n), e.anatomy)
+        if (e.echo_of) beast.resonance.value = 0.29
         scene.add(beast.group)
       }
       signature = key
@@ -338,7 +427,7 @@ export function createScene(viewport, onFocus, onError) {
   // The held vial belongs to the camera in the hall. When rendering the
   // separate expedition scene Three.js won't update that parent chain.
   function renderWorld() {
-    const current = rift?.scene || (inGarden() ? garden.scene : scene)
+    const current = rift?.scene || (inGarden() ? garden.scene : inCrypt() ? cryptScene : scene)
     if (current !== scene) camera.updateMatrixWorld()
     const cinematic =
       settings.cinema && (settings.quality === 'auto' ? auto : Number(settings.quality)) > 0.55
@@ -362,7 +451,7 @@ export function createScene(viewport, onFocus, onError) {
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inCrypt() ? 'crypte' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -371,7 +460,8 @@ export function createScene(viewport, onFocus, onError) {
     nextFrame = requestAnimationFrame(frame)
     if (document.hidden) return
     const raw = Math.max(0, (ms - last) / 1000)
-    if (paused && !dirty && !((portalPreview || relic) && settings.motion) && responding <= ms) return
+    if (paused && !dirty && !((portalPreview || relic || inCrypt()) && settings.motion) && responding <= ms)
+      return
     if (paused && !dirty && raw < 0.045) return
     dirty = false
     last = ms
@@ -406,6 +496,13 @@ export function createScene(viewport, onFocus, onError) {
       renderWorld()
       return
     }
+    if (inCrypt()) {
+      const motion = settings.motion
+      crypt.update(motion ? t : 0, dt, game.state.crypt, motion)
+      projection?.update(motion ? t : 0, motion ? dt : 0)
+      renderWorld()
+      return
+    }
     const light = game.state.clock.daylight
     daylight = paused || !settings.motion ? light : T.MathUtils.damp(daylight, light, 2.4, raw)
     if (inGarden()) {
@@ -435,6 +532,8 @@ export function createScene(viewport, onFocus, onError) {
       traveller = null
     }
     daylight = game.state.clock.daylight
+    if (inCrypt()) return enterCrypt(true)
+    clearProjection()
     if (inGarden()) return enterGarden(true)
     const trip = game.state.expedition
     ambience(trip?.theme)
@@ -462,7 +561,9 @@ export function createScene(viewport, onFocus, onError) {
     photograph,
     enterGarden,
     visitBed,
-    leaveGarden,
+    returnToHall,
+    enterCrypt,
+    faceAltar,
     changeWorld,
     previewPortal(value) {
       portalPreview = value
@@ -530,6 +631,10 @@ export function createScene(viewport, onFocus, onError) {
     },
     stop() {
       running = false
+      clearProjection()
+      rings.length = 0
+      crypt?.dispose()
+      crypt = cryptScene = null
       optics.release()
       ambience()
       cancelAnimationFrame(nextFrame)

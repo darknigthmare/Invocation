@@ -4,6 +4,8 @@ import { traits, values, personality, idPairs } from './pages.js'
 
 function related(a, b) {
   const [left, right] = [a, b].map((id) => g.state.entities[id])
+  if (left.echo_of === b) return 'Écho à gauche · Source à droite'
+  if (right.echo_of === a) return 'Source à gauche · Écho à droite'
   if (left.parents.includes(b)) return 'Descendant à gauche'
   if (right.parents.includes(a)) return 'Descendant à droite'
   if (left.parents.some((id) => right.parents.includes(id))) return 'Parent commun'
@@ -13,10 +15,15 @@ function related(a, b) {
 
 // The pair is independent of the habitat selection. Viewing and changing the
 // two portraits never transfers a resident or advances a cycle.
-export function compare(hud, scene, onExit) {
+export function compare(hud, scene, onExit, selection = []) {
   const available = g.visibleIds
-  const first = available.includes(g.uid) ? g.uid : available[0]
-  const pair = [first, available.find((id) => id !== first)]
+  const selected = selection[0] || g.uid
+  const first = available.includes(selected) ? selected : available[0]
+  const second =
+    available.includes(selection[1]) && selection[1] !== first
+      ? selection[1]
+      : available.find((id) => id !== first)
+  const pair = [first, second]
   const entities = () => pair.map((id) => g.state.entities[id])
   let details = false,
     changedOnly = false

@@ -1,0 +1,184 @@
+.lower.echo-nav nav button {
+  width: clamp(78px, 17vw, 160px);
+}
+#panel[data-page='crypt'] {
+  background: radial-gradient(ellipse at 75% -8%, #284b4c66, transparent 65%), #080f14f7;
+  --jade: #96f6dd;
+}
+.echo-heading,
+.echo-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.echo-heading strong {
+  font: 500 24px/1.1 Garamond;
+  overflow-wrap: anywhere;
+}
+.echo-heading b {
+  color: var(--jade);
+  font: 500 14px Manrope;
+  white-space: nowrap;
+}
+.echo-caption {
+  font: 600 10px Manrope;
+  letter-spacing: 0.18em;
+  color: #d9bd94;
+  text-transform: uppercase;
+  margin-top: 22px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--rim);
+}
+.echo-caption span:last-child {
+  text-align: center;
+  width: 54%;
+  margin-right: 6%;
+}
+.resonator {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 40% 54% 6%;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rim);
+}
+.resonator.aligned {
+  background: linear-gradient(90deg, transparent, #368f801c, transparent);
+}
+.ring-goal small {
+  font-size: 11px;
+  color: #c6cad1;
+  margin-bottom: 3px;
+}
+.ring-goal span,
+.ring-turn,
+.ring-turn span,
+.resonator i,
+.tribute b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.ring-goal span,
+.ring-turn span {
+  font: 500 20px Garamond;
+}
+.ring-goal span {
+  justify-content: start;
+  color: #ffddaa;
+}
+.ring-turn {
+  justify-content: space-between;
+  gap: 3px;
+}
+.ring-turn button {
+  width: 36px;
+  height: 36px;
+}
+.resonator i,
+.aligned .ring-turn span,
+.tribute svg {
+  color: var(--jade);
+  filter: drop-shadow(0 0 7px #54dcca66);
+}
+.tribute.missing b,
+.tribute.missing svg {
+  color: #ffb695;
+}
+#panel .echo-status {
+  font-size: 17px;
+  margin: 12px 0 4px;
+}
+#panel[data-page='crypt'] .primary:enabled {
+  background: linear-gradient(#1b5653, #102c30);
+  border-color: #67b4a1;
+}
+#panel[data-page='crypt'] .primary:enabled:hover {
+  background: #216a60;
+}
+@media (max-width: 650px) {
+  .lower nav:has([data-act='go:crypt']) button {
+    width: 12.5%;
+    min-width: 0;
+    font-size: clamp(8px, 2.32vw, 11px);
+  }
+  .lower.echo-nav nav button {
+    width: 25%;
+  }
+  .lower.echo-nav .prompt {
+    font-size: 17px;
+  }
+  #panel[data-page='grimoire'] .tabs:has([data-act='tab:lineage']) {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .ring-turn span,
+  .ring-goal span {
+    gap: 4px;
+    font-size: 17px;
+  }
+  .ring-turn button {
+    width: 31px;
+    height: 35px;
+  }
+  .ring-turn svg,
+  .ring-goal svg,
+  .resonator i svg {
+    width: 16px;
+  }
+  .resonator {
+    grid-template-columns: 36% 58% 6%;
+  }
+  .resonator i {
+    justify-content: end;
+  }
+  .ring-turn span {
+    flex-direction: column;
+    gap: 0;
+    line-height: 1;
+  }
+}
+.echo-targets {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.echo-targets button {
+  position: relative;
+  background: #03090eba;
+  width: 39px;
+  height: 39px;
+  color: #edce9c;
+  border: 1px solid #e7af6654;
+  border-radius: 50%;
+}
+.echo-targets button.aligned {
+  color: #81ffdd;
+  border-color: #81ffddb3;
+}
+.echo-targets button svg + svg {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  bottom: -4px;
+  right: -2px;
+  background: #082222;
+  border-radius: 50%;
+}
+@media (max-height: 765px) {
+  #panel[data-page='crypt'] header {
+    padding: 9px 0;
+  }
+  #panel[data-page='crypt'] .body {
+    padding-block: 12px;
+  }
+  #panel[data-page='crypt'] .resonator {
+    padding-block: 6px;
+  }
+  #panel[data-page='crypt'] .tribute {
+    padding-block: 7px;
+  }
+}

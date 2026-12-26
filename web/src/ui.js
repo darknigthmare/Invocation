@@ -63,6 +63,9 @@ import {
   Scale,
   GitCompare,
   ScanEye,
+  Waves,
+  Network,
+  Landmark,
 } from 'lucide'
 const icons = {
   Volume2,
@@ -128,6 +131,9 @@ const icons = {
   Scale,
   GitCompare,
   ScanEye,
+  Waves,
+  Network,
+  Landmark,
 }
 export const $ = (sel) => document.querySelector(sel)
 export const icon = (key) =>
@@ -150,6 +156,7 @@ export const stations = {
   grimoire: ['Grimoire', 'BookOpen', 'Grimoire'],
   portal: ['Portail', 'Aperture', 'Les Failles'],
   garden: ['Serre', 'Sprout', 'Serre des Veilles'],
+  crypt: ['Crypte', 'Landmark', 'Crypte des Échos'],
 }
 export const species = {
   biped: 'Bipède',

@@ -5,7 +5,7 @@ import json
 from affinity import invoke_affinity
 from simulation import Genome
 from anatomy import resolve, MODULES
-from estate import CROPS, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS, egg_schedule, enchant
+from estate import CROPS, CRYPT, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS, egg_schedule, enchant, seal_target
 import random
 import hashlib
 import re
@@ -33,6 +33,7 @@ CONTRACTS = {
     "mechanic": ("Mécanique occulte", "Installer un automate dans un habitat.", 1, 30),
     "watch": ("Veille autonome", "Laisser un automate intervenir dans un habitat.", 1, 45),
     "hatching": ("Première éclosion", "Faire éclore un œuf astral à la nurserie.", 1, 45),
+    "echo": ("Résonance retrouvée", "Restaurer l’écho d’un résident dans la crypte.", 1, 50),
 }
 
 @dataclass
@@ -61,6 +62,7 @@ class Entity:
     resident_cycles: int = 0
     activity_until: int = 0
     egg_seed: str | None = None
+    echo_of: str | None = None
 
     @classmethod
     def restore(cls, row):
@@ -166,6 +168,7 @@ class World:
     relics: list = field(default_factory=list)
     equipped: str | None = None
     egg: AstralEgg | None = None
+    crypt: dict | None = None
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -330,6 +333,7 @@ class World:
             "mechanic": len(devices),
             "watch": sum(d["uses"] for d in devices),
             "hatching": self.hatches,
+            "echo": sum(e.echo_of is not None for e in entities),
         }
         return [
             {"id": key, "title": title, "description": description,
@@ -632,6 +636,73 @@ class World:
         archetype = egg.specimen.genome.family
         self._record("hatch", f"Nurserie · Éclosion de {archetype}.", archetype=archetype, entity=egg.uid)
         return egg.uid
+
+    def _echo_source(self, uid):
+        # Conditions can change while a seal is stored, notably after a power cut.
+        if not isinstance(uid, str) or uid not in self.entities:
+            raise ValueError("Unknown echo source")
+        source = self.entities[uid]
+        if source.echo_of is not None:
+            raise ValueError("Echo cannot be a source")
+        if any(e.echo_of == uid for e in self.entities.values()):
+            raise ValueError("Echo already restored")
+        if source.escaped or source.habitat is None or not self.power.get(source.habitat, True):
+            raise ValueError("Powered habitat required")
+        if source.genome.rig not in self.habitats.get(source.habitat, ()):
+            raise ValueError("Incompatible habitat")
+        if not any(row["id"] == source.genome.family for row in self.available_archetypes()):
+            raise ValueError("Unavailable archetype")
+        return source
+
+    def attune(self, uid):
+        if self.crypt is not None:
+            raise ValueError("Seal already active")
+        source = self._echo_source(uid)
+        target = seal_target(source.genome.seed)
+        self.crypt = {"source": uid, "rings": [0] * len(target), "target": target}
+        self._record("attune", f"Crypte · Sceau lié à {source.genome.family}.", source=uid)
+
+    def turn_ring(self, ring, step):
+        if self.crypt is None:
+            raise ValueError("No active seal")
+        rings = self.crypt["rings"]
+        if type(ring) is not int or not 0 <= ring < len(rings) or type(step) is not int or step not in (-1, 1):
+            raise ValueError("Invalid ring turn")
+        rings[ring] = (rings[ring] + step) % len(CRYPT["symbols"])
+
+    def release_seal(self):
+        if self.crypt is None:
+            raise ValueError("No active seal")
+        self._record("release_seal", "Crypte · Sceau libéré sans frais.", source=self.crypt["source"])
+        self.crypt = None
+
+    @property
+    def seal_ready(self):
+        return self.crypt is not None and self.crypt["rings"] == self.crypt["target"]
+
+    def restore_echo(self):
+        if self.crypt is None:
+            raise ValueError("No active seal")
+        if not self.seal_ready:
+            raise ValueError("Misaligned seal")
+        origin = self.crypt["source"]
+        source = self._echo_source(origin)
+        ingredients = CRYPT["ingredients"]
+        if any(self.inventory.get(key, 0) < count for key, count in ingredients.items()):
+            raise ValueError("Insufficient ingredients")
+
+        # The immutable genome and current appearance survive. Everything learned,
+        # collected or earned belongs solely to the original individual.
+        uid = str(uuid4())
+        echo = Entity(source.genome, anatomy=source.anatomy.copy(),
+                      personality=source.personality, echo_of=origin)
+        for key, count in ingredients.items():
+            self.inventory[key] -= count
+        self.entities[uid] = echo
+        self.crypt = None
+        self._record("restore_echo", f"Crypte · Écho {source.genome.family} restauré.",
+                     source=origin, entity=uid)
+        return uid
 
     def transfer(self, uid, habitat):
         entity = self.entities[uid]

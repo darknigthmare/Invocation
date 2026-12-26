@@ -1,0 +1,68 @@
+#trace .trace-title {
+  top: max(2.5%, env(safe-area-inset-top));
+  padding: 0 8px;
+}
+#trace .trace-title p {
+  display: inline-block;
+  max-width: 100%;
+  margin: 6px auto 0;
+  border-block: 1px solid #e8c18c63;
+  padding: 6px 14px;
+  background: linear-gradient(90deg, transparent, #120e0bef 8% 92%, transparent);
+  font:
+    500 clamp(13px, 1.9vmin, 16px) / 1.4 Manrope,
+    sans-serif;
+  text-shadow: 0 1px 3px #000;
+}
+#trace .trace-back {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  bottom: max(3%, env(safe-area-inset-bottom));
+}
+#trace .trace-back button {
+  width: min(45vw, 196px);
+  padding-inline: 5px;
+  font-size: clamp(12px, 2vw, 15px);
+}
+#trace .trace-back button:disabled {
+  opacity: 0.56;
+}
+@media (orientation: landscape), (aspect-ratio: 1) {
+  #trace.low-tip .trace-back {
+    bottom: 25%;
+  }
+}
+#trace .slate [data-rune]:focus-visible {
+  outline: 2px solid #fff4d5;
+  outline-offset: 7px;
+}
+#trace .trace-tip {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border-radius: 50%;
+  width: clamp(25px, 4vmin, 44px);
+  aspect-ratio: 1;
+  border: 2px solid #b5f6ff;
+  background: radial-gradient(circle, #fff 15%, #7ceaff 21%, #308dbac7 37%, #062445bd 50%);
+  box-shadow:
+    0 0 0 3px #071729,
+    0 0 20px 4px #58cdff;
+}
+#trace .trace-tip::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 1px dashed #bbebff;
+}
+@media (max-height: 580px) {
+  #trace .trace-title h2 {
+    display: none;
+  }
+  #trace .trace-title p {
+    margin-top: 0;
+    padding-block: 3px;
+  }
+}

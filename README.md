@@ -4,13 +4,17 @@ Dans cette simulation solo à la première personne, vous dirigez une demeure d�
 
 ## Jouer dans le navigateur
 
-La [version 0.4.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
+La [version 0.5.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
 
 **Pour publier sur Vercel**, importer ce dépôt depuis la racine avec la branche `main`. Le fichier [vercel.json](vercel.json) configure la compilation et le répertoire public. Suivre le [guide Vercel](web/README.md#déploiement-sur-vercel) pour les vérifications. Aucune clé de jeu à configurer.
 
-**Pour retrouver une partie locale 0.1.0, 0.2.0 ou 0.3.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
+**Pour retrouver une partie locale 0.1.0, 0.2.0, 0.3.0 ou 0.4.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
 
-**Nouveau · La Nurserie astrale.** Depuis la demeure, appuyer sur **N** ou choisir **Atelier → Nurserie**. Incuber un diablotin, un cerbère ou un fantôme. Guetter les premières fissures, puis faire éclore le spécimen et le transférer en habitat. Un œuf mature peut attendre le retour d’une expédition.
+**Nouveau · La Crypte des Échos.** Invoquez un spécimen et confiez-le à un habitat. Appuyez sur **8** puis **E** pour saisir son empreinte. Alignez les anneaux du cadran et restaurez son écho. Dans **Grimoire → Lignées** ou avec **L**, retrouvez les individus qui lui sont liés et comparez-les en 3D. Le [chapitre de la crypte](docs/systems/CRYPT.md) détaille les règles et les cas de reprise.
+
+Le tracé du rituel accepte les gestes en plusieurs temps. Reprenez au point bleu après une interruption ou utilisez **Tab** et **Entrée**. Le jeu conserve le dernier trait validé pendant que vous dessinez son remplaçant.
+
+**La Nurserie astrale.** Depuis la demeure, appuyer sur **N** ou choisir **Atelier → Nurserie**. Incuber un diablotin, un cerbère ou un fantôme. Guetter les premières fissures, puis faire éclore le spécimen et le transférer en habitat. Un œuf mature peut attendre le retour d’une expédition.
 
 Depuis le menu, choisissez **La demeure → Serre**. Le jeu commence à 18 h. Un lys de lune planté à cette heure donne deux obsidiennes spectrales en quatre cycles. La lumière évolue dans la serre et le sanctuaire. Pendant vos expéditions, des automates peuvent nourrir les résidents, nettoyer les cellules et rétablir le courant. Le registre conserve les 64 derniers événements de la demeure.
 

@@ -16,6 +16,7 @@ const landmarks = [
   ['grimoire', 79, 72],
   ['ritual', 50, 57],
   ['portal', 50, 91],
+  ['crypt', 50, 39],
 ]
 const chip = (act, ico, label) => btn(act, icon(ico) + label, 'tool')
 const hourLabel = (h) => String(h).padStart(2, '0') + ' h'
@@ -53,8 +54,7 @@ export function mapButton() {
 }
 
 export function estate(playing, focus) {
-  const inGarden = g.place === 'garden'
-  const here = playing ? (inGarden ? 'garden' : focus) : ''
+  const here = playing ? (g.place !== 'hall' ? g.place : focus) : ''
   const playingText = playing
     ? ''
     : read('auto')
