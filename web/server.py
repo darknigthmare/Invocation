@@ -22,8 +22,8 @@ from anatomy import MODULES
 from cli import G, new_world
 from economy import BUILD_COST
 from estate import (
-    CROPS, CRYPT, DELIVERY, DEVICES, EGGS, RELICS,
-    clock, market_offers, order_status, plot_status,
+    BREACH, CROPS, CRYPT, DELIVERY, DEVICES, EGGS, RELICS,
+    breach_status, clock, market_offers, order_status, plot_status,
 )
 from habitats import KEYS, defaults
 from packs import manifest
@@ -66,6 +66,7 @@ def catalog():
         "relics": RELICS,
         "eggs": EGGS,
         "crypt": CRYPT,
+        "breach": BREACH,
     }
 
 
@@ -117,6 +118,7 @@ def snapshot(key, world, result):
     state["clock"] = clock(world.cycles)
     state["plots"] = [plot_status(plot, world.cycles) for plot in world.plots]
     state["orders"] = [order_status(order, world.cycles) for order in world.orders]
+    state["breaches"] = {room: breach_status(b, world.cycles) for room, b in world.breaches.items()}
     state["egg"] = world.egg.status(world.cycles) if world.egg else None
     state["hatches"] = world.hatches
     if state["crypt"] is not None:
@@ -129,6 +131,12 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Breach already active": "Scellez la faille de cette cellule avant de lancer une autre expérience.",
+    "Breach requires resident": "Transférez un résident dans cette cellule avant de lancer l’expérience.",
+    "No active breach": "Aucune faille active dans cette cellule.",
+    "Breach already isolated": "Faille déjà isolée. Activez les trois symboles du sceau.",
+    "Isolate breach first": "Isolez la faille avant d’activer les symboles.",
+    "Invalid breach symbol": "Choisissez l’un des six symboles du sceau.",
     "Invalid order quantity": "Commandez entre 1 et 10 unités par lot.",
     "Unknown order ingredient": "Cet ingrédient ne figure pas au marché.",
     "Duplicate order": "Une commande de cet ingrédient est déjà en cours.",
@@ -227,6 +235,12 @@ def perform(world, action, args):
         raise ActionError("Revenez à la demeure pour effectuer cette action.")
     if action == "depart":
         return world.depart(args["theme"])
+    if action == "start_breach":
+        return world.start_breach(args["habitat"])
+    if action == "isolate_breach":
+        return world.isolate_breach(args["habitat"])
+    if action == "press_symbol":
+        return world.press_symbol(args["habitat"], args["symbol"])
     if action == "attune":
         return world.attune(args["uid"])
     if action == "turn_ring":
@@ -316,14 +330,32 @@ def perform(world, action, args):
     raise ActionError("Action inconnue.")
 
 
+def start_game(request):
+    scenario = request.get("args", {}).get("scenario", "classic")
+    if scenario not in ("classic", "watch"):
+        raise ActionError("Scénario de départ inconnu.")
+    if scenario == "watch" and request.get("save") is not None:
+        raise ActionError("La première garde nécessite une nouvelle partie.")
+    world = new_world()
+    world.inventory = STARTER.copy()
+    world.scenario = scenario
+    if scenario == "watch":
+        # Use the same paid construction, ritual and transfer as free play.
+        enclosure = "Enclos des braises"
+        world.build_habitat(enclosure, "quadruped", paid=True)
+        for family, room in (("INF-3", "physical"), ("SPE-1", "spectral"), ("INF-4", enclosure)):
+            uid = world.summon(G, {"MIN-001": 1}, 42, experimental=True, archetype=family)
+            world.transfer(uid, room)
+        world.start_breach("spectral")
+    return world
+
+
 def apply_action(key, request):
     if not isinstance(request, dict) or not isinstance(request.get("args", {}), dict):
         raise ActionError("Requête de jeu invalide.")
     action = request.get("action")
     if action == "new":
-        world = new_world()
-        world.inventory = STARTER.copy()
-        return snapshot(key, world, None)
+        return snapshot(key, start_game(request), None)
     world = restore(key, request.get("save"))
     try:
         result = perform(world, action, request.get("args", {}))

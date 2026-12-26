@@ -171,7 +171,7 @@
 }
 @media (max-width: 650px) {
   .lower nav:has([data-act='go:depot']) button {
-    width: 11.111%;
+    width: 10%;
     font-size: clamp(8px, 2.15vw, 11px);
   }
   .parcel-hint {
@@ -188,7 +188,7 @@
     left: 18% !important;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 520px) {
   .floorplan {
     min-height: 238px;
   }
@@ -197,7 +197,7 @@
   }
   .lower nav:has([data-act='go:depot']) {
     display: grid;
-    grid-template-columns: repeat(9, 1fr);
+    grid-template-columns: repeat(10, 1fr);
     gap: 0;
   }
   .lower nav:has([data-act='go:depot']) button {

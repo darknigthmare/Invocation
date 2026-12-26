@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { createGallery } from './gallery-view.js'
 import { createEgg } from './egg.js'
 import { createRelic } from './relics.js'
 import { createStudio } from './studio.js'
@@ -18,7 +19,7 @@ import { createCreature } from './creatures.js'
 import { game, settings } from './game.js'
 import { ambience, sound } from './sound.js'
 
-export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) {
+export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, onWard) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.outputColorSpace = T.SRGBColorSpace
@@ -66,6 +67,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
     daylight = 0.5
   const inGarden = () => game.place === 'garden'
   const inCrypt = () => game.place === 'crypt'
+  let gallery
+  const inGallery = () => game.place === 'gallery'
   const inDepot = () => game.place === 'depot'
   let depot,
     depotScene,
@@ -74,12 +77,14 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
   const rings = []
   const dialRay = new T.Raycaster()
   function pickObject(e) {
-    if (paused || !(relicId === 'balance' || inDepot() || (inCrypt() && game.state.crypt))) return
+    if (paused || !(relicId === 'balance' || inGallery() || inDepot() || (inCrypt() && game.state.crypt)))
+      return
     const box = canvas.getBoundingClientRect()
     const ndc = new T.Vector2(
       (2 * (e.clientX - box.left)) / box.width - 1,
       1 - (2 * (e.clientY - box.top)) / box.height,
     )
+    if (inGallery()) return gallery?.pick(ndc, dialRay)
     dialRay.setFromCamera(ndc, camera)
     if (relicId === 'balance') return relic.pick(dialRay)
     if (inDepot()) return dialRay.intersectObject(depot.chest, true).length ? 'chest' : null
@@ -131,6 +136,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
     dirty = true
     camera.aspect = innerWidth / innerHeight
     studio?.resize(camera.aspect)
+    gallery?.resize()
     camera.fov = Math.min(86, 62 / Math.min(1, camera.aspect ** 0.55))
     if (studying) camera.fov /= zoom
     if (inDepot() && chestView) faceChest()
@@ -183,6 +189,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
     dirty = true
     if (dx || dy) traveller?.cancel()
     const gain = 0.000065 * settings.sensitivity
+    if (inGallery()) return gallery.pan(-dx * gain * camera.aspect * 2.15, dy * gain * 2.8)
     if (relic) {
       stand.rotation.y += dx * gain * 2.7
       return
@@ -219,6 +226,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
   canvas.addEventListener('pointerup', (e) => {
     if (e.pointerId !== pointer.id || pointer.travel > 6 || e.button !== 0) return
     const index = pickObject(e)
+    if (index != null && inGallery()) return onWard(index)
     if (index === 'count' || index === 'target') return onPan(index, e.shiftKey)
     if (index === 'chest') return onChest()
     if (index != null) onDial(index, e.shiftKey)
@@ -242,6 +250,14 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
     const key = (k) => Number(keys.has(k))
     const dx = key('KeyD') - key('KeyA') + stick.x,
       dz = key('KeyS') - key('KeyW') + stick.z
+    if (inGallery()) {
+      if (dx || dz || keys.size)
+        gallery.pan(
+          (dx + key('ArrowRight') - key('ArrowLeft')) * dt * 4,
+          (dz + key('ArrowDown') - key('ArrowUp')) * dt * 4,
+        )
+      return
+    }
     camera.rotation.y += (key('ArrowLeft') - key('ArrowRight')) * dt * 1.7
     camera.rotation.x = T.MathUtils.clamp(
       camera.rotation.x + (key('ArrowUp') - key('ArrowDown')) * dt * 1.3,
@@ -307,6 +323,22 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
       focus = id
       onFocus(id)
     }
+  }
+  function enterGallery() {
+    clearProjection()
+    clear()
+    gallery ??= createGallery()
+    game.place = mode = focus = 'gallery'
+    offering.drop()
+    ambience('gallery')
+    gallery.frameCell(false)
+    dirty = true
+    onFocus(focus)
+  }
+  function frameCell(value) {
+    if (!inGallery() || !gallery) return
+    gallery.frameCell(value)
+    dirty = true
   }
   function faceChest() {
     chestView = true
@@ -454,6 +486,11 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
     changeWorld()
   }
   function showCreature() {
+    if (inGallery()) {
+      gallery.sync()
+      dirty = true
+      return
+    }
     if (inCrypt()) return refreshProjection()
     const e = game.entity
     const enabled = e && game.active.includes(game.byId[e.genome.family].pack)
@@ -501,6 +538,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
     const cinematic =
       settings.cinema && (settings.quality === 'auto' ? auto : Number(settings.quality)) > 0.55
     if (studio) return optics.render(studio.scene, studio.camera, cinematic, 0.115)
+    if (inGallery()) return optics.render(gallery.scene, gallery.camera, cinematic, 0.09)
     optics.render(current, camera, cinematic, rift || inGarden() ? 0.12 : 0.105)
   }
   async function photograph() {
@@ -520,7 +558,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -533,7 +571,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
     if (
       !settings.motion &&
       !dirty &&
-      (inDepot() || relicId === 'balance') &&
+      (inDepot() || inGallery() || relicId === 'balance') &&
       !keys.size &&
       !stick.x &&
       !stick.z
@@ -545,7 +583,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
     if (
       paused &&
       !dirty &&
-      !((portalPreview || relic || inCrypt() || inDepot()) && settings.motion) &&
+      !((portalPreview || relic || inCrypt() || inDepot() || inGallery()) && settings.motion) &&
       responding <= ms
     )
       return
@@ -583,6 +621,11 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
     } else if (!paused) move(dt, raw)
     if (rift) {
       rift.update(t, dt)
+      renderWorld()
+      return
+    }
+    if (inGallery()) {
+      gallery.update(t, dt)
       renderWorld()
       return
     }
@@ -627,6 +670,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
       traveller = null
     }
     daylight = game.state.clock.daylight
+    if (inGallery()) return enterGallery()
     if (inDepot()) return enterDepot(true)
     if (inCrypt()) return enterCrypt(true)
     clearProjection()
@@ -659,6 +703,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
     visitBed,
     returnToHall,
     enterCrypt,
+    enterGallery,
+    frameCell,
     enterDepot,
     faceChest,
     leaveChest,
@@ -732,6 +778,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan) 
       running = false
       clearProjection()
       rings.length = 0
+      gallery?.dispose()
+      gallery = null
       depot?.dispose()
       depot = depotScene = null
       crypt?.dispose()

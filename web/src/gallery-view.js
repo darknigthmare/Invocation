@@ -1,0 +1,111 @@
+import * as T from 'three'
+import { createWatch } from './watch.js'
+import { createBreach } from './breach.js'
+import { createCreature } from './creatures.js'
+import { wards } from './wards.js'
+import { game, settings } from './game.js'
+
+// A separate lens follows a rail in the observation corridor. The side panel
+// can frame one cell without modifying the player's position in other rooms.
+export function createGallery() {
+  const room = createWatch()
+  const camera = new T.PerspectiveCamera(56, 1, 0.06, 80)
+  room.scene.add(camera)
+  const exhibits = [-4.5, 0, 4.5].map((x) => ({ x }))
+  let slots,
+    selected,
+    narrow,
+    detail = false,
+    offset = 0,
+    distance = 0
+  function aim() {
+    const close = detail || narrow
+    const width = camera.aspect * Math.tan((camera.fov * Math.PI) / 360)
+    const x = close ? exhibits[selected].x : 0
+    const z = close ? Math.max(4.3, 1.94 / width) : Math.max(8.9, 7.3 / width)
+    camera.position.set(
+      T.MathUtils.clamp(x + offset, -5.7, 5.7),
+      close ? 1.75 : 2.1,
+      T.MathUtils.clamp(z + distance, 3.2, 12),
+    )
+    camera.lookAt(camera.position.x, close ? 1.65 : 1.92, 0)
+    camera.updateMatrixWorld()
+  }
+  function resize() {
+    narrow = innerWidth / innerHeight < 1.06
+    camera.aspect = innerWidth / innerHeight
+    camera.fov = narrow ? 66 : 56
+    if (detail && innerWidth > 820) {
+      const shift = (Math.min(480, innerWidth * 0.95) + innerWidth * 0.03) / 2
+      camera.setViewOffset(innerWidth, innerHeight, -shift, 0, innerWidth, innerHeight)
+    } else camera.clearViewOffset()
+    camera.updateProjectionMatrix()
+    if (slots) aim()
+  }
+  function sync() {
+    const row = wards(game)
+    slots = row.slots
+    selected = row.current.index % 3
+    exhibits.forEach((pod, i) => {
+      const slot = slots[i]
+      const e = slot?.resident
+      const key = e && JSON.stringify([slot.uid, e.genome.seed, e.anatomy, e.echo_of])
+      if (key !== pod.key) {
+        pod.model?.dispose()
+        pod.model = null
+        pod.key = key
+        if (e) {
+          const model = createCreature(e.genome.rig, Number(BigInt(e.genome.seed) % 4294967296n), e.anatomy)
+          model.group.position.set(pod.x, 0.21, 0)
+          model.group.scale.setScalar(Math.min(1, 103 / (e.anatomy.scale_percent || 100)))
+          if (e.echo_of) model.resonance.value = 0.29
+          room.scene.add(model.group)
+          pod.model = model
+        }
+      }
+      if (slot?.breach && !pod.fx) {
+        pod.fx = createBreach()
+        pod.fx.group.position.set(pod.x, 0.2, 0)
+        room.scene.add(pod.fx.group)
+      }
+    })
+  }
+  function frameCell(value) {
+    detail = value
+    offset = distance = 0
+    sync()
+    resize()
+  }
+  function pan(dx, dz) {
+    offset = T.MathUtils.clamp(offset + dx, -10, 10)
+    distance = T.MathUtils.clamp(distance + dz, -7, 7)
+    aim()
+  }
+  const face = new T.Plane(new T.Vector3(0, 0, 1), 0)
+  const point = new T.Vector3()
+  function pick(ndc, raycaster) {
+    raycaster.setFromCamera(ndc, camera)
+    if (!raycaster.ray.intersectPlane(face, point) || point.y < 0.15 || point.y > 3.9) return null
+    const i = exhibits.findIndex(({ x }) => Math.abs(point.x - x) < 2.05)
+    return slots[i]?.index ?? null
+  }
+  function update(t, dt) {
+    const motion = settings.motion
+    const time = motion ? t : 0
+    room.update(time, dt, motion, slots)
+    exhibits.forEach((pod, i) => {
+      const slot = slots[i]
+      pod.model?.update(time, motion ? dt : 0, slot.resident.behavior)
+      pod.fx?.update(time, motion, slot?.phase, slot?.breach?.progress || 0)
+    })
+  }
+  function dispose() {
+    for (const pod of exhibits) {
+      pod.model?.dispose()
+      pod.fx?.group.removeFromParent()
+      pod.fx?.dispose()
+    }
+    room.dispose()
+  }
+  return { scene: room.scene, camera, pan, resize, pick, frameCell, sync, update, dispose }
+}

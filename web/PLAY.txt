@@ -1,10 +1,10 @@
-ABYSSARIUM — Édition web 0.6.0
+ABYSSARIUM — Édition web 0.7.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
 la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
 avec WebGL 2. Aucun paquet Python supplémentaire à installer.
 
-Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0 ou 0.5.0
+Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0 ou 0.6.0
 
   Gardez une copie de votre partie dans un emplacement manuel libre
   de l’ancien jeu, puis arrêtez l’ancien serveur avec Ctrl+C.
@@ -32,6 +32,19 @@ Lancement sous macOS et Linux
 Gardez le terminal ouvert pendant la partie. Si le navigateur ne s’ouvre
 pas, copiez l’adresse affichée par le serveur dans le navigateur.
 Arrêtez le serveur avec Ctrl+C. Le jeu fonctionne en local, hors ligne.
+
+La première garde
+
+  Choisissez La première garde dans le menu pour commencer avec trois
+  résidents. Cette option remplace la sauvegarde automatique. Dans
+  la galerie, appuyez sur E, puis isolez la faille du fantôme avant
+  21 h. Composez Onde, Lune et Soleil. Nourrissez un résident puis
+  réclamez 40 crédits avec C. La partie se poursuit librement.
+
+  Pour jouer avec vos résidents actuels, choisissez Continuer puis 0.
+  Touchez une cellule pour l’examiner. Une faille non isolée après
+  trois heures ajoute jusqu’à 20 points de contamination au résident.
+  Le registre vous aide à retrouver les incidents en cours.
 
 Comptoir des Brumes
 
@@ -127,7 +140,7 @@ Automates et registre
   occupée. Rétablissez le courant puis reconfinez le résident dans Soins.
 
   Dans le plan, choisissez Registre pour consulter les 64 derniers
-  événements. Quatre des douze contrats récompensent les récoltes,
+  événements. Quatre des quatorze contrats récompensent les récoltes,
   l’installation d’un automate et sa première intervention.
 
 Expéditions
@@ -145,7 +158,7 @@ Expéditions
 Commandes utiles
 
   ZQSD ou WASD pour marcher, Maj pour courir, flèches ou glisser
-  pour regarder. E pour interagir. Touches 1 à 9 pour les salles.
+  pour regarder. E pour interagir. Touches 1 à 9 et 0 pour les salles.
   Tab pour la réserve, I pour le marché, R et G pour tourner ou
   ranger une fiole. M pour le plan ou le retour d’expédition.
   J pour le grimoire, K pour les études, C pour les contrats.
@@ -162,6 +175,6 @@ Réglages et limites
   les effets de mouvement.
 
   Ce prototype utilise Three.js et la simulation Python. Les créatures
-  partagent huit morphologies. Les cellules utilisent le même espace
-  de visualisation. Le projet Unreal Engine 5.6 reste à valider séparément.
+  partagent huit morphologies. Une travée de la galerie montre jusqu’à
+  trois cellules. Le projet Unreal Engine 5.6 reste à valider séparément.
   Consultez web/README.md pour les prix, les horaires et les commandes.

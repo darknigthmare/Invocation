@@ -29,6 +29,162 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_watch_start_matches_paid_construction_and_three_real_rituals(self):
+        self.assertEqual(self.state["scenario"], "classic")
+        pen = "Enclos des braises"
+        self.act("build_habitat", name=pen, rig="quadruped")
+        for family, room in (("INF-3", "physical"), ("SPE-1", "spectral"), ("INF-4", pen)):
+            self.act("transfer", uid=self.summon(family, "42"), habitat=room)
+        self.act("start_breach", habitat="spectral")
+        expected = self.state
+        self.save = None
+        self.act("new", scenario="watch", credits=999, inventory={}, target=[0, 0, 0], sealed=3)
+        self.assertEqual(self.state["scenario"], "watch")
+        self.assertEqual(self.state["credits"], 430)
+        self.assertEqual(self.state["inventory"]["MIN-001"], 2)
+        self.assertEqual(self.state["breaches"]["spectral"]["remaining"], 3)
+        self.assertEqual(len(self.state["entities"]), 3)
+        self.assertTrue(self.state["entities"].keys().isdisjoint(expected["entities"]))
+        for field, value in expected.items():
+            if field == "entities":
+                self.assertEqual({e["habitat"]: e for e in self.state[field].values()},
+                                 {e["habitat"]: e for e in value.values()})
+            elif field != "scenario":
+                self.assertEqual(self.state[field], value, field)
+
+    def test_watch_objectives_survive_reload_with_no_extra_bonus(self):
+        self.save = None
+        self.act("new", scenario="watch")
+        uid = next(uid for uid, e in self.state["entities"].items() if e["habitat"] == "spectral")
+        self.act("feed", uid=uid)
+        self.act("isolate_breach", habitat="spectral")
+        for symbol in self.state["breaches"]["spectral"]["target"]:
+            self.act("load")
+            self.act("press_symbol", habitat="spectral", symbol=symbol)
+        self.assertEqual(self.state["credits"], 430)
+        self.assertEqual(self.act("claim", id="warden"), 40)
+        self.act("load")
+        self.assertEqual(self.state["scenario"], "watch")
+        self.assertEqual(self.state["sealed"], 1)
+        self.assertEqual(self.state["entities"][uid]["meals"], 1)
+        self.assertEqual(self.state["claimed"], ["warden"])
+        self.assertEqual(self.state["credits"], 470)
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="warden")
+
+    def test_watch_cannot_be_applied_to_an_existing_world(self):
+        before = self.state
+        with self.assertRaisesRegex(server.ActionError, "nouvelle partie"):
+            self.act("new", scenario="watch")
+        self.act("load", scenario="watch")
+        self.assertEqual(self.state, before)
+        for scenario in ([], None, True, "unknown"):
+            with self.assertRaises(server.ActionError):
+                server.apply_action(self.key, {"action": "new", "args": {"scenario": scenario}})
+
+    def test_breach_targets_and_progress_are_server_authoritative(self):
+        self.assertEqual(server.catalog()["breach"], {
+            "delay": 3, "contamination": 20, "symbols": ["Lune", "Soleil", "Étoile", "Œil", "Flamme", "Onde"],
+        })
+        room = "physical"
+        uid = self.summon()
+        self.act("transfer", uid=uid, habitat=room)
+        before = self.state
+        self.act("start_breach", habitat=room, started=-4, progress=2, target=[0, 0, 0], isolated=True)
+        target = self.state["breaches"][room]["target"]
+        self.assertEqual(len(set(target)), 3)
+        self.assertEqual(self.state["breaches"][room], {
+            "started": 0, "deadline": 3, "remaining": 3, "aggravated": False,
+            "target": target, "phase": "warning", "progress": 0,
+        })
+        self.act("set_power", habitat=room, enabled=False)
+        self.act("isolate_breach", habitat=room)
+        self.assertEqual(self.state["breaches"][room]["remaining"], 0)
+        self.assertEqual(self.act("press_symbol", habitat=room, symbol=target[0], progress=2), "correct")
+        self.act("load")
+        self.assertEqual(self.state["breaches"][room]["progress"], 1)
+        self.assertEqual(self.act("press_symbol", habitat=room, symbol=target[2]), "wrong")
+        self.assertEqual(self.state["breaches"][room]["progress"], 0)
+        for i, symbol in enumerate(target):
+            with self.assertRaises(server.ActionError):
+                self.act("claim", id="warden", sealed=1)
+            result = self.act("press_symbol", habitat=room, symbol=symbol)
+            self.assertEqual(result, "sealed" if i == 2 else "correct")
+            checkpoint = self.state
+            self.act("load")
+            self.assertEqual(self.state, checkpoint)
+        self.assertEqual(self.state["breaches"], {})
+        self.assertEqual(self.state["sealed"], 1)
+        for key in ("inventory", "entities", "credits", "cycles"):
+            self.assertEqual(self.state[key], before[key])
+        self.assertEqual(self.act("claim", id="warden"), 40)
+        self.act("load")
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="warden")
+
+    def test_invalid_breach_requests_are_rejected_without_progress_loss(self):
+        room = "physical"
+        for habitat in ([], None, "unknown", room):
+            with self.assertRaises(server.ActionError):
+                self.act("start_breach", habitat=habitat)
+        self.act("transfer", uid=self.summon(), habitat=room)
+        self.act("start_breach", habitat=room)
+        symbol = self.state["breaches"][room]["target"][0]
+        with self.assertRaisesRegex(server.ActionError, "Isolez"):
+            self.act("press_symbol", habitat=room, symbol=symbol)
+        self.act("isolate_breach", habitat=room)
+        self.act("press_symbol", habitat=room, symbol=symbol)
+        before = self.state
+        for action in ("isolate_breach", "start_breach", "press_symbol"):
+            with self.assertRaises(server.ActionError):
+                self.act(action, habitat=room)
+        for invalid in (False, 1.0, "2", [], {}, -1, 6):
+            with self.assertRaisesRegex(server.ActionError, "six symboles"):
+                self.act("press_symbol", habitat=room, symbol=invalid)
+        self.act("load")
+        self.assertEqual(self.state, before)
+
+    def test_warning_runs_on_expedition_but_puzzle_waits_for_return(self):
+        uid = self.summon()
+        self.act("transfer", uid=uid, habitat="physical")
+        self.act("start_breach", habitat="physical")
+        self.act("depart", theme="void")
+        self.act("tick", count=2)
+        self.act("load")
+        self.assertEqual(self.state["breaches"]["physical"]["remaining"], 1)
+        for action in ("start_breach", "isolate_breach", "press_symbol"):
+            with self.assertRaisesRegex(server.ActionError, "Revenez"):
+                self.act(action, habitat="physical", symbol=0)
+        self.act("tick", count=9)
+        self.act("load")
+        self.assertEqual(self.state["breaches"]["physical"]["phase"], "open")
+        self.assertEqual(self.state["entities"][uid]["contamination"], 31)
+        self.assertEqual(self.state["incidents"][-1]["cycle"], 3)
+        self.act("return")
+        self.act("isolate_breach", habitat="physical")
+        self.assertTrue(self.state["breaches"]["physical"]["aggravated"])
+
+    def test_pre_breach_signed_save_keeps_an_opened_chest_and_earlier_contracts(self):
+        uid = self.summon()
+        self.act("transfer", uid=uid, habitat="physical")
+        self.act("feed", uid=uid)
+        self.act("claim", id="feeding")
+        order = self.act("order", ingredient="MIN-001", quantity=2)
+        self.act("tick", count=4)
+        self.act("open_order", id=order)
+        previous = json.loads(server.restore(self.key, self.save).dump())
+        del previous["breaches"], previous["sealed"], previous["scenario"]
+        payload = "v1:" + base64.urlsafe_b64encode(json.dumps(previous).encode()).decode()
+        self.save = payload + "." + server.signature(self.key, payload)
+        before = self.state
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.assertEqual((self.state["breaches"], self.state["sealed"]), ({}, 0))
+        self.assertEqual(self.state["scenario"], "classic")
+        self.act("start_breach", habitat="physical")
+        self.assertEqual(self.act("store_order", id=order)["quantity"], 2)
+        self.assertEqual(self.state["breaches"]["physical"]["deadline"], 7)
+
     def test_pre_delivery_save_preserves_the_market_and_unfinished_seal(self):
         uid = self.summon()
         self.act("transfer", uid=uid, habitat="physical")

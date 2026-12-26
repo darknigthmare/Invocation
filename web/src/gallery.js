@@ -1,0 +1,134 @@
+import './gallery.css'
+import { game as g, settings } from './game.js'
+import { behavior } from './pages.js'
+import { btn, ib, cap, cell, icon, meter, species } from './ui.js'
+import { alertButton, mapButton, timeButton } from './estate.js'
+import { shiftButton } from './garde.js'
+import { wards, breachLabel } from './wards.js'
+
+const emblems = ['Moon', 'Sun', 'Star', 'Eye', 'Flame', 'Waves']
+const marks = ['I', 'II', 'III']
+const residentName = ({ resident: e, occupied }) =>
+  e ? cap(e.name || g.byId[e.genome.family].name) : occupied ? 'Pack désactivé' : 'Cellule libre'
+const action = (id, glyph, label) => btn(id, icon(glyph) + label, 'tool')
+const status = (slot) =>
+  slot.breach
+    ? breachLabel(slot.breach)
+    : !slot.power
+      ? 'Hors tension'
+      : slot.resident
+        ? behavior[slot.resident.behavior]
+        : cell(slot.room)
+
+export function galleryHud() {
+  const { current, slots, start, names } = wards(g)
+  const controls = slots
+    .map((slot, i) => {
+      if (!slot)
+        return i === slots.findIndex((s) => !s)
+          ? btn('expand', icon('Plus') + '<span>Bâtir<small>Nouvelle cellule</small></span>', 'ward-add')
+          : ''
+      return btn(
+        'ward:' + slot.index,
+        `<b>${marks[i]}</b><span>${residentName(slot)}<small>${status(slot)}</small></span>`,
+        (current === slot ? 'chosen ' : '') + (slot.phase || (!slot.power ? 'open' : '')),
+      )
+    })
+    .join('')
+  const max = Math.ceil(names.length / 3)
+  const page =
+    max > 1
+      ? `<div class="aisles">
+    ${btn('aisle:-1', icon('ArrowLeft'), 'square', !start, 'Travée précédente')}
+    <span>Travée ${1 + start / 3} / ${max}</span>
+    ${btn('aisle:1', icon('ArrowRight'), 'square', start + 3 >= names.length, 'Travée suivante')}</div>`
+      : ''
+  return `<div class="upper"><div><div class="location">Galerie des Veilleurs</div>
+    ${timeButton()}${alertButton()}
+    ${shiftButton()}
+    ${settings.hints && g.state.scenario !== 'watch' ? '<div class="garden-tip">Touchez une cellule pour l’examiner</div>' : ''}
+    ${page}</div><div class="right">${ib('sanctuary', 'House', 'Revenir au sanctuaire')}${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
+    <div class="ward-nav">${btn('use', '<kbd>E</kbd>' + (current.breach ? 'Intervenir' : 'Examiner') + ' · ' + marks[current.index % 3], 'prompt')}
+    <div class="ward-rail">${controls}</div></div>`
+}
+function consolePanel(slot) {
+  const b = slot.breach
+  const { symbols, delay, contamination } = g.catalog.breach
+  if (!b) {
+    if (!slot.resident || !slot.power) return ''
+    return `<section class="veil-test"><h3>Épreuve du seuil</h3>
+      <p>Une faille s’ouvrira dans ${delay} h. Isolez-la avant l’ouverture pour éviter ${contamination} points de contamination au résident.</p>
+      ${btn('breach', icon('Aperture') + 'Provoquer une faille', 'primary')}
+      <small>${g.state.sealed ? 'Failles scellées · ' + g.state.sealed : 'Première fermeture · 40 crédits à réclamer avec C'}</small></section>`
+  }
+  const header = `<section class="veil-test ${b.phase}" data-phase="${b.phase}" data-progress="${b.progress}">
+    <h3 role="status">${icon(b.phase === 'isolated' ? 'Shield' : 'Aperture')}${breachLabel(b)}</h3>`
+  if (b.phase !== 'isolated')
+    return (
+      header +
+      `<p>${
+        b.phase === 'open'
+          ? 'Le choc est passé. Isolez la faille pour pouvoir la sceller. Le nettoyage reste possible après la fermeture.'
+          : 'Une fois le délai écoulé, l’occupant gagnera ' +
+            contamination +
+            ' points de contamination. L’isolement immédiat le protège.'
+      }</p>
+      ${btn('isolate', icon('Shield') + 'Isoler la faille', 'primary')}
+      ${b.phase === 'warning' ? action('tick:1', 'Hourglass', 'Laisser passer 1 h') : ''}
+      <small>Isolement manuel gratuit, même sans courant.</small></section>`
+    )
+  const target = b.target
+    .map(
+      (
+        symbol,
+        i,
+      ) => `<div data-mark="${symbol}" class="${i < b.progress ? 'locked' : i === b.progress ? 'next' : ''}">
+    ${icon(emblems[symbol])}<span>${symbols[symbol]}</span>${i < b.progress ? icon('Check') : '<b>' + (i + 1) + '</b>'}</div>`,
+    )
+    .join('')
+  const keys = symbols
+    .map((name, i) =>
+      btn('mark:' + i, icon(emblems[i]) + '<span>' + name + '</span><kbd>' + (i + 1) + '</kbd>'),
+    )
+    .join('')
+  return (
+    header +
+    `<p>Reproduisez les trois signes de gauche à droite. Une erreur ramène au premier signe.</p>
+    <div class="sequence">${target}</div><div class="mark-pad">${keys}</div>
+    <small>${b.aggravated ? 'Isolement après le choc.' : 'Isolement à temps. Le résident est protégé.'} La progression est sauvegardée.</small></section>`
+  )
+}
+export function galleryPanel() {
+  const { current: slot, names } = wards(g)
+  const { room, index, uid, resident: e, power, occupied } = slot
+  const prev = btn('ward:' + (index - 1), icon('ArrowLeft'), 'square', index === 0, 'Cellule précédente')
+  const next = btn(
+    'ward:' + (index + 1),
+    icon('ArrowRight'),
+    'square',
+    index === names.length - 1,
+    'Cellule suivante',
+  )
+  const entry = e
+    ? `<div class="ward-resident"><h4>${residentName(slot)}</h4><small>${species[e.genome.rig]} · ${behavior[e.behavior]}</small></div>
+    <div class="duo">${meter('Énergie', e.energy)}${meter('Contamination', e.contamination)}</div>`
+    : '<p>' +
+      (occupied
+        ? 'L’apparence du résident est masquée tant que son pack est désactivé.'
+        : 'Cellule libre · ' + g.state.habitats[room].map((r) => species[r]).join(', ')) +
+      '</p>'
+  const help = e
+    ? `<div class="duo">${action('ward-feed', 'Apple', 'Nourrir')}${action('ward-wash', 'Droplets', 'Nettoyer')}</div>
+    ${action('rescue:' + uid, 'Heart', 'Soins et transfert')}`
+    : occupied
+      ? action('go:grimoire', 'BookOpen', 'Voir le grimoire')
+      : g.target
+        ? action('rescue:' + g.target, 'Castle', 'Transférer un spécimen')
+        : action('go:ritual', 'Orbit', 'Préparer un rituel')
+  return `<div class="ward-head">${prev}<div><small>Travée ${Math.floor(index / 3) + 1} · ${marks[index % 3]} · ${power ? 'Sous tension' : 'Hors tension'}</small>
+    <strong>${cell(room)}</strong></div>${next}</div>${entry}
+    ${consolePanel(slot)}
+    ${!power ? action('ward-power', 'Zap', 'Rétablir le courant') : ''}
+    ${help}
+    <div class="duo">${action('ward-room', 'Cog', 'Réglages')}${action('close', 'Eye', 'Observer')}</div>`
+}

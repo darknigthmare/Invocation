@@ -6,8 +6,8 @@ from affinity import invoke_affinity
 from simulation import Genome
 from anatomy import resolve, MODULES
 from estate import (
-    CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
-    egg_schedule, enchant, ingredient_names, market_offers, seal_target,
+    BREACH, CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
+    breach_target, egg_schedule, enchant, ingredient_names, market_offers, seal_target,
 )
 import random
 import hashlib
@@ -38,6 +38,7 @@ CONTRACTS = {
     "hatching": ("Première éclosion", "Faire éclore un œuf astral à la nurserie.", 1, 45),
     "echo": ("Résonance retrouvée", "Restaurer l’écho d’un résident dans la crypte.", 1, 50),
     "delivery": ("Première livraison", "Ouvrir un coffre du comptoir et ranger son contenu.", 1, 30),
+    "warden": ("Veilleur des seuils", "Isoler et sceller une faille persistante dans une cellule.", 1, 40),
 }
 
 @dataclass
@@ -175,6 +176,9 @@ class World:
     crypt: dict | None = None
     orders: list = field(default_factory=list)
     deliveries: int = 0
+    breaches: dict = field(default_factory=dict)
+    sealed: int = 0
+    scenario: str = "classic"
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -341,6 +345,7 @@ class World:
             "hatching": self.hatches,
             "echo": sum(e.echo_of is not None for e in entities),
             "delivery": self.deliveries,
+            "warden": self.sealed,
         }
         return [
             {"id": key, "title": title, "description": description,
@@ -639,6 +644,81 @@ class World:
             if entity.habitat == habitat:
                 entity.clean()
 
+    def _breach_in(self, habitat):
+        if not isinstance(habitat, str) or habitat not in self.habitats:
+            raise ValueError("Unknown habitat")
+        return self.breaches.get(habitat)
+
+    def start_breach(self, habitat):
+        if self._breach_in(habitat) is not None:
+            raise ValueError("Breach already active")
+        resident = next((e for e in self.entities.values() if e.habitat == habitat and not e.escaped), None)
+        if resident is None:
+            raise ValueError("Breach requires resident")
+        if not self.power.get(habitat, True):
+            raise ValueError("Powered habitat required")
+        if not any(row["id"] == resident.genome.family for row in self.available_archetypes()):
+            raise ValueError("Unavailable archetype")
+        delay = BREACH["delay"]
+        self.breaches[habitat] = {
+            "started": self.cycles, "deadline": self.cycles + delay, "isolated": None,
+            "target": breach_target(habitat, self.cycles), "progress": 0,
+        }
+        self._record("breach_warning", f"Faille détectée. Isolez-la avant son ouverture dans {delay} h.",
+                     habitat=habitat)
+
+    def _open_breaches(self):
+        # A single pulse strikes the occupants at the deadline, before escapes
+        # and automated cleaning. The room stays open even when evacuated.
+        due = [room for room, b in self.breaches.items()
+               if b["isolated"] is None and b["deadline"] == self.cycles]
+        if not due:
+            return {}
+        previous = {}
+        occupants = {e.habitat: uid for uid, e in self.entities.items() if not e.escaped}
+        for habitat in sorted(due):
+            uid = occupants.get(habitat)
+            if uid is None:
+                self._record("breach_open", "Faille ouverte dans une cellule vide.", habitat=habitat)
+                continue
+            resident = self.entities[uid]
+            previous[uid] = resident.contamination
+            penalty = min(BREACH["contamination"], 100 - resident.contamination)
+            resident.contamination += penalty
+            self._record("breach_open", f"Faille ouverte. Contamination du résident +{penalty}.",
+                         habitat=habitat, entity=uid, contamination=penalty)
+        return previous
+
+    def isolate_breach(self, habitat):
+        breach = self._breach_in(habitat)
+        if breach is None:
+            raise ValueError("No active breach")
+        if breach["isolated"] is not None:
+            raise ValueError("Breach already isolated")
+        # Manual isolation and the three marks require neither power nor a resident.
+        breach["isolated"] = self.cycles
+        self._record("breach_isolated", "Faille isolée. Activez les trois symboles du sceau.", habitat=habitat)
+
+    def press_symbol(self, habitat, symbol):
+        breach = self._breach_in(habitat)
+        if breach is None:
+            raise ValueError("No active breach")
+        if breach["isolated"] is None:
+            raise ValueError("Isolate breach first")
+        if type(symbol) is not int or not 0 <= symbol < len(BREACH["symbols"]):
+            raise ValueError("Invalid breach symbol")
+        if symbol != breach["target"][breach["progress"]]:
+            breach["progress"] = 0
+            self._record("breach_wrong", "Symbole incorrect. Reprenez au premier symbole.", habitat=habitat)
+            return "wrong"
+        breach["progress"] += 1
+        if breach["progress"] < len(breach["target"]):
+            return "correct"
+        del self.breaches[habitat]
+        self.sealed += 1
+        self._record("breach_sealed", "Faille scellée. Les trois symboles sont alignés.", habitat=habitat)
+        return "sealed"
+
     def set_power(self, habitat, enabled):
         if habitat not in self.habitats or type(enabled) is not bool:
             raise ValueError("Invalid habitat or power state")
@@ -797,6 +877,7 @@ class World:
 
     def tick(self):
         self.cycles += 1
+        before_pulse = self._open_breaches()
         for order in self.orders:
             if order["arrival"] == self.cycles:
                 self._record_order("arrival", order, "Livraison arrivée. Coffre à ouvrir.")
@@ -831,13 +912,14 @@ class World:
             if powered:
                 entity.resident_cycles += 1
             if entity.habitat is not None:
+                previous = before_pulse.get(uid, entity.contamination)
                 entity.contamination = min(100,entity.contamination+1)
                 if powered:
                     if entity.satiety < 35 and self._activate(entity.habitat, "feeder", "Ration distribuée.", entity=uid):
                         entity.interact("feed", self.cycles)
                     if entity.contamination >= 35 and self._activate(entity.habitat, "cleaner", "Purification automatique.", entity=uid):
                         entity.clean()
-                if entity.contamination == 60:
+                if previous < 60 <= entity.contamination:
                     self._record("contamination", "Contamination élevée. Nettoyage requis.", habitat=entity.habitat, entity=uid)
             neglected = entity.satiety < 25 or entity.stimulation < 25
             if neglected and entity.age % 10 == 0:

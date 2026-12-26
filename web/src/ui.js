@@ -158,6 +158,7 @@ export const stations = {
   garden: ['Serre', 'Sprout', 'Serre des Veilles'],
   crypt: ['Crypte', 'Landmark', 'Crypte des Échos'],
   depot: ['Comptoir', 'Package', 'Comptoir des Brumes'],
+  gallery: ['Galerie', 'ScanEye', 'Galerie des Veilleurs'],
 }
 export const species = {
   biped: 'Bipède',
@@ -169,7 +170,8 @@ export const species = {
   amorphous: 'Amorphe',
   articulated_object: 'Objet animé',
 }
-export const cell = (id) => ({ physical: 'Enclos physique', spectral: 'Chambre spectrale' })[id] || escape(id)
+export const cell = (id) =>
+  id === 'physical' ? 'Enclos physique' : id === 'spectral' ? 'Chambre spectrale' : escape(id)
 export const meter = (label, n) =>
   `<div class="stat"><label>${label}<b>${Math.round(n)} %</b></label><div><i style="width:${Math.round(n)}%"></i></div></div>`
 export const options = (pairs, selected) =>

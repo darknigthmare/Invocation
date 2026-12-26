@@ -21,6 +21,9 @@ import {
   preferredBed,
 } from './estate.js'
 import { expeditionHud, readyCount, atlas, contracts, cargo, realms } from './expeditions.js'
+import { briefing, report, milestones } from './garde.js'
+import { galleryHud, galleryPanel } from './gallery.js'
+import { rooms, wards } from './wards.js'
 import { createLock } from './seal.js'
 import { trace } from './tracing.js'
 import { $, btn, cap, cell, ib, icon, stations } from './ui.js'
@@ -60,13 +63,14 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.6.0</span>'
+    '<span>v0.7.0</span>'
 }
 function menu() {
   const auto = read('auto')
   const actions = [
     ...(auto ? [['load:auto', 'Continuer']] : []),
     ['new', 'Nouvelle partie'],
+    ['open:brief', 'La première garde'],
     ['open:estate', 'La demeure'],
     ['open:portal', 'Expéditions'],
     [
@@ -113,6 +117,10 @@ function updateHUD() {
   if (!playing) return
   if (g.state.expedition) {
     hud.innerHTML = expeditionHud(focus)
+    return
+  }
+  if (g.place === 'gallery') {
+    hud.innerHTML = galleryHud()
     return
   }
   if (g.place === 'depot') {
@@ -173,7 +181,7 @@ function updateHUD() {
     .map(([k, [label, glyph]], i) =>
       btn(
         'go:' + k,
-        icon(glyph) + '<span>' + label + '</span><kbd>' + (i + 1) + '</kbd>',
+        icon(glyph) + '<span>' + label + '</span><kbd>' + ((i + 1) % 10) + '</kbd>',
         (k === focus ? 'active ' : '') +
           (k === 'depot' && g.state.orders.some((o) => o.ready) ? 'delivered' : ''),
         false,
@@ -221,6 +229,9 @@ function draw(keep = false) {
     log: ledger,
     crypt: reliquary,
     depot: () => counter(tab),
+    gallery: galleryPanel,
+    brief: briefing,
+    report,
   }
   const content = special[page]
     ? special[page]()
@@ -247,6 +258,7 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function open(id, section = id) {
+  if (page === 'gallery' || id === 'gallery') scene.frameCell(id === 'gallery')
   if (page === 'depot' && id !== 'depot') scene.leaveChest()
   $('#toast').hidden = true
   page = id
@@ -258,6 +270,7 @@ function open(id, section = id) {
   draw()
 }
 function close() {
+  if (page === 'gallery') scene.frameCell(false)
   if (page === 'depot') scene.leaveChest()
   scene?.displayRelic()
   page = tab = ''
@@ -271,8 +284,10 @@ function go(id, section = id) {
   scene?.displayRelic()
   if (!playing) return
   if (g.state.expedition) return open('return')
-  if (['crypt', 'garden', 'depot'].includes(id)) {
-    if (id === 'depot') scene.enterDepot()
+  if (['crypt', 'garden', 'depot', 'gallery'].includes(id)) {
+    $('#toast').hidden = true
+    if (id === 'gallery') scene.enterGallery()
+    else if (id === 'depot') scene.enterDepot()
     else if (id === 'crypt') scene.enterCrypt()
     else scene.enterGarden()
     g.record('auto')
@@ -309,7 +324,7 @@ async function initGame() {
     label.textContent = 'Ouverture du sanctuaire'
   }
 }
-async function start(slot) {
+async function start(slot, scenario = 'classic') {
   $('#loading').hidden = false
   try {
     await initGame()
@@ -326,13 +341,14 @@ async function start(slot) {
           (ring, reverse) => dispatch((reverse ? 'reverse:' : 'forward:') + ring),
           () => dispatch('use'),
           (pan, reverse) => dispatch((reverse ? 'less:' : 'more:') + pan),
+          (index) => dispatch('ward:' + index),
         )
       } catch (err) {
         console.error(err)
         throw Error('Impossible de créer la scène. Vérifiez WebGL 2 et l’accélération graphique.')
       }
     }
-    await g.act(slot ? 'load' : 'new', {}, slot)
+    await g.act(slot ? 'load' : 'new', slot ? {} : { scenario }, slot)
     title.hidden = true
     play.hidden = false
     playing = true
@@ -376,6 +392,8 @@ async function act(action, args, message) {
   const parcels = g.state.orders.filter((o) => o.ready).length
   const oldLog = g.state.incidents.at(-1)
   const ready = g.state.plots.filter((p) => p?.ready).length
+  const opening = Object.entries(g.state.breaches).filter(([, b]) => b.phase === 'warning')
+  const watch = milestones().includes(false)
   const claims = readyCount()
   const result = await g.act(action, args)
   if (!g.state.expedition) scene.showCreature()
@@ -383,7 +401,10 @@ async function act(action, args, message) {
   if (g.escaping && before !== g.escaping)
     notify('Évasion ! Rétablissez le courant puis reconfinez le spécimen.')
   else if (g.unsaved) notify('Espace de sauvegarde insuffisant.')
-  else if (parcels < g.state.orders.filter((o) => o.ready).length) {
+  else if (opening.some(([room]) => g.state.breaches[room]?.phase === 'open')) {
+    notify('Faille ouverte · 0 pour rejoindre la galerie')
+    sound('rupture')
+  } else if (parcels < g.state.orders.filter((o) => o.ready).length) {
     notify('Livraison au comptoir · 9 pour rejoindre le coffre')
     sound('gem')
   } else if (!eggReady && g.state.egg?.ready) notify('Éclosion prête · N pour ouvrir la nurserie')
@@ -400,7 +421,10 @@ async function act(action, args, message) {
     )
   }
   updateHUD()
-  if (page) draw(true)
+  if (watch && !g.state.expedition && milestones().every(Boolean)) {
+    open('report')
+    sound('success')
+  } else if (page) draw(true)
   return result
 }
 async function manifest(action, args) {
@@ -605,6 +629,9 @@ async function handle(command) {
       title.hidden = false
       menu()
       break
+    case 'watch':
+      await start(null, 'watch')
+      break
     case 'new':
       if (read('auto')) open('confirm')
       else await start()
@@ -631,6 +658,62 @@ async function handle(command) {
       }
       go(id)
       break
+    case 'visit-ward':
+    case 'room-ward':
+      return handle('ward:' + rooms(s).indexOf(key === 'visit-ward' ? g.entity.habitat : f.room))
+    case 'aisle':
+    case 'ward': {
+      const row = wards(g)
+      const room = row.names[key === 'ward' ? Number(id) : row.start + Number(id) * 3]
+      if (!room || s.expedition) break
+      f.ward = room
+      if (g.place !== 'gallery') go('gallery')
+      if (key === 'ward') open('gallery')
+      else {
+        scene.frameCell(false)
+        updateHUD()
+      }
+      g.record('auto')
+      break
+    }
+    case 'expand':
+      go('habitat', 'build')
+      break
+    case 'ward-room':
+      f.room = f.ward
+      go('habitat', 'rooms')
+      break
+    case 'ward-power':
+      await act('set_power', { habitat: f.ward, enabled: true }, 'Courant rétabli')
+      break
+    case 'ward-feed':
+      await act('feed', { uid: wards(g).current.uid }, 'Ration servie')
+      sound('success')
+      break
+    case 'ward-wash':
+      await act('clean', { habitat: f.ward }, 'Habitat nettoyé')
+      break
+    case 'breach':
+      await act('start_breach', { habitat: f.ward }, 'Faille détectée · Isolez la cellule')
+      sound('rupture')
+      break
+    case 'isolate':
+      await act('isolate_breach', { habitat: f.ward }, 'Faille isolée · Composez le sceau')
+      sound('latch')
+      break
+    case 'mark': {
+      const result = await act(
+        'press_symbol',
+        { habitat: f.ward, symbol: Number(id) },
+        (r) =>
+          ({
+            wrong: 'Signe incorrect · Reprenez au début',
+            sealed: 'Faille scellée',
+          })[r],
+      )
+      sound(result === 'wrong' ? 'stone' : result === 'sealed' ? 'success' : 'gem')
+      break
+    }
     case 'bed':
       f.bed = Number(id)
       scene.visitBed(f.bed)
@@ -789,6 +872,7 @@ async function handle(command) {
         if (!parcel?.ready) return showDesk(parcel ? 'track' : 'new')
         return handle((parcel.opened ? 'store-order:' : 'open-order:') + parcel.id)
       }
+      if (g.place === 'gallery') return open('gallery')
       if (g.place === 'crypt') {
         scene.faceAltar()
         return open('crypt')
@@ -1181,6 +1265,16 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     return dispatch('photo')
   }
+  if (page === 'gallery') {
+    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+      e.preventDefault()
+      return dispatch('ward:' + (wards(g).current.index + (e.code === 'ArrowLeft' ? -1 : 1)))
+    }
+    if (/^Digit[1-6]$/.test(e.code) && wards(g).current.phase === 'isolated') {
+      e.preventDefault()
+      return dispatch('mark:' + (Number(e.code.slice(5)) - 1))
+    }
+  }
   if (page === 'lock' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
     e.preventDefault()
     return dispatch(e.code === 'ArrowLeft' ? 'turn:-1' : 'turn:1')
@@ -1198,7 +1292,7 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
-  const station = e.code.startsWith('Digit') && Object.keys(stations)[Number(e.code.slice(5)) - 1]
+  const station = e.code.startsWith('Digit') && Object.keys(stations).at(Number(e.code.slice(5)) - 1)
   const cmd = {
     KeyM: g.state.expedition ? 'return' : 'open:estate',
     KeyT: g.state.expedition ? null : 'open:clock',

@@ -83,6 +83,68 @@ class PortableTests(unittest.TestCase):
         w.orders[0]["total"] = -1
         self.reject()
 
+    def test_breach_transfer_checks_timing_room_pattern_and_progress(self):
+        w = self.world
+        w.transfer(self.key, "physical")
+        w.start_breach("physical")
+        w.tick()
+        self.round_trip()
+        breach = w.breaches["physical"]
+        target = breach["target"]
+        for field, value in (
+            ("started", -1), ("started", True), ("deadline", 4), ("deadline", 3.0),
+            ("isolated", -1), ("isolated", False), ("isolated", 2),
+            ("progress", True), ("progress", 1), ("progress", -1),
+            ("target", target[::-1]), ("target", list(map(float, target))),
+        ):
+            with self.subTest(field=field, value=value):
+                w.breaches["physical"] = {**breach, field: value}
+                self.reject()
+        w.breaches = {"missing": breach}
+        self.reject()
+        w.breaches = {"physical": breach}
+        w.isolate_breach("physical")
+        w.press_symbol("physical", target[0])
+        for _ in range(5):
+            w.tick()
+        restored = self.round_trip()
+        self.assertEqual(restored.press_symbol("physical", target[1]), "correct")
+        self.assertEqual(restored.press_symbol("physical", target[2]), "sealed")
+        self.assertEqual(restored.claim("warden"), 40)
+        self.assertEqual(import_world(restored.dump(), CATALOG).sealed, 1)
+        breach["progress"] = 3
+        self.reject()
+        breach["progress"] = 1
+        w.sealed = False
+        self.reject()
+        w.sealed = 0
+        w.claimed.append("warden")
+        self.reject()
+
+    def test_legacy_06_exports_require_the_complete_original_layout(self):
+        w = self.world
+        w.transfer(self.key, "physical")
+        w.order("MIN-001", 2)
+        w.tick()
+        previous = json.loads(w.dump())
+        del previous["breaches"]
+        with self.assertRaises(ValueError):
+            import_world(json.dumps(previous, sort_keys=True), CATALOG)
+        del previous["sealed"], previous["scenario"]
+        imported = import_world(json.dumps(previous, sort_keys=True), CATALOG)
+        self.assertEqual(imported.dump(), w.dump())
+        self.assertEqual(imported.scenario, "classic")
+        imported.start_breach("physical")
+        self.assertIn("physical", imported.breaches)
+        del previous["orders"]
+        with self.assertRaises(ValueError):
+            import_world(json.dumps(previous, sort_keys=True), CATALOG)
+
+    def test_scenario_rejects_unknown_variants(self):
+        for variant in (None, True, 1, [], "other"):
+            self.world.scenario = variant
+            self.reject()
+
     def test_invalid_markups_and_module(self):
         e = self.world.entities[self.key]
         e.name = "<img onerror=alert()>"

@@ -75,6 +75,7 @@ function validate(meta, state) {
     'gardenPose',
     'cryptPose',
     'depotPose',
+    'ward',
     'orderId',
     'cycles',
     'weighing',
@@ -90,7 +91,8 @@ function validate(meta, state) {
     check(count(w.target) && w.target >= 1 && w.target <= 10 && count(w.count) && w.count <= 10)
   }
   check(count(meta.dose) && meta.dose > 0)
-  check(['hall', 'garden', 'crypt', 'depot'].includes(meta.place))
+  if (meta.ward != null) check(typeof meta.ward === 'string' && Object.hasOwn(state.habitats, meta.ward))
+  check(['hall', 'garden', 'crypt', 'depot', 'gallery'].includes(meta.place))
   check(typeof meta.orderId === 'string' && /^([a-f0-9-]{36})?$/.test(meta.orderId))
   for (const p of [meta.pose, meta.gardenPose, meta.cryptPose, meta.depotPose]) pose(p)
   choices(
@@ -155,6 +157,7 @@ async function download(slot) {
     gardenPose,
     cryptPose,
     depotPose,
+    ward,
     orderId = '',
     weighing = null,
     place = 'hall',
@@ -174,6 +177,7 @@ async function download(slot) {
     gardenPose,
     cryptPose,
     depotPose,
+    ward,
     orderId,
     weighing,
     place,
@@ -225,6 +229,7 @@ async function inspect(file) {
   validate(data.meta, state)
   return {
     ...data.meta,
+    scenario: state.scenario,
     save,
     cycles: Math.max(state.cycles, data.meta.cycles),
     credits: state.credits,
@@ -241,7 +246,13 @@ export function backupTools() {
     const { total, time, credits, cycles, destination, place } = preview
     const location = destination
       ? 'Expédition'
-      : { garden: 'Serre', crypt: 'Crypte', depot: 'Comptoir', hall: 'Sanctuaire' }[place]
+      : {
+          garden: 'Serre',
+          crypt: 'Crypte',
+          depot: 'Comptoir',
+          gallery: 'Galerie des Veilleurs',
+          hall: 'Sanctuaire',
+        }[place]
     const targets = manual.map((s) => [s, slotName(s) + (read(s) ? ' · Remplacer' : ' · Vide')])
     return `<article class="backup"><h4>Aperçu de la partie</h4>
     <p>${escape(date(time))} · ${location} · Cycle ${cycles}<br>${total} spécimen${total > 1 ? 's' : ''} · ${credits} crédits</p>

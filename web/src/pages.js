@@ -8,7 +8,7 @@ import { game as g, read, settings, studies } from './game.js'
 import { btn, cap, cell, escape, field, ib, icon, meter, options, range, species, stations } from './ui.js'
 
 const phase = { origin: 'Origine', form: 'Forme', stability: 'Stabilité' }
-const behavior = {
+export const behavior = {
   idle: 'En veille',
   feeding: 'Se nourrit',
   playing: 'Joue',
@@ -412,6 +412,7 @@ function specimen(e) {
     note(
       'Une récolte tous les 10 cycles avec au moins 50 % d’énergie, moins de 40 % de stress et de 60 % de contamination, sous tension.',
     ) +
+    (e.habitat ? tool('visit-ward', 'Observer dans la galerie', 'ScanEye') : '') +
     (e.habitat && !e.echo_of ? tool('go:crypt', 'Visiter la Crypte des Échos', 'Landmark') : '') +
     (e.habitat && transfer ? heading('Déplacer') + transfer : '')
   )
@@ -517,6 +518,7 @@ export function habitat(tab) {
         'Résident',
         resident ? escape(s.entities[resident].name) || name(s.entities[resident].genome.family) : 'Libre',
       ) +
+      tool('room-ward', 'Examiner dans la galerie', 'ScanEye') +
       tool('go:devices', 'Automates de la cellule', 'Cog') +
       dataRow('Compatibilité', s.habitats[k].map((r) => species[r]).join(', ')) +
       duo(
@@ -658,6 +660,9 @@ export function other(page, playing) {
     case 'pause':
       return (
         primary('close', 'Reprendre') +
+        (g.state.scenario === 'watch' && !g.state.expedition
+          ? tool('open:report', 'La première garde', 'ScrollText')
+          : '') +
         tool('photo', 'Télécharger une photo', 'Camera') +
         (g.state.expedition
           ? tool('return', 'Retour au sanctuaire', 'House')
@@ -687,7 +692,7 @@ export function other(page, playing) {
         list(
           ['auto', 'slot1', 'slot2', 'slot3', ...(read('previous') ? ['previous'] : [])].map((slot, i) => {
             const file = read(slot)
-            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
           }),
         ) +
         note(
@@ -721,6 +726,10 @@ export function other(page, playing) {
       )
     case 'help':
       return (
+        heading('Galerie des Veilleurs') +
+        note(
+          'Après un transfert, appuyez sur 0 puis touchez une cellule pour observer son résident. Provoquez une faille et isolez-la avant trois heures. Reproduisez les trois signes dans l’ordre pour la sceller. Le registre permet de retrouver une faille en cours.',
+        ) +
         heading('Explorer la demeure') +
         list([
           dataRow('Marcher', 'ZQSD / WASD'),
@@ -728,7 +737,8 @@ export function other(page, playing) {
           dataRow('Courir', 'Maj'),
           dataRow('Interagir / Verser', 'E'),
           dataRow('Tourner / Ranger la fiole', 'R / G'),
-          dataRow('Accès aux salles', '1 – 9'),
+          dataRow('Accès aux salles', '1 – 9 puis 0'),
+          dataRow('Galerie des Veilleurs', '0'),
           dataRow('Balance / Comptoir', 'V / 9'),
           dataRow('Crypte / Lignées', '8 / L'),
           dataRow('Plan / Temps / Automates', 'M / T / B'),
@@ -784,7 +794,7 @@ export function other(page, playing) {
         primary('close', 'Compris')
       )
     case 'credits':
-      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.6.0 · Prototype jouable')}</div>`
+      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.7.0 · Prototype jouable')}</div>`
   }
 }
 export const pages = { ritual, market, alchemy, habitat, grimoire }
@@ -805,4 +815,6 @@ export const titles = {
   credits: 'Crédits',
   settings: 'Paramètres',
   help: 'Comment jouer',
+  brief: 'La première garde',
+  report: 'La première garde',
 }

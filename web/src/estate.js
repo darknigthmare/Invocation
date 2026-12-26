@@ -1,3 +1,4 @@
+import { rooms, breachLabel } from './wards.js'
 import { game as g, settings, read } from './game.js'
 import { btn, ib, cap, cell, icon, escape, stations, field, options } from './ui.js'
 
@@ -18,6 +19,7 @@ const landmarks = [
   ['portal', 50, 91],
   ['crypt', 50, 39],
   ['depot', 21, 55],
+  ['gallery', 79, 55],
 ]
 const chip = (act, ico, label) => btn(act, icon(ico) + label, 'tool')
 const hourLabel = (h) => String(h).padStart(2, '0') + ' h'
@@ -46,7 +48,7 @@ export function timeButton() {
 }
 
 export function mapButton() {
-  const count = pending() + parcels()
+  const count = pending() + parcels() + Object.keys(g.state.breaches).length
   return btn(
     'open:estate',
     icon('Map') + (count ? `<b>${count}</b>` : ''),
@@ -66,7 +68,13 @@ export function estate(playing, focus) {
   const pins = landmarks
     .map(([key, x, y]) => {
       const [label, symbol] = stations[key]
-      const ready = playing && (key === 'garden' ? pending() : key === 'depot' && parcels())
+      const ready =
+        playing &&
+        (key === 'garden'
+          ? pending()
+          : key === 'gallery'
+            ? Object.keys(g.state.breaches).length
+            : key === 'depot' && parcels())
       return `<button data-act="travel:${key}" class="pin ${here === key ? 'current' : ''}" style="left:${x}%;top:${y}%" ${here === key ? 'aria-current="location"' : ''}>${icon(symbol)}${label}${ready ? '<b>+' + ready + '</b>' : ''}</button>`
     })
     .join('')
@@ -198,7 +206,12 @@ function safeName(key) {
 
 function alerts() {
   const { habitats, power, outages, entities, devices } = g.state
-  const warnings = []
+  const names = rooms(g.state)
+  const warnings = Object.entries(g.state.breaches).map(([room, b]) => [
+    'ward:' + names.indexOf(room),
+    'Faille · ' + cell(room),
+    breachLabel(b),
+  ])
   // Link by index in this snapshot. Custom room names can contain colons.
   Object.keys(habitats).forEach((room, i) => {
     if (power[room]) return

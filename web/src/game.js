@@ -98,6 +98,7 @@ export const game = {
       recipe: 'morphogenic_gel',
       rig: 'biped',
       room: 'physical',
+      ward: 'physical',
       bed: 0,
       relic: 'hourglass',
       lineage: '',
@@ -166,9 +167,11 @@ export const game = {
       mix: this.form.ingredients,
       pose: this.pose,
       place: this.place,
+      scenario: this.state.scenario,
       gardenPose: this.gardenPose,
       cryptPose: this.cryptPose,
       depotPose: this.depotPose,
+      ward: this.form.ward,
       orderId: this.form.orderId,
       destination: this.state.expedition?.theme,
       expeditionBonus: this.state.expeditionBonus,
@@ -201,7 +204,12 @@ export const game = {
       if (action === 'new' || action === 'load') {
         this.reset()
         this.place =
-          !this.state.expedition && ['garden', 'crypt', 'depot'].includes(file?.place) ? file.place : 'hall'
+          !this.state.expedition && ['garden', 'crypt', 'depot', 'gallery'].includes(file?.place)
+            ? file.place
+            : 'hall'
+        if (typeof file?.ward === 'string' && Object.hasOwn(this.state.habitats, file.ward))
+          this.form.ward = file.ward
+        if (action === 'new') this.lastAuto = read('auto')
         this.cryptPose = file?.cryptPose || null
         this.depotPose = file?.depotPose || null
         this.form.orderId = this.state.orders.find((o) => o.id === file?.orderId)?.id || ''
@@ -267,6 +275,22 @@ export const game = {
         }
         this.uid = this.ids.includes(file?.uid) ? file.uid : this.ids[0]
         this.journal = file?.journal || []
+        if (action === 'new' && this.state.scenario === 'watch') {
+          this.place = 'gallery'
+          this.form.ward = 'spectral'
+          this.uid = this.ids.find((id) => this.state.entities[id].habitat === 'spectral')
+          this.journal = this.ids.map((uid) => ({
+            uid,
+            cycle: 0,
+            args: {
+              archetype: this.state.entities[uid].genome.family,
+              ingredients: { 'MIN-001': 1 },
+              seed: '42',
+              glyphs: ['origin', 'form', 'stability'],
+              path: [],
+            },
+          }))
+        }
         this.cycles = Number(file?.cycles) || 0
       }
       if (!this.studies.includes(action) && studies.some(([id]) => id === action)) this.studies.push(action)

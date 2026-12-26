@@ -9,6 +9,12 @@ Recherche → commandes → préparation physique → construction libre du cerc
 Saisir, tourner, ouvrir, verser, peser, broyer, mélanger, chauffer, distiller, filtrer, fermenter, sécher, cristalliser, imprégner, tracer, allumer, assembler, transporter, nettoyer, photographier. Chutes, casse, contamination et quantité influencent les résultats. Pochoirs et assistance déblocables.
 ## Demeure
 Départ : salle rituelle, atelier, réserve, bureau, deux cellules. Extensions : salle secondaire, bibliothèque, bestiaire, confinement, nurserie, vivarium, chambre spectrale, observation, laboratoire anatomique, mutation, fusion, crypte, portails, chambre personnelle, serre, purification, incinérateur, archives, trophées, chambre interdite, sous-sol vivant. Modules spécialisés : réanimation, recomposition, sanctuaire abyssal, labyrinthe, donjon, palais infernal, incubation, biomécanique, rêves, aquarium, gravité variable, miroirs, possession, mycélium, pactes, observatoire, reliques, ascension, quarantaine. Aménagement des murs, sols, lumières, portes, mobilier, cellules, capteurs, couloirs et extensions. Regrouper les fonctions dans des pièces modulaires pour maîtriser le périmètre.
+### La Galerie des Veilleurs
+
+Dans la [galerie](systems/GALLERY.md), le joueur observe plusieurs résidents de part et d’autre des arches de verre. Il peut agir pendant l’avertissement ou étudier l’effet d’une ouverture sur la cellule. L’isolement arrête la menace. Les trois signes permettent ensuite de la sceller. La demeure continue de fonctionner autour de l’incident.
+
+**La première garde** est un départ scénarisé facultatif. Sélène laisse une lettre à 18 h. Un fantôme occupe la chambre marquée II. Une faille y menace le verre. Le joueur dispose de trois heures pour éviter le choc, puis de tout le temps voulu pour terminer la mission et garder les trois résidents.
+
 ### Le Comptoir des Brumes
 
 Le [comptoir des marchands](systems/DELIVERY.md) rend le temps de préparation visible. Commander à prix réduit laisse plusieurs heures pour s’occuper des résidents. Une panne peut rendre cette attente risquée. Le joueur décide quand récupérer le colis, puis pèse la dose à déposer au cercle. Le brouillon de pesée reste disponible s’il faut intervenir ailleurs.

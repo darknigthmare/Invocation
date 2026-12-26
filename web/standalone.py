@@ -67,6 +67,11 @@ fichier JSON autonome, vérifiez l’aperçu et sélectionnez un emplacement vid
 Confirmez l’import puis chargez la copie. Ne partagez pas vos notes privées.
 Les fichiers issus du serveur de simulation Python ne sont pas compatibles.
 
+La première garde ouvre une nouvelle partie avec trois résidents.
+Appuyez sur E pour examiner la cellule II et isolez la faille avant 21 h.
+Reproduisez les trois signes, nourrissez un résident et encaissez la prime
+avec C. Choisissez Continuer puis 0 pour retrouver votre propre galerie.
+
 Dans la demeure, appuyez sur 9 puis E pour commander, V pour peser,
 F2 pour sauvegarder ou exporter une partie, et H pour consulter l’aide.
 """)

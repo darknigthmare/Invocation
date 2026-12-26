@@ -12,7 +12,7 @@ from uuid import UUID
 
 from anatomy import MODULES, SURFACES
 from estate import (
-    CROPS, DELIVERY, DEVICES, LOG_LIMIT, PLOTS, RELICS, egg_schedule,
+    BREACH, CROPS, DELIVERY, DEVICES, LOG_LIMIT, PLOTS, RELICS, breach_target, egg_schedule,
     enchant, market_offers, seal_target,
 )
 from habitats import validate
@@ -90,6 +90,7 @@ def specimen(entity, rigs, rooms):
 
 
 def validate_world(w, catalog):
+    check(w.scenario in ("classic", "watch"))
     check(count(w.credits) and count(w.cycles))
     ingredients = {row["id"] for row in catalog["ingredients"]}
     stock(w.inventory, ingredients)
@@ -119,6 +120,17 @@ def validate_world(w, catalog):
         check(type(order["opened"]) is bool and (not order["opened"] or order["arrival"] <= w.cycles))
     rooms = w.habitats
     check({"physical", "spectral"} <= rooms.keys() == w.power.keys())
+    check(count(w.sealed) and ("warden" not in w.claimed or w.sealed > 0))
+    check(type(w.breaches) is dict and w.breaches.keys() <= rooms.keys())
+    for habitat, breach in w.breaches.items():
+        check(type(breach) is dict and breach.keys() == {"started", "deadline", "isolated", "target", "progress"})
+        started, isolated = breach["started"], breach["isolated"]
+        check(count(started, w.cycles) and breach["deadline"] == started + BREACH["delay"])
+        check(type(breach["deadline"]) is int and count(breach["progress"], 2))
+        check(isolated is None or (count(isolated, w.cycles) and isolated >= started))
+        check(isolated is not None or breach["progress"] == 0)
+        check(breach["target"] == breach_target(habitat, started))
+        check(all(type(mark) is int for mark in breach["target"]))
     check(w.environment.keys() <= rooms.keys() and w.devices.keys() <= rooms.keys())
     stock(w.outages, rooms)
     for key, kinds in rooms.items():
@@ -177,8 +189,7 @@ def validate_world(w, catalog):
 
 
 def import_world(raw, catalog):
-    # Only current, canonical exports are portable. Migrate older local snapshots
-    # through the ordinary authenticated load path before creating a file.
+    # Portable exports began in 0.6. Earlier local saves use authenticated loads.
     check(isinstance(raw, str) and len(raw) <= 1_530_000)
     tree = json.loads(raw)
     rows = list(tree["entities"].values())
@@ -192,6 +203,13 @@ def import_world(raw, catalog):
     # Reject excessive nesting and reserved keys before constructing dataclasses.
     safe_tree(tree)
     world = World.load(raw)
-    check(world.dump() == raw)
+    canonical = world.dump()
+    if tree.keys().isdisjoint({"breaches", "sealed", "scenario"}):
+        # Compare with the exact 0.6 layout. Missing fields in either layout
+        # must still fail validation rather than silently resetting defaults.
+        legacy = json.loads(canonical)
+        del legacy["breaches"], legacy["sealed"], legacy["scenario"]
+        canonical = json.dumps(legacy, sort_keys=True)
+    check(canonical == raw)
     validate_world(world, catalog)
     return world

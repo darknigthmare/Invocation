@@ -71,6 +71,8 @@ CRYPT = {
 
 DELIVERY = {"capacity": 3, "maxQuantity": 10}
 
+BREACH = {"delay": 3, "contamination": 20, "symbols": CRYPT["symbols"]}
+
 PLOTS = 3
 LOG_LIMIT = 64
 START_HOUR = 18
@@ -99,14 +101,36 @@ def order_status(order, cycle):
     return {**order, "remaining": remaining, "ready": remaining == 0}
 
 
-def seal_target(seed):
-    """Choose three distinct symbols from the genome, excluding the starting mark."""
-    available = list(range(1, len(CRYPT["symbols"])))
+def _three_marks(seed, available):
     target = []
     for _ in range(3):
         seed, position = divmod(seed, len(available))
         target.append(available.pop(position))
     return target
+
+
+def seal_target(seed):
+    """Choose three distinct symbols from the genome, excluding the starting mark."""
+    return _three_marks(seed, list(range(1, len(CRYPT["symbols"]))))
+
+
+def breach_target(habitat, started):
+    """The pattern belongs to the room and hour, independent of residents and packs."""
+    seed = started + sum(i * ord(ch) for i, ch in enumerate(habitat, 1))
+    return _three_marks(seed, list(range(len(BREACH["symbols"]))))
+
+
+def breach_status(breach, cycle):
+    """An early isolation permanently disarms the clock, even after reloading."""
+    isolated = breach["isolated"]
+    deadline = breach["deadline"]
+    aggravated = (cycle if isolated is None else isolated) >= deadline
+    phase = "isolated" if isolated is not None else "open" if aggravated else "warning"
+    return {
+        "started": breach["started"], "deadline": deadline, "phase": phase,
+        "remaining": deadline - cycle if phase == "warning" else 0,
+        "target": breach["target"], "progress": breach["progress"], "aggravated": aggravated,
+    }
 
 
 def clock(cycle):
