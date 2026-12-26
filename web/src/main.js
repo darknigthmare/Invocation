@@ -1,3 +1,4 @@
+import { draft } from './astral.js'
 import './edition.css'
 import './estate.css'
 import './comparator.css'
@@ -22,6 +23,7 @@ import {
 } from './estate.js'
 import { expeditionHud, readyCount, atlas, contracts, cargo, realms } from './expeditions.js'
 import { briefing, report, milestones } from './garde.js'
+import { mountCrucible, stopGesture, crucibleAction } from './crucible.js'
 import { whisperHud, duet } from './whispers.js'
 import { whisperKey } from './concord.js'
 import { wingHud, blueprint, sentry, wingAction, wingKey } from './wing.js'
@@ -66,7 +68,7 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.9.0</span>'
+    '<span>v0.10.0</span>'
 }
 function menu() {
   const auto = read('auto')
@@ -122,6 +124,7 @@ function updateHUD() {
     hud.innerHTML = expeditionHud(focus)
     return
   }
+  if (g.place === 'crucible') return mountCrucible(hud, scene)
   if (g.place === 'whisper') {
     const previous = hud.contains(document.activeElement) && document.activeElement.dataset.act
     hud.innerHTML = whisperHud()
@@ -286,6 +289,7 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function open(id, section = id) {
+  stopGesture()
   if (page === 'myr' || id === 'myr') scene.inspectMyr(id === 'myr')
   if (page === 'gallery' || id === 'gallery') scene.frameCell(id === 'gallery')
   if (page === 'depot' && id !== 'depot') scene.leaveChest()
@@ -311,13 +315,15 @@ function close() {
   updateHUD()
 }
 function go(id, section = id) {
+  stopGesture()
   if (page === 'depot') scene.leaveChest()
   scene?.displayRelic()
   if (!playing) return
   if (g.state.expedition) return open('return')
-  if (['crypt', 'garden', 'depot', 'gallery', 'wing', 'whisper'].includes(id)) {
+  if (['crypt', 'garden', 'depot', 'gallery', 'wing', 'whisper', 'crucible'].includes(id)) {
     $('#toast').hidden = true
-    if (id === 'whisper') {
+    if (id === 'crucible') scene.enterCrucible()
+    else if (id === 'whisper') {
       duet.reset()
       scene.enterWhisper()
     } else if (id === 'wing') scene.enterWing()
@@ -646,6 +652,12 @@ function showDesk(section) {
 
 async function handle(command) {
   const [key, id] = command.split(':')
+  if (key === 'remake' && g.state.entities[id]?.astral) {
+    g.form.astral = draft(g.state.entities[id].astral)
+    return go('crucible')
+  }
+  if (key.startsWith('astral-') && playing && !page && g.place === 'crucible')
+    return crucibleAction(key, id, { act, updateHUD, go, sound, scene })
   if (key.startsWith('backup-')) return backupAction(key, id, draw, notify)
   if (key === 'wing-build') {
     close()
@@ -979,7 +991,7 @@ async function handle(command) {
         if (!parcel?.ready) return showDesk(parcel ? 'track' : 'new')
         return handle((parcel.opened ? 'store-order:' : 'open-order:') + parcel.id)
       }
-      if (g.place === 'whisper') return open('help')
+      if (['crucible', 'whisper'].includes(g.place)) return open('help')
       if (g.place === 'wing') return handle('wing-use')
       if (g.place === 'gallery') return open('gallery')
       if (g.place === 'crypt') {
@@ -1204,6 +1216,7 @@ async function handle(command) {
       f.lineage = id
       draw()
       break
+    case 'dragon-compare':
     case 'kincompare':
     case 'compare': {
       const previous = [page, tab]
@@ -1219,7 +1232,11 @@ async function handle(command) {
           updateHUD()
           open(...previous)
         },
-        key === 'kincompare' ? [f.lineage, id] : [],
+        key === 'kincompare'
+          ? [f.lineage, id]
+          : key === 'dragon-compare'
+            ? g.visibleIds.filter((uid) => s.entities[uid].astral).slice(-2)
+            : [],
       )
       break
     }
@@ -1357,6 +1374,10 @@ panel.addEventListener('change', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
+  if (e.target.matches?.('.a-seed input') && !['F2', 'F8'].includes(e.code)) {
+    if (e.key === 'Enter' || e.key === 'Escape') e.target.blur()
+    return
+  }
   if (e.key === 'Escape') {
     if (!page && playing && g.place === 'whisper' && g.form.portrait) return dispatch('portrait')
     if (!page && playing && g.place === 'wing' && g.form.moving) return dispatch('wing-cancel')
@@ -1408,6 +1429,7 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
+  if (g.place === 'crucible' && e.code === 'Tab') return
   if (g.place === 'whisper') {
     if (e.code === 'Tab') return
     if (e.code === 'KeyF') return dispatch('portrait')
@@ -1431,6 +1453,7 @@ document.addEventListener('keydown', (e) => {
     KeyM: g.state.expedition ? 'return' : 'open:estate',
     KeyT: g.state.expedition ? null : 'open:clock',
     KeyB: 'go:devices',
+    KeyY: g.state.expedition ? null : 'go:crucible',
     KeyO: g.state.expedition ? null : 'go:whisper',
     KeyU: g.state.expedition ? null : 'go:wing',
     KeyL: g.state.expedition ? null : 'family',
@@ -1454,7 +1477,16 @@ document.addEventListener('keydown', (e) => {
   }
 })
 setInterval(async () => {
-  if (!playing || page || g.place === 'whisper' || document.hidden || busy || g.pending || ++time < 12) return
+  if (
+    !playing ||
+    page ||
+    ['crucible', 'whisper'].includes(g.place) ||
+    document.hidden ||
+    busy ||
+    g.pending ||
+    ++time < 12
+  )
+    return
   time = 0
   try {
     await act('tick', { count: 1 })

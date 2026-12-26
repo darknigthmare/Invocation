@@ -120,7 +120,7 @@ export function createWhisperView() {
     actor = null
     if (!e) return frameFace(false)
     const { genome, anatomy } = e
-    actor = createCreature(genome.rig, Number(BigInt(genome.seed) % 4294967296n), anatomy)
+    actor = createCreature(genome.rig, Number(BigInt(genome.seed) % 4294967296n), anatomy, genome.family)
     if (e.echo_of) actor.resonance.value = 0.29
     // Keep an anatomical study framed across all adult body scales. The
     // comparative studio continues to use the real height of each resident.

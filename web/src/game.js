@@ -1,3 +1,4 @@
+import { draft, validDraft } from './astral.js'
 import { request } from './transport.js'
 export const studies = [
   [
@@ -87,6 +88,7 @@ export const game = {
     this.dose = 1
     this.studies = []
     this.form = {
+      astral: draft(),
       archetype: 'INF-3',
       ingredients: { 'MIN-001': 1 },
       seed: '42',
@@ -163,6 +165,7 @@ export const game = {
       held: this.held,
       weighing: this.weighing,
       dose: this.dose,
+      astral: this.form.astral,
       draft: { archetype, seed, glyphs, path, partial },
       mix: this.form.ingredients,
       pose: this.pose,
@@ -204,7 +207,8 @@ export const game = {
       if (action === 'new' || action === 'load') {
         this.reset()
         this.place =
-          !this.state.expedition && ['garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper'].includes(file?.place)
+          !this.state.expedition &&
+          ['garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper', 'crucible'].includes(file?.place)
             ? file.place
             : 'hall'
         if (typeof file?.ward === 'string' && Object.hasOwn(this.state.habitats, file.ward))
@@ -233,6 +237,7 @@ export const game = {
           w.count <= 10
         )
           this.weighing = { ingredient: w.ingredient, target: w.target, count: w.count }
+        if (validDraft(file?.astral, this.state, this.catalog.astral)) this.form.astral = file.astral
         const draft = file?.draft
         if (draft) {
           if (draft.archetype === '' || this.catalog.creatures.some((c) => c.id === draft.archetype))
@@ -302,8 +307,13 @@ export const game = {
       this.cycles = Math.max(this.cycles, this.state.cycles)
       if (action === 'order') this.form.orderId = data.result
       if (action === 'restore_echo') this.place = 'hall'
-      if (['summon', 'hybridize', 'hatch', 'restore_echo'].includes(action)) {
+      if (['summon', 'hybridize', 'hatch', 'restore_echo', 'distill'].includes(action)) {
         this.uid = data.result
+        if (action === 'distill') {
+          const recipe = this.entity.astral
+          this.form.astral = { ...draft(recipe), stage: 'arrived', uid: this.uid }
+          args = { seed: recipe.seed, archetype: this.entity.genome.family }
+        }
         this.journal.unshift({ uid: this.uid, cycle: this.cycles, args })
         this.journal.length = Math.min(100, this.journal.length)
         this.form.rig = this.entity.genome.rig

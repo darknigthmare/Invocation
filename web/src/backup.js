@@ -1,3 +1,4 @@
+import { validDraft } from './astral.js'
 import { game, read, store, studies } from './game.js'
 import { request, standalone } from './transport.js'
 import { $, btn, options, escape } from './ui.js'
@@ -79,6 +80,7 @@ function validate(meta, state) {
     'orderId',
     'cycles',
     'weighing',
+    'astral',
   ])
   check(count(meta.time) && meta.time <= 8.64e15 && count(meta.cycles))
   const exists = (uid) => typeof uid === 'string' && Object.hasOwn(state.entities, uid)
@@ -92,7 +94,7 @@ function validate(meta, state) {
   }
   check(count(meta.dose) && meta.dose > 0)
   if (meta.ward != null) check(typeof meta.ward === 'string' && Object.hasOwn(state.habitats, meta.ward))
-  check(['hall', 'garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper'].includes(meta.place))
+  check(['hall', 'garden', 'crypt', 'depot', 'gallery', 'wing', 'whisper', 'crucible'].includes(meta.place))
   check(typeof meta.orderId === 'string' && /^([a-f0-9-]{36})?$/.test(meta.orderId))
   for (const p of [meta.pose, meta.gardenPose, meta.cryptPose, meta.depotPose]) pose(p)
   choices(
@@ -101,6 +103,7 @@ function validate(meta, state) {
   )
   mix(meta.mix)
   ritual(meta.draft)
+  if (meta.astral !== undefined) check(validDraft(meta.astral, state, game.catalog.astral))
   check(Array.isArray(meta.journal) && meta.journal.length <= 100)
   for (const entry of meta.journal) {
     fields(entry, ['cycle', 'uid', 'args'])
@@ -159,6 +162,7 @@ async function download(slot) {
     depotPose,
     ward,
     orderId = '',
+    astral,
     weighing = null,
     place = 'hall',
     cycles = state.cycles,
@@ -179,6 +183,7 @@ async function download(slot) {
     depotPose,
     ward,
     orderId,
+    astral,
     weighing,
     place,
     cycles,
@@ -252,6 +257,7 @@ export function backupTools() {
           depot: 'Comptoir',
           gallery: 'Galerie des Veilleurs',
           wing: 'Aile de verre',
+          crucible: 'Creuset astral',
           whisper: 'Salon des murmures',
           hall: 'Sanctuaire',
         }[place]

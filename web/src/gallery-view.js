@@ -55,7 +55,12 @@ export function createGallery() {
         pod.model = null
         pod.key = key
         if (e) {
-          const model = createCreature(e.genome.rig, Number(BigInt(e.genome.seed) % 4294967296n), e.anatomy)
+          const model = createCreature(
+            e.genome.rig,
+            Number(BigInt(e.genome.seed) % 4294967296n),
+            e.anatomy,
+            e.genome.family,
+          )
           model.group.position.set(pod.x, 0.21, 0)
           model.group.scale.setScalar(Math.min(1, 103 / (e.anatomy.scale_percent || 100)))
           if (e.echo_of) model.resonance.value = 0.29

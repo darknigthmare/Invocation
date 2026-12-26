@@ -1,3 +1,4 @@
+import { discoveries } from './astral.js'
 import { backupTools } from './backup.js'
 import { orderLink } from './delivery.js'
 import { lineage } from './lineage.js'
@@ -180,6 +181,7 @@ export function ritual() {
   )
   const rig = g.rig[f.archetype]
   return (
+    tool('go:crucible', 'Creuset astral · Dragon des failles', 'FlaskConical') +
     duo(target, seed()) +
     (rig
       ? small(
@@ -560,6 +562,55 @@ export function habitat(tab) {
   )
 }
 
+function chronicle() {
+  const seen = discoveries(g.state.entities)
+  const pages = [
+    [
+      'La goutte immobile',
+      'À 60 ml, atteindre au moins 90 % de précision.',
+      'Les deux dernières ailes se sont ouvertes quand la goutte est tombée. Une seconde durant, la lune et son reflet sont restés à la même hauteur.',
+    ],
+    [
+      'La girouette',
+      'Invoquer dans les deux sens de la couronne.',
+      'Une épine a gravé une ligne sur le cuivre. Puis une plume a balayé la cendre. Les deux gestes désignaient la tour sans fenêtre.',
+    ],
+    [
+      'Le passage',
+      'Essayer l’ichor et l’ectoplasme.',
+      'À la lumière de la braise, une porte se dessine dans la tour. Sous la lueur verte, je distingue les empreintes de mes propres mains sur l’autre face.',
+    ],
+    [
+      'La clé de voûte',
+      'Obtenir les trois tailles avec des doses de 20 à 49, de 50 à 70 et de 71 à 100 ml.',
+      'Trois ombres sur la porte. La plus petite trouve la serrure, la deuxième tourne la clé. La dernière pose sa tête contre la tour pour entendre battre le cœur de la demeure.',
+    ],
+  ]
+  const count = seen.filter(Boolean).length
+  const entries = pages.map(
+    ([title, hint, story], i) =>
+      `<article><h4>${icon(seen[i] ? 'Feather' : 'Lock')} ${title}</h4>${seen[i] ? note(story) : ''}${small(hint)}</article>`,
+  )
+  return (
+    heading('Le carnet du Creuset') +
+    note(
+      'Quatre feuillets, couverts de suie. Chaque découverte révèle un passage du journal de la première veilleuse.',
+    ) +
+    meter('Feuillets révélés · ' + count + ' / 4', count * 25) +
+    duo(tool('go:crucible', 'Au Creuset', 'FlaskConical'), tool('tab:journal', 'Journal', 'BookOpen')) +
+    (g.ids.filter((id) => g.state.entities[id].astral).length >= 2
+      ? tool('dragon-compare', 'Comparer deux dragons', 'GitCompare')
+      : '') +
+    list(entries)
+  )
+}
+
+function crownSketch(recipe) {
+  const disks = g.catalog.astral.points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="50"/>`)
+  return `<svg class="stroke" role="img" aria-label="Couronne du dragon" viewBox="0 0 1000 1000"><circle cx="500" cy="500" r="457" stroke-dasharray="12 24"/>
+ <polyline stroke-linecap="round" stroke-linejoin="round" points="${escape(recipe.path.join(' '))}"/>${disks.join('')}</svg>`
+}
+
 export function grimoire(tab, playing) {
   const c = g.catalog
   const out = tabs(tab, {
@@ -569,6 +620,7 @@ export function grimoire(tab, playing) {
     journal: 'Journal',
     ...(playing ? { lineage: 'Lignées', studies: 'Études' } : {}),
   })
+  if (tab === 'chronicle' && playing) return out + chronicle()
   if (tab === 'lineage' && playing) return out + lineage()
   if (tab === 'studies')
     return (
@@ -623,6 +675,7 @@ export function grimoire(tab, playing) {
   if (tab === 'journal')
     return (
       out +
+      (playing ? tool('tab:chronicle', 'Le carnet du Creuset', 'Feather') : '') +
       (!playing || !g.ids.length
         ? note(
             'Après la première invocation, retrouvez ici les génomes, leurs origines et les traits transmis.',
@@ -633,13 +686,13 @@ export function grimoire(tab, playing) {
               const e = g.state.entities[uid]
               if (!e) return ''
               return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + (e.echo_of ? ' · Écho' : ' · Graine ' + escape(args.seed)))}
-      ${note(e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
-      ${sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
+      ${note(e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
+      ${e.astral ? crownSketch(e.astral) : sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
       ${meter('Stabilité', e.genome.stability * 100)}
       ${list(Object.entries(e.anatomy).map(([k, v]) => dataRow(traits[k], values[v] || v)))}
       ${note(e.powers.map(name).join(' · '))}
       ${small(e.mutations.length + ' mutation(s) · ' + e.age + ' cycles')}
-      ${duo(tool('track:' + uid, 'Observer', 'Eye'), args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
+      ${duo(tool('track:' + uid, 'Observer', 'Eye'), e.astral ? tool('remake:' + uid, 'Reproduire', 'RotateCcw') : args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
             }),
           ))
     )
@@ -699,7 +752,7 @@ export function other(page, playing) {
         list(
           ['auto', 'slot1', 'slot2', 'slot3', ...(read('previous') ? ['previous'] : [])].map((slot, i) => {
             const file = read(slot)
-            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : file.place === 'whisper' ? note('Salon des murmures') : file.place === 'crucible' ? note('Creuset astral') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
           }),
         ) +
         note(
@@ -749,6 +802,7 @@ export function other(page, playing) {
           dataRow('Balance / Comptoir', 'V / 9'),
           dataRow('Crypte / Lignées', '8 / L'),
           dataRow('Plan / Temps / Automates', 'M / T / B'),
+          dataRow('Creuset astral', 'Y'),
           dataRow('Salon des murmures / Duo / Portrait', 'O / D / F'),
           dataRow('Aile de verre / Aménager', 'U / R'),
           dataRow('Nurserie', 'N'),
@@ -764,6 +818,13 @@ export function other(page, playing) {
         ) +
         note(
           'Dans la réserve, sélectionnez un ingrédient puis Prendre en main. Rejoignez le cercle et versez la fiole. Le stock reste intact jusqu’à la manifestation.',
+        ) +
+        heading('Creuset astral') +
+        note(
+          'Avec Y, ouvrez le Creuset. Glissez vers le bas pour verser et relâchez pour arrêter. Ajustez entre 20 et 100 ml. Le dragon grandit avec la dose et sa stabilité culmine à 60 ml.',
+        ) +
+        note(
+          'Reliez les cinq étoiles en un ou plusieurs gestes. Le sens change la queue. Une précision d’au moins 90 % donne quatre ailes. Pour un tracé guidé, choisissez 1 → 5 ou 5 → 1. Seule l’invocation prélève le liquide et un cristal abyssal.',
         ) +
         heading('Salon des murmures') +
         note(
@@ -814,7 +875,7 @@ export function other(page, playing) {
         primary('close', 'Compris')
       )
     case 'credits':
-      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.9.0 · Prototype jouable')}</div>`
+      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.10.0 · Prototype jouable')}</div>`
   }
 }
 export const pages = { ritual, market, alchemy, habitat, grimoire }

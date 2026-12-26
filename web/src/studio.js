@@ -284,7 +284,12 @@ export function createStudio() {
       stage.key = key
       stage.actor = null
       if (!e) return
-      const actor = createCreature(e.genome.rig, Number(BigInt(e.genome.seed) % 4294967296n), e.anatomy)
+      const actor = createCreature(
+        e.genome.rig,
+        Number(BigInt(e.genome.seed) % 4294967296n),
+        e.anatomy,
+        e.genome.family,
+      )
       if (e.echo_of) actor.resonance.value = 0.29
       stage.actor = actor
       actor.group.rotation.y = yaw

@@ -67,6 +67,11 @@ fichier JSON autonome, vérifiez l’aperçu et sélectionnez un emplacement vid
 Confirmez l’import puis chargez la copie. Ne partagez pas vos notes privées.
 Les fichiers issus du serveur de simulation Python ne sont pas compatibles.
 
+Avec Y, ouvrez le Creuset astral. Glissez la fiole vers le bas puis
+relâchez pour arrêter le versement. Ajustez à 60 ml et reliez les étoiles
+ou choisissez un sens guidé. Invoquez votre dragon, recevez 65 crédits
+et bâtissez une volière. Avec F8, conservez sa photo sans interface.
+
 Dans la première garde ou avec une créature déjà transférée, appuyez
 sur O pour ouvrir le Salon des murmures. Glissez un talisman vers le
 résident ou utilisez 1 (lune), 2 (plume), 3 (soleil). Trois accords

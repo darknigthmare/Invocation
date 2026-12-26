@@ -909,6 +909,85 @@ class SimulationTests(unittest.TestCase):
         with self.assertRaises(server.ActionError):
             self.act("claim", id="expedition")
 
+    def test_distillation_is_authoritative_and_replay_survives_unused_liquid(self):
+        points = server.catalog()["astral"]["points"]
+        request = dict(liquid="LIQ-001", seed="18446744073709551615", dose=60, path=points)
+        uid = self.act("distill", **request, direction="reverse", score=0, grade=1,
+                       family="INF-3", inventory={}, vials={"LIQ-001": 99})
+        self.assertEqual(self.state["inventory"], {**server.STARTER, "LIQ-001": 2, "MIN-002": 2})
+        self.assertEqual(self.state["vials"], {"LIQ-001": 40, "LIQ-002": 0})
+        self.act("load")
+        dragon = self.state["entities"][uid]
+        self.assertEqual(dragon["astral"], {**request, "direction": "forward", "score": 100, "grade": 3})
+        self.assertEqual(dragon["genome"], dict(seed="9209304084620302929", family="REP-110",
+                                                version=6, stability=1.0, rig="flying"))
+        self.assertEqual(dragon["powers"], self.act("power_profile", uid=uid))
+        self.assertEqual(dragon["ability"], "air_pulse")
+        self.act("distill", **{**request, "dose": 40, "seed": str(-(2**63))})
+        self.assertEqual(self.state["inventory"], {**server.STARTER, "LIQ-001": 2, "MIN-002": 1})
+        self.assertEqual(self.state["vials"]["LIQ-001"], 0)
+        again = self.act("distill", **dragon["astral"])
+        self.assertNotEqual(again, uid)
+        self.assertEqual(self.state["entities"][again], dragon)
+        self.assertEqual(self.state["inventory"], {**server.STARTER, "LIQ-001": 1, "MIN-002": 0})
+        with self.assertRaisesRegex(server.ActionError, "cristal"):
+            self.act("distill", **{**request, "dose": 40})
+        self.assertEqual(self.act("claim", id="dragon", reward=9999), 65)
+        with self.assertRaises(server.ActionError):
+            self.act("transfer", uid=uid, habitat="physical")
+        self.act("build_habitat", name="Tour", rig="flying")
+        self.act("transfer", uid=uid, habitat="Tour")
+        self.act("activate_ability", uid=uid)
+        self.act("load")
+        self.assertEqual(self.state["credits"], 465)
+        self.assertEqual(self.state["vials"]["LIQ-001"], 40)
+        self.assertEqual(self.state["entities"][uid]["astral"], dragon["astral"])
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="dragon")
+
+    def test_rejected_distillations_cannot_spend_or_replace_a_recipe(self):
+        points = server.catalog()["astral"]["points"]
+        request = dict(liquid="LIQ-002", seed="42", dose=60, path=points[::-1])
+        self.act("trade", ingredient="LIQ-002", quantity=2, buy=False)
+        uid = self.act("distill", **request)
+        snapshot = self.state
+        for changes, text in (({"dose": 41}, "flacon"), ({"dose": True}, "ml"), ({"dose": "60"}, "ml"),
+                              ({"seed": True}, "64 bits"), ({"seed": str(2**64)}, "64 bits"),
+                              ({"liquid": []}, "ichor"), ({"path": [points[0]]*5}, "jalons"),
+                              ({"path": points + [[0, 0]]*296}, "cadre")):
+            with self.assertRaisesRegex(server.ActionError, text):
+                self.act("distill", **{**request, **changes})
+        self.act("load")
+        self.assertEqual(self.state, snapshot)
+        self.assertEqual(self.state["entities"][uid]["astral"]["direction"], "reverse")
+        self.act("depart", theme="void")
+        with self.assertRaisesRegex(server.ActionError, "Revenez"):
+            self.act("distill", **{**request, "dose": 40})
+        self.act("return")
+        self.act("distill", **{**request, "dose": 40})
+        self.assertEqual(self.state["vials"]["LIQ-002"], 0)
+        self.assertEqual(self.state["inventory"]["LIQ-002"], 0)
+
+    def test_pre_astral_save_keeps_bonds_and_a_legacy_dragon(self):
+        uid = self.summon("REP-110")
+        self.act("build_habitat", name="Tour", rig="flying")
+        self.act("transfer", uid=uid, habitat="Tour")
+        self.act("offer", uid=uid, charm=self.state["entities"][uid]["bond"]["request"], step=0)
+        self.act("incubate", archetype="INF-3", seed=1)
+        previous = json.loads(server.restore(self.key, self.save).dump())
+        del previous["vials"], previous["entities"][uid]["astral"], previous["egg"]["specimen"]["astral"]
+        payload = "v1:" + base64.urlsafe_b64encode(json.dumps(previous).encode()).decode()
+        self.save = payload + "." + server.signature(self.key, payload)
+        before = self.state
+        self.act("load")
+        self.assertEqual(before, self.state)
+        self.assertIsNone(self.state["entities"][uid]["astral"])
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="dragon")
+        self.act("distill", liquid="LIQ-002", dose=60, path=server.catalog()["astral"]["points"], seed=1)
+        self.assertEqual(self.state["vials"]["LIQ-002"], 40)
+        self.assertEqual(self.state["entities"][uid], before["entities"][uid])
+
     def test_seed_precision_powers_and_round_trip(self):
         uid = self.summon()
         again = self.summon(seed="42")
@@ -1049,6 +1128,16 @@ class HTTPTests(unittest.TestCase):
         for nodes in data["realms"].values():
             self.assertEqual(len(set(nodes)), 3)
             self.assertTrue(set(nodes) <= set(data["market"]))
+
+    def test_astral_crown_and_catalog_references(self):
+        data = json.loads(self.request("GET", "/api/catalog"))
+        self.assertEqual(data["astral"], {
+            "points": [[120, 265], [290, 750], [500, 135], [710, 750], [880, 265]],
+            "radius": 120, "target": 60, "minimum": 20, "limit": 300,
+            "liquids": ["LIQ-001", "LIQ-002"], "crystal": "MIN-002", "family": "REP-110",
+        })
+        self.assertEqual(next(r["pack"] for r in data["creatures"] if r["id"] == "REP-110"), "CORE")
+        self.assertEqual(next(r["rig"] for r in data["rigs"] if r["id"] == "REP-110"), "flying")
 
     def test_estate_catalog(self):
         data = json.loads(self.request("GET", "/api/catalog"))

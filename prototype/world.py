@@ -5,6 +5,7 @@ import json
 from affinity import invoke_affinity
 from simulation import Genome
 from anatomy import resolve, MODULES
+import astral
 import bonds
 from wing import ROOMS, WING, adjacent, new_scout, new_wing, patrol_step, relocate, valid_wing, yield_quantity
 from estate import (
@@ -43,6 +44,7 @@ CONTRACTS = {
     "warden": ("Veilleur des seuils", "Isoler et sceller une faille persistante dans une cellule.", 1, 40),
     "architect": ("Architecte de verre", "Récolter une orchidée de verre dans le vivarium de l’aile.", 1, 45),
     "bond": ("À l’unisson", "Répondre aux trois demandes d’un même résident au salon des murmures.", 1, 55),
+    "dragon": ("Le Dragon des failles", "Invoquer un dragon des failles au Creuset astral.", 1, 65),
 }
 
 @dataclass
@@ -72,6 +74,7 @@ class Entity:
     activity_until: int = 0
     egg_seed: str | None = None
     echo_of: str | None = None
+    astral: dict | None = None
 
     @classmethod
     def restore(cls, row):
@@ -185,6 +188,7 @@ class World:
     scenario: str = "classic"
     wing: dict = field(default_factory=new_wing)
     bonds: dict = field(default_factory=dict)
+    vials: dict = field(default_factory=astral.empty_vials)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -454,6 +458,7 @@ class World:
             "warden": self.sealed,
             "architect": self.wing["harvests"],
             "bond": sum(bonds.bonded(record) for record in self.bonds.values()),
+            "dragon": sum(e.astral is not None for e in entities),
         }
         return [
             {"id": key, "title": title, "description": description,
@@ -896,6 +901,31 @@ class World:
         if enabled:
             self.outages[habitat] = 0
 
+    def distill(self, liquid, dose, path, seed):
+        if self.expedition is not None:
+            raise ValueError("Already exploring")
+        if "CORE" not in self.enabled_packs:
+            raise ValueError("Unavailable archetype")
+        genome, anatomy, personality, recipe = astral.distill(liquid, dose, path, seed)
+        crystal = astral.ASTRAL["crystal"]
+        remaining = self.vials[liquid] - dose
+        if self.inventory.get(crystal, 0) < 1:
+            raise ValueError("Missing astral crystal")
+        if remaining < 0 and self.inventory.get(liquid, 0) < 1:
+            raise ValueError("Missing astral vial")
+
+        uid = str(uuid4())
+        specimen = Entity(genome, anatomy=anatomy, personality=personality, astral=recipe)
+        if remaining < 0:
+            self.inventory[liquid] -= 1
+            remaining += 100
+        self.vials[liquid] = remaining
+        self.inventory[crystal] -= 1
+        self.entities[uid] = specimen
+        self._record("distill", f"Creuset astral · Dragon des failles · {dose} ml · Précision {recipe['score']} %.",
+                     entity=uid, liquid=liquid, dose=dose, score=recipe["score"])
+        return uid
+
     def summon(self, glyphs, ingredients, seed, *, experimental=False, archetype=None):
         specimen = self._prepare_specimen(glyphs, ingredients, seed, experimental, archetype)
         uid = str(uuid4())
@@ -1134,6 +1164,7 @@ class World:
         if isinstance(d.get("wing"), dict) and "scout" not in d["wing"]:
             d["wing"]["scout"] = new_scout()
         world = cls(**d)
+        astral.validate_dragons(world)
         if not valid_wing(world.wing, world.cycles):
             raise ValueError("Invalid glass wing")
         if (type(world.bonds) is not dict or not world.bonds.keys() <= world.entities.keys()

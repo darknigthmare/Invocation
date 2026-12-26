@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { dragonColors, makeDragon } from './dragon.js'
 
 const { PI, sin, cos } = Math
 const sides = [-1, 1]
@@ -59,11 +60,13 @@ function falloff() {
 }
 
 /** Independent, deterministic portrait/scene rig. Local +Z is the gaze axis. */
-export function createCreature(rig, seed = 0, anatomy = {}) {
+export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const random = randomSequence(seed)
   const spectral = rig === 'floating',
     avian = rig === 'flying'
+  const dragon = avian && family === 'REP-110'
   const palette =
+    (dragon ? (dragonColors[anatomy.palette] ?? dragonColors.ember) : null) ??
     palettes[anatomy.palette] ??
     (spectral
       ? palettes.verdigris
@@ -102,7 +105,7 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
     shader.uniforms.resonance = resonance
     shader.uniforms.phaseLight = phaseLight
     shader.uniforms.rimTint = { value: rim }
-    shader.uniforms.scaledSkin = { value: Number(scaled) }
+    shader.uniforms.scaledSkin = { value: scaled ? (dragon ? 2 : 1) : 0 }
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -117,7 +120,7 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
         + texture2D(bumpMap,st * .11).r * .23;
       float veins = (1.0-smoothstep(.26,.39,grain)) * .23;
       diffuseColor.rgb *= (.36 + grain * .85 - veins);
-      if (scaledSkin > .5) {
+      if (scaledSkin > .5 && (scaledSkin < 1.5 || st.x > 1.5)) {
         vec2 scales = st*vec2(24.,14.);
         scales.x += .5*mod(floor(scales.y),2.);
         vec2 uvScale = fract(scales)-.5;
@@ -1418,7 +1421,31 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
     amorphous: abyss,
     articulated_object: abyss,
   }
-  build[rig]()
+  if (dragon) {
+    group.name = 'Creature:REP-110'
+    feedingAnchor = makeDragon({
+      body,
+      anatomy,
+      moves,
+      pose,
+      joint,
+      bake,
+      panel,
+      orb,
+      jewel,
+      brooch,
+      glint,
+      eye,
+      gaze,
+      skin: hide,
+      dark: plate,
+      fire,
+      sail: palette[3],
+      light: palette[4],
+      gold: brass,
+      ivory: bone,
+    })
+  } else build[rig]()
 
   // The particles are local to the moving snout so that every ration
   // reaches its target even during a nod or a turn towards the player.

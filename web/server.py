@@ -19,6 +19,7 @@ DATA = WEB.parent / "data"
 sys.path.insert(0, str(WEB.parent / "prototype"))
 from alchemy import RECIPES, experimental_recipes
 from anatomy import MODULES
+from astral import ASTRAL
 from cli import G, new_world
 from economy import BUILD_COST
 from estate import (
@@ -69,6 +70,7 @@ def catalog():
         "crypt": CRYPT,
         "breach": BREACH,
         "wing": WING,
+        "astral": ASTRAL,
     }
 
 
@@ -138,6 +140,12 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Invalid astral liquid": "Choisissez l’ichor primordial ou l’essence ectoplasmique.",
+    "Invalid astral dose": "Versez une dose entière de 20 à 100 ml.",
+    "Invalid astral path": "Tracez la couronne dans le cadre avec 5 à 300 points.",
+    "Incomplete astral crown": "Passez par les cinq jalons dans l’ordre, dans un sens ou dans l’autre.",
+    "Missing astral crystal": "Il manque un cristal abyssal.",
+    "Missing astral vial": "Le fond de fiole ne suffit pas. Procurez-vous un flacon du liquide choisi.",
     "Unknown bond partner": "Choisissez un spécimen de la demeure.",
     "Invalid charm": "Choisissez la lune, la plume ou le soleil.",
     "Stale offering": "Cette demande a changé. Écoutez le nouveau murmure.",
@@ -317,7 +325,7 @@ def perform(world, action, args):
         return world.unlock_market()
     if action == "hatch":
         return world.hatch()
-    if action in ("summon", "hybridize", "incubate"):
+    if action in ("summon", "hybridize", "incubate", "distill"):
         seed = args.get("seed")
         if isinstance(seed, str) and re.fullmatch(r"-?[0-9]{1,20}", seed):
             seed = int(seed)
@@ -327,6 +335,8 @@ def perform(world, action, args):
             return world.hybridize(args["first"], args["second"], seed)
         if action == "incubate":
             return world.incubate(args["archetype"], seed)
+        if action == "distill":
+            return world.distill(args["liquid"], args["dose"], args["path"], seed)
         ingredients = args["ingredients"]
         glyphs = args.get("glyphs", G)
         if not isinstance(ingredients, dict) or not isinstance(glyphs, list):

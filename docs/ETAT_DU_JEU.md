@@ -1,10 +1,10 @@
 # Abyssarium · Où en est la bible du jeu ?
 
-**Version web 0.9.0 · Le Salon des murmures.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
+**Version web 0.10.0 · Le Dragon des failles.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
 
 ## Un parcours pour découvrir les nouveautés
 
-Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va changer pendant son absence. Douze décisions permettent de tester cette idée dans une partie neuve.
+Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va changer pendant son absence. Treize décisions permettent de tester cette idée dans une partie neuve.
 
 1. **Profiter de la nuit.** Dans le menu, choisir **La demeure → Serre**. À 18 h, planter un lys de lune. Il fleurira à 22 h. Dans l’atelier, forger et équiper le Sablier des Veilles avec le stock initial. Planter un deuxième lys à la même heure. Après trois heures d’attente, celui-ci est prêt. Le premier a encore besoin d’une heure.
 2. **Protéger un résident.** Invoquer un diablotin et le transférer dans l’enclos physique. Dans une cellule vide, installer un relais, couper le courant et avancer de trois heures. Le registre date la remise sous tension. Sans relais, la même panne dans une cellule occupée peut provoquer une évasion. Il faut réalimenter puis reconfiner le résident.
@@ -24,16 +24,18 @@ Le joueur peut s’absenter du sanctuaire à condition de prévoir ce qui va cha
 
 12. **Interpréter à deux.** Avec **D** dans le salon, partager le clavier. Dans la première garde, le fantôme cherche du réconfort. J1 choisit le soleil avec **3**, J2 répond par le calme avec **←**. Si les choix concordent, le résident reçoit une seule proposition.
 
-Les douze repères du plan sont des accès rapides. Les stations du sanctuaire partagent la même salle. La serre, la crypte, le comptoir, la galerie, l’aile et le salon disposent de leurs propres espaces 3D. Les [commandes, recettes et délais](../web/README.md) servent de guide pour cette édition.
+13. **Changer la naissance d’un dragon.** Avec **Y**, ouvrir le [Creuset astral](systems/CRUCIBLE.md). Incliner la fiole et relâcher à 60 ml. Relier les cinq étoiles de gauche à droite. Après l’invocation, encaisser 65 crédits et bâtir une volière pour 100 crédits. De retour au Creuset, choisir **Reproduire** et verser les 40 ml restants. Inverser le tracé. Comparer les tailles et les queues des deux dragons dans le grimoire.
+
+Les treize repères du plan sont des accès rapides. Les stations du sanctuaire partagent la même salle. La serre, la crypte, le comptoir, la galerie, l’aile, le salon et le Creuset disposent de leurs propres espaces 3D. Les [commandes, recettes et délais](../web/README.md) servent de guide pour cette édition.
 
 ## Ce qui fonctionne et ce qui reste à approfondir
 
 | Priorité et système | Disponible dans le jeu | Prochaine preuve attendue |
 | --- | --- | --- |
-| P0 · Manipulation | Fiole en main, balance à deux plateaux, pesée interrompue, validation du dosage et coffre à ouvrir. | Incliner le récipient librement, interrompre un versement et récupérer le contenu restant. |
-| P0 · Tracé | Trois sceaux, geste continu ou interrompu, saisie clavier, repère de reprise et sauvegarde du brouillon. | Reconnaître des formes libres et mesurer la précision. La géométrie dessinée ne change pas encore le génome. |
-| P0 · Invocation | Cible choisie ou affinités, stabilité estimée, génome versionné et manifestation lumineuse. | Relier la précision, l’ordre et la contamination au résultat avec une nouvelle version du générateur, sans modifier les anciens individus. |
-| P0 · Créatures | Huit morphologies procédurales animées. Besoins, comportements, mémoire, nom, notes, transfert et photo. Huit morphologies suivent un talisman. Les trois têtes du cerbère partagent une cible. Le portrait complète la comparaison à taille réelle. | Donner un effet visible à chaque trait, puis vérifier les intersections, les appuis et les transitions sur des tailles extrêmes. |
+| P0 · Manipulation | Balance, coffre et fiole inclinable au Creuset. Versement interrompu, correction au millilitre et fond de fiole conservé par liquide. | Étendre les gestes aux mélanges et à la récupération après une chute. |
+| P0 · Tracé | Trois sceaux du cercle et couronne à cinq étoiles au Creuset. Reprise, précision, deux sens et aide au clavier. | Distinguer plusieurs motifs à main levée et reconnaître des tracés déformés sans repères. |
+| P0 · Invocation | Cible ou affinités au cercle. Au Creuset, dose, sens, liquide et classe de précision déterminent le génome v6 du dragon. | Tester la contamination dans une autre recette et préserver la reproductibilité des anciennes. |
+| P0 · Créatures | Huit morphologies animées, trois têtes du cerbère, ailes et queue du dragon. Besoins, mémoire, nom, notes, transfert et portrait. | Vérifier les intersections, les appuis et les transitions sur des tailles extrêmes. |
 | P0 · Confinement | Deux cellules initiales, nouvelles cellules par morphologie, climat, alimentation, contamination et reconfinement. Rappel au cercle par lien individuel. Trois résidents visibles dans des cellules séparées. | Faire traverser le sas à chaque silhouette en conservant ses appuis et son volume. |
 | P0 · Conservation | Sauvegarde automatique, trois manuelles, état précédent et transfert de parties autonomes par fichier avec aperçu. | Tester une interruption réelle pendant l’écriture et un transfert entre appareils physiques. |
 | P1 · Incidents surnaturels | Failles par cellule, avertissement de trois heures, choc unique, isolement manuel et sceau persistant. | Détecter une imitation par deux indices indépendants et conserver le diagnostic dans le registre. |
@@ -43,7 +45,7 @@ Les douze repères du plan sont des accès rapides. Les stations du sanctuaire p
 | P1 · Incubation et nurserie | Un œuf à la fois, trois espèces, maturation selon les heures de jour et de nuit, inspection 3D et éclosion manuelle. | Tester une nurserie à plusieurs places avec des espèces aux besoins opposés. |
 | P1 · Évolution | Mutation, hybridation, exploration des parents, ancêtres, enfants et échos. Comparaison 3D depuis une lignée. | Mesurer les transmissions, distinguer les traits acquis des traits hérités et dater les mutations. |
 | P1 · Crypte | Une empreinte par résident, trois anneaux, projection et restauration d’un écho doté de sa propre mémoire. | Étudier des empreintes archivées après le départ d’un résident et leur conservation à long terme. |
-| P1 · Progression | Dix études, seize contrats et six rangs. Le premier lot rangé rapporte 30 crédits. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
+| P1 · Progression | Dix études, dix-sept contrats et six rangs. La première distillation du dragon rapporte 65 crédits. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
 | P1 · Architecture modulaire | Maquette à trois pièces, seize plans connectés, éclairage commun, orchidée et veine mobile. | Ajouter un quatrième module et éprouver les circulations avec plusieurs occupants. |
 | P2 · Assistants et défense | Myr franchit les ponts et isole une faille par heure. Sa ronde reprend après une coupure. | Laisser le joueur régler ses priorités et tester plusieurs assistants sur la même alerte. |
 | P2 · Automatisation | Distributeur, purificateur et relais par cellule. Horloge commune et registre des 64 derniers événements. | Autoriser des seuils configurables et simuler plusieurs incidents concurrents avec priorité aux résidents en danger. |
@@ -58,6 +60,8 @@ Les 358 archétypes du catalogue, dont 212 du noyau, partagent huit modèles de 
 Les vingt systèmes suivis disposent chacun d’au moins un parcours jouable. Cette liste regroupe les priorités du prototype. La production des modèles individuels, les interactions libres, la personnalisation des parties, le jeu en réseau et la campagne complète restent à développer.
 
 ## Qualité visuelle et validation
+
+Le Creuset domine une vallée de nuit entre deux têtes de dragon. La fiole tourne autour d’un réservoir sphérique dont la surface reste horizontale. Un filet rejoint la coupe qui descend à la manifestation. Le dragon possède un cou, une mâchoire, deux ou quatre ailes et une queue à sept articulations. Le joueur peut le faire pivoter et conserver un cliché sans interface. La verse et les membranes utilisent une animation paramétrique. La dynamique des fluides et la portance des ailes restent à étudier.
 
 Le Salon des murmures place le résident devant un vitrail ailé entre deux bibliothèques. La lune, la plume et le soleil sont des objets 3D déplaçables. L’orientation de la tête, les pupilles ou la boussole du spectre révèlent ce qui attire son attention. Un refus provoque un recul et un accord un rapprochement. Le joueur peut isoler le visage dans le viseur.
 

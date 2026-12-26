@@ -33,6 +33,14 @@ export function compare(hud, scene, onExit, selection = []) {
     const rows = [
       ['Famille', (e) => e.genome.family],
       ['Morphologie', (e) => species[e.genome.rig]],
+      ...(portraits.some((e) => e.astral)
+        ? [
+            ['Liquide', (e) => (e.astral ? g.byId[e.astral.liquid].name : '—')],
+            ['Dose', (e) => (e.astral ? e.astral.dose + ' ml' : '—')],
+            ['Couronne', (e) => (e.astral ? (e.astral.direction === 'forward' ? '1 → 5' : '5 → 1') : '—')],
+            ['Précision', (e) => (e.astral ? e.astral.score + ' %' : '—')],
+          ]
+        : []),
       ['Stabilité', (e) => Math.round(e.genome.stability * 100) + ' %'],
       ...fields.map((field) => [traits[field], (e) => values[e.anatomy[field]] ?? e.anatomy[field] ?? '—']),
       ['Tempérament', (e) => personality[e.personality]],

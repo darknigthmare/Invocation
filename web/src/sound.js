@@ -4,6 +4,7 @@ let ctx,
   wind,
   place = 'hall'
 const acoustics = {
+  crucible: [504, 0.12, 2.4, 1090],
   whisper: [368, 0.083, 1.8, 644],
   wing: [488, 0.082, 1.48, 1070],
   gallery: [211, 0.12, 1.32, 830],
@@ -55,6 +56,7 @@ function noise(seconds, frequency, amount, loop = false) {
 export function sound(event) {
   if (!ctx) return
   const [freq, time, amp] = {
+    splash: [490 + Math.random() * 180, 0.13, 0.048],
     bridge: [132, 0.83, 0.2],
     latch: [218, 0.38, 0.15],
     rupture: [103, 1.1, 0.2],
@@ -70,6 +72,7 @@ export function sound(event) {
   if (event === 'ritual') noise(3, 1200, 0.6)
   if (event === 'portal') noise(2.4, 650, 0.63)
   if (event === 'gem') noise(0.28, 2600, 0.17)
+  if (event === 'splash') noise(0.34, 1620, 0.17)
   if (event === 'bridge') {
     noise(0.18, 1940, 0.33)
     noise(0.95, 220, 0.64)

@@ -9,6 +9,12 @@ Recherche → commandes → préparation physique → construction libre du cerc
 Saisir, tourner, ouvrir, verser, peser, broyer, mélanger, chauffer, distiller, filtrer, fermenter, sécher, cristalliser, imprégner, tracer, allumer, assembler, transporter, nettoyer, photographier. Chutes, casse, contamination et quantité influencent les résultats. Pochoirs et assistance déblocables.
 ## Demeure
 Départ : salle rituelle, atelier, réserve, bureau, deux cellules. Extensions : salle secondaire, bibliothèque, bestiaire, confinement, nurserie, vivarium, chambre spectrale, observation, laboratoire anatomique, mutation, fusion, crypte, portails, chambre personnelle, serre, purification, incinérateur, archives, trophées, chambre interdite, sous-sol vivant. Modules spécialisés : réanimation, recomposition, sanctuaire abyssal, labyrinthe, donjon, palais infernal, incubation, biomécanique, rêves, aquarium, gravité variable, miroirs, possession, mycélium, pactes, observatoire, reliques, ascension, quarantaine. Aménagement des murs, sols, lumières, portes, mobilier, cellules, capteurs, couloirs et extensions. Regrouper les fonctions dans des pièces modulaires pour maîtriser le périmètre.
+### Le Creuset astral
+
+Le joueur revient sur la terrasse pour vérifier une hypothèse. Si la même couronne est tracée de droite à gauche, que devient la queue du dragon ? Le [Creuset](systems/CRUCIBLE.md) permet de changer un seul facteur, de relire la recette et de comparer deux individus. Une main peu précise peut produire un dragon à deux ailes. Le tracé guidé ouvre les mêmes possibilités aux personnes qui préfèrent jouer au clavier. Le temps automatique s’arrête pendant cette manipulation.
+
+Le dragon rejoint ensuite le cycle ordinaire de la demeure. Le joueur peut lui construire une volière, observer ses besoins, lui offrir un talisman et conserver son portrait. L’ouverture de plusieurs chemins d’invocation pour les autres familles et les accidents de manipulation restent des objectifs de conception.
+
 ### Le Salon des murmures
 
 Dans le [salon](systems/WHISPERS.md), chaque résident exprime un besoin selon son état et sa personnalité. Le joueur déplace un talisman et observe son regard. La confiance facilite les retrouvailles après une évasion. Un lien chargé permet de rappeler l’individu au cercle une fois. Le joueur doit ensuite trouver un habitat alimenté.

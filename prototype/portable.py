@@ -64,7 +64,7 @@ def safe_tree(value, depth=0):
 def specimen(entity, rigs, rooms):
     g = entity.genome
     check(rigs[g.family] == g.rig and count(g.seed, 2**64 - 1))
-    check(count(g.version, 5) and g.version and type(g.stability) in (int, float) and 0 <= g.stability <= 1)
+    check(count(g.version, 6) and g.version and type(g.stability) in (int, float) and 0 <= g.stability <= 1)
     check(entity.habitat is None or g.rig in rooms[entity.habitat])
     check(type(entity.escaped) is bool and not (entity.escaped and entity.habitat))
     check(re.fullmatch(r"[\w ’'-]{0,32}", entity.name))
@@ -102,6 +102,7 @@ def validate_world(w, catalog):
     choices(w.claimed, CONTRACTS)
     check("architect" not in w.claimed or w.wing["harvests"] > 0)
     check("bond" not in w.claimed or any(bonded(record) for record in w.bonds.values()))
+    check("dragon" not in w.claimed or any(e.astral is not None for e in w.entities.values()))
     choices(w.relics, RELICS)
     check(w.equipped is None or w.equipped in w.relics)
     packs = manifest()
@@ -207,10 +208,16 @@ def import_world(raw, catalog):
     safe_tree(tree)
     world = World.load(raw)
     canonical = world.dump()
-    if "bonds" not in tree or "wing" not in tree or "scout" not in tree["wing"]:
+    if "vials" not in tree or "bonds" not in tree or "wing" not in tree or "scout" not in tree["wing"]:
         # Compare with the original canonical layout before new defaults.
         # A partial block of missing fields still fails validation.
         legacy = json.loads(canonical)
+        if "vials" not in tree:
+            del legacy["vials"]
+            for row in legacy["entities"].values():
+                del row["astral"]
+            if legacy["egg"]:
+                del legacy["egg"]["specimen"]["astral"]
         if "bonds" not in tree:
             del legacy["bonds"]
         if "wing" not in tree:

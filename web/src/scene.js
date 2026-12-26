@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { createMyr } from './myr.js'
+import { createCrucible } from './crucible-view.js'
 import { createWhisperView } from './whisper-view.js'
 import { createWingView } from './wing-view.js'
 import { wingView } from './wing.js'
@@ -72,6 +73,26 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     daylight = 0.5
   const inGarden = () => game.place === 'garden'
   const inCrypt = () => game.place === 'crypt'
+  let crucible
+  const inCrucible = () => game.place === 'crucible'
+  function enterCrucible() {
+    clearProjection()
+    clear()
+    crucible ??= createCrucible()
+    game.place = mode = focus = 'crucible'
+    const { uid } = game.form.astral
+    if (uid) game.uid = uid
+    offering.drop()
+    ambience('crucible')
+    crucible.resize(camera.aspect)
+    syncCrucible()
+    onFocus(focus)
+  }
+  function syncCrucible() {
+    const a = game.form.astral
+    crucible?.sync(a, game.state.entities[a.uid])
+    dirty = true
+  }
   let salon
   const inSalon = () => game.place === 'whisper'
   let wing, myr
@@ -154,6 +175,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     studio?.resize(camera.aspect)
     gallery?.resize()
     salon?.resize(camera.aspect)
+    crucible?.resize(camera.aspect)
     wing?.resize(camera.aspect)
     myr?.resize()
     camera.fov = Math.min(86, 62 / Math.min(1, camera.aspect ** 0.55))
@@ -309,7 +331,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   joystick.onpointermove = moveStick
   joystick.onlostpointercapture = clear
   function move(dt, raw = dt) {
-    if (inWing() || inSalon()) return
+    if (inWing() || inSalon() || inCrucible()) return
     const key = (k) => Number(keys.has(k))
     const dx = key('KeyD') - key('KeyA') + stick.x,
       dz = key('KeyS') - key('KeyW') + stick.z
@@ -539,6 +561,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
         source.genome.rig,
         Number(BigInt(source.genome.seed) % 4294967296n),
         source.anatomy,
+        source.genome.family,
       )
       projection.group.position.y = 0.21
       projection.group.scale.setScalar(Math.min(1, 108 / (source.anatomy.scale_percent || 100)))
@@ -592,6 +615,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     changeWorld()
   }
   function showCreature() {
+    if (inCrucible()) return syncCrucible()
     if (inSalon()) return syncSalon()
     if (inWing()) return syncWing()
     if (inGallery()) {
@@ -610,7 +634,12 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
         beast = null
       }
       if (enabled) {
-        beast = createCreature(e.genome.rig, Number(BigInt(e.genome.seed) % 4294967296n), e.anatomy)
+        beast = createCreature(
+          e.genome.rig,
+          Number(BigInt(e.genome.seed) % 4294967296n),
+          e.anatomy,
+          e.genome.family,
+        )
         if (e.echo_of) beast.resonance.value = 0.29
         scene.add(beast.group)
       }
@@ -646,6 +675,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const cinematic =
       settings.cinema && (settings.quality === 'auto' ? auto : Number(settings.quality)) > 0.55
     if (studio) return optics.render(studio.scene, studio.camera, cinematic, 0.115)
+    if (inCrucible()) return optics.render(crucible.scene, crucible.camera, cinematic, 0.105)
     if (inSalon()) return optics.render(salon.scene, salon.camera, cinematic, 0.095)
     if (inWing() && myr.detail) return optics.render(myr.scene, myr.camera, cinematic, 0.12)
     if (inWing()) return optics.render(wing.scene, wing.camera, cinematic, 0.095)
@@ -672,7 +702,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -685,7 +715,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (
       !settings.motion &&
       !dirty &&
-      (inSalon() || inWing() || inDepot() || inGallery() || relicId === 'balance') &&
+      (inCrucible() || inSalon() || inWing() || inDepot() || inGallery() || relicId === 'balance') &&
       !keys.size &&
       !stick.x &&
       !stick.z
@@ -738,6 +768,11 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     } else if (!paused) move(dt, raw)
     if (rift) {
       rift.update(t, dt)
+      renderWorld()
+      return
+    }
+    if (inCrucible()) {
+      crucible.update(t, dt, settings.motion)
       renderWorld()
       return
     }
@@ -798,6 +833,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       traveller = null
     }
     daylight = game.state.clock.daylight
+    if (inCrucible()) return enterCrucible()
     if (inSalon()) return enterWhisper()
     if (inWing()) return enterWing()
     if (inGallery()) return enterGallery()
@@ -836,6 +872,12 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     inspectMyr(value) {
       if (!myr) return
       myr.inspect(value)
+      dirty = true
+    },
+    enterCrucible,
+    crucibleGesture(value) {
+      if (!inCrucible()) return
+      crucible.gesture(value)
       dirty = true
     },
     enterWhisper,
@@ -927,6 +969,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       rings.length = 0
       myr?.dispose()
       myr = null
+      crucible?.dispose()
+      crucible = null
       salon?.dispose()
       salon = null
       wing?.dispose()

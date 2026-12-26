@@ -2,6 +2,10 @@
 
 Experimental C++ project targeting UE 5.6. Requires Unreal Engine and its supported C++ toolchain. Open Abyssarium.uproject and generate/build project files. Compilation has not yet been verified. No maps, meshes, Blueprint assets or playable pawn are supplied.
 
+## Creuset astral
+
+Le [guide du Creuset](CRUCIBLE.md) décrit les deux nœuds Blueprint proposés et les essais reproductibles du calcul C++17. La prévisualisation lit le stock, évalue le tracé et annonce les soldes. Les 16 581 comparaisons hors moteur ont réussi. L’intégration dans l’éditeur et la manifestation du dragon restent à vérifier ou à réaliser.
+
 ## Migration contract
 Python remains the reference simulation until parity tests exist. Canonical catalogs remain in ../data. Preserve IDs, pack gates, versioned genomes and deterministic test vectors. Do not assume Python random and Unreal random produce identical results. Export a versioned portable seed algorithm before migrating generation.
 

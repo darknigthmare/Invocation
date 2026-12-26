@@ -3,6 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
+from astral import ASTRAL
 from cli import G, new_world
 from estate import EGGS
 from economy import market_catalog
@@ -201,6 +202,89 @@ class PortableTests(unittest.TestCase):
             self.reject()
         w.bonds = {self.key: record}
         w.claimed.append("bond")
+        self.reject()
+
+    def test_legacy_09_recipe_migration_handles_eggs_bonds_and_partial_new_fields(self):
+        w = self.world
+        w.transfer(self.key, "physical")
+        w.offer(self.key, w.bond_status(self.key)["request"], 0)
+        w.inventory.update(EGGS["SPE-1"]["ingredients"])
+        w.incubate("SPE-1", -(2**63))
+        previous = json.loads(w.dump())
+        del previous["vials"], previous["entities"][self.key]["astral"]
+        with self.assertRaises(ValueError):
+            import_world(json.dumps(previous, sort_keys=True), CATALOG)
+        del previous["egg"]["specimen"]["astral"]
+        revived = import_world(json.dumps(previous, sort_keys=True), CATALOG)
+        self.assertEqual(revived.dump(), w.dump())
+        revived.inventory.update({"MIN-002": 1, "LIQ-001": 1})
+        revived.distill("LIQ-001", 60, ASTRAL["points"], 42)
+        self.assertEqual(import_world(revived.dump(), CATALOG).vials["LIQ-001"], 40)
+
+    def test_astral_transfer_validates_inputs_output_and_partial_vials(self):
+        w = self.world
+        w.claimed.append("dragon")
+        self.reject()
+        w.claimed.clear()
+        w.inventory.update({"MIN-002": 2, "LIQ-001": 1})
+        uid = w.distill("LIQ-001", 60, ASTRAL["points"], 2**64 - 1)
+        w.claim("dragon")
+        e = w.entities[uid]
+        recipe = e.astral
+        vials = w.vials
+        for invalid in (None, {}, {"LIQ-001": 40}, {**vials, "extra": 0},
+                        {**vials, "LIQ-001": 39}, {**vials, "LIQ-001": 40.0},
+                        {**vials, "LIQ-002": 100}, {**vials, "LIQ-002": False}):
+            w.vials = invalid
+            self.reject()
+        w.vials = vials
+        for key in recipe:
+            e.astral = recipe.copy()
+            del e.astral[key]
+            self.reject()
+        for field, value in (("seed", 42), ("seed", "42"), ("seed", "18446744073709551616"),
+                             ("liquid", "LIQ-002"), ("dose", 40), ("dose", 60.0),
+                             ("grade", 2), ("grade", 3.0), ("score", 99), ("score", 100.0),
+                             ("path", recipe["path"][::-1]), ("path", recipe["path"][:-1]),
+                             ("direction", "reverse"), ("family", "REP-110")):
+            e.astral = {**recipe, field: value}
+            self.reject()
+        e.astral = None
+        self.reject()
+        e.astral = recipe
+        w.entities[self.key].astral = recipe
+        self.reject()
+        w.entities[self.key].astral = None
+        e.anatomy["wings"] = 2
+        self.reject()
+        e.anatomy["wings"] = 4
+        revived = self.round_trip()
+        revived.distill("LIQ-001", 40, ASTRAL["points"], 0)
+        self.assertEqual(revived.vials["LIQ-001"], 0)
+        self.assertEqual(revived.inventory["LIQ-001"], 0)
+        self.assertEqual(import_world(revived.dump(), CATALOG).dump(), revived.dump())
+
+    def test_astral_echo_import_keeps_original_mutations_and_rejects_duplicate_recipes(self):
+        w = self.world
+        w.inventory.update({"MIN-002": 1, "LIQ-001": 1})
+        uid = w.distill("LIQ-001", 60, ASTRAL["points"], 42)
+        w.build_habitat("Tour", "flying")
+        w.transfer(uid, "Tour")
+        w.mutate(uid, "eyes", 2)
+        w.attune(uid)
+        for ring, count in enumerate(w.crypt["target"]):
+            for _ in range(count):
+                w.turn_ring(ring, 1)
+        echo = w.restore_echo()
+        w.mutate(uid, "wings", 2)
+        self.round_trip()
+        w.entities[echo].astral = w.entities[uid].astral
+        self.reject()
+        w.entities[echo].astral = None
+        w.entities[echo].anatomy["tail"] = "feathered"
+        self.reject()
+        w.entities[echo].anatomy["tail"] = "spined"
+        w.entities[uid].mutations[-1]["after"] = 4
         self.reject()
 
     def test_wing_partial_growth_and_power_resume_after_transfer(self):
