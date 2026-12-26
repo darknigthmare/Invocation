@@ -1,24 +1,65 @@
-ABYSSARIUM — Édition web 0.1.0
+ABYSSARIUM — Édition web 0.2.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
-la structure des dossiers. Python 3.12 et un navigateur WebGL 2 récent
-sont nécessaires. Aucun paquet Python supplémentaire à installer.
+la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
+avec WebGL 2. Aucun paquet Python supplémentaire à installer.
 
-Windows
+Mise à jour depuis la version 0.1.0
+
+  Avant de lancer le jeu, arrêtez l’ancien serveur avec Ctrl+C.
+  Conservez l’ancienne installation et copiez son dossier caché
+  web/.runtime dans le dossier web de la nouvelle installation.
+  Gardez la clé web/.runtime/save.key privée. Préservez toute clé
+  existante qui servirait à d’autres parties.
+
+  Les parties sont stockées dans le navigateur. Utilisez le même profil,
+  le même protocole, le même hôte et le même port que précédemment.
+  Le navigateur distingue localhost de 127.0.0.1. Évitez la navigation
+  privée et conservez les données du site.
+
+Lancement sous Windows
+
   Double-cliquez sur Jouer.cmd ou exécutez py -3 -B web/server.py --open
 
-macOS et Linux
+Lancement sous macOS et Linux
+
   Depuis ce dossier, exécutez python3 -B web/server.py --open
 
 Gardez le terminal ouvert pendant la partie. Si le navigateur ne s’ouvre
 pas, copiez l’adresse affichée par le serveur dans le navigateur.
 Arrêtez le serveur avec Ctrl+C. Le jeu fonctionne en local, hors ligne.
 
-Choisissez Nouvelle partie, puis appuyez sur E devant le cercle.
-Activez Origine, Forme et Stabilité puis invoquez votre premier diablotin.
-Appuyez à nouveau sur E pour le transférer. Ouvrez les habitats avec 4.
-Les commandes détaillées sont accessibles par H ou le bouton d’aide.
+Première invocation
 
-Les sauvegardes dépendent du navigateur, de l’adresse du serveur et
-du fichier web/.runtime/save.key créé au premier démarrage. Gardez cette
-clé privée. Conservez le dossier si vous souhaitez reprendre votre partie.
+  Choisissez Nouvelle partie, puis appuyez sur E devant le cercle.
+  Activez Origine, Forme et Stabilité puis invoquez votre diablotin.
+  Appuyez à nouveau sur E pour le transférer dans l’enclos physique.
+  Ouvrez les habitats avec 4. Dans Soins, nourrissez-le et jouez
+  avec lui. Dans Identité, donnez-lui un nom et ajoutez
+  une note de terrain. Appuyez sur C après
+  avoir fermé le panneau pour encaisser la prime Première ration.
+
+Expéditions
+
+  Ouvrez le portail avec P et choisissez une des trois destinations.
+  Marchez vers les éclats ou appuyez sur E pour suivre la piste.
+  À portée, appuyez sur E pour recueillir un éclat. Pour le dernier,
+  sélectionnez chaque anneau et alignez les chiffres en haut avec
+  les flèches gauche et droite, ou choisissez Alignement assisté.
+  Validez avec Libérer l’éclat. Rentrez par le bouton Sanctuaire.
+  Les trois éclats rapportent 60 crédits au retour. Si vous rentrez
+  plus tôt, vous gardez les ingrédients déjà collectés.
+
+Commandes utiles
+
+  ZQSD ou WASD pour marcher, Maj pour courir, flèches ou glisser
+  pour regarder. E pour interagir. Touches 1 à 6 pour les salles.
+  J pour le grimoire, K pour les études, C pour les contrats.
+  F8 pour télécharger une photo PNG sans interface.
+  H pour l’aide, Échap pour la pause ou le retour. F2 pour ouvrir
+  les sauvegardes, y compris pendant une expédition. Une sauvegarde
+  automatique et trois emplacements manuels sont disponibles.
+
+Ce prototype utilise Three.js et la simulation Python. Les créatures
+partagent huit morphologies et seul le spécimen sélectionné est affiché.
+Le projet Unreal Engine 5.6 reste à valider séparément.

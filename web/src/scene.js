@@ -1,9 +1,12 @@
 import * as T from 'three'
 import { createOffering } from './offering.js'
+import { createPortal } from './portal.js'
+import { createRift } from './rift.js'
+import { navigateRift } from './navigation.js'
 import { createHall } from './hall.js'
 import { createCreature } from './creatures.js'
 import { game, settings } from './game.js'
-import { sound } from './sound.js'
+import { ambience, sound } from './sound.js'
 
 export function createScene(viewport, onFocus, onError) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
@@ -13,6 +16,12 @@ export function createScene(viewport, onFocus, onError) {
     camera = new T.PerspectiveCamera(62, 1, 0.04, 80)
   camera.rotation.order = 'YXZ'
   const hall = createHall(scene)
+  const portal = createPortal(scene)
+  const stations = [...hall.stations, { id: 'portal', x: 0, y: 2.75, z: 4.95, view: [0, 1.2] }]
+  let rift,
+    traveller,
+    portalPreview = false,
+    responding = 0
   const offering = createOffering(scene, camera)
   const { domElement: canvas } = renderer
   viewport.append(canvas)
@@ -35,6 +44,7 @@ export function createScene(viewport, onFocus, onError) {
     beast,
     signature,
     mode = 'ritual',
+    nextFrame,
     auto = 1,
     frames = 0,
     elapsed = 0
@@ -88,6 +98,7 @@ export function createScene(viewport, onFocus, onError) {
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   function pan(dx, dy) {
+    if (dx || dy) traveller?.cancel()
     const gain = 0.000065 * settings.sensitivity
     if (studying && beast) {
       beast.group.rotation.y += dx * gain * 2.7
@@ -128,7 +139,7 @@ export function createScene(viewport, onFocus, onError) {
   }
   joystick.onpointermove = moveStick
   joystick.onlostpointercapture = clear
-  function move(dt) {
+  function move(dt, raw = dt) {
     const key = (k) => Number(keys.has(k))
     const dx = key('KeyD') - key('KeyA') + stick.x,
       dz = key('KeyS') - key('KeyW') + stick.z
@@ -139,7 +150,9 @@ export function createScene(viewport, onFocus, onError) {
       1.47,
     )
     const length = Math.hypot(dx, dz)
-    if (length > 0.02) {
+    if (length > 0.02 || [...keys].some((k) => k.startsWith('Arrow'))) traveller?.cancel()
+    const assisted = traveller?.steer(Math.min(0.35, raw)) || 0
+    if (length > 0.02 || assisted > 0) {
       const theta = camera.rotation.y,
         c = Math.cos(theta),
         s = Math.sin(theta)
@@ -147,17 +160,24 @@ export function createScene(viewport, onFocus, onError) {
       const p = camera.position,
         x = p.x + (dx * c + dz * s) * velocity,
         z = p.z + (dz * c - dx * s) * velocity
-      if (hall.canWalk(x, p.z)) p.x = x
-      if (hall.canWalk(p.x, z)) p.z = z
+      const world = rift || hall
+      if (length > 0.02) {
+        if (world.canWalk(x, p.z)) p.x = x
+        if (world.canWalk(p.x, z)) p.z = z
+      }
       const previous = Math.floor(steps)
-      steps += velocity * length * 1.55
+      steps += (assisted + velocity * length) * 1.55
       if (Math.floor(steps) > previous) sound('step')
     }
     camera.position.y = 1.65 + (settings.motion && length > 0.02 ? Math.sin(steps * Math.PI) * 0.032 : 0)
+    if (traveller) {
+      traveller.hud()
+      return
+    }
     camera.getWorldDirection(ahead)
     let id = '',
       best = -1
-    for (const a of hall.stations) {
+    for (const a of stations) {
       ray.set(a.x, a.y, a.z).sub(camera.position)
       const distance = ray.length(),
         weight = ray.normalize().dot(ahead)
@@ -197,7 +217,7 @@ export function createScene(viewport, onFocus, onError) {
     clear()
     dirty = true
     mode = id
-    const a = hall.stations.find((s) => s.id === id)
+    const a = stations.find((s) => s.id === id)
     const [x, z] = id === 'habitat' ? [4.28, -3] : a.view
     camera.position.set(x, 1.65, z)
     camera.lookAt(
@@ -208,12 +228,40 @@ export function createScene(viewport, onFocus, onError) {
     focus = ''
     move(0)
   }
+  // The held vial belongs to the camera in the hall. When rendering the
+  // separate expedition scene Three.js won't update that parent chain.
+  function renderWorld() {
+    if (rift) camera.updateMatrixWorld()
+    renderer.render(rift?.scene || scene, camera)
+  }
+  async function photograph() {
+    const ratio = renderer.getPixelRatio()
+    // Keep fine detail even in Performance mode. Cap the export at 4 MP.
+    const exportRatio = Math.min(Math.sqrt(4000000 / (innerWidth * innerHeight)), Math.max(1, ratio))
+    let snapshot
+    try {
+      if (exportRatio !== ratio) renderer.setPixelRatio(exportRatio)
+      renderWorld()
+      snapshot = new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+    } finally {
+      if (exportRatio !== ratio) renderer.setPixelRatio(ratio)
+      dirty = true
+    }
+    const blob = await snapshot
+    if (!blob) throw Error('Impossible de créer la photo.')
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `Abyssarium-${rift ? game.theme : studying ? game.entity.genome.family : 'sanctuaire'}-${Date.now()}.png`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+  }
   function frame(ms) {
     if (!running) return
-    requestAnimationFrame(frame)
+    nextFrame = requestAnimationFrame(frame)
     if (document.hidden) return
-    const raw = (ms - last) / 1000
-    if (paused && !dirty) return
+    const raw = Math.max(0, (ms - last) / 1000)
+    if (paused && !dirty && !(portalPreview && settings.motion) && responding <= ms) return
+    if (paused && !dirty && raw < 0.045) return
     dirty = false
     last = ms
     if (settings.quality === 'auto' && auto > 0.55 && !paused) {
@@ -232,7 +280,13 @@ export function createScene(viewport, onFocus, onError) {
     if (studying && beast) {
       const offset = (Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2
       beast.group.rotation.y += offset
-    } else if (!paused) move(dt)
+    } else if (!paused) move(dt, raw)
+    if (rift) {
+      rift.update(t, dt)
+      renderWorld()
+      return
+    }
+    portal.update(t, settings.motion ? dt : 1, game.theme)
     magic = Math.max(0, magic - raw * 0.42)
     spawn = Math.min(1, spawn + raw * 0.88)
     lamp.intensity = magic * 14
@@ -243,10 +297,57 @@ export function createScene(viewport, onFocus, onError) {
       beast.group.scale.setScalar(settings.motion ? T.MathUtils.smoothstep(spawn, 0, 1) : 1)
       beast.update(t, dt, game.entity.behavior)
     }
-    renderer.render(scene, camera)
+    renderWorld()
+  }
+  function changeWorld() {
+    clear()
+    if (rift) {
+      rift.dispose()
+      rift = null
+      traveller = null
+    }
+    const trip = game.state.expedition
+    ambience(trip?.theme)
+    camera.far = trip ? 350 : 80
+    camera.updateProjectionMatrix()
+    if (trip) {
+      game.theme = trip.theme
+      mode = 'expedition'
+      offering.drop()
+      rift = createRift(trip.theme)
+      traveller = navigateRift(T, rift, camera, (id) => {
+        focus = id
+        onFocus(id)
+      })
+    } else {
+      game.pose = null
+      showCreature()
+      visit(game.entity?.habitat ? 'habitat' : 'ritual')
+      offering.hold(game.held)
+    }
+    dirty = true
   }
   return {
     visit,
+    photograph,
+    changeWorld,
+    previewPortal(value) {
+      portalPreview = value
+      dirty = true
+      if (value && !settings.motion) portal.update(t, 2, game.theme)
+    },
+    trail() {
+      traveller?.toggle()
+    },
+    refreshRift(index) {
+      if (settings.motion) rift.collect(index)
+      traveller.refresh()
+      dirty = true
+    },
+    react() {
+      responding = performance.now() + 2400
+      dirty = true
+    },
     resize,
     showCreature,
     offering,
@@ -269,20 +370,23 @@ export function createScene(viewport, onFocus, onError) {
     },
     start() {
       resize()
-      showCreature()
-      visit(game.entity?.habitat ? 'habitat' : 'ritual')
+      changeWorld()
       spawn = 1
       if (!running) {
         running = true
         last = performance.now()
-        requestAnimationFrame(frame)
+        nextFrame = requestAnimationFrame(frame)
       }
     },
     stop() {
       running = false
+      ambience()
+      cancelAnimationFrame(nextFrame)
       clear()
     },
     pause(value, shift = false) {
+      portalPreview = false
+      responding = 0
       paused = value
       last = performance.now()
       clear()

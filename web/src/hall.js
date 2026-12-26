@@ -17,6 +17,7 @@ function canWalk(x, z) {
     Z = Math.abs(z)
   if (X > 7.05 || Z > 5.65) return false
   if (X > 4.04 && (Z < 0.78 || Z > 5.22)) return false
+  if (z > 4.65 && X < 1.9) return false
   if (Z > 4.82 && (X < 2.1 || X > 2.65)) return false
   if (Math.hypot(X - 2.46, Z - 2.02) < 0.62) return false
   return true

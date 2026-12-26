@@ -82,17 +82,23 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
   bump.minFilter = T.LinearMipMapLinearFilter
   bump.generateMipmaps = true
   bump.needsUpdate = true
+  const scaled = anatomy.surface === 'scaled' || anatomy.surface === 'chitin'
+  const translucent = spectral || anatomy.surface === 'crystal' || anatomy.surface === 'spectral'
+  const rim = new T.Color(fire).lerp(new T.Color(0x82c9f8), 0.64).multiplyScalar(translucent ? 0.91 : 0.39)
   const surface = new T.MeshStandardMaterial({
     vertexColors: true,
     side: T.DoubleSide,
-    roughness: metallic ? 0.32 : 0.57,
+    roughness: metallic ? 0.32 : translucent ? 0.24 : scaled ? 0.41 : 0.57,
     metalness: metallic ? 0.55 : 0.13,
     bumpMap: bump,
     bumpScale: anatomy.surface === 'smooth' ? 0.0004 : 0.0017,
   })
   // Preserve the silhouette against dark walls even away from the braziers.
   surface.onBeforeCompile = (shader) => {
+    shader.uniforms.rimTint = { value: rim }
+    shader.uniforms.scaledSkin = { value: Number(scaled) }
     shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 rimTint;\nuniform float scaledSkin;')
       .replace(
         '#include <color_fragment>',
         `
@@ -102,13 +108,20 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
         + texture2D(bumpMap,st * .11).r * .23;
       float veins = (1.0-smoothstep(.26,.39,grain)) * .23;
       diffuseColor.rgb *= (.36 + grain * .85 - veins);
+      if (scaledSkin > .5) {
+        vec2 scales = st*vec2(24.,14.);
+        scales.x += .5*mod(floor(scales.y),2.);
+        vec2 uvScale = fract(scales)-.5;
+        float lip = abs(uvScale.y-.37+1.6*uvScale.x*uvScale.x);
+        diffuseColor.rgb *= .83+.51*smoothstep(.15,.55,uvScale.y)-.41*(1.-smoothstep(.015,.1,lip));
+      }
     `,
       )
       .replace(
         '#include <opaque_fragment>',
         `
       float edge = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
-      outgoingLight += diffuseColor.rgb * 0.25 + vec3(0.13,0.20,0.29) * edge;
+      outgoingLight += diffuseColor.rgb * 0.25 + rimTint * edge;
       #include <opaque_fragment>
     `,
       )
@@ -138,6 +151,32 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
   group.name = 'Creature:' + rig
   group.add(shadow)
   const moves = []
+  // Independent channels let a current gesture finish naturally when the
+  // simulation switches behaviour (e.g. feeding straight after a patrol).
+  const pose = {
+    bored: 0,
+    sleeping: 0,
+    resting: 0,
+    agitated: 0,
+    hiding: 0,
+    patrolling: 0,
+    exploring: 0,
+    hungry: 0,
+    feeding: 0,
+    playing: 0,
+    friendly: 0,
+  }
+  const channels = Object.keys(pose)
+  const gazeTarget = new T.Vector3()
+  let eyeYaw = 0,
+    eyePitch = 0,
+    stride = 0,
+    pace = 0,
+    fatigue = 0,
+    chew = 0,
+    focus = 0
+  let observer, feedingAnchor
+
   function joint(parent, x = 0, y = 0, z = 0) {
     const g = new T.Group()
     g.position.set(x, y, z)
@@ -317,8 +356,22 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
         }
       }
       orb(g, black, 0, -0.053, 0.34, 0.068, 0.045, 0.041)
-      orb(g, plate, 0, -0.152, 0.189, 0.086, 0.041, 0.14)
-      orb(g, fire, 0, -0.126, 0.235, 0.072, 0.022, 0.08, 0, true)
+      const jaw = joint(g, 0, -0.106, 0.094)
+      orb(jaw, plate, 0, -0.046, 0.095, 0.086, 0.041, 0.14)
+      orb(jaw, fire, 0, -0.02, 0.141, 0.072, 0.022, 0.08, 0, true)
+      for (const s of sides) {
+        spine(
+          jaw,
+          bone,
+          [s * 0.059, -0.035, 0.188],
+          [s * 0.06, -0.015, 0.196],
+          [s * 0.057, 0.019, 0.19],
+          0.012,
+        )
+      }
+      moves.push((t, b) => {
+        jaw.rotation.x = 0.024 * (1 + b) + 0.32 * chew + 0.115 * pose.agitated * (1 + sin(t * 12))
+      })
     } else {
       if (avian) {
         spine(g, brass, [0, 0.026, 0.172], [0, -0.047, 0.286], [0, -0.168, 0.257], 0.086)
@@ -330,11 +383,32 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
     }
   }
   function gaze(g, bias = 0) {
+    if (!bias) feedingAnchor = joint(g, 0, -0.116, rig === 'quadruped' ? 0.35 : 0.216)
     const phase = random() * 6
     moves.push((t, breath, mood) => {
-      g.rotation.y = bias + 0.21 * sin(t * 1.04 + phase) + 0.061 * sin(t * 2.7 + phase)
-      g.rotation.x = 0.085 + breath * 0.075 - mood * 0.18
-      g.rotation.z = 0.065 * sin(1.32 * t + phase)
+      const scan =
+        0.21 * sin(t * 1.04 + phase) +
+        0.061 * sin(t * 2.7 + phase) +
+        pose.patrolling * 0.21 * cos(t) +
+        pose.bored * 0.39 * sin(t * 0.71)
+      const attention = 1 - fatigue - 0.56 * pose.feeding
+      const searching = 0.18 * pose.hungry * sin(3.21 * t + phase)
+      g.rotation.y = bias + attention * (eyeYaw + scan * (1 - focus * 0.8) + searching)
+      g.rotation.x =
+        0.065 +
+        attention * eyePitch +
+        breath * 0.053 -
+        mood * 0.115 +
+        fatigue * 0.29 +
+        0.16 * pose.hungry +
+        0.15 * pose.feeding +
+        0.18 * chew +
+        0.095 * pose.playing * sin(t * 7)
+      g.rotation.z =
+        0.065 * sin(1.32 * t + phase) +
+        0.16 * pose.sleeping +
+        pose.friendly * (0.18 + 0.095 * cos(2 * t)) +
+        0.065 * pose.agitated * sin(t * 10)
     })
   }
   function wings(chest, offset, scale) {
@@ -413,8 +487,9 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
         spine(g, hide, [x, y, -0.09], [x - 0.025, y + 0.136, -0.12], [x - 0.086, y + 0.2, -0.132], 0.041)
       }
       moves.push((t, b) => {
-        g.rotation.y = s * (0.54 + b * (avian ? 0.4 : 0.111))
-        g.rotation.z = s * (avian ? 0.27 * sin(t * 3) : 0.064 * b)
+        const lift = 0.18 * pose.playing * sin(t * 6) + 0.14 * pose.agitated * (0.7 + 0.3 * sin(t * 8))
+        g.rotation.y = s * (0.54 + b * (avian ? 0.4 : 0.111) * (1 - fatigue) + 0.48 * fatigue - lift)
+        g.rotation.z = s * ((avian ? 0.27 * sin(t * 3) : 0.064 * b) * (1 - fatigue) - fatigue * 0.15 + lift)
       })
     }
   }
@@ -429,14 +504,25 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
         [0, 0, 0],
         [0.118, -0.134, 0.026],
         [0.212, -0.343, -0.05],
+      ],
+      [0.122, 0.116, 0.069],
+    )
+    orb(g, plate, 0.213, -0.343, -0.05, 0.081, 0.099, 0.098)
+    const elbow = joint(g, 0.213, -0.343, -0.05)
+    // Keep the forearm geometry in shoulder space, then pivot it at the ulna.
+    const forearm = joint(elbow, -0.213, 0.343, 0.05)
+    sweep(
+      forearm,
+      hide,
+      [
+        [0.212, -0.343, -0.05],
         [0.279, -0.503, 0.127],
         [0.321, -0.682, 0.173],
       ],
-      [0.122, 0.116, 0.069, 0.105, 0.044],
+      [0.069, 0.105, 0.044],
     )
-    orb(g, plate, 0.213, -0.343, -0.05, 0.081, 0.099, 0.098)
     sweep(
-      g,
+      forearm,
       plate,
       [
         [0.214, -0.348, -0.067],
@@ -445,7 +531,7 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
       ],
       [0.083, 0.087, 0.039],
     )
-    ring(g, brass, 0.319, -0.644, 0.164, 0.063, 0.013, 1.05)
+    ring(forearm, brass, 0.319, -0.644, 0.164, 0.063, 0.013, 1.05)
     for (let i = 0; i < 3; i++) {
       const x = 0.02 + i * 0.057
       spine(
@@ -457,7 +543,7 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
         0.061,
       )
       spine(
-        g,
+        forearm,
         plate,
         [0.282, -0.41 - i * 0.066, 0.048 + i * 0.05],
         [0.398, -0.367 - i * 0.086, 0.028 + i * 0.044],
@@ -465,13 +551,13 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
         0.038,
       )
     }
-    orb(g, hide, 0.318, -0.733, 0.194, 0.069, 0.093, 0.079)
+    orb(forearm, hide, 0.318, -0.733, 0.194, 0.069, 0.093, 0.079)
     for (let i = 0; i < 4; i++) {
       const x = 0.271 + i * 0.029,
         z = 0.174 + i * 0.023,
         y = -0.873 + Math.abs(1 - i) * 0.012
       sweep(
-        g,
+        forearm,
         hide,
         [
           [x, -0.747, z],
@@ -481,7 +567,7 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
         [0.023, 0.019, 0.013],
       )
       spine(
-        g,
+        forearm,
         bone,
         [x - 0.03, y, z + 0.063],
         [x - 0.066, y - 0.031, z + 0.072],
@@ -489,13 +575,32 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
         0.014,
       )
     }
-    spine(g, plate, [0.27, -0.711, 0.215], [0.203, -0.775, 0.24], [0.195, -0.827, 0.281], 0.032)
+    spine(forearm, plate, [0.27, -0.711, 0.215], [0.203, -0.775, 0.24], [0.195, -0.827, 0.281], 0.032)
     moves.push((t, b, m) => {
-      g.rotation.z = 0.045 * b + 0.1 * m + (spectral ? 0.21 : 0)
-      g.rotation.x = 0.095 * sin(t * 1.57 + s) - 0.24 * m - (spectral ? 0.37 : 0)
+      const wave = s > 0 ? pose.friendly * (0.73 + 0.27 * sin(t * 4.6)) : 0
+      const reach = pose.feeding + 0.53 * pose.hungry + wave
+      g.rotation.z =
+        s * (0.045 * b + 0.1 * m + (spectral ? 0.21 : 0) + 0.14 * pose.playing - 0.18 * pose.feeding)
+      g.rotation.x =
+        0.095 * sin(t * 1.57 + s) -
+        0.24 * m -
+        (spectral ? 0.37 : 0) -
+        0.28 * reach -
+        0.21 * s * pace * cos(stride)
+      elbow.rotation.x = -0.87 * reach - 0.33 * pose.playing * (1 + s * sin(5 * t)) - 0.18 * pose.agitated
+      elbow.rotation.y = -0.64 * pose.feeding - 0.18 * chew
     })
   }
-  function foot(g, x, z, back) {
+  function foot(parent, x, z, back) {
+    const hip = joint(parent, x, 0.96, z)
+    const g = joint(hip, -x, -0.96, -z)
+    const diagonal = Math.sign(x) * (back ? -1 : 1)
+    moves.push(() => {
+      const lifted = Math.max(0, diagonal * sin(stride))
+      hip.position.y = 0.96 + 0.062 * lifted * pace
+      hip.rotation.z = 0.092 * diagonal * cos(stride) * pace
+      hip.position.z = z + 0.047 * diagonal * cos(stride) * pace
+    })
     const s = Math.sign(x),
       toe = z + (back ? 0.062 : 0.16)
     const knee = [x * 1.15, 0.632, z + (back ? 0.114 : 0.206)]
@@ -567,7 +672,8 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
     }
     spine(g, hide, [1.117, -0.201, 0.278], [1.075, -0.142, 0.308], [0.983, 0.043, 0.461], 0.065)
     moves.push((t) => {
-      g.rotation.y = 0.32 * sin(t * 1.3)
+      g.rotation.y = 0.32 * sin(t * 1.3) * (1 - fatigue) + 0.34 * (pose.friendly + pose.playing) * sin(t * 6)
+      g.rotation.z = 0.072 * (pose.friendly + pose.playing) * (1 + sin(t * 5))
     })
   }
   function imp() {
@@ -648,8 +754,9 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
     face(head)
     gaze(head)
     moves.push((t, b, m) => {
-      chest.rotation.x = b * 0.027 + 0.06
-      chest.rotation.y = sin(0.96 * t) * 0.103
+      chest.rotation.x = b * 0.027 + 0.06 + 0.21 * fatigue + 0.135 * pose.feeding + 0.16 * pose.hungry
+      chest.rotation.y = sin(0.96 * t) * 0.103 * (1 - fatigue) + 0.137 * pose.playing * cos(t * 5)
+      chest.rotation.z = 0.057 * pose.playing * sin(5 * t) + 0.038 * pace * sin(stride)
       chest.scale.y = 1 + 0.028 * b + 0.047 * m
     })
   }
@@ -706,7 +813,9 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
       ring(head, brass, 0, -0.08, -0.103, 0.18, 0.018, 0.517)
     }
     moves.push((t, b) => {
-      trunk.position.y = 1.074 + b * 0.024
+      trunk.position.y = 1.074 + b * 0.024 - 0.085 * fatigue + 0.031 * pace * sin(stride * 2)
+      trunk.rotation.x = 0.15 * fatigue + 0.16 * pose.hungry + 0.17 * pose.feeding + 0.066 * chew
+      trunk.rotation.z = 0.035 * pace * sin(stride)
     })
   }
   function wraith() {
@@ -763,6 +872,8 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
     }
     moves.push((t) => {
       halo.rotation.z = t * 0.17
+      halo.rotation.y = 0.146 * sin(t * 1.4) + eyeYaw * 0.58
+      halo.position.y = 1.87 + 0.03 * sin(2 * t)
     })
     for (let layer = 0; layer < 2; layer++) {
       bake(
@@ -793,6 +904,7 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
     glint(body, 0, 1.29, 0.415, 0.48)
   }
   function spider() {
+    feedingAnchor = joint(body, 0, 0.745, 0.58)
     orb(body, plate, 0, 1.179, -0.48, 0.616, 0.64, 0.768)
     orb(body, hide, 0, 0.944, 0.1, 0.414, 0.433, 0.562)
     for (let i = 0; i < 6; i++) {
@@ -807,17 +919,23 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
           x = s * (1.588 - 0.19 * Math.abs(i - 1.5))
         const foot = [x, 0.013, z * 2.78],
           knee = [x * 0.732, 1.985 - i * 0.121, z * 1.68]
+        const leg = joint(body)
+        const legPhase = i * PI * 0.72 + (s < 0 ? PI : 0)
+        moves.push(() => {
+          leg.position.y = 0.075 * pace * Math.max(0, sin(stride + legPhase))
+          leg.rotation.y = 0.052 * pace * cos(stride + legPhase)
+        })
         const limb = sweep(
-          body,
+          leg,
           plate,
           [[s * 0.21, 0.92, z], [x * 0.566, 1.346, z * 1.356], knee, [x * 0.928, 0.892, z * 2.457], foot],
           [0.125, 0.075, 0.103, 0.059, 0],
         )
-        orb(body, hide, ...knee, 0.121)
+        orb(leg, hide, ...knee, 0.121)
         for (let j = 0; j < 3; j++) {
           const p = limb.getPoint(0.563 + j * 0.044).toArray()
           spine(
-            body,
+            leg,
             hide,
             p,
             [p[0] + s * 0.101, p[1] + 0.067, p[2]],
@@ -826,7 +944,7 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
           )
         }
         spine(
-          body,
+          leg,
           bone,
           knee,
           [knee[0] + s * 0.077, knee[1] + 0.085, knee[2]],
@@ -865,7 +983,7 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
       )
     }
     moves.push((t, b) => {
-      body.scale.y = size * (1 + 0.016 * b)
+      body.scale.y *= 1 + 0.016 * b
     })
   }
   function serpent() {
@@ -904,9 +1022,18 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
     const mechanical = rig === 'articulated_object'
     const legs = anatomy.legs ?? 4
     orb(body, plate, 0, 1.263, 0, 0.524, 0.592, 0.524)
-    orb(body, fire, 0, 1.28, 0.444, 0.229, 0.229, 0.139, 0, true)
-    orb(body, black, 0, 1.28, 0.569, 0.041, 0.181, 0.036, 0, true)
-    glint(body, 0, 1.28, 0.612, 0.936)
+    const iris = joint(body, 0, 1.28, 0)
+    feedingAnchor = joint(iris, 0, 0, 0.573)
+    orb(iris, fire, 0, 0, 0.444, 0.229, 0.229, 0.139, 0, true)
+    orb(iris, black, 0, 0, 0.569, 0.041, 0.181, 0.036, 0, true)
+    glint(iris, 0, 0, 0.612, 0.936)
+    ring(iris, brass, 0, 0, 0.465, 0.235, 0.021)
+    moves.push((t) => {
+      iris.rotation.y = eyeYaw + 0.062 * sin(t * 2.5)
+      iris.rotation.x = eyePitch + 0.092 * chew
+      const blink = Math.max(0, 1 - Math.abs((t % 5.8) - 0.14) / 0.14)
+      iris.scale.y = 1 - 0.93 * Math.max(blink, pose.sleeping)
+    })
     for (let i = 0; i < 12; i++) {
       const a = (i * PI) / 6
       const limb = joint(body)
@@ -941,8 +1068,9 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
           [0.148, 0.111, 0.084, 0.063, 0.034, 0],
         )
         moves.push((t, b) => {
-          limb.rotation.y = a + 0.117 * sin(t + a)
-          limb.scale.y = 1 + 0.105 * b * sin(a)
+          limb.rotation.y = a + (0.117 + 0.089 * pose.playing) * sin(t + a)
+          limb.scale.y = 1 + 0.105 * b * sin(a) + 0.11 * pose.friendly
+          limb.rotation.z = 0.067 * pose.agitated * sin(8 * t + a)
         })
       }
     }
@@ -974,6 +1102,38 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
     articulated_object: abyss,
   }
   build[rig]()
+
+  // The particles are local to the moving snout so that every ration
+  // reaches its target even during a nod or a turn towards the player.
+  const ration = new T.BufferGeometry()
+  const specks = new T.BufferAttribute(new Float32Array(26 * 3), 3).setUsage(T.DynamicDrawUsage)
+  ration.setAttribute('position', specks)
+  ration.boundingSphere = new T.Sphere(new T.Vector3(), 1.1)
+  const food = new T.Points(
+    ration,
+    new T.PointsMaterial({
+      size: 0.093,
+      map: gradient,
+      color: 0xffd77e,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      toneMapped: false,
+    }),
+  )
+  feedingAnchor.add(food)
+  moves.push((t) => {
+    food.visible = pose.feeding > 0.02
+    if (!food.visible) return
+    food.material.opacity = pose.feeding
+    for (let i = 0; i < specks.count; i++) {
+      const u = 1 - ((i / specks.count + t * 1.16) % 1)
+      const angle = 6 * u + 2.4 * i
+      const r = u * (0.07 + 0.063 * sin(i * 1.67))
+      specks.setXYZ(i, r * cos(angle), r * sin(angle) - 0.29 * u * u, 0.65 * u)
+    }
+    specks.needsUpdate = true
+  })
   // Only articulated joints need separate draws, irrespective of how many
   // teeth, fingers, spines or other surface details were generated.
   for (const [parent, parts] of batches) {
@@ -984,29 +1144,79 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
     }
   }
   batches.clear()
-  if (rig === 'serpentine' || rig === 'articulated_object' || rig === 'amorphous' || rig === 'arachnid') {
-    moves.push((t) => {
-      body.rotation.y = 0.17 * sin(t * 0.97)
-    })
-  }
   const phase = random() * PI * 2
   const size = T.MathUtils.clamp((anatomy.scale_percent ?? 100) / 100, 0.75, 1.5)
-  body.scale.setScalar(size)
-  let mood = 0
+  const hover = avian || spectral || rig === 'amorphous' || (rig === 'articulated_object' && !anatomy.legs)
+  const headHeight = rig === 'arachnid' || rig === 'amorphous' || rig === 'articulated_object' ? 1.16 : 1.72
+
+  function trackObserver(dt) {
+    // The main scene supplies its camera as a sibling. A detached viewer
+    // such as a catalogue portrait simply keeps the independent gaze loop.
+    if (observer?.parent !== group.parent) observer = group.parent?.children.find((child) => child.isCamera)
+    let yaw = 0,
+      pitch = 0
+    if (observer && group.scale.x > 0.05) {
+      observer.getWorldPosition(gazeTarget)
+      group.worldToLocal(gazeTarget)
+      const { x, y, z } = gazeTarget
+      if (z > 0.1 && Math.hypot(x, z) < 8) {
+        yaw = T.MathUtils.clamp(Math.atan2(x, z), -0.46, 0.46)
+        pitch = T.MathUtils.clamp(Math.atan2(headHeight * size - y, Math.hypot(x, z)), -0.24, 0.22)
+      }
+    }
+    eyeYaw = T.MathUtils.damp(eyeYaw, yaw, 4.2, dt)
+    eyePitch = T.MathUtils.damp(eyePitch, pitch, 4.2, dt)
+  }
   function update(t, dt, behavior = 'idle') {
-    const target = ['agitated', 'escaped', 'patrolling'].includes(behavior)
-      ? 1
-      : ['seeking_energy', 'resting', 'hiding'].includes(behavior)
-        ? -0.7
-        : 0
-    mood = T.MathUtils.damp(mood, target, 4, dt)
-    const time = t + phase,
-      breath = sin(2.42 * time)
-    const hover = avian || spectral || rig === 'amorphous' || (rig === 'articulated_object' && !anatomy.legs)
-    body.position.y = hover ? 0.13 + 0.092 * sin(time * 1.89) : 0
-    shadow.material.opacity = hover ? 0.77 - body.position.y : 0.98
-    aura.opacity = 0.81 + 0.16 * breath
-    for (const move of moves) move(time, breath, mood)
+    const active = behavior === 'escaped' ? 'agitated' : behavior === 'seeking_energy' ? 'hungry' : behavior
+    for (const name of channels) {
+      pose[name] = T.MathUtils.damp(pose[name], Number(name === active), 5, dt)
+    }
+    const time = t + phase
+    fatigue = pose.sleeping + 0.51 * pose.resting + 0.85 * pose.hiding + 0.23 * pose.bored
+    focus = pose.friendly + 0.9 * pose.playing + 0.6 * pose.exploring
+    const tension = pose.agitated + 0.52 * pose.patrolling + 0.36 * pose.playing
+    const breath = (0.97 - 0.52 * fatigue) * sin(time * 2.42) + 0.47 * pose.agitated * sin(7.5 * time)
+    pace = pose.patrolling + 0.5 * pose.exploring + 0.85 * pose.playing + 0.44 * pose.agitated
+    stride += dt * (4.4 + 3.2 * pose.playing + 2.6 * pose.agitated)
+    chew = pose.feeding * (0.5 + 0.5 * sin(9 * time))
+    trackObserver(dt)
+    // Short, local paths preserve habitat boundaries. The parent transform
+    // remains reserved for placement, manifestation and portrait inspection.
+    const loop = time * 1.14
+    const leap = Math.max(0, sin(6 * time))
+    const bob = hover ? (0.113 + 0.069 * sin(time * 1.89)) * (1 - fatigue) : 0
+    const play = 0.132 * pose.playing * 4 * leap * (1 - leap * 0.68)
+    body.position.set(
+      0.215 * pose.patrolling * sin(loop) +
+        0.113 * pose.exploring * cos(loop) +
+        0.079 * pose.playing * sin(time * 3),
+      bob + play * (hover ? 0.38 : 1),
+      -0.166 * pose.hiding +
+        0.135 * pose.friendly +
+        0.082 * pose.feeding +
+        0.051 * pose.agitated * sin(6 * time) +
+        0.062 * pose.patrolling * cos(loop * 2),
+    )
+    body.rotation.y =
+      0.38 * pose.patrolling * cos(loop) +
+      0.28 * pose.exploring * sin(loop) +
+      0.48 * pose.hiding +
+      0.16 * pose.bored * sin(2 * time) +
+      0.154 * pose.playing * sin(3 * time) +
+      0.063 * pose.agitated * sin(5 * time) +
+      0.25 * eyeYaw
+    body.scale.set(
+      size,
+      size * (1 - 0.132 * fatigue - 0.055 * pose.hungry - 0.04 * chew - 0.027 * pose.agitated * breath),
+      size,
+    )
+    shadow.position.x = body.position.x
+    shadow.position.z = body.position.z
+    shadow.material.opacity = 0.94 - body.position.y
+    aura.opacity = (0.79 + 0.14 * breath) * (1 - 0.9 * pose.sleeping)
+    lit.color.setScalar(1 - 0.8 * pose.sleeping + 0.17 * tension)
+    for (const move of moves) move(time, breath, tension - fatigue * 0.67)
   }
   update(0, 0)
   return {
@@ -1017,7 +1227,8 @@ export function createCreature(rig, seed = 0, anatomy = {}) {
       group.traverse((o) => {
         if (o.isMesh) o.geometry.dispose()
       })
-      for (const asset of [bump, gradient, lit, surface, aura, shadow.material]) asset.dispose()
+      for (const asset of [bump, gradient, lit, surface, aura, shadow.material, ration, food.material])
+        asset.dispose()
     },
   }
 }

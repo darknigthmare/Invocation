@@ -44,7 +44,14 @@ import {
   Star,
   House,
   Search,
-  Trash2,
+  Telescope,
+  Snowflake,
+  Apple,
+  Moon,
+  Smile,
+  Camera,
+  Aperture,
+  NotebookPen,
 } from 'lucide'
 const icons = {
   Volume2,
@@ -91,7 +98,14 @@ const icons = {
   Star,
   House,
   Search,
-  Trash2,
+  Telescope,
+  Snowflake,
+  Apple,
+  Moon,
+  Smile,
+  Camera,
+  Aperture,
+  NotebookPen,
 }
 export const $ = (sel) => document.querySelector(sel)
 export const icon = (key) =>
@@ -112,6 +126,7 @@ export const stations = {
   ritual: ['Rituel', 'Orbit', 'Cercle rituel'],
   habitat: ['Habitats', 'Castle', 'Confinement'],
   grimoire: ['Grimoire', 'BookOpen', 'Grimoire'],
+  portal: ['Portail', 'Aperture', 'Les Failles'],
 }
 export const species = {
   biped: 'Bipède',

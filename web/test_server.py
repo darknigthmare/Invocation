@@ -1,4 +1,5 @@
 """Gameplay and HTTP integration tests for the browser adapter."""
+import base64
 import json
 import secrets
 import tempfile
@@ -27,6 +28,89 @@ class SimulationTests(unittest.TestCase):
 
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
+
+    def test_signed_legacy_world_migrates_without_losing_anatomy_or_seed(self):
+        uid = self.summon()
+        self.act("transfer", uid=uid, habitat="physical")
+        self.act("tick", count=10)
+        original = self.state["entities"][uid]
+        # Reproduce the fields and HMAC envelope used by the 0.1.0 server.
+        legacy = json.loads(server.restore(self.key, self.save).dump())
+        for field in ("cycles", "claimed", "expedition", "expeditions"):
+            del legacy[field]
+        for field in ("name", "note", "satiety", "stimulation", "meals", "resident_cycles", "activity_until"):
+            del legacy["entities"][uid][field]
+        payload = "v1:" + base64.urlsafe_b64encode(json.dumps(legacy).encode()).decode()
+        self.save = payload + "." + server.signature(self.key, payload)
+        self.act("load")
+        migrated = self.state["entities"][uid]
+        self.assertEqual(self.state["cycles"], 10)
+        self.assertEqual(migrated["genome"], original["genome"])
+        self.assertEqual(migrated["anatomy"], original["anatomy"])
+        self.assertEqual(migrated["name"], "")
+        self.assertEqual(migrated["note"], "")
+        self.assertIsNone(self.state["expedition"])
+        self.act("rename", uid=uid, name="Brume")
+        self.act("feed", uid=uid)
+        self.act("play", uid=uid)
+        self.act("rest", uid=uid)
+        self.act("load")
+        self.assertEqual(self.state["entities"][uid]["memory"], ["fed", "played", "slept"])
+        self.assertEqual(self.state["entities"][uid]["name"], "Brume")
+        for name in ("<script>", "a" * 33, 1):
+            with self.assertRaises(server.ActionError):
+                self.act("rename", uid=uid, name=name)
+
+    def test_note_validation_and_signed_save(self):
+        uid = self.summon()
+        note = "É\n" * 250
+        self.act("annotate", uid=uid, note=note)
+        for invalid in (note + "!", 1, None, [], "abc\x00", "\ud800"):
+            with self.assertRaises(server.ActionError):
+                self.act("annotate", uid=uid, note=invalid)
+        self.act("load")
+        self.assertEqual(self.state["entities"][uid]["note"], note)
+        self.act("annotate", uid=uid, note="")
+        self.assertEqual(self.state["entities"][uid]["note"], "")
+
+    def test_expedition_checkpoint_and_early_return(self):
+        with self.assertRaises(server.ActionError):
+            self.act("depart", theme="unknown")
+        self.act("depart", theme="frost")
+        self.assertEqual(self.act("collect", index=2), "DIM-023")
+        self.act("tick", count=3)
+        self.act("load")
+        self.assertEqual(self.state["expedition"], {"theme": "frost", "collected": [2]})
+        self.assertEqual(self.state["cycles"], 3)
+        for index in (2, -1, 3, True, 1.0):
+            with self.assertRaises(server.ActionError):
+                self.act("collect", index=index)
+        with self.assertRaises(server.ActionError):
+            self.act("depart", theme="void")
+        with self.assertRaises(server.ActionError):
+            self.act("trade", ingredient="MIN-001", quantity=1)
+        self.assertEqual(self.act("return"), {"theme": "frost", "count": 1, "bonus": 0})
+        self.assertEqual(self.state["inventory"]["DIM-023"], 1)
+        self.assertEqual(self.state["expeditions"]["frost"], 0)
+        self.assertIsNone(self.state["expedition"])
+        with self.assertRaises(server.ActionError):
+            self.act("collect", index=1)
+
+    def test_research_rewards_are_server_authoritative_and_persistent(self):
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="expedition", progress=1)
+        self.act("depart", theme="void")
+        for index in range(3):
+            self.act("collect", index=index)
+        self.act("return")
+        contract = next(c for c in self.state["contracts"] if c["id"] == "expedition")
+        self.assertEqual(contract["target"], contract["progress"])
+        reward = self.act("claim", id="expedition", reward=9999)
+        self.assertEqual(reward, contract["reward"])
+        self.act("load")
+        self.assertEqual(self.state["credits"], 500 + server.EXPEDITION_BONUS + reward)
+        with self.assertRaises(server.ActionError):
+            self.act("claim", id="expedition")
 
     def test_seed_precision_powers_and_round_trip(self):
         uid = self.summon()
@@ -164,6 +248,10 @@ class HTTPTests(unittest.TestCase):
         self.assertEqual(set(data["market"]), {r["id"] for r in data["ingredients"]})
         self.assertEqual(set(data["modules"]), set(data["habitatDefaults"]))
         self.assertEqual(set(data["modules"]), set(data["buildCosts"]))
+        self.assertEqual(set(data["realms"]), {"void", "inferno", "frost"})
+        for nodes in data["realms"].values():
+            self.assertEqual(len(set(nodes)), 3)
+            self.assertTrue(set(nodes) <= set(data["market"]))
 
     def test_new_and_load_after_key_reopen(self):
         new = json.loads(self.request("POST", "/api/action", '{"action":"new"}'))

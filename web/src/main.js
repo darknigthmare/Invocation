@@ -1,3 +1,6 @@
+import './edition.css'
+import { expeditionHud, readyCount, atlas, contracts, cargo, realms } from './expeditions.js'
+import { createLock } from './seal.js'
 import { trace } from './tracing.js'
 import { $, btn, cap, cell, ib, icon, stations } from './ui.js'
 import { game as g, read, store, settings, studies } from './game.js'
@@ -18,7 +21,8 @@ let scene,
   busy = false,
   activeIndex = 0,
   previousVolume = 38
-let time = 0
+let time = 0,
+  lock = null
 function notify(text) {
   clearTimeout(toastTimer)
   $('#toast').textContent = text
@@ -34,14 +38,15 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v0.1.0</span>'
+    '<span>v0.2.0</span>'
 }
 function menu() {
   const auto = read('auto')
   const actions = [
     ...(auto ? [['load:auto', 'Continuer']] : []),
     ['new', 'Nouvelle partie'],
-    ['open:saves', 'Charger une partie'],
+    ['open:portal', 'Expéditions'],
+    ...(auto || ['slot1', 'slot2', 'slot3'].some(read) ? [['open:saves', 'Charger une partie']] : []),
     ['open:grimoire', 'Grimoire'],
     ['open:settings', 'Paramètres'],
     ['open:credits', 'Crédits'],
@@ -85,6 +90,11 @@ function settingsChanged() {
 
 function updateHUD() {
   if (!playing) return
+  if (g.state.expedition) {
+    hud.innerHTML = expeditionHud(focus)
+    return
+  }
+  const rewards = readyCount()
   const e = g.entity
   const study = studies.find(([id]) => !g.studies.includes(id))
   const intent = g.escaping
@@ -93,13 +103,17 @@ function updateHUD() {
       ? 'Transférez le spécimen en habitat'
       : !e
         ? 'Invoquez votre première créature'
-        : e.products
-          ? 'Récoltez les ressources'
-          : e.contamination >= 50
-            ? 'Nettoyez la cellule'
-            : e.energy < 50
-              ? 'Soignez votre créature'
-              : study?.[1] || g.rank
+        : e.satiety < 25
+          ? 'Donnez une ration au spécimen'
+          : e.stimulation < 25
+            ? 'Jouez avec le spécimen'
+            : e.products
+              ? 'Récoltez les ressources'
+              : e.contamination >= 50
+                ? 'Nettoyez la cellule'
+                : e.energy < 50
+                  ? 'Soignez votre créature'
+                  : study?.[1] || g.rank
   const first = g.escaping || g.target
   const carried = g.held
     ? '<div class="carried">' +
@@ -132,6 +146,7 @@ function updateHUD() {
     : ''
   hud.innerHTML = `<div class="upper"><div><div class="location">${focus ? stations[focus][2] : 'Sanctuaire'}</div>${hints}</div>
     <div class="right"><span class="currency">${icon('Coins')} ${g.state.credits}</span>
+    ${btn('open:contracts', icon('ScrollText') + (rewards ? `<b>${rewards}</b>` : ''), 'square contract-btn', false, 'Contrats')}
     ${ib('open:help', 'CircleHelp', 'Comment jouer')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
     <div class="reticle"></div>${carried}
     ${e ? btn('go:habitat', icon('Skull') + `<span>${cap(g.name)}<small>${e.escaped ? 'Évasion' : e.habitat ? cell(e.habitat) : 'En attente'} · ${e.energy} %</small></span>`, 'companion') : ''}
@@ -143,9 +158,29 @@ function draw(keep = false) {
   const previous = keep ? document.activeElement?.dataset.act : null
   const scroll = keep ? $('.body')?.scrollTop : 0
   const isStation = !!stations[page]
-  const content = isStation ? pages[page](tab, playing) : other(page, playing)
+  const special = {
+    portal: () => atlas(tab, playing),
+    contracts,
+    bag: () => cargo(false),
+    return: () => cargo(true),
+    lock: () => lock.template(),
+  }
+  const content = special[page]
+    ? special[page]()
+    : isStation
+      ? pages[page](tab, playing)
+      : other(page, playing)
+  veil.classList.toggle('atlas-view', page === 'portal' && !playing)
+  panel.dataset.page = page
   veil.classList.toggle('side', playing && isStation)
-  const sub = playing && isStation ? 'La demeure  ·  Cycle ' + g.cycles : 'Abyssarium'
+  const sub =
+    page === 'portal'
+      ? 'Atlas dimensionnel'
+      : playing && g.state.expedition
+        ? realms[g.state.expedition.theme].title
+        : playing && isStation
+          ? 'La demeure  ·  Cycle ' + g.cycles
+          : 'Abyssarium'
   panel.innerHTML = `<header><div><small>${sub}</small><h2 id="heading">${titles[page]}</h2></div>${ib('close', 'X', 'Fermer')}</header><div class="body">${content}</div>`
   $('.body').scrollTop = scroll || 0
   if (previous)
@@ -155,9 +190,11 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function open(id, section = id) {
+  $('#toast').hidden = true
   page = id
   tab = section
-  scene?.pause(true, !!stations[id])
+  scene?.pause(true, playing && !!stations[id])
+  if (id === 'portal' && playing) scene.previewPortal(true)
   veil.hidden = false
   play.inert = title.inert = true
   draw()
@@ -171,6 +208,7 @@ function close() {
 }
 function go(id, section = id) {
   if (!playing) return
+  if (g.state.expedition) return open('return')
   if (id === 'habitat') {
     if (g.entity?.habitat) g.form.room = g.entity.habitat
     if (g.entity) g.form.rig = g.entity.genome.rig
@@ -202,10 +240,11 @@ async function start(slot) {
     title.hidden = true
     play.hidden = false
     playing = true
+    focus = ''
     time = 0
     close()
     scene.start()
-    scene.offering.hold(g.held)
+
     updateHUD()
     if (g.unsaved) notify('Stockage local indisponible. Sauvegarde impossible.')
   } finally {
@@ -235,13 +274,21 @@ function put(id, n) {
 }
 async function act(action, args, message) {
   const before = g.escaping
+  const claims = readyCount()
   const result = await g.act(action, args)
-  scene.showCreature()
+  if (!g.state.expedition) scene.showCreature()
   if (!g.held) scene.offering.drop()
   if (g.escaping && before !== g.escaping)
     notify('Évasion ! Rétablissez le courant puis reconfinez le spécimen.')
   else if (g.unsaved) notify('Espace de sauvegarde insuffisant.')
-  else if (message) notify(typeof message === 'function' ? message(result) : message)
+  else if (message || readyCount() > claims) {
+    const feedback = typeof message === 'function' ? message(result) : message
+    notify(
+      [feedback, readyCount() > claims ? 'Contrat rempli · C pour encaisser' : '']
+        .filter(Boolean)
+        .join(' · '),
+    )
+  }
   updateHUD()
   if (page) draw(true)
   return result
@@ -305,10 +352,53 @@ function observe(value) {
   const { genome } = g.entity
   hud.innerHTML = `<div class="upper"><div><div class="location">${cap(g.name)}</div>
   <div class="goal">${genome.family} · Stabilité ${Math.round(100 * genome.stability)} %</div>
-  </div>${ib('leave', 'X', 'Quitter l’observation')}</div>
+  </div><div class="right">${ib('photo', 'Camera', 'Télécharger une photo PNG')}${ib('leave', 'X', 'Quitter l’observation')}</div></div>
   <div class="viewer">${ib('zoom:out', 'Minus', 'Dézoomer')}<span>Glisser pour pivoter</span>${ib('zoom:in', 'Plus', 'Zoomer')}</div>`
 }
 
+async function cross() {
+  const target = g.theme
+  if (!playing) {
+    await start(read('auto') ? 'auto' : null)
+    if (g.state.expedition) return
+  }
+  const loading = $('#loading')
+  const label = loading.querySelector('span')
+  label.textContent = realms[target].title
+  loading.hidden = false
+  try {
+    await g.act('depart', { theme: target })
+    $('#toast').hidden = true
+    sound('portal')
+    time = 0
+    close()
+    scene.changeWorld()
+    updateHUD()
+  } finally {
+    loading.hidden = true
+    label.textContent = 'Ouverture du sanctuaire'
+  }
+}
+async function gather() {
+  if (!focus.startsWith('shard')) return
+  const index = Number(focus.slice(5))
+  const ingredient = await g.act('collect', { index })
+  close()
+  scene.refreshRift(index)
+  sound('gem')
+  notify('Récolte · ' + g.byId[ingredient].name)
+}
+async function reachHome() {
+  const { count, bonus } = await g.act('return')
+  // An early return can still have an uncollected shard in focus.
+  focus = ''
+  close()
+  scene.changeWorld()
+  scene.visit('ritual')
+  sound('portal')
+  time = 0
+  notify('Retour · ' + count + ' / 3 éclats' + (bonus ? ' · +' + bonus + ' crédits' : ''))
+}
 async function handle(command) {
   const [key, id] = command.split(':')
   const { uid, form: f, state: s } = g
@@ -353,7 +443,7 @@ async function handle(command) {
       draw(true)
       break
     case 'open':
-      if (id === 'grimoire') await g.init()
+      if (id === 'grimoire' || id === 'portal') await g.init()
       open(id)
       break
     case 'go':
@@ -382,7 +472,77 @@ async function handle(command) {
     case 'cancel-trace':
       finishTrace()
       break
+    case 'realm':
+      g.theme = id
+      if (playing) scene.previewPortal(true)
+      draw(true)
+      break
+    case 'depart':
+      await cross()
+      break
+    case 'return':
+    case 'bag':
+      open(key)
+      break
+    case 'leave-rift':
+      await reachHome()
+      break
+    case 'ring':
+      lock.select(Number(id))
+      draw(true)
+      break
+    case 'turn': {
+      lock.rotate(id)
+      draw(true)
+      if (settings.motion) {
+        const wheel = $('.wheel.turning')
+        const to = parseInt(wheel.style.getPropertyValue('--angle'), 10)
+        wheel.animate(
+          [to - 45 * Number(id), to].map((angle) => ({ transform: 'rotate(' + angle + 'deg)' })),
+          { duration: 240, easing: 'ease-out' },
+        )
+      }
+      break
+    }
+    case 'align':
+      lock.assist()
+      draw(true)
+      break
+    case 'unlock':
+      if (lock.solved()) await gather()
+      break
+    case 'claim':
+      await act('claim', { id }, (n) => 'Prime reçue · +' + n + ' crédits')
+      sound('gem')
+      break
+    case 'feed':
+    case 'rest':
+    case 'play':
+      await act(key, { uid }, { feed: 'Ration servie', play: 'Séance de jeu', rest: 'Repos en cours' }[key])
+      scene.react()
+      sound('success')
+      break
+    case 'annotate':
+      await act('annotate', { uid, note: $('#field-note').value }, 'Note enregistrée')
+      break
+    case 'photo':
+      await scene.photograph()
+      notify('Photo PNG envoyée au navigateur')
+      break
+    case 'rename':
+      await act('rename', { uid, name: $('#nickname').value }, 'Nom enregistré')
+      break
     case 'use':
+      if (s.expedition) {
+        if (s.expedition.collected.length === 3) return open('return')
+        if (!focus.startsWith('shard')) return scene.trail()
+        if (s.expedition.collected.length === 2) {
+          lock = createLock(s.expedition.theme)
+          open('lock')
+          return
+        }
+        return gather()
+      }
       if (g.held) return pour()
       if (focus === 'ritual' && (g.escaping || g.target)) {
         selectUid(g.escaping || (!g.entity?.habitat ? g.uid : g.target))
@@ -581,6 +741,14 @@ document.addEventListener('keydown', (e) => {
     if (page || playing) dispatch(page ? 'close' : 'open:pause')
     return
   }
+  if (playing && (!page || page === 'observe') && e.code === 'F8') {
+    e.preventDefault()
+    return dispatch('photo')
+  }
+  if (page === 'lock' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+    e.preventDefault()
+    return dispatch(e.code === 'ArrowLeft' ? 'turn:-1' : 'turn:1')
+  }
   if (page) return
   if (!playing) {
     const choices = available()
@@ -594,8 +762,10 @@ document.addEventListener('keydown', (e) => {
     }
     return
   }
-  const station = Object.keys(stations)[Number(e.code.slice(5)) - 1]
+  const station = e.code.startsWith('Digit') && Object.keys(stations)[Number(e.code.slice(5)) - 1]
   const cmd = {
+    KeyC: 'open:contracts',
+    KeyP: 'go:portal',
     KeyR: 'rotate',
     KeyG: 'drop',
     KeyE: 'use',

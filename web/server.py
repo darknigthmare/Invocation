@@ -24,7 +24,7 @@ from economy import BUILD_COST, market_catalog
 from habitats import KEYS, defaults
 from packs import manifest
 from power_profiles import resolve_powers
-from world import World
+from world import EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
     "MIN-001": 5, "MIN-002": 3, "LIQ-001": 3, "LIQ-002": 3,
@@ -54,6 +54,8 @@ def catalog():
         "modules": MODULES,
         "buildCosts": BUILD_COST,
         "habitatDefaults": {rig: defaults(rig) for rig in MODULES},
+        "realms": REALMS,
+        "expeditionBonus": EXPEDITION_BONUS,
     }
 
 
@@ -100,6 +102,7 @@ def snapshot(key, world, result):
     if len(payload) > MAX_BODY - 65536:
         raise ActionError("Limite de taille de la sauvegarde atteinte.")
     state = json.loads(raw)
+    state["contracts"] = world.contracts()
     for uid, entity in state["entities"].items():
         entity["genome"]["seed"] = str(entity["genome"]["seed"])
         entity["powers"] = powers(world.entities[uid].genome)
@@ -108,6 +111,15 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Already exploring": "Revenez à la demeure avant de repartir.",
+    "Unknown realm": "Dimension inconnue.",
+    "No expedition": "Aucune expédition en cours.",
+    "Unknown node": "Point de prélèvement inconnu.",
+    "Already collected": "Prélèvement déjà effectué.",
+    "Contract unavailable": "Contrat inconnu, incomplet ou déjà récompensé.",
+    "Invalid name": "Utilisez au plus 32 lettres, chiffres, espaces, apostrophes ou tirets.",
+    "Invalid note": "Saisissez une note en texte simple de 500 caractères maximum.",
+    "Too tired to play": "Laissez le spécimen se reposer. Il faut 10 points d’énergie pour jouer.",
     "Invalid habitat": "Nom d’habitat déjà pris ou type incompatible.",
     "Insufficient credits": "Crédits insuffisants.",
     "Specialized habitat required": "Un habitat spécialisé est nécessaire.",
@@ -150,8 +162,12 @@ def perform(world, action, args):
         return None
     if action == "available_archetypes":
         return world.available_archetypes()
-    if action == "unlock_market":
-        return world.unlock_market()
+    if action == "collect":
+        return world.collect(args["index"])
+    if action == "return":
+        return world.return_home()
+    if action == "claim":
+        return world.claim(args["id"])
     if action == "tick":
         count = args.get("count", 1)
         if type(count) is not int or not 1 <= count <= 100:
@@ -159,6 +175,18 @@ def perform(world, action, args):
         for _ in range(count):
             world.tick()
         return count
+    if world.expedition is not None and action not in ("ability", "power_profile"):
+        raise ActionError("Revenez à la demeure pour effectuer cette action.")
+    if action == "depart":
+        return world.depart(args["theme"])
+    if action == "rename":
+        return world.rename(args["uid"], args["name"])
+    if action == "annotate":
+        return world.annotate(args["uid"], args["note"])
+    if action in ("feed", "play", "rest"):
+        return world.interact(args["uid"], action)
+    if action == "unlock_market":
+        return world.unlock_market()
     if action in ("summon", "hybridize"):
         seed = args.get("seed")
         if isinstance(seed, str) and re.fullmatch(r"-?[0-9]{1,20}", seed):

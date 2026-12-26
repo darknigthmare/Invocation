@@ -1,16 +1,23 @@
+import { realms } from './expeditions.js'
 import { game as g, read, settings, studies } from './game.js'
 import { btn, cap, cell, escape, field, ib, icon, meter, options, range, species, stations } from './ui.js'
 
 const phase = { origin: 'Origine', form: 'Forme', stability: 'Stabilité' }
 const behavior = {
   idle: 'En veille',
+  feeding: 'Se nourrit',
+  playing: 'Joue',
+  sleeping: 'Dort',
+  friendly: 'Se rapproche',
+  hungry: 'A faim',
+  bored: 'S’ennuie',
   resting: 'Au repos',
   exploring: 'Explore',
   hiding: 'Se cache',
   patrolling: 'Patrouille',
   escaped: 'Échappé',
   agitated: 'Agité',
-  seeking_energy: 'Affamé',
+  seeking_energy: 'Épuisé',
   awaiting_transfer: 'En attente',
 }
 const personality = {
@@ -115,7 +122,10 @@ const searchable = (rows, title) =>
 const entry = (action, main, info, tail, disabled = false) =>
   btn(action, `<span>${main}${small(info)}</span><b>${tail}</b>`, 'entry', disabled)
 const idPairs = (ids) =>
-  ids.map((id) => [id, getName(g.state.entities[id].genome.family) + ' · ' + id.slice(0, 6)])
+  ids.map((id) => [
+    id,
+    (g.state.entities[id].name || getName(g.state.entities[id].genome.family)) + ' · ' + id.slice(0, 6),
+  ])
 const availability = (rig) =>
   Object.keys(g.state.habitats).filter(
     (k) =>
@@ -307,10 +317,14 @@ function specimen(e) {
         tool('tab:build', 'Construire un habitat', 'Castle') +
           note('Aucun habitat compatible libre et alimenté.')
       : '') +
-    meter('Énergie', e.energy) +
-    meter('Confiance', e.trust) +
-    meter('Stress', e.stress) +
-    meter('Contamination', e.contamination) +
+    `<div class="vitals">${meter('Énergie', e.energy)}${meter('Confiance', e.trust)}${meter('Satiété', e.satiety)}${meter('Stimulation', e.stimulation)}${meter('Stress', e.stress)}${meter('Contamination', e.contamination)}</div>` +
+    (e.habitat
+      ? duo(
+          tool('feed', 'Nourrir', 'Apple'),
+          tool('play', 'Jouer', 'Smile', e.energy < 10),
+          tool('rest', 'Repos', 'Moon'),
+        )
+      : '') +
     (e.habitat
       ? duo(tool('care', 'Soigner', 'Heart'), tool('clean', 'Nettoyer', 'Sparkles')) +
         duo(
@@ -326,6 +340,29 @@ function specimen(e) {
   )
 }
 
+function profile(e) {
+  const events = { fed: 'Repas', played: 'Jeu', slept: 'Repos', care_received: 'Soin reçu', ...powers }
+  const record = e.memory
+    .slice(-8)
+    .reverse()
+    .map((k) => events[k] || escape(k))
+    .join(' · ')
+  const parents = e.parents.map((k) => g.state.entities[k]).filter(Boolean)
+  const showName = (entity) => (entity.name ? escape(entity.name) : name(entity.genome.family))
+  return `<label class="field">Nom personnel
+  <div class="supply"><input type="text" maxlength="32" id="nickname" value="${escape(e.name)}" placeholder="${name(e.genome.family)}">${ib('rename', 'Check', 'Enregistrer le nom')}</div></label>
+  ${dataRow('Archétype', name(e.genome.family))}${dataRow('Âge', e.age + (e.age > 1 ? ' cycles' : ' cycle'))}
+  ${dataRow('Cycles en habitat alimenté', e.resident_cycles)}
+  ${dataRow('Repas reçus', e.meals)}
+  ${dataRow('Tempérament', personality[e.personality])}
+  ${heading('Mémoire récente')}${note(record || 'Aucune interaction enregistrée.')}
+  ${note('Alternez jeu et nourriture pour gagner sa confiance. Une satiété ou une stimulation faible augmente son stress.')}
+  ${parents.length ? heading('Filiation') + parents.map((entity, i) => entry('track:' + e.parents[i], showName(entity), e.parents[i].slice(0, 6), icon('Eye'))).join('') : ''}
+  ${tool('inspect', 'Observer en 3D', 'Eye')}
+  <label class="field">Notes de terrain
+    <textarea id="field-note" rows="4" maxlength="500" placeholder="Habitudes, observations, pistes de recherche…">${escape(e.note || '')}</textarea>
+  </label>${tool('annotate', 'Enregistrer la note', 'NotebookPen')}`
+}
 function evolution(e) {
   const { catalog: c, form: f } = g
   const allowed = c.modules[e.genome.rig]
@@ -367,7 +404,13 @@ function evolution(e) {
 
 export function habitat(tab) {
   const { catalog: c, form: f, state: s, entity: e } = g
-  let out = tabs(tab, { habitat: 'Soins', rooms: 'Cellules', build: 'Bâtir', evolve: 'Évolution' })
+  let out = tabs(tab, {
+    habitat: 'Soins',
+    profile: 'Identité',
+    rooms: 'Cellules',
+    build: 'Bâtir',
+    evolve: 'Évolution',
+  })
   if (tab === 'build')
     return (
       out +
@@ -387,7 +430,10 @@ export function habitat(tab) {
         'Habitat',
         Object.keys(s.habitats).map((k) => [k, cell(k)]),
       ) +
-      dataRow('Résident', resident ? name(s.entities[resident].genome.family) : 'Libre') +
+      dataRow(
+        'Résident',
+        resident ? escape(s.entities[resident].name) || name(s.entities[resident].genome.family) : 'Libre',
+      ) +
       dataRow('Compatibilité', s.habitats[k].map((r) => species[r]).join(', ')) +
       duo(
         tool('power', s.power[k] ? 'Couper le courant' : 'Rétablir', 'Zap'),
@@ -417,7 +463,7 @@ export function habitat(tab) {
   return (
     out +
     field('Spécimen', 'uid', options(idPairs(g.ids), g.uid)) +
-    (tab === 'evolve' ? evolution(e) : specimen(e))
+    (tab === 'profile' ? profile(e) : tab === 'evolve' ? evolution(e) : specimen(e))
   )
 }
 
@@ -433,6 +479,7 @@ export function grimoire(tab, playing) {
   if (tab === 'studies')
     return (
       out +
+      tool('open:contracts', 'Contrats et primes', 'ScrollText') +
       heading('Rang · ' + g.rank) +
       meter('Progression', (100 * g.studies.length) / studies.length) +
       note(
@@ -490,7 +537,7 @@ export function grimoire(tab, playing) {
             g.journal.map(({ uid, args, cycle }) => {
               const e = g.state.entities[uid]
               if (!e) return ''
-              return `<article><h4>${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + ' · Graine ' + escape(args.seed))}
+              return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + ' · Graine ' + escape(args.seed))}
       ${note(args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
       ${dataRow('Génome v' + e.genome.version, e.genome.seed)}
       ${meter('Stabilité', e.genome.stability * 100)}
@@ -525,6 +572,9 @@ export function other(page, playing) {
     case 'pause':
       return (
         primary('close', 'Reprendre') +
+        tool('photo', 'Télécharger une photo', 'Camera') +
+        (g.state.expedition ? tool('return', 'Retour au sanctuaire', 'House') : '') +
+        tool('open:contracts', 'Contrats', 'ScrollText') +
         tool('open:saves', 'Sauvegarder et charger', 'Save') +
         tool('open:settings', 'Paramètres', 'Settings') +
         tool('open:help', 'Comment jouer', 'CircleHelp') +
@@ -548,7 +598,7 @@ export function other(page, playing) {
         list(
           ['auto', 'slot1', 'slot2', 'slot3'].map((slot, i) => {
             const file = read(slot)
-            return `<article>${heading(i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + dataRow(file.total + ' spécimen(s)', cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+            return `<article>${heading(i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (realms[file.destination]?.title ? note(realms[file.destination].title) : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
           }),
         ) + note('Les sauvegardes sont locales à ce navigateur et liées à cette installation.')
       )
@@ -584,9 +634,11 @@ export function other(page, playing) {
           dataRow('Courir', 'Maj'),
           dataRow('Interagir / Verser', 'E'),
           dataRow('Tourner / Ranger la fiole', 'R / G'),
-          dataRow('Accès aux salles', '1 – 5'),
+          dataRow('Accès aux salles', '1 – 6'),
+          dataRow('Portail / Contrats', 'P / C'),
           dataRow('Grimoire / Études', 'J / K'),
           dataRow('Sauvegardes', 'F2'),
+          dataRow('Photo sans interface', 'F8'),
           dataRow('Pause / Retour', 'Échap'),
         ]) +
         note(
@@ -594,6 +646,10 @@ export function other(page, playing) {
         ) +
         note(
           'Dans la réserve, sélectionnez un ingrédient puis Prendre en main. Rejoignez le cercle et versez la fiole. Le stock reste intact jusqu’à la manifestation.',
+        ) +
+        heading('Expéditions') +
+        note(
+          'Depuis le portail, choisissez une destination et franchissez le seuil. Marchez vers les éclats ou appuyez sur E pour suivre la piste. Appuyez sur E à portée pour récolter. Le dernier éclat est protégé par un astrolabe. Les trois anneaux doivent pointer vers le haut.',
         ) +
         heading('Première invocation') +
         note(
@@ -605,12 +661,16 @@ export function other(page, playing) {
         primary('close', 'Compris')
       )
     case 'credits':
-      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${small('Version 0.1.0 · Prototype jouable')}</div>`
+      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${small('Version 0.2.0 · Prototype jouable')}</div>`
   }
 }
 export const pages = { ritual, market, alchemy, habitat, grimoire }
 export const titles = {
   ...Object.fromEntries(Object.entries(stations).map(([k, v]) => [k, v[2]])),
+  contracts: 'Contrats',
+  lock: 'Le sceau astral',
+  bag: 'Butin',
+  return: 'Retour au sanctuaire',
   pause: 'Pause',
   confirm: 'Nouvelle partie',
   saves: 'Sauvegardes',

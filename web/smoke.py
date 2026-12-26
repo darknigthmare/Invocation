@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 from server import GameServer
 
 
-def check(page):
+def controls(page):
     page.set_default_timeout(45000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -38,6 +38,12 @@ def check(page):
             page.screenshot(path=Path(os.environ["SCREENSHOTS"]) / (name + ".jpg"),
                             animations="disabled", quality=94)
 
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    return button, click, capture, errors
+
+
+def check(page):
+    button, click, capture, errors = controls(page)
     page.wait_for_selector("#menu")
     page.evaluate("document.fonts.ready")
     capture("menu")
@@ -79,8 +85,33 @@ def check(page):
     click("move:physical", "transfer")
     capture("habitat")
     click("go:habitat")
-    click("care", "care")
-    click("tick:10", "tick")
+    cared = click("care", "care")["state"]["entities"][uid]
+    assert cared["trust"] > state["entities"][uid]["trust"]
+    fed = click("feed", "feed")["state"]["entities"][uid]
+    assert fed["meals"] == 1 and fed["satiety"] > cared["satiety"]
+    assert "Se nourrit" in page.locator("#panel").text_content()
+    played = click("play", "play")["state"]["entities"][uid]
+    assert played["stimulation"] > fed["stimulation"] and played["energy"] < fed["energy"]
+    assert "Joue" in page.locator("#panel").text_content()
+    rested = click("rest", "rest")["state"]["entities"][uid]
+    assert rested["energy"] > played["energy"]
+    assert "Dort" in page.locator("#panel").text_content()
+
+    click("tab:profile")
+    assert "Repos · Jeu · Repas · Soin reçu" in page.locator("#panel").text_content()
+    nickname = "Éclat d’Opale"
+    page.locator("#nickname").fill(nickname)
+    renamed = click("rename", "rename")["state"]
+    assert renamed["entities"][uid]["name"] == nickname
+    assert nickname in page.locator('[data-field="uid"] option:checked').text_content()
+    note = "Aime les cristaux & les jeux.\nConfiance < 100 %."
+    page.locator("#field-note").fill(note)
+    assert click("annotate", "annotate")["state"]["entities"][uid]["note"] == note
+    capture("identite")
+    click("tab:habitat")
+    advanced = click("tick:10", "tick")["state"]["entities"][uid]
+    assert advanced["behavior"] == "friendly"
+    assert "Se rapproche" in page.locator("#panel").text_content()
     reward = click("harvest", "harvest")
     assert reward["result"][0] == "POU-004" and reward["result"][1] >= 1
     click("inspect")
@@ -90,9 +121,22 @@ def check(page):
     page.mouse.move(605, 280, steps=4)
     page.mouse.up()
     capture("observation")
+    with page.expect_download() as download:
+        click("photo")
+    assert download.value.suggested_filename.startswith("Abyssarium-INF-3-")
+    assert download.value.path().read_bytes().startswith(b"\x89PNG")
     click("leave")
     click("studies")
     assert "Alchimiste" in page.locator("#panel").inner_text()
+    click("close")
+    click("open:contracts")
+    assert button("claim:feeding").is_enabled()
+    assert button("claim:raising").is_disabled()
+    paid = click("claim:feeding", "claim")
+    assert paid["result"] == 25
+    assert paid["state"]["credits"] == reward["state"]["credits"] + paid["result"]
+    assert button("claim:feeding").is_disabled()
+    capture("contrats")
     click("close")
     click("open:pause")
     click("open:saves")
@@ -102,6 +146,18 @@ def check(page):
     restored = click("load:slot1", "load")["state"]
     assert restored["entities"][uid]["habitat"] == "physical"
     assert restored["entities"][uid]["genome"] == state["entities"][uid]["genome"]
+    assert restored["entities"][uid]["name"] == nickname
+    assert restored["entities"][uid]["memory"] == rested["memory"]
+    assert restored["credits"] == paid["state"]["credits"]
+    click("open:contracts")
+    assert button("claim:feeding").is_disabled()
+    assert "Reçue" in button("claim:feeding").text_content()
+    click("close")
+    click("go:habitat")
+    click("tab:profile")
+    assert page.locator("#nickname").input_value() == nickname
+    assert page.locator("#field-note").input_value() == note
+    click("close")
     click("go:grimoire")
     click("tab:journal")
     assert state["entities"][uid]["genome"]["seed"] in page.locator("#panel").inner_text()
@@ -118,10 +174,10 @@ def check(page):
     capture("mobile-menu")
     assert button("load:auto").is_visible()
     assert not errors, errors
-    print("WebGL 2, offering, tracing, ritual, transfer, care, harvest, save and load OK")
+    print("WebGL 2, offering, tracing, ritual, transfer, care, identity, claims, harvest, save and load OK")
 
 
-if __name__ == "__main__":
+def run(scenario, width=1120, height=720):
     with tempfile.TemporaryDirectory() as tmp, GameServer(
         ("127.0.0.1", 0), key_file=Path(tmp) / "key"
     ) as server, sync_playwright() as pw:
@@ -131,9 +187,13 @@ if __name__ == "__main__":
             args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         )
         try:
-            page = browser.new_page(viewport={"width": 1120, "height": 720})
+            page = browser.new_page(viewport={"width": width, "height": height})
             page.goto(f"http://127.0.0.1:{server.server_port}")
-            check(page)
+            scenario(page)
         finally:
             browser.close()
             server.shutdown()
+
+
+if __name__ == "__main__":
+    run(check)

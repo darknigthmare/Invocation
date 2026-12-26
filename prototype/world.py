@@ -7,6 +7,27 @@ from simulation import Genome
 from anatomy import resolve, MODULES
 import random
 import hashlib
+import re
+import unicodedata
+
+
+REALMS = {
+    "void": ("POU-001", "ANA-002", "COS-004"),
+    "inferno": ("POU-004", "ANA-001", "INF-001"),
+    "frost": ("POU-017", "LIQ-020", "DIM-023"),
+}
+EXPEDITION_BONUS = 60
+
+# Stable IDs are persisted; progress comes from durable records, never the
+# rolling event log or a progress count supplied by a client.
+CONTRACTS = {
+    "feeding": ("Première ration", "Nourrir un spécimen.", 1, 25),
+    "raising": ("Étude comparée", "Élever deux archétypes différents pendant 10 cycles chacun en habitat alimenté.", 2, 80),
+    "mutation": ("Plasticité", "Modifier un trait par mutation.", 1, 50),
+    "hybrid": ("Héritage", "Obtenir un hybride de deux donneurs.", 1, 100),
+    "expedition": ("Premier relevé", "Revenir d’une dimension avec les trois prélèvements.", 1, 40),
+    "exploration": ("Atlas des mondes", "Réussir une expédition complète dans chaque dimension.", 3, 150),
+}
 
 @dataclass
 class Entity:
@@ -26,6 +47,56 @@ class Entity:
     mutations: list = field(default_factory=list)
     parents: list = field(default_factory=list)
     cooldown: int = 0
+    name: str = ""
+    note: str = ""
+    satiety: int = 80
+    stimulation: int = 70
+    meals: int = 0
+    resident_cycles: int = 0
+    activity_until: int = 0
+
+    def interact(self, action, cycle):
+        if action == "feed":
+            self.satiety = min(100, self.satiety + 50)
+            self.energy = min(100, self.energy + 10)
+            self.meals += 1
+            memory, behavior, duration, trust = "fed", "feeding", 2, 4
+        elif action == "play":
+            if self.energy < 10:
+                raise ValueError("Too tired to play")
+            self.stimulation = min(100, self.stimulation + 45)
+            self.energy -= 5
+            memory, behavior, duration, trust = "played", "playing", 3, 6
+        elif action == "rest":
+            self.energy = min(100, self.energy + 25)
+            memory, behavior, duration, trust = "slept", "sleeping", 4, 2
+        else:
+            raise ValueError("Unknown interaction")
+        # A varied routine earns trust. Repetition still satisfies the need.
+        if self.memory[-1:] != [memory]:
+            self.trust = min(100, self.trust + trust)
+        self.memory = (self.memory + [memory])[-32:]
+        self.stress = max(0, self.stress - 5)
+        self.behavior = behavior
+        self.activity_until = cycle + duration
+
+    def choose_behavior(self, cycle):
+        if cycle < self.activity_until:
+            return self.behavior
+        if self.energy < 25:
+            return "seeking_energy"
+        if self.stress >= 60:
+            return "agitated"
+        if self.habitat is None:
+            return "awaiting_transfer"
+        if self.satiety < 25:
+            return "hungry"
+        if self.stimulation < 25:
+            return "bored"
+        if self.trust >= 60 and {"fed", "played"} <= set(self.memory[-4:]):
+            return "friendly"
+        return {"curious":"exploring", "docile":"resting", "solitary":"hiding",
+                "territorial":"patrolling"}[self.personality]
 
 @dataclass
 class World:
@@ -43,6 +114,101 @@ class World:
     enabled_packs: list = field(default_factory=lambda:["CORE"])
 
     environment: dict = field(default_factory=dict)
+    cycles: int = 0
+    expedition: dict | None = None
+    expeditions: dict = field(default_factory=lambda: dict.fromkeys(REALMS, 0))
+    claimed: list = field(default_factory=list)
+
+    def depart(self, theme):
+        if self.expedition is not None:
+            raise ValueError("Already exploring")
+        if not isinstance(theme, str) or theme not in REALMS:
+            raise ValueError("Unknown realm")
+        self.expedition = {"theme": theme, "collected": []}
+        self.events.append({"type": "depart", "theme": theme, "cycle": self.cycles})
+
+    def collect(self, index):
+        if self.expedition is None:
+            raise ValueError("No expedition")
+        theme = self.expedition["theme"]
+        if type(index) is not int or not 0 <= index < len(REALMS[theme]):
+            raise ValueError("Unknown node")
+        if index in self.expedition["collected"]:
+            raise ValueError("Already collected")
+        ingredient = REALMS[theme][index]
+        self.inventory[ingredient] = self.inventory.get(ingredient, 0) + 1
+        self.expedition["collected"].append(index)
+        self.events.append({"type": "collect", "theme": theme, "index": index,
+                            "ingredient": ingredient, "cycle": self.cycles})
+        return ingredient
+
+    def return_home(self):
+        if self.expedition is None:
+            raise ValueError("No expedition")
+        theme = self.expedition["theme"]
+        count = len(self.expedition["collected"])
+        bonus = 0
+        if count == len(REALMS[theme]):
+            bonus = EXPEDITION_BONUS
+            self.credits += bonus
+            self.expeditions[theme] += 1
+        self.expedition = None
+        result = {"theme": theme, "count": count, "bonus": bonus}
+        self.events.append({"type": "return", "cycle": self.cycles, **result})
+        return result
+
+    def contracts(self):
+        entities = self.entities.values()
+        progress = {
+            "feeding": sum(e.meals for e in entities),
+            "raising": len({e.genome.family for e in entities if e.resident_cycles >= 10}),
+            "mutation": sum(len(e.mutations) for e in entities),
+            "hybrid": sum(bool(e.parents) for e in entities),
+            "expedition": sum(self.expeditions.values()),
+            "exploration": sum(n > 0 for n in self.expeditions.values()),
+        }
+        return [
+            {"id": key, "title": title, "description": description,
+             "progress": min(target, progress[key]), "target": target,
+             "reward": reward, "claimed": key in self.claimed}
+            for key, (title, description, target, reward) in CONTRACTS.items()
+        ]
+
+    def claim(self, contract_id):
+        contract = next((c for c in self.contracts() if c["id"] == contract_id), None)
+        if not contract or contract["claimed"] or contract["progress"] < contract["target"]:
+            raise ValueError("Contract unavailable")
+        reward = contract["reward"]
+        self.claimed.append(contract_id)
+        self.credits += reward
+        self.events.append({"type": "claim", "id": contract_id, "reward": reward,
+                            "cycle": self.cycles})
+        return reward
+
+    def rename(self, uid, name):
+        # Bound work before normalizing decomposed Unicode input.
+        if not isinstance(name, str) or len(name) > 128:
+            raise ValueError("Invalid name")
+        name = unicodedata.normalize("NFC", name.strip())
+        if not re.fullmatch(r"[\w ’'-]{0,32}", name):
+            raise ValueError("Invalid name")
+        self.entities[uid].name = name
+        self.events.append({"type": "rename", "entity": uid, "name": name, "cycle": self.cycles})
+
+    def annotate(self, uid, note):
+        if not isinstance(note, str) or len(note) > 500:
+            raise ValueError("Invalid note")
+        # Preserve text verbatim, but reject control codes and lone surrogates.
+        if any(c not in "\n\r\t" and unicodedata.category(c) in {"Cc", "Cs"} for c in note):
+            raise ValueError("Invalid note")
+        self.entities[uid].note = note
+
+    def interact(self, uid, action):
+        entity = self.entities[uid]
+        if entity.escaped or entity.habitat is None or not self.power.get(entity.habitat, True):
+            raise ValueError("Powered habitat required")
+        entity.interact(action, self.cycles)
+        self.events.append({"type": action, "entity": uid, "cycle": self.cycles})
 
     def build_habitat(self, name, rig, *, paid=False):
         from habitats import defaults
@@ -271,8 +437,10 @@ class World:
         entity.habitat = habitat
         entity.escaped = False
         entity.behavior = "idle"
+        entity.activity_until = 0
 
     def tick(self):
+        self.cycles += 1
         for habitat in self.habitats:
             self.outages[habitat] = 0 if self.power.get(habitat,True) else self.outages.get(habitat,0)+1
         for uid, entity in self.entities.items():
@@ -285,24 +453,27 @@ class World:
                 continue
             entity.cooldown = max(0,entity.cooldown-1)
             entity.age += 1
-            entity.energy = max(0,entity.energy-1)
+            powered = entity.habitat is not None and self.power.get(entity.habitat, True)
+            sleeping = powered and entity.behavior == "sleeping" and self.cycles < entity.activity_until
+            entity.energy = min(100, entity.energy + 2) if sleeping else max(0, entity.energy - 1)
+            entity.satiety = max(0, entity.satiety - 1)
+            entity.stimulation = max(0, entity.stimulation - (2 if entity.personality == "curious" else 1))
+            if powered:
+                entity.resident_cycles += 1
             if entity.habitat is not None:
                 entity.contamination = min(100,entity.contamination+1)
-            adverse = entity.energy < 25 or entity.contamination >= 60 or (entity.habitat is not None and not self.power.get(entity.habitat,True))
+            neglected = entity.satiety < 25 or entity.stimulation < 25
+            if neglected and entity.age % 10 == 0:
+                entity.trust = max(0, entity.trust - 1)
+            adverse = (neglected or entity.energy < 25 or entity.contamination >= 60
+                       or (entity.habitat is not None and not powered))
             if entity.habitat in self.environment:
                 from habitats import suitable
                 adverse = adverse or not suitable(entity.genome.rig,self.environment[entity.habitat])
             entity.stress = max(0,min(100,entity.stress+(3 if adverse else -1)))
-            if entity.habitat is not None and self.power.get(entity.habitat,True) and entity.age % 10 == 0 and entity.energy >= 50 and entity.stress < 40 and entity.contamination < 60:
+            if powered and entity.age % 10 == 0 and entity.energy >= 50 and entity.stress < 40 and entity.contamination < 60:
                 entity.products = min(5,entity.products+1)
-            if entity.energy < 25:
-                entity.behavior = "seeking_energy"
-            elif entity.stress >= 60:
-                entity.behavior = "agitated"
-            elif entity.habitat is None:
-                entity.behavior = "awaiting_transfer"
-            else:
-                entity.behavior = {"curious":"exploring","docile":"resting","solitary":"hiding","territorial":"patrolling"}[entity.personality]
+            entity.behavior = entity.choose_behavior(self.cycles)
 
     def care(self, uid):
         entity = self.entities[uid]
@@ -319,5 +490,15 @@ class World:
     @classmethod
     def load(cls,payload):
         d = json.loads(payload)
-        entities = {k:Entity(genome=Genome(**v["genome"]), habitat=v["habitat"], energy=v["energy"], anatomy=v.get("anatomy",resolve(Genome(**v["genome"]))), personality=v.get("personality","curious"), trust=v.get("trust",50), behavior=v.get("behavior","idle"), memory=v.get("memory",[]), escaped=v.get("escaped",False), stress=v.get("stress",0), contamination=v.get("contamination",0), age=v.get("age",0), products=v.get("products",0), mutations=v.get("mutations",[]), parents=v.get("parents",[]), cooldown=v.get("cooldown",0)) for k,v in d["entities"].items()}
-        return cls(d["inventory"],entities,d["habitats"],d.get("power",{k:True for k in d["habitats"]}),d.get("outages",{}),d.get("events",[]),d.get("credits",100),d.get("market_stock",cls().market_stock),d.get("enabled_packs",["CORE"]),d.get("environment",{}))
+        # Dataclass defaults fill missing fields on old saves. Never regenerate
+        # an existing resolved anatomy, including its mutations.
+        for uid, row in d["entities"].items():
+            row["genome"] = Genome(**row["genome"])
+            if "anatomy" not in row:
+                row["anatomy"] = resolve(row["genome"])
+            d["entities"][uid] = Entity(**row)
+        if "power" not in d:
+            d["power"] = dict.fromkeys(d["habitats"], True)
+        if "cycles" not in d:
+            d["cycles"] = max((e.age for e in d["entities"].values()), default=0)
+        return cls(**d)

@@ -1,12 +1,31 @@
 // Original sound effects. No audio files or external requests.
-let ctx, master
+let ctx,
+  master,
+  wind,
+  place = 'hall'
+const acoustics = {
+  hall: [250, 0.1, 0.65, 800],
+  void: [135, 0.19, 1.8, 490],
+  inferno: [390, 0.16, 0.48, 640],
+  frost: [1120, 0.036, 2.4, 1950],
+}
+
+export function ambience(theme = 'hall') {
+  place = theme
+  if (!wind) return
+  const [cutoff, level, resonance] = acoustics[theme]
+  wind.filter.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.58)
+  wind.filter.Q.setTargetAtTime(resonance, ctx.currentTime, 0.4)
+  wind.gain.gain.setTargetAtTime(level, ctx.currentTime, 0.68)
+}
 export function volume(level) {
   if (!ctx && window.AudioContext && level) {
     ctx = new AudioContext()
     master = ctx.createGain()
     master.connect(ctx.destination)
     // Filtered wind in the nave.
-    noise(6, 250, 0.1, true)
+    wind = noise(6, 250, 0.1, true)
+    ambience(place)
   }
   ctx?.resume().catch(() => {})
   if (master) master.gain.setTargetAtTime(level / 100, ctx.currentTime, 0.04)
@@ -25,6 +44,7 @@ function noise(seconds, frequency, amount, loop = false) {
   gain.gain.value = amount
   src.connect(filter).connect(gain).connect(master)
   src.start()
+  return { filter, gain }
 }
 export function sound(event) {
   if (!ctx) return
@@ -33,15 +53,22 @@ export function sound(event) {
     choose: [188, 0.48, 0.12],
     ritual: [74, 2.2, 0.35],
     success: [720, 0.58, 0.09],
+    portal: [165, 1.8, 0.22],
+    gem: [1440, 0.82, 0.085],
     step: [88, 0.18, 0.09],
   }[event]
   if (event === 'ritual') noise(3, 1200, 0.6)
-  if (event === 'step') noise(0.28, 800, 0.15)
+  if (event === 'portal') noise(2.4, 650, 0.63)
+  if (event === 'gem') noise(0.28, 2600, 0.17)
+  if (event === 'step') noise(0.28, acoustics[place][3], 0.15)
   const start = ctx.currentTime,
     osc = ctx.createOscillator(),
     gain = ctx.createGain()
   osc.frequency.value = freq
-  osc.frequency.exponentialRampToValueAtTime(event === 'ritual' ? 32 : freq * 0.78, start + time)
+  osc.frequency.exponentialRampToValueAtTime(
+    event === 'portal' ? 38 : event === 'ritual' ? 32 : freq * 0.78,
+    start + time,
+  )
   gain.gain.value = 0.0001
   gain.gain.exponentialRampToValueAtTime(amp, start + 0.012)
   gain.gain.exponentialRampToValueAtTime(0.0001, start + time)

@@ -1,0 +1,534 @@
+/* Atlas dimensionnel */
+.void {
+  --hue: #d1b3ff;
+}
+.inferno {
+  --hue: #ffa16c;
+}
+.frost {
+  --hue: #99eafa;
+}
+.atlas-view #panel {
+  width: min(980px, 95vw);
+}
+.realms {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.destination {
+  height: clamp(165px, 27vh, 240px);
+  border: 1px solid #c9ab7f66;
+  overflow: hidden;
+  isolation: isolate;
+  position: relative;
+  text-shadow: 0 2px 6px black;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 4px 16px;
+  min-width: 0;
+}
+.landscape,
+.destination:before,
+.destination:after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+  z-index: -1;
+}
+.landscape {
+  background: url(/realms.webp) 0% 40% /303% 102% no-repeat;
+  filter: brightness(0.8) saturate(0.8);
+  z-index: -2;
+  transition:
+    transform 1.2s ease-out,
+    filter 0.4s;
+}
+.inferno .landscape {
+  background-position: 50% 40%;
+}
+.frost .landscape {
+  background-position: 100% 40%;
+}
+.destination:before {
+  background: linear-gradient(#0006, transparent 28%, transparent 42%, #060814fa);
+}
+.destination:after {
+  inset: 4px;
+  border: 1px solid transparent;
+}
+.destination:hover .landscape,
+.chosen .landscape {
+  filter: none;
+  transform: scale(1.035);
+}
+.destination.chosen,
+.destination:hover {
+  border-color: var(--gold);
+}
+.destination.chosen:after {
+  border-color: #ffe2ae77;
+}
+.serial {
+  font: 550 16px Cinzel;
+  color: var(--paper);
+}
+.world-name {
+  font: 550 clamp(13px, 3vw, 15px) / 1.2 Cinzel;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.world-name svg {
+  color: var(--hue);
+  filter: drop-shadow(0 0 7px currentColor);
+}
+.chosen .world-name {
+  color: #fff3dc;
+}
+.lore {
+  margin-top: 18px;
+}
+.lore > small:first-child {
+  color: var(--hue);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.lore p {
+  color: #e1dad2;
+  margin: 6px 0 10px;
+}
+.spoils,
+.departure,
+.finds,
+.exp-actions,
+.rotation {
+  display: flex;
+  align-items: center;
+}
+.spoils {
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #c6c3c4;
+}
+.spoils svg {
+  width: 14px;
+  height: 14px;
+  margin-right: 6px;
+  color: var(--hue);
+}
+.departure {
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rim);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.departure > div {
+  color: var(--gold);
+  font: 500 19px Garamond;
+}
+.departure .primary {
+  margin: 0;
+}
+.departure + small {
+  display: block;
+  margin-top: 8px;
+}
+@media (min-width: 740px) {
+  .atlas-view .realms {
+    gap: 18px;
+  }
+  .atlas-view .destination {
+    height: clamp(206px, 40dvh, 455px);
+    padding: 19px 9px 26px;
+  }
+  .atlas-view .landscape {
+    background-size: 303% auto;
+  }
+  .atlas-view .serial {
+    font-size: 21px;
+  }
+  .atlas-view .world-name {
+    font-size: clamp(16px, 1.8vw, 22px);
+    gap: 15px;
+  }
+  .atlas-view .world-name svg {
+    width: 26px;
+    height: 26px;
+  }
+  .atlas-view .departure .primary {
+    width: auto;
+    padding-inline: 30px;
+  }
+  .atlas-view .lore {
+    margin-top: 22px;
+  }
+  .atlas-view .spoils {
+    gap: 22px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 739px) {
+  .realms {
+    gap: 6px;
+  }
+  .destination {
+    padding-bottom: 10px;
+  }
+  .world-name {
+    max-width: 12ch;
+    overflow-wrap: anywhere;
+  }
+  .destination .landscape {
+    background-size: 303% auto;
+  }
+}
+@media (max-width: 490px) {
+  .world-name {
+    font-size: clamp(10px, 3vw, 14px);
+  }
+  .destination {
+    height: clamp(158px, 52vw, 238px);
+  }
+  .destination .landscape {
+    background-size: 303% 102%;
+  }
+}
+.vitals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+  margin: 6px 0 9px;
+}
+.vitals .stat {
+  margin: 5px 0;
+}
+.vitals progress {
+  width: 100%;
+}
+#nickname {
+  margin: 0;
+  min-width: 0;
+}
+.contract-btn {
+  position: relative;
+}
+.contract-btn b {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  border-radius: 50%;
+  min-width: 18px;
+  height: 18px;
+  background: #9b2717;
+  border: 1px solid var(--gold);
+  font-size: 11px;
+}
+.ledger article {
+  padding: 15px 0;
+  border-top: 1px solid var(--rim);
+}
+.ledger article:first-of-type {
+  margin-top: 14px;
+}
+.ledger p {
+  margin: 4px 0;
+}
+.ledger .signed {
+  opacity: 0.63;
+}
+.ledger .row {
+  border: 0;
+}
+.ledger .row button {
+  margin-left: auto;
+  width: 132px;
+  font-weight: 600;
+  min-height: 39px;
+  font-size: 13px;
+  color: var(--gold);
+}
+.ledger button.collect {
+  background: #761e18;
+  border: 1px solid #ddaf7b;
+  color: var(--paper);
+}
+.ledger button.collect:hover {
+  background: #98231a;
+}
+.ledger progress {
+  min-width: 15%;
+  flex: 1;
+  height: 4px;
+  border: 0;
+  background: #37322b;
+  accent-color: var(--gold);
+}
+.ledger progress::-webkit-progress-bar {
+  background: #37322b;
+}
+.ledger progress::-webkit-progress-value {
+  background: var(--gold);
+}
+.ledger progress::-moz-progress-bar {
+  background: var(--gold);
+}
+.companion,
+.viewer,
+.location {
+  overflow-wrap: anywhere;
+}
+.companion {
+  max-width: min(360px, 46vw);
+}
+.finds {
+  margin-top: 7px;
+  gap: 7px;
+  color: var(--paper);
+  font: 600 14px Manrope;
+}
+.discovery {
+  color: #efe1ca96;
+}
+.discovery.found {
+  color: var(--hue);
+  filter: drop-shadow(0 0 5px var(--hue));
+}
+.discovery.found svg {
+  fill: currentColor;
+}
+.discovery:last-child {
+  margin-right: 5px;
+}
+.map {
+  position: absolute;
+  right: 3.4%;
+  bottom: 4%;
+  background: radial-gradient(closest-side, #04060ac9 16%, #06090b7a 77%, transparent);
+  padding: 16px;
+}
+.map svg {
+  width: clamp(110px, 10vw, 170px);
+  filter: drop-shadow(0 1px 3px #000);
+}
+.expedition .lower {
+  gap: 6px;
+}
+.trail {
+  font: 600 12px Manrope;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hue);
+}
+.exp-actions {
+  gap: 10px;
+}
+.exp-actions .tool {
+  width: 132px;
+  background: #080b0ebe;
+  font-size: 13px;
+}
+.exp-actions .tool:hover {
+  background: #4f2817;
+}
+@media (max-width: 700px) {
+  .map {
+    bottom: auto;
+    top: 10%;
+    right: 1%;
+    padding: 5px;
+  }
+  .map svg {
+    width: 84px;
+  }
+  .expedition .location {
+    max-width: 60vw;
+  }
+  .lower nav button {
+    width: 16.666%;
+    font-size: clamp(9px, 2.7vw, 12px);
+  }
+  .expedition .prompt {
+    max-width: 100%;
+  }
+  .expedition .lower {
+    bottom: 2%;
+  }
+  .exp-actions .tool {
+    width: 126px;
+  }
+  .companion {
+    font-size: 16px;
+  }
+}
+@media (max-width: 410px) {
+  .right {
+    gap: 4px;
+  }
+  .right .square {
+    width: 32px;
+    height: 32px;
+  }
+  .right .currency {
+    gap: 3px;
+  }
+  .vitals {
+    gap: 0 12px;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  .expedition .lower {
+    gap: 0;
+  }
+  .map {
+    bottom: 3%;
+    top: auto;
+    padding: 5px;
+  }
+  .map svg {
+    width: 84px;
+  }
+  .exp-actions .tool {
+    min-height: 32px;
+    padding: 4px;
+  }
+  #menu button {
+    height: 7.6vh;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .front:has(#menu button:nth-child(7)) {
+    top: 49%;
+  }
+}
+.astrolabe {
+  text-align: center;
+}
+.astrolabe p {
+  margin-top: 0;
+}
+.dial {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: min(268px, 62vw, 34dvh);
+  min-width: 178px;
+  aspect-ratio: 1;
+  margin: 22px auto 10px;
+  background: radial-gradient(circle, #342a28, #0c0d13 54%, #282123 66%, transparent 67%);
+  border-radius: 50%;
+}
+.dial > i {
+  position: absolute;
+  top: -10px;
+  border: 8px solid transparent;
+  border-top: 13px solid var(--gold);
+  filter: drop-shadow(0 0 6px #ffa641);
+}
+.dial > svg {
+  color: var(--hue);
+  filter: drop-shadow(0 0 7px var(--hue));
+}
+.wheel {
+  position: absolute;
+  inset: calc(12% * var(--level) + 3%);
+  border-radius: 50%;
+  border: 1px solid #aa8557;
+  box-shadow:
+    inset 0 0 0 4px #0e0e1599,
+    inset 0 0 0 5px #b991585e;
+  transform: rotate(var(--angle));
+  display: flex;
+  justify-content: center;
+}
+.wheel.turning {
+  border-color: var(--paper);
+  box-shadow:
+    0 0 9px #fbc5856e,
+    inset 0 0 7px #fbc5858e;
+}
+.rune {
+  background: #211a17;
+  border: 1px solid #e6bb7c;
+  border-radius: 50%;
+  align-self: flex-start;
+  width: clamp(21px, 3.8vh, 29px);
+  aspect-ratio: 1;
+  font: 600 13px Cinzel;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%) rotate(calc(-1 * var(--angle)));
+}
+.aligned .rune {
+  color: var(--hue);
+  border-color: currentColor;
+  box-shadow: 0 0 9px currentColor;
+}
+.rotation {
+  justify-content: center;
+  gap: 14px;
+}
+.rotation .glyphs {
+  flex: 1;
+  gap: 5px;
+}
+.rotation .glyphs button {
+  padding: 6px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .destination .landscape {
+    transition: none;
+    transform: none;
+  }
+}
+
+#field-note {
+  width: 100%;
+  display: block;
+  resize: vertical;
+  margin: 7px 0;
+  padding: 10px;
+  font:
+    500 15px/1.5 Manrope,
+    sans-serif;
+  background: #0b0f14;
+  color: var(--paper);
+  border: 1px solid #d5c6a93d;
+}
+#field-note:focus-visible {
+  outline: 1px solid var(--gold);
+}
+@media (max-height: 710px) {
+  #panel[data-page='lock'] header {
+    padding: 9px 0;
+  }
+  #panel[data-page='lock'] h2 {
+    font-size: 22px;
+  }
+  #panel[data-page='lock'] .body {
+    padding-block: 12px;
+  }
+  .astrolabe .dial {
+    width: min(224px, 31dvh);
+    margin-block: 17px 5px;
+  }
+  .astrolabe .primary,
+  .astrolabe .tool {
+    margin: 4px 0;
+    min-height: 37px;
+    padding-block: 6px;
+  }
+  .astrolabe .glyphs button {
+    flex-direction: row;
+  }
+  .astrolabe p {
+    font-size: 16px;
+    margin-bottom: 0;
+  }
+}

@@ -72,6 +72,8 @@ export const game = {
   uid: null,
   cycles: 0,
   journal: [],
+  theme: 'void',
+  pose: null,
   pending: false,
   unsaved: false,
   reset() {
@@ -105,7 +107,7 @@ export const game = {
     return ranks[Math.floor(this.studies.length / 2)]
   },
   get name() {
-    return this.byId[this.entity?.genome.family]?.name || ''
+    return this.entity?.name || this.byId[this.entity?.genome.family]?.name || ''
   },
   get stock() {
     return Object.entries(this.state.inventory).filter(([, n]) => n > 0)
@@ -136,6 +138,8 @@ export const game = {
       studies: this.studies,
       held: this.held,
       mix: this.form.ingredients,
+      pose: this.pose,
+      destination: this.state.expedition?.theme,
       cycles: this.cycles,
       uid: this.uid,
       time: Date.now(),
@@ -164,6 +168,7 @@ export const game = {
       this.save = data.save
       if (action === 'new' || action === 'load') {
         this.reset()
+        this.pose = this.state.expedition ? file?.pose : null
         if (Array.isArray(file?.studies))
           this.studies = studies.map((row) => row[0]).filter((id) => file.studies.includes(id))
         if (file?.mix)
@@ -177,6 +182,8 @@ export const game = {
       }
       if (!this.studies.includes(action) && studies.some(([id]) => id === action)) this.studies.push(action)
       if (action === 'tick') this.cycles += data.result
+      if (action === 'return' || action === 'depart') this.pose = null
+      this.cycles = Math.max(this.cycles, this.state.cycles)
       if (action === 'summon' || action === 'hybridize') {
         this.uid = data.result
         this.journal.unshift({ uid: this.uid, cycle: this.cycles, args })
