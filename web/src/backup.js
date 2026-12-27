@@ -1,3 +1,4 @@
+import { validLoom } from './loom-rules.js'
 import { recall } from './encounter.js'
 import { createDeck } from './gantry-floor.js'
 import { checkpoints } from './checkpoints.js'
@@ -89,6 +90,7 @@ function validate(meta, state) {
     'depotPose',
     'gantryPose',
     'walk',
+    'weft',
     'ward',
     'orderId',
     'cycles',
@@ -141,6 +143,7 @@ function validate(meta, state) {
     const floor = createDeck(state.wing.rooms, game.catalog.gantry)
     check(meta.place === 'gantry' && Math.abs(p.pitch) <= 1.47 && floor.contains(state.wing.at, p.x, p.z))
   }
+  if (meta.weft != null) check(validLoom(state, game.catalog, meta.weft))
   if (meta.walk != null) {
     fields(meta.walk, ['members', 'gestures', 'side', 'overhead', 'stop'])
     check(meta.place === 'gallery' && typeof meta.walk.overhead === 'boolean' && recall(state, meta.walk))
@@ -209,6 +212,7 @@ function metadata(file, state) {
     depotPose,
     gantryPose,
     walk,
+    weft,
     ward,
     orderId = '',
     dream,
@@ -236,6 +240,7 @@ function metadata(file, state) {
     depotPose,
     gantryPose,
     walk,
+    weft,
     ward,
     orderId,
     dream,

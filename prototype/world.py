@@ -18,6 +18,7 @@ import duplex
 import companions
 import fireflies
 import gantry
+import loom
 import mirror as doubles
 from packs import active_families, effective_packs, filter_change, valid_filters
 from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_spark, new_wing, patrol_step, relocate, valid_wing, yield_quantity
@@ -1006,8 +1007,9 @@ class World:
         self.events.append(event)
         return event.copy()
 
-    def hybridize(self, first, second, seed):
-        if first == second or type(seed) is not int:
+    def _donors(self, first, second, seed):
+        if (first == second or type(seed) is not int
+                or any(type(uid) is not str or uid not in self.entities for uid in (first, second))):
             raise ValueError("Two distinct donors and integer seed required")
         ids = sorted([first,second])
         donors = [self.entities[k] for k in ids]
@@ -1018,6 +1020,18 @@ class World:
             raise ValueError("Incompatible donor rigs")
         if any(e.escaped or e.habitat is None or not self.power.get(e.habitat,True) or e.energy < 50 or e.stress >= 40 for e in donors):
             raise ValueError("Donors not ready")
+        return ids, donors
+
+    def weave(self, first, second, seed, root, choices, cuts):
+        ids, donors = self._donors(first, second, seed)
+        if self.inventory.get("LIQ-003",0) < loom.GEL:
+            raise ValueError("Three morphogenic gel units required")
+        genome, anatomy, mood, record = loom.weave(ids, donors, seed, root, choices, cuts, self.cycles)
+        child = Entity(genome, anatomy=anatomy, personality=mood, parents=ids)
+        return self._birth(child, donors, record, loom.GEL)
+
+    def hybridize(self, first, second, seed):
+        ids, donors = self._donors(first, second, seed)
         if self.inventory.get("LIQ-003",0) < 2:
             raise ValueError("Two morphogenic gel units required")
         payload = json.dumps([1,seed,[(k,asdict(e.genome),e.anatomy) for k,e in zip(ids,donors)]],sort_keys=True)
@@ -1031,22 +1045,26 @@ class World:
                 raise ValueError("Missing compatible inherited trait")
             anatomy[trait] = rng.choice(candidates)
         genome = Genome(base.family,base.rig,digest,round(sum(e.genome.stability for e in donors)/2,3),3)
-        uid = str(uuid4())
         child = Entity(genome,anatomy=anatomy,personality=rng.choice([e.personality for e in donors]),parents=ids)
-        self.entities[uid] = child
         # Freeze the matching donor set before later mutations. Equal values
         # are attributed to both, never guessed from the random draw order.
-        self.transmissions[uid] = {
+        record = {
             "cycle": self.cycles,
             "traits": {trait: sum(1 << i for i, donor in enumerate(donors)
                                   if donor.anatomy.get(trait) == value)
                        for trait, value in anatomy.items()},
         }
-        self.inventory["LIQ-003"] -= 2
+        return self._birth(child, donors, record, 2)
+
+    def _birth(self, child, donors, record, cost):
+        uid = str(uuid4())
+        self.entities[uid] = child
+        self.transmissions[uid] = record
+        self.inventory["LIQ-003"] -= cost
         for e in donors:
             e.energy -= 20
             e.stress = min(100,e.stress+10)
-        self.events.append({"type":"hybridization","entity":uid,"parents":ids})
+        self.events.append({"type":"hybridization","entity":uid,"parents":child.parents})
         return uid
 
     def mutate(self, uid, trait, value):
@@ -1619,8 +1637,11 @@ class World:
     def _check_transmissions(self):
         if type(self.transmissions) is not dict or not self.transmissions.keys() <= self.entities.keys():
             raise ValueError("Invalid inheritance record")
+        loom.validate(self)
         for uid, record in self.transmissions.items():
             child = self.entities[uid]
+            if child.genome.version == loom.VERSION:
+                continue
             if (len(child.parents) != 2 or len(set(child.parents)) != 2
                     or any(p not in self.entities or p == uid for p in child.parents)
                     or type(record) is not dict or record.keys() != {"cycle", "traits"}

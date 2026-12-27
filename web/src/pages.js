@@ -513,8 +513,13 @@ function evolution(e) {
   if (!opts.includes(f.value)) f.value = opts[0]
   const donors = g.visibleIds.filter((id) => id !== g.uid && g.state.entities[id].genome.rig === e.genome.rig)
   if (!donors.includes(f.second)) f.second = donors[0]
+  const draft = f.weft
+  const resume = draft && [draft.first, draft.second].every((uid) => g.visibleIds.includes(uid))
+  const same = resume && draft.first === g.uid && draft.second === f.second && f.seed === draft.seed
+  const weaving = resume ? tool('loom-resume', 'Reprendre le métier · ' + draft.seed, 'Dna') : ''
   return (
     dataRow('Gel morphogène', g.state.inventory['LIQ-003'] || 0) +
+    weaving +
     heading('Mutation') +
     duo(
       selector(
@@ -534,7 +539,16 @@ function evolution(e) {
     heading('Hybridation') +
     (donors.length
       ? duo(selector('second', 'Second donneur', idPairs(donors)), seed()) +
-        primary('hybrid', 'Combiner · 2 gels')
+        primary('hybrid', 'Combiner · 2 gels') +
+        (same
+          ? ''
+          : tool('loom-open', (draft ? 'Nouveau tissage' : 'Métier des lignées') + ' · Aperçu 3D', 'Dna')) +
+        note(
+          'Choisissez les traits et la famille. Seule la naissance coûte ' +
+            c.loom.cost +
+            ' gels.' +
+            (draft && !same ? ' Un nouveau tissage remplace le brouillon en cours.' : ''),
+        )
       : note('Il faut deux créatures de même morphologie.')) +
     note(
       'Placez les deux donneurs dans des habitats alimentés avec au moins 50 % d’énergie et moins de 40 % de stress.',
@@ -1181,6 +1195,7 @@ export const titles = {
   duplex: 'Accord de verre',
   lab: 'Carnet d’essais',
   cabinet: 'Atelier des portraits',
+  loom: 'Métier des lignées',
   bag: 'Butin',
   return: 'Retour au sanctuaire',
   pause: 'Pause',

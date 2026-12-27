@@ -66,6 +66,14 @@ function transmissions(uid, subject, active, name, traits, values) {
     const original = { ...subject.anatomy }
     for (const change of [...subject.mutations].reverse()) original[change.trait] = change.before
     const donors = parents.map((id) => escape(name(id)) + ' · ' + escape(id.slice(0, 6)))
+    if (birth.loom)
+      rows.push(
+        '<h3>Métier des lignées</h3><p>Famille et tempérament de ' +
+          donors[birth.loom.root] +
+          '<br>Graine ' +
+          escape(birth.loom.seed) +
+          '</p>',
+      )
     const masks = Object.values(birth.traits)
     const total = (mask) => masks.filter((m) => m === mask).length
     rows.push(`<h3>À la naissance · Cycle ${birth.cycle}</h3>

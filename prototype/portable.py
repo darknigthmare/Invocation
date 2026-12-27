@@ -64,7 +64,7 @@ def safe_tree(value, depth=0):
 def specimen(entity, rigs, rooms):
     g = entity.genome
     check(rigs[g.family] == g.rig and count(g.seed, 2**64 - 1))
-    check(count(g.version, 8) and g.version and type(g.stability) in (int, float) and 0 <= g.stability <= 1)
+    check(count(g.version, 9) and g.version and type(g.stability) in (int, float) and 0 <= g.stability <= 1)
     check(entity.habitat is None or g.rig in rooms[entity.habitat])
     check(type(entity.escaped) is bool and not (entity.escaped and entity.habitat))
     check(re.fullmatch(r"[\w ’'-]{0,32}", entity.name))

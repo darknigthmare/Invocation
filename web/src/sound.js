@@ -27,7 +27,17 @@ const level = (n) => (Number.isFinite(n) ? clamp(n / 100, 0, 1) : 0)
 const maxSources = 24
 // Alerts and interface feedback must remain clear even behind the listener.
 // Footsteps belong to the listener. The mirror puzzle has its own stereo mix.
-const local = new Set(['hover', 'choose', 'success', 'step', 'escape', 'warning', 'reject'])
+const local = new Set([
+  'shuttle-a',
+  'shuttle-b',
+  'hover',
+  'choose',
+  'success',
+  'step',
+  'escape',
+  'warning',
+  'reject',
+])
 
 // A single loop also supplies short, non-looping grains. Never allocate a
 // new PCM buffer for a footstep, a drop or a click.
@@ -237,6 +247,16 @@ export function createMixer(ctx) {
     const destination = local.has(event) ? effects : stage.route(origin)
     const [tone, air] = voiceMaker(ctx.currentTime, 0, active, destination)
     const noise = (time, freq, amp) => air(0, time, freq, freq, amp, 0.003, 0, 0)
+    if (event === 'shuttle-a' || event === 'shuttle-b') {
+      const left = event === 'shuttle-a'
+      const side = left ? -0.48 : 0.48
+      const tap = left ? 463 : 582
+      air(0, 0.204, 3540, 810, 0.184, 0.004, side, 1.34)
+      air(0.083, 0.175, 920, 2340, 0.097, 0.011, side * 0.44, 2.1)
+      tone(0.023, 0.126, tap * 1.72, tap, 0.064, 0.003, side, 1, 0.046)
+      tone(0.089, 0.209, tap * 0.48, tap * 0.34, 0.047, 0.004, side * 0.56)
+      return
+    }
     const [freq, time, amp] = {
       silk: [875, 0.28, 0.036],
       splash: [490 + Math.random() * 180, 0.13, 0.048],

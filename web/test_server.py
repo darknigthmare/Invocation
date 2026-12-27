@@ -561,6 +561,43 @@ class SimulationTests(unittest.TestCase):
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 import_world(json.dumps(tree, sort_keys=True), server.catalog())
 
+    def test_select_donor_appearance_reopen_and_transfer_exactly_one_skein(self):
+        for rig in server.catalog()["modules"]:
+            self.save = None
+            self.act("new")
+            with self.subTest(rig=rig):
+                families = [row["id"] for row in server.catalog()["rigs"]
+                            if row["pack"] == "CORE" and row["rig"] == rig]
+                donors = [self.summon(family, i+17) for i, family in enumerate(families[:2])]
+                for i, uid in enumerate(donors):
+                    name = "Atelier "+str(i)
+                    self.act("build_habitat", name=name, rig=rig)
+                    self.act("transfer", uid=uid, habitat=name)
+                a, b = [self.state["entities"][uid] for uid in donors]
+                different = [k for k, v in a["anatomy"].items() if v != b["anatomy"][k]]
+                choices = {k: donors[i % 2] for i, k in enumerate(different)}
+                cuts = dict.fromkeys(donors, 0)
+                args = dict(first=donors[0], second=donors[1], seed=str(2**64-1),
+                            root=donors[1], choices=choices, cuts=cuts)
+                before = self.save
+                with self.assertRaises(server.ActionError):
+                    self.act("weave", **{**args, "cuts": {donors[0]: 1, donors[1]: 0}})
+                self.assertEqual(self.save, before)
+                child = self.act("weave", **args, free=True, price=-3, anatomy={}, version=2)
+                self.resume_portable()
+                e = self.state["entities"][child]
+                self.assertEqual(e["genome"]["family"], families[1])
+                self.assertEqual(e["genome"]["version"], 9)
+                self.assertEqual(e["genome"]["seed"], args["seed"])
+                self.assertEqual(self.state["inventory"]["LIQ-003"], 2)
+                self.assertTrue(all(e["anatomy"][k] == self.state["entities"][p]["anatomy"][k]
+                                    for k,p in choices.items()))
+                self.assertEqual(self.state["transmissions"][child]["loom"]["cuts"], [0,0])
+                with self.assertRaisesRegex(server.ActionError, "Trois gels"):
+                    self.act("weave", **args)
+                self.assertEqual(len(self.state["entities"]),3)
+                self.assertEqual(self.state["inventory"]["LIQ-003"], 2)
+
     def test_portable_transmissions_from_v6_and_v7_parents_and_legacy_hybrids(self):
         from portable import import_world
 

@@ -30,3 +30,14 @@ Lancer `python -B tools/lineages.py`. Le [banc des lignées](../../tools/lineage
 | **Total** | **358** | **1 041** | **1 032** | **2 519** |
 
 La mesure comprend 896 hybrides, 896 mutations après naissance et 384 reprises de lignées. Les ailes ajoutent un sixième caractère aux cinq communs. Les 4 592 caractères transmis se retrouvent à l’identique après inversion des donneurs et reprise. Les colonnes suivent l’ordre des identifiants. Les caractères fixes, comme les huit pattes des arachnides, expliquent en partie la fréquence des traits partagés (54,86 %). Le rapport décrit cet échantillon de l’hybridation ordinaire.
+
+## Le métier des lignées · 0.19
+
+Depuis **Habitats → Évolution**, choisir deux résidents de même morphologie. L’hybridation ordinaire à deux gels reste disponible. Le métier réclame trois gels. Chaque parent doit être en cellule sous tension, avec au moins 50 % d’énergie et moins de 40 % de stress. La famille et le tempérament viennent ensemble du parent principal. La stabilité est la moyenne des deux.
+
+Les deux fuseaux portent les fils du caractère sélectionné. Les tirer vers la créature ou choisir A/B. Les touches 1, 2 et 3 affichent les deux parents de part et d’autre de l’aperçu. Les traits communs et ceux présents chez un seul parent sont automatiques. On peut défaire ses choix avant la naissance. Aucun coût n’est appliqué tant que le dernier bouton n’a pas été validé.
+
+La trame inachevée voyage avec le fichier F2. La simulation vérifie à nouveau les deux donneurs, leur historique et chaque choix avant de débiter. La version 9 inscrit le parent principal, la graine signée d’origine et le nombre de mutations de chaque parent à la naissance. Ces repères permettent de reconstruire les valeurs exactes même si plusieurs changements surviennent pendant la même heure. L’arbre indique la provenance des caractères de naissance après une mutation ou la restauration d’un écho.
+
+- [Tests du moteur](../../prototype/test_loom.py) et [de l’aperçu](../../web/test_loom.js) sur les huit morphologies. Les huit couples retenus donnent 440 combinaisons de fils et de parent principal.
+- [Essai dans Chromium](../../web/loom_smoke.py) avec deux parents ailés, glisser, annulation et clavier. Export d’une trame partielle, reprise à 320 pixels et texte à 130 %, contrôle à 667 × 320 et 390 × 844, naissance, nouveau chargement et consultation du registre. Les dimensions sont simulées.

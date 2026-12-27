@@ -187,3 +187,23 @@ test('Voices and contacts share the action limit, suppress bursts and stop immed
   mixer.stopCues()
   assert.equal(active().length, 0)
 })
+
+test('A pull on each shuttle puts the rasp and the wooden stop on the correct side', () => {
+  const { mixer, sources, panners, active, wind } = fixture()
+  mixer.levels(80, 90, 0)
+  for (const name of ['shuttle-a', 'shuttle-b']) mixer.sound(name)
+  assert.equal(active().length, 8)
+  const strokes = panners.slice(-8).map((p) => p.pan.value)
+  assert.ok(strokes.slice(0, 4).every((n) => n < 0))
+  assert.ok(strokes.slice(4).every((n) => n > 0))
+  assert.deepEqual(
+    strokes.slice(4),
+    strokes.slice(0, 4).map((n) => -n),
+  )
+  assert.equal(sources.filter((s) => s.buffer === wind.buffer).length, 4)
+  assert.ok(sources[2].frequency.value < sources[6].frequency.value)
+  mixer.levels(90, 0, 100)
+  assert.equal(active().length, 0)
+  mixer.sound('shuttle-b')
+  assert.equal(sources.length, 8)
+})

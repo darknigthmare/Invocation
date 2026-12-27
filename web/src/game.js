@@ -1,3 +1,4 @@
+import { validLoom } from './loom-rules.js'
 import { recall } from './encounter.js'
 import { observe } from './observations.js'
 import { checkpoint } from './checkpoints.js'
@@ -100,6 +101,7 @@ export const game = {
       room: 'physical',
       ward: 'physical',
       walk: null,
+      weft: null,
       bed: 0,
       relic: 'hourglass',
       lineage: '',
@@ -205,6 +207,7 @@ export const game = {
       total: this.ids.length,
       credits: this.state.credits,
       journal: this.journal,
+      weft: this.form.weft ? structuredClone(this.form.weft) : undefined,
     }
   },
   record(slot, snapshot) {
@@ -334,6 +337,10 @@ export const game = {
         }
         this.uid = this.ids.includes(file?.uid) ? file.uid : this.ids[0]
         this.journal = file?.journal || []
+        if (validLoom(this.state, this.catalog, file?.weft)) {
+          this.form.weft = structuredClone(file.weft)
+          if (file.weft.first === this.uid) this.form.second = file.weft.second
+        }
         if (action === 'new' && ['watch', 'relief'].includes(this.state.scenario)) {
           this.place = 'gallery'
           this.form.ward = 'spectral'
@@ -378,13 +385,22 @@ export const game = {
         if (gone(this.form.tide.uid)) this.form.tide = tideDraft()
         if (gone(this.form.dream.uid)) this.form.dream = dreamDraft()
       }
+      if (action === 'weave' || !validLoom(this.state, this.catalog, this.form.weft)) this.form.weft = null
       if (action === 'restore_echo') this.place = 'hall'
       if (
-        ['summon', 'hybridize', 'hatch', 'restore_echo', 'distill', 'tide_cast', 'dream_hatch'].includes(
-          action,
-        )
+        [
+          'summon',
+          'hybridize',
+          'weave',
+          'hatch',
+          'restore_echo',
+          'distill',
+          'tide_cast',
+          'dream_hatch',
+        ].includes(action)
       ) {
         this.uid = data.result
+        if (action === 'weave') args = { first: args.first, second: args.second, seed: args.seed }
         if (action === 'dream_hatch') {
           const recipe = this.entity.dream
           this.form.dream = dreamDraft(recipe.index, recipe, this.uid)

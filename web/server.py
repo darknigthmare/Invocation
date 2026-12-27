@@ -33,6 +33,7 @@ from mirror import MIRROR, status as mirror_status
 from packs import FILTERS, active_families, manifest
 from power_profiles import resolve_powers
 from wing import WING
+import loom
 import reliquary
 import witnesses
 import crossroads
@@ -73,6 +74,7 @@ def catalog():
         "market": market_offers(),
         "delivery": DELIVERY,
         "modules": MODULES,
+        "loom": {"cost": loom.GEL, "version": loom.VERSION, "extra": loom.EXTRA},
         "buildCosts": BUILD_COST,
         "habitatDefaults": {rig: defaults(rig) for rig in MODULES},
         "realms": REALMS,
@@ -330,6 +332,9 @@ ERRORS = {
     "Ability unavailable": "Pouvoir indisponible. Vérifiez le délai, l’énergie et le stress.",
     "Two distinct donors and integer seed required": "Sélectionnez deux donneurs distincts.",
     "Incompatible donor rigs": "Les donneurs doivent partager la même morphologie.",
+    "Moved loom": "Un parent a changé. Reprenez le tissage avec ses traits actuels.",
+    "Invalid loom": "Vérifiez les deux parents et les fils de chaque trait.",
+    "Three morphogenic gel units required": "Trois gels sont nécessaires pour tisser la lignée.",
     "Donors not ready": "Vérifiez les habitats, l’énergie et le stress des deux donneurs.",
     "Two morphogenic gel units required": "Deux unités de gel morphogène sont nécessaires.",
     "Stable habitat required": "Un habitat stable et alimenté est nécessaire.",
@@ -478,12 +483,14 @@ def perform(world, action, args):
         return world.dream_turn(args["prism"])
     if action == "dream_hatch":
         return world.dream_hatch(args["index"])
-    if action in ("summon", "hybridize", "incubate", "distill", "tide_cast", "dream_weave"):
+    if action in ("summon", "hybridize", "weave", "incubate", "distill", "tide_cast", "dream_weave"):
         seed = args.get("seed")
         if isinstance(seed, str) and re.fullmatch(r"-?[0-9]{1,20}", seed):
             seed = int(seed)
         if type(seed) is not int or not -(2**63) <= seed < 2**64:
             raise ActionError("La graine doit être un nombre entier sur 64 bits.")
+        if action == "weave":
+            return world.weave(args["first"], args["second"], seed, args["root"], args["choices"], args["cuts"])
         if action == "hybridize":
             return world.hybridize(args["first"], args["second"], seed)
         if action == "incubate":

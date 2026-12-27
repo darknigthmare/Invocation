@@ -1,3 +1,4 @@
+import { loomDraft, validLoom } from './loom-rules.js'
 import { version } from '../package.json'
 import { mountDream, dreamAction, endDream } from './dream.js'
 import { dreamDraft, dreamKey, readyDreams } from './dream-rules.js'
@@ -64,6 +65,8 @@ const title = $('#title'),
   veil = $('#veil'),
   hud = $('#hud')
 let call,
+  loomModule,
+  loom,
   portraitModule,
   portraits,
   comparison,
@@ -343,6 +346,7 @@ function draw(keep = false) {
     blueprint,
     myr: sentry,
     brief: briefing,
+    loom: () => loomModule.pattern(),
     cabinet: () => portraitModule.cabinetTemplate(settings.performanceHUD),
     lab: () => laboratory(playing),
     duplex: () => call.html(),
@@ -376,6 +380,8 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function leavePortraits() {
+  loom?.dispose()
+  loom = null
   portraits?.dispose()
   portraits = null
 }
@@ -876,6 +882,31 @@ async function endExercise(keep) {
 }
 async function handle(command) {
   const [key, id] = command.split(':')
+  if ((key === 'loom-open' || key === 'loom-resume') && page === 'habitat' && tab === 'evolve') {
+    const f = g.form
+    const saved = key === 'loom-resume'
+    const draft = saved ? f.weft : loomDraft(g.state, g.uid, f.second, f.seed)
+    if (
+      !validLoom(g.state, g.catalog, draft) ||
+      ![draft.first, draft.second].every((uid) => g.visibleIds.includes(uid))
+    )
+      return notify('Vérifiez les deux parents et la graine entière de la lignée.')
+    loomModule ??= await import('./loom.js')
+    if (saved && draft.first !== g.uid) selectUid(draft.first)
+    f.second = draft.second
+    f.seed = draft.seed
+    f.weft = draft
+    if (!g.record('auto')) notify('Impossible de conserver le brouillon de tissage.')
+    open('loom')
+    try {
+      loom = loomModule.atelier({ notify, dispatch, finish: (args) => manifest('weave', args) })
+    } catch (error) {
+      open('habitat', 'evolve')
+      throw error
+    }
+    return
+  }
+  if (page === 'loom' && key.startsWith('loom-')) return loom?.action(key, id)
   if (key === 'cab-enter' && page === 'grimoire' && tab === 'heraldry') {
     portraitModule ??= await import('./portraits.js')
     open('cabinet')
@@ -969,6 +1000,11 @@ async function handle(command) {
       draw(true)
       break
     case 'close':
+      if (page === 'loom') {
+        open('habitat', 'evolve')
+        $('[data-act="loom-resume"]')?.focus()
+        return
+      }
       if (page === 'cabinet') {
         open('grimoire', 'heraldry')
         $('[data-act="cab-enter"]').focus()
