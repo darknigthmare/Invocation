@@ -41,7 +41,7 @@ import { trace } from './tracing.js'
 import { $, btn, cap, cell, ib, icon, stations } from './ui.js'
 import { game as g, read, store, settings, studies } from './game.js'
 import { sound, volume } from './sound.js'
-import { pages, titles, other } from './pages.js'
+import { pages, titles, other, preferences } from './pages.js'
 
 const title = $('#title'),
   play = $('#play'),
@@ -252,10 +252,11 @@ function draw(keep = false) {
       show && tab === 'relics' ? g.form.relic : show && tab === 'nursery' ? 'egg-' + eggType() : undefined,
     )
   }
-  const previous = keep ? document.activeElement?.dataset.act : null
+  const previous = keep ? document.activeElement?.dataset : null
   const scroll = keep ? $('.body')?.scrollTop : 0
   const isStation = page === 'myr' || !!stations[page] || page === 'bed' || page === 'devices'
   const special = {
+    settings: () => preferences(playing ? scene.lightingAvailable() : undefined),
     portal: () => atlas(tab, playing),
     contracts,
     bag: () => cargo(false),
@@ -292,9 +293,11 @@ function draw(keep = false) {
           : 'Abyssarium'
   panel.innerHTML = `<header><div><small>${sub}</small><h2 id="heading">${titles[page]}</h2></div>${ib('close', 'X', 'Fermer')}</header><div class="body">${content}</div>`
   $('.body').scrollTop = scroll || 0
-  if (previous)
-    Array.from(panel.querySelectorAll('button'))
-      .find((b) => b.dataset.act === previous)
+  const keys = page === 'settings' ? ['act', 'field', 'range'] : ['act']
+  const key = keys.find((k) => previous?.[k])
+  if (key)
+    Array.from(panel.querySelectorAll(`[data-${key}]`))
+      .find((el) => el.dataset[key] === previous[key])
       ?.focus({ preventScroll: true })
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
@@ -447,8 +450,15 @@ function selectUid(uid) {
 function markSettings(k, v) {
   settings[k] = v
   settingsChanged()
-  if (['quality', 'cinema'].includes(k)) scene?.resize()
+  if (['quality', 'cinema', 'shadows', 'atmosphere'].includes(k)) scene?.resize()
 }
+window.addEventListener('resize', () => {
+  // Read the new drawing buffer after the renderer has resized it.
+  if (!playing || page !== 'settings') return
+  requestAnimationFrame(() => {
+    if (page === 'settings') draw(true)
+  })
+})
 function put(id, n) {
   const stock = g.state.inventory[id] || 0
   if (n > stock) {

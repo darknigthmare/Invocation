@@ -2,6 +2,12 @@
 
 Experimental C++ project targeting UE 5.6. Requires Unreal Engine and its supported C++ toolchain. Open Abyssarium.uproject and generate/build project files. Compilation has not yet been verified. No maps, meshes, Blueprint assets or playable pawn are supplied.
 
+## La lumière des verrières
+
+La version 0.14.0 utilise [les huit techniques graphiques](../docs/systems/LIGHTING.md) dans l’édition Three.js. Le [niveau de référence Unreal](BLOCKOUT.md) comprend quatre pièces fermées, des cubes et des lumières ponctuelles. Les réglages du navigateur ne modifient pas ce niveau.
+
+Pour la future comparaison sous UE 5.6, conserver une caméra et une exposition fixes. Prévoir des instances de maillage pour les motifs répétitifs, la couleur de base séparée des reflets, un matériau de type *Two Sided Foliage* pour les membranes fines et un système Niagara pour les projections. Une ouverture réelle devant le vitrail permettra de comparer les ombres, le brouillard volumétrique et les faisceaux avec la référence WebGL. Contrôler la conversion filmique du moteur sur les flammes et les vitraux. Ce parcours reste à produire et à valider dans l’éditeur.
+
 ## La Volière des songes
 
 Le [guide du prisme](DREAM.md) explique le nœud Blueprint proposé pour prévoir la prochaine heure des trois chrysalides et leur chemin de lumière le plus court. Les 6 613 comparaisons C++17 avec Python ont réussi hors moteur. La compilation en éditeur et la scène Unreal restent à réaliser.

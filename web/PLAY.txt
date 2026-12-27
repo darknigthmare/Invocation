@@ -1,10 +1,10 @@
-ABYSSARIUM — Édition web 0.13.0
+ABYSSARIUM — Édition web 0.14.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
 la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
 avec WebGL 2. Aucun paquet Python supplémentaire à installer.
 
-Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0 ou 0.12.0
+Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0 ou 0.13.0
 
   Gardez une copie de votre partie dans un emplacement manuel libre
   de l’ancien jeu, puis arrêtez l’ancien serveur avec Ctrl+C.
@@ -199,6 +199,9 @@ Commandes utiles
 Réglages et limites
 
   La lumière suit le cycle du jour et de la nuit dans la demeure.
+  Dans Paramètres, essayez Haute puis Éclairage cinématique pour voir
+  les ombres du feuillage dans la serre et les rayons de la rosace.
+  Les deux effets peuvent être désactivés séparément. F8 prend une photo.
   Si le jeu ralentit, ouvrez Paramètres et passez en qualité Performance.
   Ce mode désactive l’éclairage cinématique. Vous pouvez aussi réduire
   les effets de mouvement.

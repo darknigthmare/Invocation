@@ -223,7 +223,8 @@ export function lightGarden(scene, rand) {
   function flush(dest = scene) {
     const entries = [...bins.values()]
     for (const list of dest === scene ? entries : [entries.flat()]) {
-      if (list.length) dest.add(new T.Mesh(mergeGeometries(list), material))
+      if (list.length)
+        dest.add(Object.assign(new T.Mesh(mergeGeometries(list), material), { castShadow: true }))
     }
     bins.clear()
   }

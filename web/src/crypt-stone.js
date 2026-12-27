@@ -142,7 +142,8 @@ export function stonework(root, rand, time, power) {
           #include <colorspace_fragment>
         }`,
     })
-    for (const list of cells.values()) root.add(new T.Mesh(bake(list), material))
+    for (const list of cells.values())
+      root.add(Object.assign(new T.Mesh(bake(list), material), { castShadow: true }))
     cells.clear()
     return material.uniforms.stone.value
   }

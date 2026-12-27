@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { markMembrane } from './subsurface.js'
 
 const { sin, cos, PI } = Math
 const { lerp } = T.MathUtils
@@ -81,7 +82,8 @@ export function makeWings(ctx, torso) {
           p.z -= belly * (0.075 + 0.036 * sin(v * PI)) * v + 0.008 * sin(u * 6 * PI) * v
           return p.toArray()
         }
-        paint(wing, panel(16, 12, sheet), (u, v) => {
+        const web = panel(16, 12, sheet)
+        paint(wing, web, (u, v) => {
           // Darkened attachment at the wrist, alternating translucent ribs,
           // copper along the scalloped ends.
           const streaks = 0.85 + 0.084 * sin(u * 22 * PI + sin(v * 4)) + 0.074 * cos(53 * u + 7 * v)
@@ -89,6 +91,7 @@ export function makeWings(ctx, torso) {
           tint.lerp(edge, Math.pow(v, 4) * (0.16 + 0.51 * sin(u * PI)))
           return tint.multiplyScalar(0.47 + 0.57 * v)
         })
+        markMembrane(web)
         const seam = Array.from({ length: 10 }, (_, k) => sheet(k / 9, 1))
         quill(wing, gold, seam, [0.004, 0.008, 0.004], 12, 4)
         for (let k = 1; k <= 5; k++) {

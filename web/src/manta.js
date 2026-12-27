@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { markMembrane, subsurface } from './subsurface.js'
 
 const { PI, sin, cos, exp, sqrt } = Math
 const { lerp } = T.MathUtils
@@ -42,14 +43,14 @@ function membrane({ palette, bump, resonance, phaseLight, random }) {
       resonance,
     })
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float dorsal; varying float vDorsal;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 dorsal; varying vec2 vDorsal;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDorsal=dorsal;')
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `
       #include <common>
-      varying float vDorsal;
+      varying vec2 vDorsal;
       uniform vec3 tideHide,tideDark,tideFire,tideEdge,tideBelly;
       uniform float tideSeed, tideTime, resonance;
       float narrow(float p,float w){
@@ -73,7 +74,7 @@ function membrane({ palette, bump, resonance, phaseLight, random }) {
       vec2 uv0=vBumpMapUv;
       float u=abs(2.*uv0.x-1.);
       float v=uv0.y;
-      float face=vDorsal;
+      float face=vDorsal.x;
       float rays=5.*u + .45*sin(4.*u+.75*v) + .62*(1.-v);
       float arcs=sin(3.14159265*rays);
       float wave=v+.052*arcs*arcs;
@@ -116,7 +117,7 @@ function membrane({ palette, bump, resonance, phaseLight, random }) {
       float gills=smoothstep(.013,.06,u)*(1.-smoothstep(.11,.18,u))*(1.-smoothstep(.15,.22,abs(v-.34)));
       vec3 underside=mix(tideBelly*(.59+.09*fan),skin,smoothstep(.04,.86,u));
       vec3 under=mix(underside,tideDark,gills*narrow(cos(37.*v-u*5.),.43));
-      diffuseColor.rgb=mix(under,skin,face);
+      diffuseColor.rgb=saturate(mix(under,skin,face));
     `,
       )
       .replace(
@@ -130,6 +131,12 @@ function membrane({ palette, bump, resonance, phaseLight, random }) {
       #include <opaque_fragment>
     `,
       )
+    subsurface(
+      material,
+      shader,
+      '.13 + 8. * vDorsal.y + .7 * vein',
+      '1. - saturate(annulus + lace + crest + thread + glint + ocellus)',
+    )
   }
   return material
 }
@@ -145,7 +152,7 @@ function disc(ctx, root) {
   const geo = new T.BufferGeometry()
   const xyz = new T.BufferAttribute(new Float32Array((2 * n + 1) * row * 3), 3).setUsage(T.DynamicDrawUsage)
   const uv = new T.BufferAttribute(new Float32Array(xyz.count * 2), 2)
-  const dorsal = new T.BufferAttribute(new Float32Array(xyz.count), 1)
+  const dorsal = new T.BufferAttribute(new Float32Array(xyz.count * 2), 2)
   const indices = []
   const front = new Float32Array(n + 1),
     chord = front.slice(),
@@ -162,7 +169,8 @@ function disc(ctx, root) {
     for (let j = 0; j < row; j++) {
       const k = i * row + j
       uv.setXY(k, i / (2 * n), section[j].v)
-      dorsal.setX(k, j <= m ? 1 : 0)
+      // Rest distance between dorsal and ventral skin at this section.
+      dorsal.setXY(k, j <= m ? 1 : 0, 2 * Math.abs(section[j].rise) * thickness[Math.abs(i - n)])
       if (i === 2 * n) continue
       const next = i * row + ((j + 1) % row)
       indices.push(k, k + row, next, k + row, next + row, next)
@@ -243,6 +251,7 @@ function sail(ctx, parent, base, spine, tip, rim, color, vein = gold) {
     pigment.fromBufferAttribute(vertex, i).lerp(light, 0.59 * u * u + 0.18 * v)
     vertex.setXYZ(i, pigment.r, pigment.g, pigment.b)
   }
+  markMembrane(fabric)
   sweep(parent, vein, [base, spine, tip], [0.013, 0.009, 0])
 }
 

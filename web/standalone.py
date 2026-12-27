@@ -67,6 +67,11 @@ fichier JSON autonome, vérifiez l’aperçu et sélectionnez un emplacement vid
 Confirmez l’import puis chargez la copie. Ne partagez pas vos notes privées.
 Les fichiers issus du serveur de simulation Python ne sont pas compatibles.
 
+Dans Paramètres, choisissez la qualité Haute et activez Éclairage cinématique,
+Ombres portées et Diffusion et rayons. Regardez la rosace du sanctuaire,
+puis les ombres des arches de la serre. F8 prend une photo sans interface.
+Si le jeu ralentit, essayez Performance. Les préférences sont conservées.
+
 Avec Maj + N, rejoignez la Volière des songes. Tissez Lune, Soleil et
 Étoile de gauche à droite. Tournez le prisme avec les flèches. Le nid I
 doit recevoir Lune, Lune, Étoile puis Soleil. Avancez de 1 h à chaque

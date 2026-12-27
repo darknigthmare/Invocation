@@ -1,5 +1,9 @@
 # Architecture technique et production
 Proposition UE5 : Lumen, Nanite pour meshes compatibles, Niagara, Chaos, Control Rig, IK, morph targets, PCG, MetaSounds, audio spatial, matériaux dynamiques, streaming. Valider performances et pipeline avant engagement. Solo hors ligne.
+## Rendu Three.js et WebGL 2
+
+Le [guide du rendu](systems/LIGHTING.md) décrit le partage de la carte de profondeur entre ombres et volume, les limites par niveau de qualité, la transmission des membranes et les particules instanciées. Les réglages graphiques et la prise de vue sont indépendants du modèle de simulation.
+
 ## Génome
 ID persistant, seed, version générateur, famille, origine, taille, membres, yeux, peau, tempérament, intelligence, régime, communication, pouvoir, mutation, stabilité, affinité, dangerosité. Séparer espèce, sous-espèce, mutation, individu. Génération déterministe à partir d'une configuration canonique et seed ; stocker aussi le résultat résolu pour éviter les changements après mise à jour. Bibliothèque d'étalons conçus manuellement, familles de squelettes, sockets typés, contraintes de proportions, collisions, locomotion et animations adaptées, raccords de matériaux, voix multicouches. Pas de combinaison incohérente. Mesurer diversité perceptible, pas uniquement permutations théoriques.
 ### Incubation simultanée dans la Volière des songes

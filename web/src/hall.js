@@ -631,7 +631,7 @@ export function createHall(scene) {
   shadows.renderOrder = -2
   scene.add(shadows)
   stone.finish(glass)
-  lightShafts(scene, daylight, slope)
+  const ribbons = lightShafts(scene, daylight, slope)
 
   for (let i = 0; i < 670; i++) {
     const s = 0.008 + rand() * 0.038
@@ -672,5 +672,5 @@ export function createHall(scene) {
     aura.material.opacity = 0.22 + strength * 0.41 + shimmer
   }
   update(0, 0)
-  return { update, canWalk, stations }
+  return { update, canWalk, stations, glass, ribbons, slope: slope.value }
 }

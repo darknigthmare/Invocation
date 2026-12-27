@@ -145,7 +145,7 @@ export function foundry(root, uniforms) {
     pieces.push(g.translate(x, y, z))
   }
   function finish() {
-    root.add(new T.Mesh(mergeGeometries(pieces), material))
+    root.add(Object.assign(new T.Mesh(mergeGeometries(pieces), material), { castShadow: true }))
     pieces = []
   }
   function box(x, y, z, w, h, d, c, rotation = 0, k) {

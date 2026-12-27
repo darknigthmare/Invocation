@@ -125,7 +125,7 @@ export function stonework(uniforms) {
     pieces.push(g.translate(x, y, z))
   }
   function finish(dest) {
-    dest.add(new T.Mesh(mergeGeometries(pieces), material))
+    dest.add(Object.assign(new T.Mesh(mergeGeometries(pieces), material), { castShadow: true }))
     pieces = []
   }
   function box(x, y, z, w, h, d, c, a = 0, k) {

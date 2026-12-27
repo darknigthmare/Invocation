@@ -258,7 +258,8 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
           #include <colorspace_fragment>
         }`,
     })
-    for (const list of solid.values()) scene.add(new T.Mesh(litGeometry(list), m))
+    for (const list of solid.values())
+      scene.add(Object.assign(new T.Mesh(litGeometry(list), m), { castShadow: true }))
   }
   return { light, put, finish }
 }
@@ -434,5 +435,7 @@ export function lightShafts(scene, daylight, slope) {
       }`,
   })
   material.forceSinglePass = true
-  scene.add(new T.Mesh(geo, material))
+  const ribbons = new T.Mesh(geo, material)
+  scene.add(ribbons)
+  return ribbons
 }

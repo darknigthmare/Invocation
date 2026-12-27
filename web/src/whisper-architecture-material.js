@@ -140,7 +140,7 @@ export function carvings(root, uniforms) {
     pieces.push(g.translate(x, y, z))
   }
   function finish() {
-    root.add(new T.Mesh(mergeGeometries(pieces), mat))
+    root.add(Object.assign(new T.Mesh(mergeGeometries(pieces), mat), { castShadow: true }))
     pieces = []
   }
   function box(x, y, z, w, h, d, c, a = 0, k) {

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { markMembrane } from './subsurface.js'
 
 const { sin, cos, PI } = Math
 
@@ -122,6 +123,7 @@ function crown(ctx, head, s) {
             (j === 0 ? s * 0.105 * cusp * v ** 3 : j === 2 ? 0.046 * cusp * v : 0),
         )
       })
+      markMembrane(sheet)
       ctx.bake(head, sheet, ctx.sail)
     }
     const mid = [s * (0.365 - i * 0.023), 0.021 + (end[1] - 0.02) * 0.72, -0.021]

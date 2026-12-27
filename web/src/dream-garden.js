@@ -191,5 +191,5 @@ export function dreamGarden(root, uniforms, { curve, gem, put }, random, light) 
    #include <colorspace_fragment>
  }`,
   })
-  root.add(new T.Mesh(geo, mat))
+  root.add(Object.assign(new T.Mesh(geo, mat), { castShadow: true }))
 }

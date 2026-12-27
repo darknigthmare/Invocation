@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { makeButterfly, butterflyColors } from './butterfly.js'
 import { makeManta, mantaColors } from './manta.js'
 import { dragonColors, makeDragon } from './dragon.js'
+import { markMembrane, subsurface } from './subsurface.js'
 
 const { PI, sin, cos } = Math
 const sides = [-1, 1]
@@ -122,17 +123,20 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         `
       #include <color_fragment>
       vec2 st = vBumpMapUv;
+      float webbing = step(1.5, st.y);
+      st.y -= 2. * webbing;
       float grain = texture2D(bumpMap,st).r * .34 + texture2D(bumpMap,st * .36).r * .43
         + texture2D(bumpMap,st * .11).r * .23;
       float veins = (1.0-smoothstep(.26,.39,grain)) * .23;
       diffuseColor.rgb *= (.36 + grain * .85 - veins);
-      if (scaledSkin > .5 && (scaledSkin < 1.5 || st.x > 1.5)) {
+      if (webbing < .5 && scaledSkin > .5 && (scaledSkin < 1.5 || st.x > 1.5)) {
         vec2 scales = st*vec2(24.,14.);
         scales.x += .5*mod(floor(scales.y),2.);
         vec2 uvScale = fract(scales)-.5;
         float lip = abs(uvScale.y-.37+1.6*uvScale.x*uvScale.x);
         diffuseColor.rgb *= .83+.51*smoothstep(.15,.55,uvScale.y)-.41*(1.-smoothstep(.015,.1,lip));
       }
+      diffuseColor.rgb = saturate(diffuseColor.rgb);
     `,
       )
       .replace(
@@ -150,6 +154,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       #include <opaque_fragment>
     `,
       )
+    subsurface(surface, shader, '.24 + .94 * (1.-st.y) + .75 * abs(2.*st.x-1.) + veins', 'webbing')
   }
   const lit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide })
   // UV tile 2 of the emissive batch is reserved for corneas. A single
@@ -617,20 +622,18 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       for (let i = 1; i < tips.length; i++) {
         const before = tips[i - 1],
           after = tips[i]
-        bake(
-          g,
-          panel(18, 12, (u, v) => {
-            const bow = sin(u * PI),
-              a = arc(before, v),
-              b = arc(after, v)
-            return [
-              a[0] + u * (b[0] - a[0]),
-              a[1] + u * (b[1] - a[1]) + 0.25 * bow * v ** 3,
-              a[2] + u * (b[2] - a[2]) - bow * 0.098 * v + 0.015 * sin(u * PI * 6) * v,
-            ]
-          }),
-          avian ? hide : 0x702236,
-        )
+        const sheet = panel(18, 12, (u, v) => {
+          const bow = sin(u * PI),
+            a = arc(before, v),
+            b = arc(after, v)
+          return [
+            a[0] + u * (b[0] - a[0]),
+            a[1] + u * (b[1] - a[1]) + 0.25 * bow * v ** 3,
+            a[2] + u * (b[2] - a[2]) - bow * 0.098 * v + 0.015 * sin(u * PI * 6) * v,
+          ]
+        })
+        markMembrane(sheet)
+        bake(g, sheet, avian ? hide : 0x702236)
         if (avian) {
           for (let j = 0; j < 6; j++) {
             const u = j / 6
@@ -1479,6 +1482,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       ivory: bone,
     })
   } else build[rig]()
+
+  // Distinguish variants sharing an onBeforeCompile callback in Three's
+  // program cache. Metallic mutations have no transmitting tissue.
+  if (!metallic) {
+    if (manta || rig === 'biped' || (avian && !butterfly)) surface.defines.THIN_MEMBRANE = 1
+    if (mantle) mantle.defines.THIN_MEMBRANE = 1
+  }
 
   // The particles are local to the moving snout so that every ration
   // reaches its target even during a nod or a turn towards the player.

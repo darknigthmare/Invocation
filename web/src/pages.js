@@ -896,6 +896,51 @@ export function grimoire(tab, playing) {
     )
   )
 }
+export function preferences(lightingAvailable) {
+  const performanceMode = Number(settings.quality) === 0.55
+  const suspended = performanceMode || !settings.cinema || lightingAvailable === false
+  let hint = 'Les lueurs, les ombres et les rayons varient selon la scène et l’appareil.'
+  if (performanceMode) hint = 'Le mode Performance suspend l’éclairage cinématique et conserve vos réglages.'
+  else if (!settings.cinema) hint = 'Activez l’éclairage cinématique pour régler les ombres et les rayons.'
+  else if (suspended) hint = 'Éclairage réduit pour cette configuration. Vos choix restent en mémoire.'
+  const toggle = (id, label, glyph, disabled = false) =>
+    `<button class="preference" data-act="toggle:${id}" aria-pressed="${settings[id]}" ${disabled ? 'disabled' : ''}>
+      ${icon(glyph)}${label}<i aria-hidden="true"></i>
+    </button>`
+  return (
+    duo(
+      range('volume', 'Volume', settings.volume),
+      range('sensitivity', 'Sensibilité', settings.sensitivity, 10, 100),
+    ) +
+    field(
+      'Qualité graphique',
+      'quality',
+      options(
+        [
+          ['auto', 'Adaptative'],
+          ['0.55', 'Performance'],
+          ['0.8', 'Équilibrée'],
+          ['1', 'Haute'],
+          ['1.25', 'Très haute'],
+        ],
+        settings.quality,
+      ),
+    ) +
+    `<div class="lighting">
+      ${toggle('cinema', 'Éclairage cinématique', 'Aperture')}
+      ${toggle('shadows', 'Ombres portées', 'Moon', suspended)}
+      ${toggle('atmosphere', 'Diffusion et rayons', 'Sunrise', suspended)}
+      <small>${hint}</small>
+    </div>` +
+    toggle('motion', 'Effets de mouvement', 'Waves') +
+    toggle('hints', 'Indications de jeu', 'Compass') +
+    duo(
+      tool('fullscreen', 'Plein écran', document.fullscreenElement ? 'Minimize' : 'Maximize'),
+      primary('close', 'Terminé'),
+    )
+  )
+}
+
 export function other(page, playing) {
   switch (page) {
     case 'pause':
@@ -939,31 +984,6 @@ export function other(page, playing) {
         note(
           'Sauvegardes locales à cette installation et à ce navigateur. L’état précédent garde une copie avant la dernière modification du monde si l’espace le permet.',
         )
-      )
-    case 'settings':
-      return (
-        range('volume', 'Volume', settings.volume) +
-        range('sensitivity', 'Sensibilité de la vue', settings.sensitivity, 10, 100) +
-        field(
-          'Qualité graphique',
-          'quality',
-          options(
-            [
-              ['auto', 'Adaptative'],
-              ['0.55', 'Performance'],
-              ['0.8', 'Équilibrée'],
-              ['1', 'Haute'],
-              ['1.25', 'Très haute'],
-            ],
-            settings.quality,
-          ),
-        ) +
-        tool('toggle:cinema', 'Éclairage cinématique', settings.cinema ? 'Check' : 'Minus') +
-        small('Lueurs et contraste filmique avec une carte compatible. Désactivés en mode Performance.') +
-        tool('toggle:motion', 'Effets de mouvement', settings.motion ? 'Check' : 'Minus') +
-        tool('toggle:hints', 'Indications de jeu', settings.hints ? 'Check' : 'Minus') +
-        tool('fullscreen', 'Plein écran', document.fullscreenElement ? 'Minimize' : 'Maximize') +
-        primary('close', 'Terminé')
       )
     case 'help':
       return (

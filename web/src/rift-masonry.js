@@ -91,6 +91,7 @@ export function masonry(scene, uniforms) {
   function finish() {
     for (const geometries of cells.values()) {
       const mesh = new T.Mesh(mergeGeometries(geometries), material)
+      mesh.castShadow = true
       scene.add(mesh)
     }
     cells.clear()

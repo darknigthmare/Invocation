@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { createLightField, lightBudget } from './light-field.js'
+import { scatterPass, incidentLight } from './scattering.js'
 
 // Keep the scene in linear light until the final display transform. The
 // four smaller images retain only luminous areas, not a second copy of the
@@ -41,8 +43,11 @@ export function createOptics(renderer) {
       gl_FragColor=vec4(a,1.);
     }`,
   )
+  const field = createLightField()
+  const air = filter(field.uniforms, scatterPass)
   const display = filter(
     {
+      ...field.uniforms,
       colorImage: { value: null },
       nearGlow: { value: null },
       midGlow: { value: null },
@@ -51,7 +56,7 @@ export function createOptics(renderer) {
       strength: { value: 0 },
     },
     `
-    varying vec2 st;
+    ${incidentLight}
     uniform sampler2D colorImage,nearGlow,midGlow,farGlow;
     uniform vec2 stepSize;
     uniform float strength;
@@ -63,7 +68,7 @@ export function createOptics(renderer) {
       // Preserve silhouettes where a hot light meets a dark foreground.
       vec3 c=mid+clamp(.24*(mid-local),-.09*mid,.09*mid);
       vec3 halo=.26*texture2D(nearGlow,st).rgb+.39*texture2D(midGlow,st).rgb+.35*texture2D(farGlow,st).rgb;
-      c+=strength*halo;
+      c=illuminate(c)+strength*halo;
       float luma=dot(c,vec3(.2126,.7152,.0722));
       c*=mix(vec3(.94,1.,1.068),vec3(1.05,1.016,.972),smoothstep(.012,.55,luma));
       gl_FragColor=vec4(c,1.);
@@ -75,12 +80,16 @@ export function createOptics(renderer) {
   )
   let targets = []
   function release() {
+    field.release()
     for (const target of targets) target.dispose()
     targets = []
   }
-  function render(scene, view, enabled, strength) {
+  function available(quality, options) {
     renderer.getDrawingBufferSize(size)
-    if (!enabled || !supported || size.x * size.y > 4500000) {
+    return options.cinema && quality > 0.55 && supported && size.x * size.y <= 4500000
+  }
+  function render(scene, view, strength, quality, options, sun) {
+    if (!available(quality, options)) {
       if (targets.length) release()
       renderer.render(scene, view)
       return
@@ -92,6 +101,7 @@ export function createOptics(renderer) {
           new T.WebGLRenderTarget(1, 1, {
             type: T.HalfFloatType,
             depthBuffer: i === 0,
+            depthTexture: i === 0 ? new T.DepthTexture(1, 1) : null,
             samples: i === 0 ? 2 : 0,
           }),
       )
@@ -102,6 +112,12 @@ export function createOptics(renderer) {
     try {
       renderer.setRenderTarget(full)
       renderer.render(scene, view)
+      const volume = field.prepare(renderer, scene, view, full, sun, options, lightBudget(quality))
+      if (volume) {
+        renderer.setRenderTarget(volume)
+        draw.material = air
+        renderer.render(draw, camera)
+      }
       draw.material = blur
       for (let i = 1; i < targets.length; i++) {
         const prev = targets[i - 1]
@@ -124,5 +140,5 @@ export function createOptics(renderer) {
     draw.material = display
     renderer.render(draw, camera)
   }
-  return { render, release, supported }
+  return { render, release, available }
 }

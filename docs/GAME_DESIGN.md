@@ -9,6 +9,10 @@ Recherche → commandes → préparation physique → construction libre du cerc
 Saisir, tourner, ouvrir, verser, peser, broyer, mélanger, chauffer, distiller, filtrer, fermenter, sécher, cristalliser, imprégner, tracer, allumer, assembler, transporter, nettoyer, photographier. Chutes, casse, contamination et quantité influencent les résultats. Pochoirs et assistance déblocables.
 ## Demeure
 Départ : salle rituelle, atelier, réserve, bureau, deux cellules. Extensions : salle secondaire, bibliothèque, bestiaire, confinement, nurserie, vivarium, chambre spectrale, observation, laboratoire anatomique, mutation, fusion, crypte, portails, chambre personnelle, serre, purification, incinérateur, archives, trophées, chambre interdite, sous-sol vivant. Modules spécialisés : réanimation, recomposition, sanctuaire abyssal, labyrinthe, donjon, palais infernal, incubation, biomécanique, rêves, aquarium, gravité variable, miroirs, possession, mycélium, pactes, observatoire, reliques, ascension, quarantaine. Aménagement des murs, sols, lumières, portes, mobilier, cellules, capteurs, couloirs et extensions. Regrouper les fonctions dans des pièces modulaires pour maîtriser le périmètre.
+### La lumière des verrières
+
+La position de la lumière donne un repère pour l’heure du jour. Le vitrail colore la poussière au-dessus du cercle, les arceaux marquent les dalles de la serre et la couleur des gouttes indique le mélange qui vient de quitter la roue. Les commandes et les indicateurs chiffrés restent utilisables quand ces [effets](systems/LIGHTING.md) sont réduits.
+
 ### La Volière des songes
 
 En suivant l’escalier sous le bassin, la veilleuse découvre une verrière où les roses des vitraux projettent des ombres vivantes. Dans [la Volière des songes](systems/DREAM.md), trois chrysalides attendent trois lumières chacune. Le prisme les éclaire toutes à la fois. Faut-il servir un seul nid maintenant pour pouvoir en éclairer trois ensemble à l’heure suivante ?

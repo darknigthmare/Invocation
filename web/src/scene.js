@@ -23,6 +23,7 @@ import { createBalance } from './balance.js'
 import { parcelStatus, selectedParcel } from './delivery.js'
 import { createCrypt } from './crypt.js'
 import { createGarden } from './garden.js'
+import { createSources } from './light-field.js'
 import { createOptics } from './optics.js'
 import { createHall } from './hall.js'
 import { createCreature } from './creatures.js'
@@ -38,6 +39,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   camera.rotation.order = 'YXZ'
   const optics = createOptics(renderer)
   const hall = createHall(scene)
+  const sources = createSources()
+  sources.hall.glass = hall.glass
   const manifestation = createManifestation(scene)
   let studio, relic, relicId, relicPose
   const stand = new T.Group()
@@ -262,6 +265,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     drawing = false,
     studying = false,
     zoom = 1
+  const quality = () => (settings.quality === 'auto' ? auto : Number(settings.quality))
+  const lightingAvailable = () => optics.available(quality(), settings)
   function resize() {
     dirty = true
     camera.aspect = innerWidth / innerHeight
@@ -296,8 +301,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       camera.rotation.set(-Math.PI / 2, 0, 0, 'YXZ')
     }
     camera.updateProjectionMatrix()
-    const quality = settings.quality === 'auto' ? auto : Number(settings.quality)
-    renderer.setPixelRatio(Math.min(1.75, devicePixelRatio) * quality)
+    renderer.setPixelRatio(Math.min(1.75, devicePixelRatio) * quality())
     renderer.setSize(innerWidth, innerHeight)
   }
   window.addEventListener('resize', resize)
@@ -771,18 +775,25 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const current =
       rift?.scene || (inGarden() ? garden.scene : inCrypt() ? cryptScene : inDepot() ? depotScene : scene)
     if (current !== scene) camera.updateMatrixWorld()
-    const cinematic =
-      settings.cinema && (settings.quality === 'auto' ? auto : Number(settings.quality)) > 0.55
-    if (studio) return optics.render(studio.scene, studio.camera, cinematic, 0.115)
-    if (inDream()) return optics.render(dream.scene, dream.camera, cinematic, 0.096)
-    if (inTide()) return optics.render(tide.scene, tide.camera, cinematic, 0.096)
-    if (inMirror()) return optics.render(mirror.scene, mirror.camera, cinematic, 0.103)
-    if (inCrucible()) return optics.render(crucible.scene, crucible.camera, cinematic, 0.105)
-    if (inSalon()) return optics.render(salon.scene, salon.camera, cinematic, 0.095)
-    if (inWing() && myr.detail) return optics.render(myr.scene, myr.camera, cinematic, 0.12)
-    if (inWing()) return optics.render(wing.scene, wing.camera, cinematic, 0.095)
-    if (inGallery()) return optics.render(gallery.scene, gallery.camera, cinematic, 0.09)
-    optics.render(current, camera, cinematic, rift || inGarden() ? 0.12 : 0.105)
+    const q = quality()
+    if (studio) return optics.render(studio.scene, studio.camera, 0.115, q, settings)
+    if (inDream()) return optics.render(dream.scene, dream.camera, 0.096, q, settings, sources.dream)
+    if (inTide()) return optics.render(tide.scene, tide.camera, 0.096, q, settings, sources.tide)
+    if (inMirror()) return optics.render(mirror.scene, mirror.camera, 0.103, q, settings, sources.mirror)
+    if (inCrucible())
+      return optics.render(crucible.scene, crucible.camera, 0.105, q, settings, sources.crucible)
+    if (inSalon()) return optics.render(salon.scene, salon.camera, 0.095, q, settings, sources.chamber)
+    if (inWing() && myr.detail) return optics.render(myr.scene, myr.camera, 0.12, q, settings)
+    if (inWing()) return optics.render(wing.scene, wing.camera, 0.095, q, settings)
+    if (inGallery()) return optics.render(gallery.scene, gallery.camera, 0.09, q, settings, sources.gallery)
+    if (current === scene) {
+      // The inexpensive ribbons remain available on the direct render path.
+      hall.ribbons.visible = !lightingAvailable()
+      sources.hall.direction.set(-hall.slope.x, -hall.slope.y, -1).normalize()
+      sources.hall.power = 1.05 + daylight * 1.15
+    }
+    const sun = rift ? sources.rift : sources[game.place]
+    optics.render(current, camera, rift || inGarden() ? 0.12 : 0.105, q, settings, sun)
   }
   async function photograph() {
     const ratio = renderer.getPixelRatio()
@@ -992,6 +1003,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   }
   return {
     visit,
+    lightingAvailable,
     photograph,
     enterGarden,
     visitBed,

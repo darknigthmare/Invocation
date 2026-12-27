@@ -1,6 +1,6 @@
 # Abyssarium · Où en est la bible du jeu ?
 
-**Version web 0.13.0 · La Volière des songes.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
+**Version web 0.14.0 · La lumière des verrières.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
 
 ## Un parcours pour découvrir les nouveautés
 
@@ -64,6 +64,8 @@ Les 358 archétypes du catalogue, dont 212 du noyau, partagent huit modèles de 
 Les vingt systèmes suivis disposent chacun d’au moins un parcours jouable. Cette liste regroupe les priorités du prototype. La production des modèles individuels, les interactions libres, la personnalisation des parties, le jeu en réseau et la campagne complète restent à développer.
 
 ## Qualité visuelle et validation
+
+[La lumière des verrières](systems/LIGHTING.md) introduit les cartes d’ombres, la diffusion atmosphérique et les rayons occultés par les silhouettes. La lumière arrière traverse les membranes fines. Les gerbes de gouttes suivent la rotation de la roue. Le joueur peut régler les ombres et la diffusion séparément ou conserver le rendu direct.
 
 Dans la volière, le prisme projette trois faisceaux colorés sur des supports de laiton. Les ocelles des papillons dessinent les signes du prisme. Leurs ailes se plient, les antennes suivent la tête et les rubans de la queue oscillent en vol. Le ballet réunit trois individus déjà créés, sans toucher à leur habitat.
 

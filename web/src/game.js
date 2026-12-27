@@ -68,6 +68,8 @@ export const settings = {
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   hints: true,
   cinema: true,
+  shadows: true,
+  atmosphere: true,
   ...read('settings'),
 }
 export const game = {

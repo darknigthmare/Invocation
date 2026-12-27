@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { subsurface } from './subsurface.js'
 const { sin, cos, PI } = Math
 const sides = [-1, 1]
 const gold = 0xffbf57,
@@ -70,9 +71,11 @@ function scales({ palette, phaseLight, resonance, bump, random }) {
  float edge=u+.034*veins*veins;
  float arch=u-.08*ribs;
  float w=.5+.5*cos(u*9.-v*7.);
+ // Pigment stays on the wing. Only the iridescent coat moves with the eye.
+ float pattern=3.*u-v*6.+1.9*w;
  float view=1.-abs(dot(normalize(vViewPosition),normalize(vNormal)));
- float prism=.5+.5*cos(view*7.5+3.*u-v*6.+1.9*w+.32*sin(dreamTime*1.7));
- vec3 base=mix(hide,tint,.03+.72*prism+.24*w);
+ float prism=.5+.5*cos(view*7.5+pattern+.32*sin(dreamTime*1.7));
+ vec3 base=mix(hide,tint,.39+.36*cos(pattern)+.24*w);
  vec3 leaf=mix(ink,base,.68*(1.-smoothstep(.72,.86,edge))+.18);
  leaf*=.37+.66*ribs+.09*cos(veins*13.);
  leaf*=.42+.58*smoothstep(.15,.83,u);
@@ -121,19 +124,29 @@ function scales({ palette, phaseLight, resonance, bump, random }) {
    glow=band(stripe,.09)+pin(vec2(stripe-.55,fract(24.*v)-.5),.107);
    lace=frill;
  }
- diffuseColor.rgb=leaf;
+ diffuseColor.rgb=saturate(leaf);
+ float webMask=hind>1.5?1.-lace:smoothstep(.96,1.34,rad)*(1.-saturate(wreath+lace+filament));
  `,
       )
       .replace(
         '#include <opaque_fragment>',
         `
  vec3 sheen=mix(lamp,foil,step(.5,seal)*(1.-step(1.5,seal)));
- outgoingLight+=leaf*(.31+.35*prism)+sheen*glow*(.85+.22*sin(dreamTime*3.-u*8.));
+ vec3 iridescence=mix(diffuseColor.rgb,mix(hide,tint,prism),.5*ribs*webMask);
+ outgoingLight+=diffuseColor.rgb*.31+iridescence*.35*prism+sheen*glow*(.85+.22*sin(dreamTime*3.-u*8.));
  outgoingLight+=lamp*(.13*view+.29*lace*view);
  outgoingLight=mix(outgoingLight,outgoingLight*vec3(.11,.62,.75)+.2*lamp*glow,resonance);
  #include <opaque_fragment>
  `,
       )
+    // Thin scales between the ribs transmit light. Keep the foil tracery
+    // and the symbol inside each eyespot opaque even in strong backlight.
+    subsurface(
+      mat,
+      shader,
+      'hind > 1.5 ? .68 : .23 + .66 * (1.-u) + .92 * (1.-ribs)',
+      'webMask',
+    )
   }
   return mat
 }

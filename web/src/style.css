@@ -679,6 +679,70 @@ input:not([type='range']) {
 .field input {
   margin-top: 5px;
 }
+#panel[data-page='settings'] .duo {
+  gap: 18px;
+}
+#panel[data-page='settings'] .duo .field {
+  margin: 0;
+}
+#panel[data-page='settings'] .duo button {
+  margin: 10px 0 0;
+  min-height: 46px;
+}
+.preference {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 8px;
+  text-align: left;
+  font: 550 14px Manrope;
+}
+.preference:enabled:hover {
+  background: #e59c3e12;
+}
+.preference svg {
+  color: var(--gold);
+}
+.preference i {
+  margin-left: auto;
+  flex: 0 0 34px;
+  padding: 3px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  color: var(--muted);
+}
+.preference i::after {
+  content: '';
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.preference[aria-pressed='true'] i {
+  color: var(--gold);
+  background: #c793403d;
+}
+.preference[aria-pressed='true'] i::after {
+  margin-left: auto;
+}
+.preference:disabled :is(svg, i) {
+  color: inherit;
+  background: none;
+}
+.lighting {
+  border-block: 1px solid var(--rim);
+  margin-bottom: 5px;
+}
+.lighting .preference + .preference {
+  padding-left: 26px;
+  font-size: 13px;
+}
+.lighting small {
+  display: block;
+  padding: 0 8px 10px;
+}
 select {
   cursor: pointer;
   text-overflow: ellipsis;

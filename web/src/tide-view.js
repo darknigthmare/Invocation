@@ -2,6 +2,7 @@ import * as T from 'three'
 import { createCreature } from './creatures.js'
 import { tideInstrument } from './tide-instrument.js'
 import { tideRoom } from './tide-room.js'
+import { wheelSpray } from './spray.js'
 
 const { sin, cos } = Math
 const tau = 2 * Math.PI
@@ -42,6 +43,7 @@ export function createTide() {
   const camera = new T.PerspectiveCamera(36, 1, 0.055, 96)
   const room = tideRoom()
   const instrument = tideInstrument()
+  const spray = wheelSpray(instrument.root)
   scene.add(room, instrument.root, new T.HemisphereLight(0xebffff, 0x927c97, 1.68))
   const key = new T.DirectionalLight(0xffebcf, 2.38)
   key.position.set(-2.2, 4.6, 4)
@@ -68,6 +70,11 @@ export function createTide() {
   }
   function sync(a, subjects, nextMode) {
     const appearing = active?.stage === 'trace' && a.stage === 'arrived'
+    // Loading or replacing a recipe isn't a physical turn of the wheel.
+    if (a !== active || a.stage !== 'blend') {
+      angle = a.turns * tau
+      spray.clear()
+    }
     active = a
     mode = nextMode
     const next = JSON.stringify(subjects.map((e) => [e.genome.seed, e.anatomy]))
@@ -113,7 +120,10 @@ export function createTide() {
     room.userData.update(t, !motion)
     if (!actors.length) {
       const target = (active.turns + partial) * tau
+      const previous = angle
       angle = motion && !partial ? T.MathUtils.damp(angle, target, 7, dt) : target
+      if (motion && active.stage === 'blend') spray.update(previous, angle, dt, active.ichor)
+      else spray.clear()
       instrument.update(active, t, angle)
     }
     for (const [i, actor] of actors.entries()) {
