@@ -1,9 +1,12 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "TimerManager.h"
 #include "InvocationTypes.h"
 #include "InvocationCreature.generated.h"
 class UStaticMeshComponent;
+class USkeletalMeshComponent;
+class UInvocationRitualModels;
 class UInvocationManifestationComponent;
 UCLASS()
 class ABYSSARIUM_API AInvocationCreature : public AActor {
@@ -27,9 +30,18 @@ public:
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) int32 Products=0;
  UFUNCTION(BlueprintCallable) void SimulateCycle(bool Powered,bool Suitable);
  UFUNCTION(BlueprintCallable) void ReceiveCare();
+
+ /** A single response to the visitor, without changing simulation or inventory. */
+ UFUNCTION(BlueprintCallable, Category="Invocation|Ritual") bool InviteToPlay();
+ UPROPERTY(VisibleAnywhere,BlueprintReadOnly,Category="Invocation|Ritual") FName CurrentMotion;
 private:
  int32 Age=0;
  UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Body;
  UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Mesh;
+ UPROPERTY(VisibleAnywhere) TObjectPtr<USkeletalMeshComponent> Performer;
+ UPROPERTY(Transient) TObjectPtr<UInvocationRitualModels> PerformanceBank;
  TWeakObjectPtr<UInvocationManifestationComponent> ActivePresentation;
+ FTimerHandle Reaction;
+ void ResumeBehavior();
+ bool PlayMotion(FName Name, bool bLoop);
 };

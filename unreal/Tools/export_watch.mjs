@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 import * as T from '../../web/node_modules/three/build/three.module.js'
 import { mergeGeometries } from '../../web/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js'
 import { GLTFExporter } from '../../web/node_modules/three/examples/jsm/exporters/GLTFExporter.js'
-import { createCreature } from '../../web/src/creatures.js'
+import { inhabit, sectionsFor, materialsFor } from './watch-model.mjs'
 
 globalThis.FileReader ??= class {
   async readAsArrayBuffer(blob) {
@@ -22,16 +22,25 @@ function freeze(part) {
   const n = geo.attributes.normal.clone()
   const c = geo.attributes.color.clone()
   const index = geo.index.clone()
-  const point = new T.Vector3(), normal = new T.Vector3(), target = new T.Vector3()
+  const point = new T.Vector3(),
+    normal = new T.Vector3(),
+    target = new T.Vector3()
+  const neutral = new T.Vector3(),
+    origin = new T.Vector3()
   const transform = new T.Matrix3().getNormalMatrix(part.matrixWorld)
   for (let i = 0; i < p.count; i++) {
     part.getVertexPosition(i, point).applyMatrix4(part.matrixWorld)
     p.setXYZ(i, point.x, point.y, point.z)
-    normal.fromBufferAttribute(n, i)
+    normal.copy(neutral.fromBufferAttribute(n, i))
     for (const [k, attr] of (geo.morphAttributes.normal ?? []).entries()) {
       target.fromBufferAttribute(attr, i)
-      if (!geo.morphTargetsRelative) target.sub(normal)
+      if (!geo.morphTargetsRelative) target.sub(neutral)
       normal.addScaledVector(target, part.morphTargetInfluences[k])
+    }
+    // Three.js uses the linear part of the weighted skin matrix for normals.
+    if (part.isSkinnedMesh) {
+      part.applyBoneTransform(i, normal)
+      normal.sub(part.applyBoneTransform(i, origin.set(0, 0, 0)))
     }
     normal.applyNormalMatrix(transform)
     if (!normal.lengthSq()) normal.set(0, 1, 0)
@@ -60,40 +69,43 @@ const directory = process.argv[2]
 mkdirSync(directory, { recursive: true })
 const profiles = JSON.parse(readFileSync(0, 'utf8'))
 for (const profile of profiles) {
-  const actor = createCreature(profile.rig, profile.seed, profile.anatomy, profile.id)
-  actor.group.updateMatrixWorld(true)
-  const sections = [[], []]
-  let skin
+  const actor = inhabit(profile)
+  const parts = sectionsFor(actor)
   const bounds = new T.Box3()
-  actor.group.traverseVisible(part => {
-    if (!part.isMesh || part.material.transparent) return
-    if (part.material.isMeshStandardMaterial) skin = part.material
-    else if (!part.material.isMeshBasicMaterial) throw new Error('Unsupported watch material')
-    const geo = freeze(part)
-    sections[part.material.isMeshBasicMaterial ? 1 : 0].push(geo)
-    geo.computeBoundingBox()
-    bounds.union(geo.boundingBox)
-  })
-  const geometry = mergeGeometries(sections.map(parts => mergeGeometries(parts)), true)
+  const sections = parts.map((items) =>
+    items.map((part) => {
+      const geo = freeze(part)
+      geo.computeBoundingBox()
+      bounds.union(geo.boundingBox)
+      return geo
+    }),
+  )
+  const geometry = mergeGeometries(
+    sections.map((parts) => mergeGeometries(parts)),
+    true,
+  )
   // Place the pivot at the old collision body's centre, in metres.
   const center = bounds.getCenter(new T.Vector3())
   geometry.translate(-center.x, -center.y, -center.z)
   const name = 'SM_Ritual_' + profile.id.replace('-', '_')
-  const mesh = new T.Mesh(geometry, [
-    new T.MeshStandardMaterial({ name: name + '_Skin', vertexColors: true, side: T.DoubleSide,
-      roughness: skin.roughness, metalness: skin.metalness }),
-    new T.MeshBasicMaterial({ name: name + '_Glow', vertexColors: true, side: T.DoubleSide }),
-  ])
+  const mesh = new T.Mesh(geometry, materialsFor(name, parts[0][0].material))
   mesh.name = name
   const data = Buffer.from(await new GLTFExporter().parseAsync(mesh, { binary: true }))
   Object.assign(profile, {
-    file: name + '.glb', sha256: createHash('sha256').update(data).digest('hex'),
-    parts: sections.flat().length, vertices: geometry.attributes.position.count,
-    triangles: geometry.index.count / 3, center: center.toArray(),
+    file: name + '.glb',
+    sha256: createHash('sha256').update(data).digest('hex'),
+    parts: sections.flat().length,
+    vertices: geometry.attributes.position.count,
+    triangles: geometry.index.count / 3,
+    center: center.toArray(),
     dimensions: bounds.getSize(new T.Vector3()).toArray(),
   })
   writeFileSync(join(directory, profile.file), data)
   console.log(profile.file, profile.triangles, profile.dimensions)
   actor.dispose()
+  if (process.argv[3] === '--animation') {
+    const { animate } = await import('./watch-animation.mjs')
+    await animate(profile, directory)
+  }
 }
 writeFileSync(join(directory, 'manifest.json'), JSON.stringify({ version: 1, profiles }, null, 2) + '\n')

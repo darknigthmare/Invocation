@@ -11,7 +11,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 | G03 | [Identité des 358 fiches](../web/src/heraldry.js) | En cours | Les six motifs dédiés et les 352 variantes identifient les fiches. Produire pour chaque fiche une silhouette, un mouvement et une voix validés par la direction artistique. Commencer par une espèce de chaque morphologie. |
 | G04 | [Réactions et destruction](systems/AUDIO_VFX.md) | Terminé | Après la vitre de cellule, faire réagir un deuxième matériau au choc. Vérifier les impacts derrière une cloison, la reprise après sauvegarde et le mode de mouvement réduit. |
 | G05 | [Détail et visibilité](../web/src/creature-detail.js) | En cours | Mesurer les mêmes trajets sur mobile, GPU intégré et GPU dédié. Exporter le temps médian et le 95e centile avec et sans réduction géométrique. Examiner ombres et transitions de distance. |
-| G06 | [Unreal 5.6 et Niagara](../unreal/CONTROLE.md) | En cours | Les 42 éclats passent le calcul Vulkan logiciel à neuf cadences. Compiler dans l’éditeur, importer les trois GLB, brancher le graphe Niagara, jouer la séquence et comparer les captures et mesures aux mêmes instants dans Three.js. |
+| G06 | [Unreal 5.6 et Niagara](../unreal/CONTROLE.md) | En cours | Les 42 éclats passent le calcul Vulkan logiciel à neuf cadences. Trois squelettes et 18 prises contrôlés dans Three.js et Blender. Compiler dans l’éditeur, importer les six GLB, brancher le graphe Niagara, jouer la séquence et comparer les captures et mesures aux mêmes instants dans Three.js. |
 
 ## Vingt objectifs de jeu
 

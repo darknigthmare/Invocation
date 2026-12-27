@@ -1,4 +1,5 @@
 """Round-trip real Three.js watch geometry. No editor or GPU is involved."""
+
 import csv
 import importlib.util
 import io
@@ -45,11 +46,11 @@ class WatchModels(unittest.TestCase):
         original = path.read_bytes()
         damaged = bytearray(original)
         chunk = struct.unpack_from("<I", damaged, 12)[0]
-        doc = json.loads(damaged[20:20+chunk])
+        doc = json.loads(damaged[20 : 20 + chunk])
         index = doc["meshes"][0]["primitives"][0]["indices"]
         view = doc["bufferViews"][doc["accessors"][index]["bufferView"]]
         start = 28 + chunk + view["byteOffset"]
-        damaged[start:start + 4] = b"\xff" * 4
+        damaged[start : start + 4] = b"\xff" * 4
         try:
             path.write_bytes(damaged)
             with self.assertRaisesRegex(ValueError, "digest"):
@@ -80,3 +81,59 @@ class WatchModels(unittest.TestCase):
         result = subprocess.run(command + [fixture], text=True, capture_output=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("distance_cm", result.stderr)
+
+
+class WatchPerformances(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        temp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(temp.cleanup)
+        cls.folder = Path(temp.name)
+        cls.export = [sys.executable, "-B", TOOLS / "export_watch.py", cls.folder, "--animation"]
+        subprocess.run(cls.export, check=True)
+
+    def test_loops_and_bindings(self):
+        files = watch_import.validate(self.folder, animated=True)
+        self.assertEqual(list(files.keys()), list(watch_import.SPECIES))
+        result = subprocess.check_output(["node", TOOLS / "compare_animation.mjs", self.folder])
+        reports = json.loads(result)
+        self.assertEqual([r["id"] for r in reports], list(files))
+        for report in reports:
+            self.assertEqual(report["clips"], 6)
+            self.assertEqual(report["frames"], 42)
+            self.assertLess(report["max_m"], 1e-5)
+            self.assertLess(report["seam_m"], 1e-5)
+
+    def test_clip_names(self):
+        names = [f"Anim_INF_3_{clip}_Take" for clip in watch_import.CLIPS]
+        keys = watch_import.clip_keys(reversed(names))
+        self.assertEqual(keys["Accueil"], "Anim_INF_3_Accueil_Take")
+        for bad in (
+            names[1:],
+            names + [names[0]],
+            names + ["inconnu"],
+            names[1:] + ["Alerte_Veille"],
+            names[1:] + ["ReVeille"],
+        ):
+            with self.assertRaises(ValueError):
+                watch_import.clip_keys(bad)
+
+    def test_invalid_animation(self):
+        profile = json.loads((self.folder / "manifest.json").read_bytes())["profiles"][0]
+        data = (self.folder / profile["animation"]["file"]).read_bytes()
+        length = struct.unpack_from("<I", data, 12)[0]
+        doc = json.loads(data[20 : 20 + length])
+        attrs = doc["meshes"][0]["primitives"][0]["attributes"]
+        sampler = doc["animations"][1]["samplers"][0]
+        cases = [
+            (attrs["JOINTS_0"], "<H", 900, "skin weights"),
+            (attrs["WEIGHTS_0"], "<f", -0.5, "skin weights"),
+            (sampler["output"], "<f", float("inf"), "Non-finite"),
+            (sampler["input"], "<f", 0.1, "timing"),
+        ]
+        for accessor, fmt, value, match in cases:
+            view = doc["bufferViews"][doc["accessors"][accessor]["bufferView"]]
+            changed = bytearray(data)
+            struct.pack_into(fmt, changed, 28 + length + view.get("byteOffset", 0), value)
+            with self.subTest(field=accessor), self.assertRaisesRegex(ValueError, match):
+                watch_import.inspect_mesh(changed, profile, animated=True)

@@ -2,6 +2,9 @@
 #include "InvocationManifestationComponent.h"
 #include "InvocationRitualModels.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Animation/AnimSequence.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
 AInvocationCreature::AInvocationCreature() {
@@ -18,6 +21,14 @@ AInvocationCreature::AInvocationCreature() {
  Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
  Mesh->SetGenerateOverlapEvents(false);
  Mesh->SetCanEverAffectNavigation(false);
+ Performer=CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Performer"));
+ Performer->SetupAttachment(Body);
+ Performer->SetMobility(EComponentMobility::Movable);
+ Performer->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+ Performer->SetGenerateOverlapEvents(false);
+ Performer->SetCanEverAffectNavigation(false);
+ Performer->SetAbsolute(false,false,true);
+ Performer->SetVisibility(false);
  static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
  if(Sphere.Succeeded()) {
   Body->SetStaticMesh(Sphere.Object);
@@ -43,6 +54,13 @@ void AInvocationCreature::BeginManifestation(UInvocationManifestationComponent* 
  CancelManifestation();
  ActivePresentation=Presentation;
  const FName Id(*ArchetypeId);
+ GetWorldTimerManager().ClearTimer(Reaction);
+ CurrentMotion=NAME_None;
+ PerformanceBank=nullptr;
+ Performer->SetVisibility(false);
+ Performer->SetSkeletalMeshAsset(nullptr);
+ Mesh->SetVisibility(true);
+ UMeshComponent* Target=Mesh.Get();
  if(IsValid(Presentation->ModelBank)) {
   UStaticMesh* Model=Presentation->ModelBank->Models.FindRef(Id).Get();
   if(IsValid(Model) && Model->GetBounds().BoxExtent.Z>0) {
@@ -54,17 +72,34 @@ void AInvocationCreature::BeginManifestation(UInvocationManifestationComponent* 
    Mesh->SetRelativeRotation(FRotator(0,Presentation->ModelBank->ModelYaw,0));
    Mesh->SetRelativeScale3D(FVector(Scale));
   }
+  const FInvocationPerformance* Row=Presentation->ModelBank->Performances.Find(Id);
+  if(Presentation->bMotion && Row && Row->IsComplete() && GetNetMode()!=NM_DedicatedServer) {
+   PerformanceBank=Presentation->ModelBank;
+   Performer->SetSkeletalMeshAsset(Row->Body.Get());
+   Performer->SetRelativeRotation(FRotator(0,PerformanceBank->ModelYaw,0));
+   // Both meshes share a pivot. Use the fixed reference height even when the
+   // current pose has spread wings or a raised paw.
+   const double HalfHeight=IsValid(Model) && Model->GetBounds().BoxExtent.Z>0 ?
+    Model->GetBounds().BoxExtent.Z : Row->Body->GetBounds().BoxExtent.Z;
+   Performer->SetRelativeScale3D(FVector(Body->Bounds.BoxExtent.Z / HalfHeight));
+   Performer->SetVisibility(true);
+   Mesh->SetVisibility(false);
+   ResumeBehavior();
+   Target=Performer.Get();
+  }
  }
- Presentation->PlayManifestation(Mesh,UInvocationRitualLibrary::ManifestationSignature(ArchetypeId),Id);
+ Presentation->PlayManifestation(Target,UInvocationRitualLibrary::ManifestationSignature(ArchetypeId),Id);
 }
 void AInvocationCreature::CancelManifestation() {
  // An older resident may leave after the altar has already presented a newer one.
- if(ActivePresentation.IsValid() && ActivePresentation->IsPresenting(Mesh)) {
+ if(ActivePresentation.IsValid() &&
+    (ActivePresentation->IsPresenting(Mesh) || ActivePresentation->IsPresenting(Performer))) {
   ActivePresentation->CancelManifestation();
  }
  ActivePresentation.Reset();
 }
 void AInvocationCreature::EndPlay(const EEndPlayReason::Type EndPlayReason) {
+ GetWorldTimerManager().ClearTimer(Reaction);
  CancelManifestation();
  Super::EndPlay(EndPlayReason);
 }
@@ -73,10 +108,45 @@ void AInvocationCreature::SimulateCycle(bool Powered,bool Suitable) {
  Energy=FMath::Max(0,Energy-1);
  Stress=FMath::Clamp(Stress+((!Powered||!Suitable||Energy<25)?3:-1),0,100);
  Behavior=Energy<25?TEXT("seeking_energy"):Stress>=60?TEXT("agitated"):TEXT("resting");
+ if(IsValid(PerformanceBank) && (!GetWorldTimerManager().IsTimerActive(Reaction) || Stress>=60 || Energy<25)) ResumeBehavior();
  if(Powered&&Suitable&&Energy>=50&&Stress<40&&Age%10==0) Products=FMath::Min(5,Products+1);
 }
 void AInvocationCreature::ReceiveCare() {
  Energy=FMath::Min(100,Energy+10);
  Stress=FMath::Max(0,Stress-10);
  Trust=FMath::Min(100,Trust+2);
+ PlayMotion(TEXT("Accueil"), false);
+}
+
+bool AInvocationCreature::PlayMotion(FName Name, bool bLoop)
+{
+    if (!IsValid(PerformanceBank) || !IsValid(Performer)) return false;
+    const auto* Row = PerformanceBank->Performances.Find(FName(*ArchetypeId));
+    if (!Row || Performer->GetSkeletalMeshAsset() != Row->Body.Get()) return false;
+    UAnimSequence* Sequence = Row->Motions.FindRef(Name).Get();
+    if (!IsValid(Sequence) || !IsValid(Row->Body) || Sequence->GetSkeleton() != Row->Body->GetSkeleton()) return false;
+    GetWorldTimerManager().ClearTimer(Reaction);
+    if (bLoop && CurrentMotion == Name) return true;
+    CurrentMotion = Name;
+    Performer->PlayAnimation(Sequence, bLoop);
+    if (!bLoop)
+    {
+        GetWorldTimerManager().SetTimer(Reaction, this, &AInvocationCreature::ResumeBehavior,
+            Sequence->GetPlayLength(), false);
+    }
+    return true;
+}
+
+void AInvocationCreature::ResumeBehavior()
+{
+    const FName Name = Energy < 25 ? TEXT("Appel") :
+        Stress >= 60 ? TEXT("Alerte") :
+        Age > 0 ? TEXT("Repos") : TEXT("Veille");
+    PlayMotion(Name, true);
+}
+
+bool AInvocationCreature::InviteToPlay()
+{
+    if (!IsValid(PerformanceBank) || Energy < 25 || Stress >= 60 || GetWorldTimerManager().IsTimerActive(Reaction)) return false;
+    return PlayMotion(TEXT("Jeu"), false);
 }

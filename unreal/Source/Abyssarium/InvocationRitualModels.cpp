@@ -1,5 +1,8 @@
 #include "InvocationRitualModels.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/SkeletalMesh.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/Skeleton.h"
 #include "NiagaraParameterStore.h"
 #include "NiagaraSystem.h"
 #include "NiagaraTypes.h"
@@ -7,6 +10,51 @@
 namespace
 {
 const FName WatchIds[] = { TEXT("INF-3"), TEXT("INF-4"), TEXT("SPE-1") };
+}
+
+bool FInvocationPerformance::IsComplete() const
+{
+    if (!IsValid(Body) || !IsValid(Body->GetSkeleton()) || Body->GetBounds().BoxExtent.Z <= 0 ||
+        Body->GetMorphTargets().IsEmpty() || Body->GetMaterials().Num() < 2)
+    {
+        return false;
+    }
+    TSet<UAnimSequence*> Seen;
+    for (const TCHAR* Name : {TEXT("Veille"), TEXT("Repos"), TEXT("Appel"), TEXT("Accueil"),
+                              TEXT("Alerte"), TEXT("Jeu")})
+    {
+        UAnimSequence* Sequence = Motions.FindRef(FName(Name)).Get();
+        if (!IsValid(Sequence) || Sequence->GetSkeleton() != Body->GetSkeleton() ||
+            !FMath::IsNearlyEqual(Sequence->GetPlayLength(), 3.6f, .002f) || Seen.Contains(Sequence))
+        {
+            return false;
+        }
+        Seen.Add(Sequence);
+    }
+    return true;
+}
+
+bool UInvocationRitualModels::ValidatePerformances(TArray<FString>& Errors) const
+{
+    Errors.Reset();
+    TSet<USkeletalMesh*> Bodies;
+    for (const FName Id : WatchIds)
+    {
+        const FInvocationPerformance* Row = Performances.Find(Id);
+        if (!Row || !Row->IsComplete())
+        {
+            Errors.Add(Id.ToString() + TEXT(" : vérifier squelette, expressions et six animations de 3,6 s."));
+        }
+        else if (Bodies.Contains(Row->Body.Get()))
+        {
+            Errors.Add(Id.ToString() + TEXT(" : modèle animé déjà attribué."));
+        }
+        else
+        {
+            Bodies.Add(Row->Body.Get());
+        }
+    }
+    return Errors.IsEmpty();
 }
 
 int32 UInvocationRitualModels::Species(FName Archetype)

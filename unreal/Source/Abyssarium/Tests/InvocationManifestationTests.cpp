@@ -11,6 +11,7 @@
 #include "InvocationRitualStage.h"
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "Misc/ScopeExit.h"
 #include "Sound/SoundWave.h"
@@ -163,6 +164,68 @@ bool FInvocationWatchContent::RunTest(const FString& Parameters)
     bool bSuccess = Bank->ValidateBindings(Errors);
     for (const auto& Error : Errors) AddError(Error);
     return bSuccess;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FInvocationWatchPerformances,
+    "Abyssarium.Content.Performances", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FInvocationWatchPerformances::RunTest(const FString& Parameters)
+{
+    auto* Bank = LoadObject<UInvocationRitualModels>(nullptr,
+        TEXT("/Game/Abyssarium/Ritual/DA_RitualModels.DA_RitualModels"));
+    if (!TestNotNull(TEXT("Watch model bank"), Bank)) return false;
+    TArray<FString> Errors;
+    if (!Bank->ValidatePerformances(Errors))
+    {
+        for (const auto& Error : Errors) AddError(Error);
+        return false;
+    }
+    UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+    if (!TestNotNull(TEXT("Transient test world"), World)) return false;
+    ON_SCOPE_EXIT { World->DestroyWorld(false); };
+    auto* Altar = World->SpawnActor<AInvocationAltar>();
+    if (!TestNotNull(TEXT("Altar"), Altar)) return false;
+    auto* Presenter = Altar->Manifestation.Get();
+    Presenter->ModelBank = Bank;
+    Presenter->Volume = 0.f;
+    for (const TCHAR* Id : {TEXT("INF-3"), TEXT("INF-4"), TEXT("SPE-1")})
+    {
+        auto* Resident = World->SpawnActor<AInvocationCreature>(FVector(400, 0, 100), FRotator::ZeroRotator);
+        if (!TestNotNull(TEXT("Resident"), Resident) || !Resident->InitializeCreature(Id, 42)) return false;
+        UStaticMeshComponent* Body = CastChecked<UStaticMeshComponent>(Resident->GetRootComponent());
+        auto* Performer = Resident->FindComponentByClass<USkeletalMeshComponent>();
+        if (!TestNotNull(TEXT("Articulated visual"), Performer)) return false;
+        const FVector Scale = Body->GetRelativeScale3D();
+        Presenter->bMotion = true;
+        Resident->BeginManifestation(Presenter);
+        TestTrue(TEXT("Registered visual"), Presenter->IsPresenting(Performer));
+        TestTrue(TEXT("No new collision"), Performer->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+        TestEqual(TEXT("First watch"), Resident->CurrentMotion, FName(TEXT("Veille")));
+        Resident->CancelManifestation();
+        Resident->SimulateCycle(true, true);
+        TestEqual(TEXT("Rest"), Resident->CurrentMotion, FName(TEXT("Repos")));
+        TestTrue(TEXT("Play"), Resident->InviteToPlay());
+        TestFalse(TEXT("No overlapping responses"), Resident->InviteToPlay());
+        TestEqual(TEXT("Game"), Resident->CurrentMotion, FName(TEXT("Jeu")));
+        Resident->ReceiveCare();
+        TestEqual(TEXT("Care"), Resident->CurrentMotion, FName(TEXT("Accueil")));
+        Resident->Stress = 60;
+        Resident->SimulateCycle(false, false);
+        TestEqual(TEXT("Stress interrupts response"), Resident->CurrentMotion, FName(TEXT("Alerte")));
+        TestFalse(TEXT("Respects distress"), Resident->InviteToPlay());
+        Resident->Energy = 24;
+        Resident->SimulateCycle(true, true);
+        TestEqual(TEXT("Hunger takes priority"), Resident->CurrentMotion, FName(TEXT("Appel")));
+        Presenter->bMotion = false;
+        Resident->BeginManifestation(Presenter);
+        TestTrue(TEXT("No animation in reduced motion"), Resident->CurrentMotion.IsNone());
+        TestFalse(TEXT("Performer hidden"), Performer->IsVisible());
+        TestTrue(TEXT("Collision scale preserved"), Body->GetRelativeScale3D().Equals(Scale));
+        TestEqual(TEXT("Genome preserved"), Resident->GenomeSeed, 42);
+        Resident->CancelManifestation();
+        Resident->Destroy();
+    }
+    return true;
 }
 
 #endif

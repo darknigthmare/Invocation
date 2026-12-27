@@ -25,7 +25,7 @@ L’[exporteur](Tools/export_watch.mjs) appelle `createCreature`, évalue les tr
 
 Le [contrôle Python](Tools/import_ritual_models.py) vérifie les identifiants, les empreintes SHA-256, la structure des sections, les indices, les nombres finis, les couleurs, la longueur des normales et les dimensions. Le [lecteur Three.js](Tools/compare_watch.mjs) recharge les GLB indépendamment et mesure leurs sommets dans les quatre phases.
 
-Les poses statiques représentent ces trois spécimens. Un nouvel individu de même archétype conserve ce modèle, même si sa graine ou ses yeux diffèrent. Les mouvements articulés, les matériaux procéduraux de la peau, la diffusion sous-cutanée et la lueur des sprites restent à adapter.
+Les poses statiques représentent ces trois spécimens. Un nouvel individu de même archétype conserve ce modèle, même si sa graine ou ses yeux diffèrent. Les matériaux procéduraux de la peau, la diffusion sous-cutanée et la lueur des sprites restent à adapter.
 
 ## Importer puis relier l’autel
 
@@ -40,6 +40,43 @@ py "D:/Invocation/unreal/Tools/import_ritual_models.py" "D:/Coffret/Models"
 4. Dans chaque éditeur de maillage, vérifier le pivot central et les dimensions. Une unité glTF vaut 100 cm. Afficher les couleurs de sommets. Si la traduction du matériau les ignore, multiplier la base par **Vertex Color** sur la section de peau et utiliser **Vertex Color** vers **Emissive Color** avec éclairage **Unlit** sur la seconde section.
 5. Assigner cette banque à **Manifestation → Model Bank** sur l’autel et sur le banc. La pose du banc est grandeur importée. À l’autel, une échelle uniforme adapte la hauteur au corps de collision antérieur. L’enfant visuel ignore l’étirement du parent. L’inventaire, la graine et le corps restent indépendants. En l’absence du maillage, la sphère d’origine reste disponible.
 6. Renseigner **Audio Bank** selon [la procédure des 32 WAV](MANIFESTATION.md). Le graphe **Particles** de la banque a priorité pour les trois résidents. Sans graphe, la référence de la signature reste en vigueur. Pour un écho, appeler `PlayManifestation` avec la signature spectrale et laisser `Archetype` vide.
+
+## Importer les trois squelettes et leurs mouvements
+
+L’option `--animation` produit en plus des modèles statiques trois GLB articulés. La graine complète reste dans le manifeste. Le modèle utilise les 32 bits de poids faible, comme la galerie. Les poses fixes et animées partagent leur pivot, leurs couleurs de sommet et les deux sections de matière. L’exporteur fusionne les squelettes de chaque patte avec les membres rigides et intègre les échelles négatives au maillage. Les expressions signées qui peuvent tirer dans deux directions sont réparties sur deux déformations positives.
+
+| Fichier | Triangles | Articulations | Déformations | Boucles |
+| --- | ---: | ---: | ---: | ---: |
+| `SK_Ritual_INF_3.glb` | 49 734 | 19 | 13 | 6 |
+| `SK_Ritual_INF_4.glb` | 61 860 | 22 | 19 | 6 |
+| `SK_Ritual_SPE_1.glb` | 34 160 | 11 | 2 | 6 |
+
+Chaque prise dure 3,6 secondes à 30 Hz, avec 109 clés en comptant la pose de fermeture. Les 18 premières images raccordent la fin à la reprise. La clé suivante retrouve le mouvement procédural original.
+
+```bash
+python3 -B unreal/Tools/export_watch.py /tmp/Invocation/Models --animation
+python3 -B unreal/Tools/import_ritual_models.py --check-animations /tmp/Invocation/Models
+node unreal/Tools/compare_animation.mjs /tmp/Invocation/Models --dense
+blender -b --factory-startup --threads 2 --python-exit-code 1 --python unreal/Tools/inspect_blender.py -- /tmp/Invocation/Models
+```
+
+Le dernier contrôle est facultatif. Le lancer dans une instance Blender séparée, en arrière-plan, car le script réinitialise la scène avant chaque import. Résultats hors moteur du 27 décembre 2026 avec les trois profils de la Première garde
+
+- Le validateur glTF ne relève aucune erreur ni aucun avertissement dans les six fichiers.
+- Three.js relit les squelettes, les poids et les courbes depuis les GLB. Sur 55 516 734 positions hors fondu, l’écart maximal aux poses du client est inférieur à 0,00071 mm. À la jonction des 18 boucles, il reste sous 0,000087 mm. Les mesures portent sur les sommets aux instants échantillonnés.
+- Blender 4.3.2 importe les six actions de chaque squelette et de ses clés de forme. Sur 108 poses, 3 649 788 positions de référence sont comparées avec les sommets après déformation dans Blender. La distance au voisin le plus proche dans les deux sens reste inférieure à 0,00088 mm. Les sommets inutilisés ou dédoublés aux coutures ne sont pas requis.
+
+Après l’import des poses fixes dans Unreal, activer les animations et les **Morph Targets** dans le pipeline Interchange. Lancer dans l’éditeur
+
+```text
+py "D:/Invocation/unreal/Tools/import_ritual_models.py" --import-animations "D:/Coffret/Models"
+Automation RunTests Abyssarium.Content.Performances
+```
+
+Le script cherche un squelette et six `AnimSequence` par dossier `/Game/Abyssarium/Ritual/Motions/INF_3`, `INF_4` ou `SPE_1`. Il respecte les fichiers existants. Si Interchange ne distingue pas les six prises, vérifier les options d’import et leurs noms dans les dossiers. Relancer le script une fois que chaque nom contient un seul des termes **Veille**, **Repos**, **Appel**, **Accueil**, **Alerte**, **Jeu**. La banque n’est enregistrée qu’après vérification de toutes les références.
+
+Dans un niveau de jeu, tester la veille après une naissance, le repos après un cycle et l’appel à moins de 25 d’énergie. À partir de 60 de stress, un résident qui dispose d’assez d’énergie passe en alerte. Le soin déclenche l’accueil puis rend la main au comportement courant. `Invite To Play` lance le jeu lorsque l’animal est disponible. La banque incomplète et le réglage de mouvement réduit conservent la pose statique. Le banc de mesures garde toujours les modèles fixes. Les contrôles précédents ne couvrent ni la compression d’import Unreal, ni les courbes après cuisson, ni le rendu dans PIE.
+
 
 ## Programmer les 42 éclats Niagara
 
