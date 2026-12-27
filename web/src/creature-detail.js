@@ -21,9 +21,16 @@ export function registerBatch(merged, parts) {
     const count = geo.index.count
     let width = 0,
       height = 0
-    if (type === 'SphereGeometry') {
+    if (type === 'SphereGeometry' && params.thetaLength === Math.PI && params.thetaStart === 0) {
+      // Only a complete sphere has a single vertex at both poles.
+      // Keep cropped domes intact, including their open lower ring.
       width = params.widthSegments
       height = params.heightSegments
+    } else if (type === 'LatheGeometry') {
+      // Preserve every lip, foot and return to the axis. Omit only complete
+      // radial slices so a glass neck never bridges straight to the base.
+      width = params.points.length - 1
+      height = params.segments
     } else if (type === 'TubeGeometry') {
       width = params.radialSegments
       height = params.tubularSegments
@@ -53,9 +60,10 @@ function decimate(geometry, level) {
     if (w && h) {
       const sphere = type === 'SphereGeometry',
         torus = type === 'TorusGeometry'
-      const capped = count > 6 * w * h
+      const lathe = type === 'LatheGeometry'
+      const capped = lathe || count > 6 * w * h
       const cols = capped ? w : Math.min(w, Math.max(sphere ? 7 : 4, Math.round(w / stride)))
-      const rows = Math.min(h, Math.max(sphere ? 5 : torus ? 4 : 3, Math.round(h / stride)))
+      const rows = Math.min(h, Math.max(lathe ? 9 : sphere ? 5 : torus ? 4 : 3, Math.round(h / stride)))
       for (let y = 0; y < rows; y++) {
         const upper = first + Math.round((y * h) / rows) * (w + 1)
         const lower = first + Math.round(((y + 1) * h) / rows) * (w + 1)

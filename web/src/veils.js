@@ -1,5 +1,5 @@
 import './veils.css'
-import { escape, icon } from './ui.js'
+import { escape, icon, btn } from './ui.js'
 
 export function packShelf(g, playing) {
   const { packs, creatures, filters } = g.catalog
@@ -40,6 +40,7 @@ export function packShelf(g, playing) {
     <strong>${visible}<small> / ${creatures.length}</small></strong>
     <div>Fiches visibles<small>${total} pack${total > 1 ? 's' : ''} en jeu${masked ? ' · ' + masked + ' dossier' + (masked > 1 ? 's masqués' : ' masqué') : ''}</small></div>
   </section>
+  ${playing && g.state.trail ? btn('go:basket', icon('Sparkles') + (g.state.basket?.outing ? 'Reprendre la piste des lucioles' : 'Ouvrir le panier des lucioles'), 'primary') : ''}
   <h3>Filtres de contenu</h3>
   <p>${playing ? 'Choisissez les thèmes à masquer. Vos packs et vos résidents restent enregistrés.' : 'Les filtres et les extensions se règlent dans chaque partie.'}</p>
   <div class="veil-grid">${tags}</div>

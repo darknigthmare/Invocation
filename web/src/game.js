@@ -246,12 +246,14 @@ export const game = {
             'whisper',
             'crucible',
             'mirror',
+            'basket',
             'mortar',
             'tide',
             'dream',
           ].includes(file?.place)
             ? file.place
             : 'hall'
+        if (this.place === 'basket' && !this.state.trail) this.place = 'hall'
         if (this.place === 'gallery') this.form.walk = recall(this.state, file?.walk)
         if (typeof file?.ward === 'string' && Object.hasOwn(this.state.habitats, file.ward))
           this.form.ward = file.ward

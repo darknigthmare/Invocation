@@ -35,3 +35,5 @@ Gore+Cyber, Horny+Cyber adulte, Kawaii Horny+Cyber adulte, Chibi+Cyber, Chibi+Co
 ## Édition web 0.19
 
 Les 11 extensions du catalogue sont embarquées et facultatives. Les [six filtres du grimoire](systems/SAVE_AND_PACKS.md) se superposent au choix des packs. Aucun téléchargement ni achat n’est requis. Les ambiances et les listes ci-dessus définissent les intentions de la bible. Les gestes jouables actuellement sont ceux du soin, du jeu, du repos, du salut et des talismans. Aucun système de sexualité ou de violence graphique entre résidents n’est livré. Les mascottes conservent leurs appels et leurs effets Chibi même si tous les autres packs sont actifs. Les entrées de DLC11 sont des hommages originaux.
+
+Les quinze compagnons de DLC08 disposent du [Panier des lucioles](systems/FIREFLIES.md). Le bureau réunit une recherche par indices sur six objets, la collecte de cristaux, les semis et le nettoyage des cellules. La messagerie et la détection dans le reste du mobilier demeurent des intentions de la bible.

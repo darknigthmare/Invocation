@@ -16,6 +16,7 @@ import dream as dreams
 import bonds
 import duplex
 import companions
+import fireflies
 import mirror as doubles
 from packs import active_families, effective_packs, filter_change, valid_filters
 from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_spark, new_wing, patrol_step, relocate, valid_wing, yield_quantity
@@ -230,6 +231,7 @@ class World:
     passages: dict = field(default_factory=dict)
     duplex: dict | None = None
     companions: dict = field(default_factory=dict)
+    basket: dict | None = None
     content_filters: list = field(default_factory=list)
 
     def _record(self, event_type, message, **context):
@@ -1639,6 +1641,8 @@ class World:
         # conveys unknown origin, including for previously born hybrids.
         if not self.content_filters:
             del data["content_filters"]
+        if self.basket is None:
+            del data["basket"]
         if not self.companions:
             del data["companions"]
         if self.duplex is None:
@@ -1706,4 +1710,5 @@ class World:
             raise ValueError("Invalid bond")
         duplex.validate(world)
         companions.validate(world)
+        fireflies.validate(world)
         return world

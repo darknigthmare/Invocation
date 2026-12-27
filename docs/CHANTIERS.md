@@ -40,6 +40,8 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 ## Les voix de verre
 
+- **G03 et contenus.** Quinze compagnons de poche possèdent une silhouette, des accessoires, des mouvements et des appels dédiés. Le [Panier des lucioles](systems/FIREFLIES.md) les fait intervenir dans la recherche d’objets, les semis, la collecte et l’entretien des cellules. Le [contrôle de trajectoire](../web/basket-audit.mjs) couvre leurs 1 080 sauts aux deux tailles.
+
 - **G05.** Le [relevé de rendu](TECHNICAL_DESIGN.md) distingue les intervalles d’affichage, la soumission et les passes WebGL. [Douze vues](../web/profile_smoke.py) peuvent être mesurées avec et sans réduction des maillages. Le contrôle aux deux niveaux dans la galerie utilise SwiftShader.
 
 - **J02, J08, J11.** Le [Carnet d’essais](systems/FIELDWORK.md) sépare les gestes assistés, les contrôles et les premières parties déclarées. Les [8 900 tracés](systems/TIDE.md), les 32 relèves et les trois parcours du prisme éprouvent les calculs. Les mesures sur des joueurs volontaires restent à recueillir.

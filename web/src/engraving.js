@@ -44,7 +44,17 @@ export function finishMaps(kind, seed = 35150, n = 256) {
   const heights = new Float32Array(n * n)
   const metal = kind === 'brass',
     stone = kind === 'basalt'
-  const palette = metal ? [1, 0.746, 0.394] : stone ? [0.215, 0.281, 0.354] : [0.971, 0.711, 0.403]
+  const calf = kind === 'calfskin',
+    walnut = kind === 'walnut'
+  const palette = calf
+    ? [0.153, 0.304, 0.294]
+    : walnut
+      ? [0.972, 0.84, 0.697]
+      : metal
+        ? [1, 0.746, 0.394]
+        : stone
+          ? [0.215, 0.281, 0.354]
+          : [0.971, 0.711, 0.403]
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
       const u = i / n,
@@ -63,19 +73,41 @@ export function finishMaps(kind, seed = 35150, n = 256) {
         : stone
           ? 0.25 + p * 0.26 - 0.118 * vein
           : 0.36 + 0.19 * p + 0.116 * ridge
-      heights[k] = h + grain
-      const strength = metal
-        ? 0.94 - tarnish * 0.36 + grain
-        : stone
-          ? 0.49 + 0.46 * p + 0.19 * tooth
-          : 0.99 - 0.15 * p + grain
+      const growth = walnut ? (1 + Math.sin(2 * Math.PI * (v * 25 + 0.87 * p + 0.64 * warp))) * 0.5 : 0
+      const pore = calf
+        ? (0.5 + 0.5 * Math.cos(2 * Math.PI * (24 * v + warp)) * Math.cos(2 * Math.PI * (24 * u + p))) ** 4
+        : 0
+      heights[k] = calf
+        ? 0.437 + 0.058 * p - 0.086 * pore + 1.1 * grain
+        : walnut
+          ? 0.227 + growth * 0.165 + 0.144 * p + 0.44 * grain
+          : h + grain
+      const strength = calf
+        ? 0.67 + 0.295 * p + 0.171 * grain - 0.17 * pore
+        : walnut
+          ? 0.74 + 0.16 * p - 0.283 * growth ** 6 + grain
+          : metal
+            ? 0.94 - tarnish * 0.36 + grain
+            : stone
+              ? 0.49 + 0.46 * p + 0.19 * tooth
+              : 0.99 - 0.15 * p + grain
       const offset = k * 4
       for (let c = 0; c < 3; c++) {
         const trace = stone ? vein * [0.25, 0.25, 0.23][c] : metal ? tarnish * [0, 0.023, 0.078][c] : 0
         albedo[offset + c] = byte(palette[c] * strength + trace)
       }
       albedo[offset + 3] = 255
-      orm[offset + 1] = byte((metal ? 0.28 + 0.36 * tarnish : stone ? 0.54 - 0.137 * vein : 0.4) + grain)
+      orm[offset + 1] = byte(
+        (calf
+          ? 0.558 + pore * 0.173
+          : walnut
+            ? 0.441 - 0.113 * growth
+            : metal
+              ? 0.28 + 0.36 * tarnish
+              : stone
+                ? 0.54 - 0.137 * vein
+                : 0.4) + grain,
+      )
       orm[offset + 2] = byte(metal ? 0.95 - 0.44 * tarnish : 0.035)
       orm[offset + 3] = 255
     }

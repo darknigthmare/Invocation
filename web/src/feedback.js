@@ -15,6 +15,9 @@ const voices = {
   mechanical: ['Cliquetis croissant', 'Décharge électrique', 'Verrous engagés', 'Extinction du relais'],
 }
 const captions = {
+  inspectDesk: 'La mascotte sonde une cachette',
+  foundMote: 'Tintement de luciole',
+
   pour: 'Le liquide coule dans le cercle',
   feed: 'La ration tombe dans la mangeoire',
   play: 'Le jouet rebondit',
@@ -40,6 +43,9 @@ const captions = {
 
 // These commands have their own feedback once the action has succeeded.
 const specific = new Set([
+  'basket-search',
+  'basket-begin',
+  'basket-finish',
   'hear-resident',
   'invoke',
   'hatch',
@@ -92,6 +98,7 @@ export function cue(id, pan = 0, entity, reaction = id, origin) {
     caption.hidden = false
     timeout = setTimeout(clearCaption, 2100)
   }
+  if (id === 'inspectDesk' || id === 'foundMote') return
   if (id === 'knock' || id === 'brace') impact(id === 'knock' ? 'pane' : 'wood', 0.54, origin)
   else playCue(id, undefined, pan, origin)
 }

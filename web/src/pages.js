@@ -603,6 +603,13 @@ export function habitat(tab) {
   return (
     out +
     field('Spécimen', 'uid', options(idPairs(g.ids), g.uid)) +
+    (tab === 'habitat' && s.trail && Object.hasOwn(s.trail.helpers, g.uid)
+      ? tool(
+          'go:basket',
+          s.basket?.outing ? 'Reprendre la piste des lucioles' : 'Explorer le bureau',
+          'Sparkles',
+        )
+      : '') +
     (!g.shown(e)
       ? specimen(e)
       : tab === 'profile'

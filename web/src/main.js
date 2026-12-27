@@ -2,6 +2,7 @@ import { version } from '../package.json'
 import { mountDream, dreamAction, endDream } from './dream.js'
 import { dreamDraft, dreamKey, readyDreams } from './dream-rules.js'
 import { crossingPanel, toggleHint } from './crossing.js'
+import { mountBasket, endBasket, basketAction, basketShortcut, primaryBasket } from './basket.js'
 import { mountMill, endMill, millAction, primaryMill } from './mortar.js'
 import { mountTide, tideAction, endTide } from './tide.js'
 import { tideDraft, tideKey } from './tide-rules.js'
@@ -159,11 +160,13 @@ function updateHUD() {
   }
 }
 function renderHUD() {
+  endBasket()
   if (g.state.expedition) {
     hud.innerHTML = expeditionHud(focus)
     return
   }
   if (g.place === 'dream') return mountDream(hud, scene, dispatch)
+  if (g.place === 'basket') return mountBasket(hud, scene)
   if (g.place === 'mortar') return mountMill(hud, scene, dispatch)
   if (g.place === 'tide') return mountTide(hud, scene, dispatch)
   if (g.place === 'mirror') return mirrorHud(hud, scene, dispatch)
@@ -427,6 +430,7 @@ function close() {
   updateHUD()
 }
 function go(id, section = id) {
+  if (id === 'basket' && !g.state?.trail) return
   stopGesture()
   endDream()
   endTide()
@@ -446,6 +450,7 @@ function go(id, section = id) {
       'whisper',
       'crucible',
       'mirror',
+      'basket',
       'mortar',
       'tide',
       'dream',
@@ -453,6 +458,7 @@ function go(id, section = id) {
   ) {
     $('#toast').hidden = true
     if (id === 'dream') scene.enterDream()
+    else if (id === 'basket') scene.enterBasket()
     else if (id === 'mortar') scene.enterMortar()
     else if (id === 'tide') scene.enterTide()
     else if (id === 'mirror') scene.enterMirror()
@@ -909,6 +915,8 @@ async function handle(command) {
     g.form.tide = tideDraft(g.state.entities[id].tide, key === 'tide-visit' ? id : null)
     return go('tide')
   }
+  if (key.startsWith('basket-') && playing && !page && g.place === 'basket')
+    return basketAction(key, id, { scene, act, updateHUD, go })
   if (key.startsWith('mill-') && playing && !page && g.place === 'mortar') return millAction(key, id, act)
   if (key.startsWith('tide-') && playing && !page && g.place === 'tide')
     return tideAction(key, id, { scene, act, go, updateHUD })
@@ -961,6 +969,7 @@ async function handle(command) {
       close()
       break
     case 'home':
+      endBasket()
       g.record('auto')
       playing = false
       clearCaption()
@@ -1358,6 +1367,11 @@ async function handle(command) {
       await act('rename', { uid, name: $('#nickname').value }, 'Nom enregistré')
       break
     case 'use':
+      if (g.place === 'basket') {
+        const command = primaryBasket()
+        if (command) return handle(command)
+        break
+      }
       if (g.place === 'mortar') return handle(primaryMill())
       if (s.expedition) {
         if (s.expedition.fork) {
@@ -1913,6 +1927,15 @@ function shortcut(e, code) {
     }
     return
   }
+  if (g.place === 'basket') {
+    if (code === 'Tab') return
+    if (/^Digit[1-6]$/.test(code)) {
+      e.preventDefault()
+      const action = basketShortcut(code)
+      if (action) return dispatch(action)
+      return
+    }
+  }
   if (g.place === 'dream') {
     if (code === 'Tab') return
     const action = dreamKey(
@@ -2019,7 +2042,7 @@ setInterval(async () => {
   if (
     !playing ||
     page ||
-    ['dream', 'mortar', 'tide', 'mirror', 'crucible', 'whisper'].includes(g.place) ||
+    ['dream', 'basket', 'mortar', 'tide', 'mirror', 'crucible', 'whisper'].includes(g.place) ||
     document.hidden ||
     busy ||
     g.pending ||

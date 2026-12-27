@@ -38,6 +38,7 @@ import witnesses
 import crossroads
 import duplex
 import companions
+import fireflies
 from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -66,6 +67,7 @@ def catalog():
         "profiles": json.loads((DATA / "ingredients/profiles.json").read_text("utf-8")),
         "packs": list(manifest().values()),
         "filters": FILTERS,
+        "basket": fireflies.RULES,
         "market": market_offers(),
         "delivery": DELIVERY,
         "modules": MODULES,
@@ -143,6 +145,11 @@ def snapshot(key, world, result):
             notice["message"] = "Dossier masqué · Le résident est conservé."
     state["contracts"] = world.contracts()
     state["walkers"] = companions.paths(world)
+    trail = fireflies.panel(world)
+    if trail is None:
+        state.pop("basket", None)
+    else:
+        state["trail"] = trail
     if world.expedition and "fork" in world.expedition:
         state["crossing"] = crossroads.panel(world)
     state["expeditionBonus"] = world.expedition_bonus
@@ -171,6 +178,14 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Invalid trail": "Choisissez un objet libre sur le bureau.",
+    "Stale trail": "La piste a changé. Regardez le panier avant de rejouer.",
+    "Basket resting": "Laissez les lucioles se reposer entre deux sorties.",
+    "Closed basket": "La mascotte doit être libre dans une cellule compatible, alimentée et sans faille.",
+    "Tired mascot": "Nourrissez ou reposez la mascotte avant la sortie.",
+    "Incomplete trail": "Retrouvez les trois lucioles avant de choisir une tâche.",
+    "Clean house": "Les cellules accessibles sont propres.",
+    "Full garden": "Libérez une jardinière avant de semer l’aster.",
     "Invalid encounter": "Choisissez deux résidents différents et un geste pour chacun.",
     "Closed path": "Les deux résidents ont besoin d’une cellule compatible, alimentée et sans faille.",
     "Old encounter": "L’heure a changé. Vérifiez la posture des deux résidents.",
@@ -368,6 +383,14 @@ def perform(world, action, args):
         return world.mirror_advance(args.get("expected"))
     if action == "mirror_cancel":
         return world.mirror_cancel()
+    if action == "basket_begin":
+        return fireflies.begin(world, args["uid"], args["serial"])
+    if action == "basket_search":
+        return fireflies.search(world, args["serial"], args["step"], args["site"])
+    if action == "basket_finish":
+        return fireflies.finish(world, args["serial"], args["step"], args["job"])
+    if action == "basket_cancel":
+        return fireflies.cancel(world, args["serial"], args["step"])
     if action == "meet":
         return companions.meet(world, args["members"], args["gestures"], args["cycle"])
     if action == "duplex_begin":

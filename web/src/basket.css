@@ -1,0 +1,366 @@
+#hud:has(.desk) + #joystick {
+  display: none;
+}
+.desk {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+  background: linear-gradient(180deg, #040916bf, transparent 23% 68%, #040811bb);
+  font:
+    520 calc(14px * var(--reading, 1)) / 1.32 Manrope,
+    sans-serif;
+  color: #f3e5c7;
+}
+.desk-heading,
+.desk-nav,
+.desk-person,
+.desk-line,
+.desk-score,
+.desk-jobs,
+.desk-pin,
+.desk-start,
+.desk-jobs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.56em;
+}
+.desk-heading {
+  position: absolute;
+  left: 3.3%;
+  right: 3.3%;
+  top: max(2.6%, env(safe-area-inset-top));
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.desk-title {
+  min-width: 0;
+}
+.desk-heading h2 {
+  font:
+    575 clamp(18px, 2.4vw, 36px) / 1.14 'Cinzel',
+    serif;
+  letter-spacing: 0.025em;
+  margin: 0;
+  color: #ffebbd;
+  text-shadow: 0 2px 6px #000b;
+  text-align: left;
+}
+.desk-line {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0.21em 0.86em;
+  margin-top: 0.24em;
+  font-size: 0.92em;
+  font-weight: 650;
+}
+.desk-score {
+  gap: 0.47em;
+  font-size: 0.91em;
+}
+.desk-score i {
+  width: 0.679em;
+  height: 0.679em;
+  transform: rotate(45deg);
+  border: 1px solid #e8c488;
+  background: #20192c;
+}
+.desk-score i.alight {
+  background: #ffdf8a;
+  box-shadow: 0 0 0.6em #ffae26;
+}
+.desk-score strong {
+  margin-left: 0.24em;
+  font-weight: 680;
+  white-space: nowrap;
+}
+.desk-nav button,
+.desk-person button {
+  background: #0b0f18de;
+  border: 1px solid #ae9063aa;
+  min-width: 40px;
+  min-height: 40px;
+  color: #fae3af;
+}
+.desk-panel {
+  position: absolute;
+  bottom: max(2.4%, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(660px, 94%);
+  max-height: 42%;
+  overflow: auto;
+  pointer-events: auto;
+  text-align: center;
+  padding: 13px 22px;
+  background: linear-gradient(120deg, #0c131df5, #102120f5 54%, #12111bf7);
+  border: 1px solid #a68b60;
+  outline: 1px solid #c8a57243;
+  outline-offset: -5px;
+  box-shadow: 0 8px 40px #0009;
+  scrollbar-width: thin;
+}
+.desk-person span {
+  color: #ffda8b;
+  font:
+    600 1.21em/1.26 'Cinzel',
+    serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-panel p {
+  margin: 0.28em 0;
+  line-height: 1.39;
+  color: inherit;
+  font: inherit;
+}
+.desk-start,
+.desk-jobs button {
+  background: #2b2926;
+  border: 1px solid #b59964;
+  padding: 0.48em 0.92em;
+  min-height: 44px;
+  font: 650 0.96em/1.25 Manrope;
+  color: #ffe9bb;
+}
+.desk-jobs {
+  gap: 0.36em;
+  flex-wrap: wrap;
+  margin-top: 0.68em;
+}
+.desk-start {
+  margin: 0.63em auto 0.27em;
+}
+.desk-details {
+  font-size: 0.87em;
+  color: #bedbd3;
+  margin-top: 0.35em;
+}
+.desk-panel .desk-stop {
+  min-height: 32px;
+  background: transparent;
+  color: #cebfaa;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  border-color: transparent;
+  font: inherit;
+  font-size: 0.91em;
+}
+.desk .desk-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  border: 1px solid #c9ab73;
+  min-height: 42px;
+  padding: 4px 12px 4px 6px;
+  font: 650 0.92em/1.2 Manrope;
+  color: #ffeacc;
+  background: #0b0f15e3;
+  border-radius: 2em;
+  box-shadow: 0 4px 14px #0008;
+}
+.desk-pin::before {
+  content: '';
+  position: absolute;
+  bottom: 50%;
+  height: calc(var(--reach, 0px) + 1.29em);
+  width: 100%;
+  left: 0;
+}
+.desk-clue {
+  display: none;
+}
+.desk-medal {
+  display: grid;
+  place-items: center;
+  min-width: 2.16em;
+  height: 2.16em;
+  border: 1px solid #a98d59;
+  color: #ffdd91;
+  border-radius: 50%;
+  font-weight: 760;
+  background: #31261c;
+}
+.desk-medal svg {
+  width: 1.3em;
+  height: 1.3em;
+}
+.desk-pin.is-found,
+.desk-pin.is-read {
+  opacity: 1;
+}
+.desk-pin.is-found {
+  color: #ffdc91;
+  background: #38221bfa;
+}
+.desk-pin.is-read {
+  color: #a7e6db;
+  border-color: #94cabe;
+  background: #102123ed;
+}
+.desk-pin.is-latest {
+  box-shadow:
+    0 0 0 2px #feb25895,
+    0 0 24px #fa8c4185;
+}
+.desk
+  :is(.desk-nav button, .desk-person button, .desk-start, .desk-pin, .desk-jobs button):enabled:is(
+    :hover,
+    :focus-visible
+  ) {
+  color: #fff9e2;
+  border-color: #ffe8b1;
+  background: #49362b;
+  box-shadow:
+    0 0 0 2px #9f7a43a6,
+    0 0 25px #eda14562;
+}
+@media (max-width: 760px), (max-height: 580px) {
+  .desk-panel {
+    padding: 10px 12px;
+  }
+  .desk-nav {
+    gap: 4px;
+  }
+  .desk-heading h2 {
+    font-size: clamp(16px, 4.1vw, 22px);
+  }
+  .desk-nav button,
+  .desk-person button {
+    min-width: 36px;
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+  .desk-person span {
+    font-size: 1.04em;
+  }
+  .desk .desk-pin {
+    padding: 0;
+    gap: 0;
+    min-width: 44px;
+    min-height: 44px;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .desk-pin .desk-medal {
+    border-color: #e5cd92;
+    box-shadow: 0 2px 9px #000c;
+    min-width: 34px;
+    height: 34px;
+  }
+  .desk-pin .desk-clue {
+    display: grid;
+    place-items: center;
+    font: 730 12px/1 Manrope;
+    color: #baf1df;
+    background: #123534;
+    border: 1px solid #94ead9;
+    box-shadow: 0 2px 9px #000b;
+    width: 44px;
+    height: 32px;
+    border-radius: 17px;
+  }
+  .desk-pin.is-read .desk-medal {
+    display: none;
+  }
+  .desk-pin b {
+    position: absolute;
+    bottom: -1.45em;
+    background: #080e18de;
+    padding: 0.29em 0.5em;
+    border-radius: 3px;
+    font-size: 0.91em;
+  }
+  .desk-pin.is-found b,
+  .desk-pin.is-read b {
+    display: none;
+  }
+  .desk .desk-pin::before {
+    height: calc(var(--reach) + 1em);
+  }
+  .desk-start,
+  .desk-jobs button {
+    font-size: 0.92em;
+    padding: 0.47em 0.7em;
+  }
+  .desk-jobs kbd,
+  .desk-jobs svg {
+    display: none;
+  }
+}
+@media (max-width: 420px) {
+  .desk-line {
+    font-size: 0.85em;
+  }
+  .desk-panel {
+    width: 95%;
+    bottom: max(1.37%, env(safe-area-inset-bottom));
+  }
+  .desk-score {
+    font-size: 0.95em;
+  }
+  .desk-pin b {
+    font-size: 0.82em;
+  }
+  .desk-pin:has(.desk-medal) {
+    font-size: 13px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .desk-heading {
+    top: 2%;
+    left: 2%;
+    right: 2%;
+    align-items: center;
+  }
+  .desk-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .desk-line {
+    margin-top: 0;
+    font-size: 0.85em;
+  }
+  .desk-nav {
+    gap: 5px;
+  }
+  .desk-panel {
+    bottom: 1%;
+    width: 96%;
+    padding: 6px 12px;
+    max-height: 35%;
+  }
+  .desk-panel p {
+    display: inline;
+    margin-right: 8px;
+    font-size: 0.93em;
+  }
+  .desk-panel .desk-stop {
+    min-height: 30px;
+  }
+  .desk-person {
+    display: inline-flex;
+    font-size: 0.86em;
+    margin-right: 10px;
+  }
+  .desk-start,
+  .desk-jobs,
+  .desk-details {
+    display: inline-flex;
+    margin: 0.13em 0.34em;
+    min-height: 34px;
+  }
+  .desk-details {
+    font-size: 0.81em;
+  }
+  .desk-pin b {
+    display: none;
+  }
+  .desk .desk-pin::before {
+    height: var(--reach);
+  }
+}

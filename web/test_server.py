@@ -343,6 +343,46 @@ class SimulationTests(unittest.TestCase):
         self.act("load")
         self.assertEqual(self.state, previous)
 
+    def test_optional_basket_resumes_exact_path_and_claims_once(self):
+        self.assertNotIn("trail", self.state)
+        self.act("set_pack", pack="DLC08", enabled=True)
+        self.assertEqual(self.state["trail"]["helpers"], {})
+        uid = self.summon("CHI-1")
+        self.act("transfer", uid=uid, habitat="physical")
+        self.assertEqual(self.state["trail"]["helpers"], {uid: None})
+        serial = self.act("basket_begin", uid=uid, serial=0)
+        self.assertEqual(serial, 1)
+        self.assertNotIn("goals", self.state["trail"])
+        distance = self.act("basket_search", serial=serial, step=0, site=0)
+        trail = self.state["trail"]
+        self.assertEqual(distance, trail["echoes"].get(0, 0))
+        self.act("set_filter", name="chibi", hidden=True)
+        for key in ("trail", "basket"):
+            self.assertNotIn(key, self.state)
+        self.resume_portable()
+        with self.assertRaises(server.ActionError):
+            self.act("basket_cancel", serial=serial, step=1)
+        self.act("set_filter", name="chibi", hidden=False)
+        self.assertEqual(trail, self.state["trail"])
+        self.assertEqual(self.state["basket"]["outing"]["path"], [0])
+        self.act("basket_cancel", serial=serial, step=1)
+        index = self.act("basket_begin", uid=uid, serial=serial)
+        self.assertEqual(index, 2)
+        step = 0
+        while len(self.state["trail"]["caught"]) < 3:
+            trail = self.state["trail"]
+            free = next(i for i in range(6) if i not in trail["caught"] and i not in trail["echoes"])
+            self.act("basket_search", serial=index, step=step, site=free)
+            step += 1
+        self.resume_portable()
+        before = self.state["inventory"]["MIN-002"]
+        task = self.act("basket_finish", serial=index, step=step, job="gather", quantity=999)
+        self.assertEqual((task["ingredient"], task["quantity"]), ("MIN-002", 1))
+        self.resume_portable()
+        with self.assertRaises(server.ActionError):
+            self.act("basket_finish", serial=index, step=step, job="gather")
+        self.assertEqual(self.state["inventory"]["MIN-002"], before + 1)
+
     def test_all_suspended_packs_round_trip_without_exposing_clues(self):
         catalog = server.catalog()
         rigs = {r["id"]: r["rig"] for r in catalog["rigs"]}
