@@ -1,6 +1,7 @@
 import { version } from '../package.json'
 import { mountDream, dreamAction, endDream } from './dream.js'
 import { dreamDraft, dreamKey, readyDreams } from './dream-rules.js'
+import { mountMill, endMill, millAction, primaryMill } from './mortar.js'
 import { mountTide, tideAction, endTide } from './tide.js'
 import { tideDraft, tideKey } from './tide-rules.js'
 import { draft } from './astral.js'
@@ -155,6 +156,7 @@ function renderHUD() {
     return
   }
   if (g.place === 'dream') return mountDream(hud, scene, dispatch)
+  if (g.place === 'mortar') return mountMill(hud, scene, dispatch)
   if (g.place === 'tide') return mountTide(hud, scene, dispatch)
   if (g.place === 'mirror') return mirrorHud(hud, scene, dispatch)
   if (g.place === 'crucible') return mountCrucible(hud, scene)
@@ -349,6 +351,7 @@ function open(id, section = id) {
   stopGesture()
   endDream()
   endTide()
+  endMill()
   endScan()
   if (page === 'myr' || id === 'myr') scene.inspectMyr(id === 'myr')
   if (page === 'gallery' || id === 'gallery') scene.frameCell(id === 'gallery')
@@ -378,6 +381,7 @@ function go(id, section = id) {
   stopGesture()
   endDream()
   endTide()
+  endMill()
   endScan()
   if (page === 'depot') scene.leaveChest()
   scene?.displayRelic()
@@ -393,12 +397,14 @@ function go(id, section = id) {
       'whisper',
       'crucible',
       'mirror',
+      'mortar',
       'tide',
       'dream',
     ].includes(id)
   ) {
     $('#toast').hidden = true
     if (id === 'dream') scene.enterDream()
+    else if (id === 'mortar') scene.enterMortar()
     else if (id === 'tide') scene.enterTide()
     else if (id === 'mirror') scene.enterMirror()
     else if (id === 'crucible') scene.enterCrucible()
@@ -533,7 +539,7 @@ async function act(action, args, message) {
   const claims = readyCount()
   const result = await g.act(action, args)
   actionCue(action, args, result)
-  if (!g.state.expedition) scene.showCreature()
+  if (!g.state.expedition) scene.showCreature(action === 'mill' && args.move === 'press')
   if (!g.held) scene.offering.drop()
   if (g.escaping && before !== g.escaping) {
     cue('escape', 0, g.visibleIds.includes(g.escaping) ? g.state.entities[g.escaping] : null, 'alert')
@@ -770,6 +776,7 @@ async function handle(command) {
     g.form.tide = tideDraft(g.state.entities[id].tide, key === 'tide-visit' ? id : null)
     return go('tide')
   }
+  if (key.startsWith('mill-') && playing && !page && g.place === 'mortar') return millAction(key, id, act)
   if (key.startsWith('tide-') && playing && !page && g.place === 'tide')
     return tideAction(key, id, { scene, act, go, updateHUD })
   if (key === 'remake' && g.state.entities[id]?.astral) {
@@ -1159,6 +1166,7 @@ async function handle(command) {
       await act('rename', { uid, name: $('#nickname').value }, 'Nom enregistré')
       break
     case 'use':
+      if (g.place === 'mortar') return handle(primaryMill())
       if (s.expedition) {
         if (s.expedition.collected.length === 3) return open('return')
         if (!focus.startsWith('shard')) return scene.trail()
@@ -1790,7 +1798,7 @@ setInterval(async () => {
   if (
     !playing ||
     page ||
-    ['dream', 'tide', 'mirror', 'crucible', 'whisper'].includes(g.place) ||
+    ['dream', 'mortar', 'tide', 'mirror', 'crucible', 'whisper'].includes(g.place) ||
     document.hidden ||
     busy ||
     g.pending ||

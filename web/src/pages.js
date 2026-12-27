@@ -357,6 +357,11 @@ export function alchemy(tab) {
   return (
     out +
     tool('go:dream', 'Volière des songes · Tisser une chrysalide', 'Sparkles') +
+    tool(
+      'go:mortar',
+      s.mortar?.tray ? 'Mortier · Reprendre le broyage' : 'Mortier de la Forge · Broyer un croc',
+      'Flame',
+    ) +
     tool('go:tide', 'Marées de verre · Mélanger deux liquides', 'Waves') +
     heading(bench[r.station]) +
     `<h4>${ingredientList(r.outputs)}</h4>` +

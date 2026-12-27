@@ -239,7 +239,7 @@ function citadel(tools, rand, x, z, h, scale) {
     }
 }
 
-export function crucibleRoom() {
+export function crucibleRoom(withVessel = true) {
   const root = new T.Group()
   let seed = 441133
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
@@ -277,7 +277,7 @@ export function crucibleRoom() {
     citadel(tools, rand, ...args)
   }
   tools.finish(root)
-  const bowl = vessel(tools)
+  const bowl = withVessel ? vessel(tools) : new T.Group()
   root.add(bowl)
   for (let i = 0; i < 336; i++) {
     const s = 0.021 + 0.046 * rand() ** 3

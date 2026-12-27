@@ -1,0 +1,156 @@
+#hud:has(.mill) + #joystick {
+  display: none;
+}
+.mill {
+  position: absolute;
+  inset: 0;
+  color: #fff1d2;
+  background: linear-gradient(#050710be, transparent 24% 61%, #07060bd4);
+  user-select: none;
+}
+.mill-stock,
+.mill-panel,
+.mill-mark,
+.mill-row,
+.mill-progress,
+.mill-drag > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mill-stock {
+  font: 600 13px Manrope;
+  gap: 0.5em;
+  color: #ffd89a;
+  justify-content: flex-start;
+}
+.mill-stock b {
+  height: 0.9em;
+  width: 1px;
+  background: var(--rim);
+  margin-inline: 0.25em;
+}
+.mill-drag {
+  position: absolute;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  left: 50%;
+  top: 15%;
+  width: min(48vw, 44vh);
+  height: 52%;
+  transform: translateX(-50%);
+}
+.mill-drag.down {
+  cursor: grabbing;
+}
+.mill-drag > div {
+  position: absolute;
+  right: 5%;
+  top: 24%;
+  width: 41px;
+  height: 41px;
+  transform: rotate(90deg);
+  border: 1px solid #e7bd778a;
+  border-radius: 50%;
+  background: #16100cbe;
+  color: #ffc57c;
+}
+.mill-drag.down > div {
+  opacity: 0;
+}
+.mill-panel {
+  background: linear-gradient(90deg, transparent, #100f17e8 17% 83%, transparent);
+  position: absolute;
+  width: min(100%, 760px);
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  gap: 9px;
+  padding: 13px;
+  text-align: center;
+}
+.mill-mark {
+  font: 600 14px Cinzel;
+  letter-spacing: 0.07em;
+  color: #ffca88;
+  gap: 8px;
+}
+.mill-progress {
+  width: min(97%, 390px);
+  gap: 5px;
+  font: 600 13px Manrope;
+  color: #ffe7bd;
+}
+.mill-progress i {
+  flex: 1;
+  height: 6px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ffad58 var(--level), #ddd5c630 var(--level));
+}
+.mill-progress b {
+  width: 3.5em;
+}
+.mill-panel p {
+  margin: 0;
+  font: 500 clamp(16px, 1.42vw, 21px) / 1.13 Garamond;
+}
+.mill-row {
+  gap: 7px;
+  max-width: 100%;
+}
+.mill-row button {
+  border: 1px solid #bca27b76;
+  background: #13121af0;
+  min-height: 48px;
+  padding: 7px clamp(8px, 2vw, 24px);
+  font: 600 14px Manrope;
+}
+.mill-row .mill-main {
+  color: #ffebc1;
+  background: linear-gradient(#82381b, #552517);
+  border-color: #ffb1649b;
+}
+.mill-row button:hover:enabled {
+  border-color: var(--gold);
+}
+@media (max-width: 600px) {
+  .mill .location {
+    font-size: clamp(14px, 3.8vw, 22px);
+  }
+  .mill-stock {
+    font-size: 11px;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .mill-stock svg {
+    width: 14px;
+  }
+  .mill-panel {
+    gap: 7px;
+    padding: 9px;
+  }
+  .mill-row button {
+    font-size: 12px;
+  }
+  .mill-row kbd {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .mill-panel {
+    bottom: 2px;
+    padding: 4px;
+    gap: 3px;
+  }
+  .mill-panel p {
+    font-size: 15px;
+  }
+  .mill-mark {
+    display: none;
+  }
+  .mill-row button {
+    min-height: 38px;
+  }
+}

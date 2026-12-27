@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { createMyr } from './myr.js'
 import { createDream } from './dream-view.js'
+import { createMortar } from './mortar-view.js'
 import { createTide } from './tide-view.js'
 import { createMirrorView } from './mirror-view.js'
 import { selectMirror, endScan } from './mirror.js'
@@ -127,6 +128,20 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     }
     dream.sync(game.state.dream, game.catalog.dream.routes, d, subjects, dreamMode)
     dirty = true
+  }
+  let mill
+  const inMill = () => game.place === 'mortar'
+  function enterMortar() {
+    clearProjection()
+    clear()
+    mill ??= createMortar()
+    game.place = mode = focus = 'mortar'
+    offering.drop()
+    ambience('crucible')
+    mill.resize(camera.aspect)
+    mill.sync(game.state.mortar, false, settings.motion)
+    dirty = true
+    onFocus(focus)
   }
   let tide
   const inTide = () => game.place === 'tide'
@@ -325,6 +340,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     salon?.resize(camera.aspect)
     crucible?.resize(camera.aspect)
     dream?.resize(camera.aspect)
+    mill?.resize(camera.aspect)
     tide?.resize(camera.aspect)
     mirror?.resize(camera.aspect)
     wing?.resize(camera.aspect)
@@ -499,7 +515,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   joystick.onpointermove = moveStick
   joystick.onlostpointercapture = clear
   function move(dt, raw = dt) {
-    if (inWing() || inSalon() || inCrucible() || inDream() || inTide() || inMirror()) return
+    if (inWing() || inSalon() || inCrucible() || inDream() || inMill() || inTide() || inMirror()) return
     const key = (k) => Number(keys.has(k))
     const dx = key('KeyD') - key('KeyA') + stick.x + pad.x,
       dz = key('KeyS') - key('KeyW') + stick.z + pad.z
@@ -784,7 +800,12 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     game.place = 'hall'
     changeWorld()
   }
-  function showCreature() {
+  function showCreature(strike = false) {
+    if (inMill()) {
+      mill?.sync(game.state.mortar, strike === true, settings.motion)
+      dirty = true
+      return
+    }
     if (inDream()) return syncDream()
     if (inTide()) return syncTide()
     if (inMirror()) return syncMirror()
@@ -854,21 +875,23 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       studio ||
       (inDream()
         ? dream
-        : inTide()
-          ? tide
-          : inMirror()
-            ? mirror
-            : inCrucible()
-              ? crucible
-              : inSalon()
-                ? salon
-                : inWing()
-                  ? myr.detail
-                    ? myr
-                    : wing
-                  : inGallery()
-                    ? gallery
-                    : null)
+        : inMill()
+          ? mill
+          : inTide()
+            ? tide
+            : inMirror()
+              ? mirror
+              : inCrucible()
+                ? crucible
+                : inSalon()
+                  ? salon
+                  : inWing()
+                    ? myr.detail
+                      ? myr
+                      : wing
+                    : inGallery()
+                      ? gallery
+                      : null)
     const world = view?.scene || current
     const lens = view?.camera || camera
     if (photo) restoreDetail = () => detailCreatures(world, lens, q, false)
@@ -887,6 +910,18 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     acousticFrame(view?.camera || camera, hallView ? emitter : null, game.state.clock.daylight)
     if (studio) return optics.render(studio.scene, studio.camera, 0.115, q, settings)
     if (inDream()) return optics.render(dream.scene, dream.camera, 0.096, q, settings, sources.dream)
+    if (inMill()) {
+      const shadow = renderer.shadowMap
+      const { enabled, type } = shadow
+      shadow.enabled = settings.shadows && settings.cinema && q >= 0.75
+      shadow.type = T.PCFSoftShadowMap
+      try {
+        return optics.render(mill.scene, mill.camera, 0.104, q, settings)
+      } finally {
+        shadow.enabled = enabled
+        shadow.type = type
+      }
+    }
     if (inTide()) return optics.render(tide.scene, tide.camera, 0.096, q, settings, sources.tide)
     if (inMirror()) return optics.render(mirror.scene, mirror.camera, 0.103, q, settings, sources.mirror)
     if (inCrucible())
@@ -929,7 +964,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inDream() ? 'Songes' : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inDream() ? 'Songes' : inMill() ? 'Mortier' : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -943,6 +978,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       !settings.motion &&
       !dirty &&
       (inDream() ||
+        inMill() ||
         inTide() ||
         inMirror() ||
         inCrucible() ||
@@ -1005,6 +1041,11 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     }
     if (inDream()) {
       dream.update(t, dt, settings.motion)
+      renderWorld()
+      return
+    }
+    if (inMill()) {
+      mill.update(t, dt, settings.motion, settings.cinema && settings.shadows)
       renderWorld()
       return
     }
@@ -1082,6 +1123,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     }
     daylight = game.state.clock.daylight
     if (inDream()) return enterDream()
+    if (inMill()) return enterMortar()
     if (inTide()) return enterTide()
     if (inMirror()) return enterMirror()
     if (inCrucible()) return enterCrucible()
@@ -1143,6 +1185,13 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       if (!inDream()) return
       dream.gesture(kind, x, y)
       dirty = true
+    },
+    enterMortar,
+    millPreview(value) {
+      if (inMill()) {
+        mill?.preview(value)
+        dirty = true
+      }
     },
     enterTide,
     tideGesture(kind, x, y) {
@@ -1255,6 +1304,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       heartbeat([])
       dream?.dispose()
       dream = null
+      mill?.dispose()
+      mill = null
       tide?.dispose()
       tide = null
       mirror?.dispose()

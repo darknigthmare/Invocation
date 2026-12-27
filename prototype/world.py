@@ -9,6 +9,7 @@ import astral
 import brewing
 import reliquary
 import witnesses
+import mortar
 import tide
 import dream as dreams
 import bonds
@@ -211,6 +212,7 @@ class World:
     spills: dict = field(default_factory=dict)
     plates: dict = field(default_factory=dict)
     voices: dict = field(default_factory=dict)
+    mortar: dict | None = None
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -1586,6 +1588,8 @@ class World:
         data = asdict(self)
         # Old portable saves use exact canonical JSON. Absence of the ledger
         # conveys unknown origin, including for previously born hybrids.
+        if self.mortar is None:
+            del data["mortar"]
         if not self.voices:
             del data["voices"]
         if not self.plates:
@@ -1633,6 +1637,7 @@ class World:
         doubles.validate(world)
         reliquary.validate(world)
         witnesses.validate(world)
+        mortar.validate(world.mortar)
         if not valid_wing(world.wing, world.cycles):
             raise ValueError("Invalid glass wing")
         if (type(world.bonds) is not dict or not world.bonds.keys() <= world.entities.keys()

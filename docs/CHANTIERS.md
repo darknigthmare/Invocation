@@ -25,7 +25,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 | J06 | [P0 · Conservation](systems/SAVE_AND_PACKS.md) | En cours | Couper un appareil pendant une sauvegarde puis transférer la dernière version lisible sur un second appareil. Comparer les stocks et les horloges. |
 | J07 | [P1 · Incidents surnaturels](systems/MIRROR.md) | Terminé | Déclencher une apparition après deux chocs témoins dans une seule aile. Vérifier que l’aile intacte conserve son historique. |
 | J08 | [Modes et récit](../web/relief_smoke.py) | En cours | Sur les huit départs, relever l’heure du premier ordre, le nombre de vitres brisées et la réussite sans aide lors de premières parties. |
-| J09 | [P1 · Atelier et ressources](systems/ALCHEMY_ENGINE.md) | À commencer | Doter une deuxième machine d’un geste propre. Interrompre le geste à mi-course sans perdre ni doubler les ingrédients. |
+| J09 | [P1 · Atelier et ressources](systems/ALCHEMY_ENGINE.md) | Terminé | Doter une deuxième machine d’un geste propre. Interrompre le geste à mi-course sans perdre ni doubler les ingrédients. |
 | J10 | [P1 · Commandes et livraison](systems/DELIVERY.md) | Terminé | Grouper deux marchandises dans un colis, le porter en réserve et reprendre la partie avant le déballage. Contrôler chaque quantité. |
 | J11 | [P1 · Incubation et nurserie](systems/DREAM.md) | En cours | Confier le prisme à un joueur ayant deux besoins lumineux opposés. Relever les alternances et les éclosions. |
 | J12 | [P1 · Évolution](systems/EVOLUTION_ENGINE.md) | Terminé | Échantillonner les transmissions sur plusieurs lignées. Séparer correspondances uniques et partagées avant de mesurer les taux. |
@@ -41,6 +41,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 ## Les voix de verre
 
 - **J07.** [Deux incidents dans la même travée](../prototype/test_witnesses.py) donnent une apparition. Une alerte isolée à temps ou une cellule évacuée ne donnent aucun témoin. Une [réponse commencée](../web/voices_smoke.py) reprend au deuxième signe et ne modifie aucune faille.
+- **J09.** Le [mortier](../web/mortar_smoke.py) reprend une course interrompue, permet de restituer un chargement et donne les mêmes quantités que la recette rapide. Les [tests du plateau](../prototype/test_mortar.py) interrompent la course aux 400 positions et vérifient les trois quantités.
 - **J13.** [Le départ d’un résident](../prototype/test_reliquary.py) libère sa cellule. Le [transfert entre profils](../web/amber_smoke.py) conserve l’ambre, le choix de l’empreinte et le lien de filiation. L’écho repart avec une mémoire vierge.
 - **J16.** [Éclat](../prototype/test_spark.py) traverse les 124 plans de trois et quatre pièces en commençant par le vivarium. En [secours conjoint](../web/spark_smoke.py), l’alerte unique consomme un seul cristal. L’isolation gratuite reste disponible.
 

@@ -218,6 +218,11 @@ ERRORS = {
     "Occupied wing slot": "Choisissez un socle libre pour la verrière.",
     "Invalid cargo": "Réunissez deux ou trois lots livrés, encore fermés.",
     "Already carrying": "Votre caisse est en route vers la réserve.",
+    "Stale mill": "Le plateau a changé. Reprenez le geste à sa nouvelle position.",
+    "Invalid mill load": "Placez un à trois crocs dans le mortier vide.",
+    "Invalid mill stroke": "Accompagnez le pilon jusqu’à la butée.",
+    "Empty mill": "Posez un croc sur le plateau du mortier.",
+    "Incomplete mill": "Terminez les quatre passes avant de recueillir la cendre.",
     "Unavailable flask": "Il faut une fiole fermée et les mains libres.",
     "Pick up flask": "Ramassez d’abord la fiole.",
     "Invalid pour": "Vérifiez le volume restant dans la fiole.",
@@ -426,6 +431,9 @@ def perform(world, action, args):
             raise ActionError("Vérifiez les ingrédients et les glyphes du cercle.")
         return world.summon(glyphs, ingredients, seed, experimental=True,
                             archetype=args.get("archetype"))
+    if action == "mill":
+        from mortar import turn
+        return turn(world, args["move"], args["version"], args.get("amount"))
     if action == "handle_flask":
         from brewing import handle_flask
         return handle_flask(world, args["move"], args.get("liquid"), args.get("ml"))

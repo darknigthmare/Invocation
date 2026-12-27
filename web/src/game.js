@@ -253,6 +253,7 @@ export const game = {
             'whisper',
             'crucible',
             'mirror',
+            'mortar',
             'tide',
             'dream',
           ].includes(file?.place)
