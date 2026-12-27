@@ -47,6 +47,7 @@ import retort
 import recital
 import telephone
 import observatory
+import armature
 from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -83,6 +84,7 @@ def catalog():
         "carillon": recital.rules(),
         "telephone": telephone.rules(),
         "observatory": observatory.rules(),
+        "armature": armature.rules(),
         "gantry": gantry.METRICS,
         "market": market_offers(),
         "delivery": DELIVERY,
@@ -165,6 +167,10 @@ def snapshot(key, world, result):
     if world.journey:
         state["legacy"] = chapters.report(world, state["contracts"])
     state["walkers"] = companions.paths(world)
+    state.pop("armature", None)
+    forge = armature.view(world)
+    if forge is not None:
+        state["armature"] = forge
     state.pop("observatory", None)
     museum = observatory.view(world)
     if museum is not None:
@@ -220,6 +226,10 @@ ERRORS = {
     "Invalid model seed": "Entrez une graine positive ou nulle sur 64 bits.",
     "Invalid collection preset": "Cette sélection de packs n’existe pas.",
     "Invalid card mask": "Vérifiez la fiche à masquer.",
+    "Foundry closed": "Ce plan est masqué. Rétablissez sa fiche ou choisissez un autre assemblage.",
+    "Stale winding": "Le montage a changé. Vérifiez la position des pièces.",
+    "Invalid armature": "Vérifiez le module et l’emplacement choisis.",
+    "Incomplete winding": "Le courant doit traverser les quatre pièces.",
     "Invalid observatory": "Vérifiez les réglages de la lunette et les empreintes choisies.",
     "Stale lens": "Le musée a déjà enregistré ce geste.",
     "Closed observatory": "Le musée est fermé. Vérifiez les filtres et les visiteurs disponibles.",
@@ -457,6 +467,10 @@ def perform(world, action, args):
         return chapters.replenish(world)
     if action == "imprint":
         return chapters.imprint(world, args)
+    if action == "fit_machine":
+        return armature.operate(world, args["revision"], args["move"], args["value"])
+    if action == "ignite_machine":
+        return armature.ignite(world, args["revision"])
     if action == "observe_sky":
         return observatory.advance(world, args["revision"], args["move"], args.get("value"))
     if action == "parallax":

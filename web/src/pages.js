@@ -379,6 +379,7 @@ export function alchemy(tab) {
   const ready = Object.entries(r.inputs).every(([id, n]) => s.inventory[id] >= n)
   return (
     out +
+    (s.armature ? tool('dynamo-open', 'Forge des orages · Assemblage biomécanique', 'Cog') : '') +
     tool(
       'vat-open',
       Object.keys(s.workbench?.active || {}).length
@@ -1262,6 +1263,7 @@ export const titles = {
   lab: 'Carnet d’essais',
   cabinet: 'Atelier des portraits',
   retort: 'Laboratoire de la Verrière',
+  turbine: 'Forge des orages',
   observatory: 'Le musée du multivers',
   central: 'Le standard des curiosités',
   carillon: 'Le carillon des dons',

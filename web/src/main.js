@@ -74,6 +74,8 @@ let call,
   standard,
   skyModule,
   museum,
+  forgeModule,
+  foundryDesk,
   chimeModule,
   bells,
   roseModule,
@@ -378,6 +380,7 @@ function draw(keep = false) {
     origins,
     testament,
     sculpt: () => modelModule.template(),
+    turbine: () => forgeModule.template(),
     observatory: () => skyModule.template(),
     central: () => lineModule.template(),
     retort: () => retortModule.casework(),
@@ -419,6 +422,8 @@ function draw(keep = false) {
 function leavePortraits() {
   easel?.dispose()
   easel = null
+  foundryDesk?.dispose()
+  foundryDesk = null
   museum?.dispose()
   museum = null
   standard?.dispose()
@@ -1001,6 +1006,33 @@ async function handle(command) {
     return
   }
   if (page === 'sculpt' && key.startsWith('model-')) return easel?.action(key, id)
+  if (playing && key === 'dynamo-open' && g.state.armature) {
+    if (g.state.expedition) return open('return')
+    forgeModule ??= await import('./turbine.js')
+    const origin = [page, tab]
+    open('turbine')
+    try {
+      foundryDesk = forgeModule.foundry({
+        scene,
+        dispatch,
+        notify,
+        origin,
+        finish: async (args) => {
+          if (g.place !== 'hall') scene.returnToHall()
+          scene.visit('ritual')
+          await manifest('ignite_machine', args)
+        },
+      })
+    } catch (error) {
+      if (origin[0]) open(...origin)
+      else close()
+      throw error
+    }
+    return
+  }
+  if (page === 'turbine' && key === 'dynamo-ledger') return go('grimoire', 'journal')
+  if (page === 'turbine' && key === 'dynamo-packs') return go('grimoire', 'packs')
+  if (page === 'turbine' && key.startsWith('dynamo-')) return foundryDesk?.action(key, id)
   if (playing && key === 'sky-open' && g.state.observatory) {
     if (g.state.expedition) return open('return')
     skyModule ??= await import('./observatory.js')
@@ -1234,6 +1266,11 @@ async function handle(command) {
       break
     case 'close':
       if (page === 'sculpt') return open('testament')
+      if (page === 'turbine' && foundryDesk?.origin[0]) {
+        open(...foundryDesk.origin)
+        $('[data-act="dynamo-open"]')?.focus()
+        return
+      }
       if (page === 'observatory' && museum?.origin[0]) {
         open(...museum.origin)
         $('[data-act="sky-open"]')?.focus()

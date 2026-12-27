@@ -88,6 +88,7 @@ export function packShelf(g, playing) {
     <strong>${visible}<small> / ${creatures.length}</small></strong>
     <div>Fiches visibles<small>${total} pack${total > 1 ? 's' : ''} en jeu${masked ? ' · ' + masked + ' dossier' + (masked > 1 ? 's masqués' : ' masqué') : ''}</small></div>
   </section>
+  ${playing && g.state.armature ? btn('dynamo-open', icon('Cog') + 'Forge des orages · Assemblage', 'primary') : ''}
   ${playing && g.state.observatory ? btn('sky-open', icon('Telescope') + 'Musée du multivers · ' + g.state.observatory.relics.length + ' / 12', 'primary') : ''}
   ${playing && g.state.exchange ? btn('line-open', icon('PhoneCall') + 'Standard des curiosités · ' + g.state.exchange.rate + ' %', 'primary') : ''}
   ${playing && g.state.trail ? btn('go:basket', icon('Sparkles') + (g.state.basket?.outing ? 'Reprendre la piste des lucioles' : 'Ouvrir le panier des lucioles'), 'primary') : ''}

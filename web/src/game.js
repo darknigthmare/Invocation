@@ -418,6 +418,7 @@ export const game = {
           'imprint',
           'invite',
           'parallax',
+          'ignite_machine',
           'hybridize',
           'weave',
           'hatch',
@@ -437,6 +438,17 @@ export const game = {
             archetype,
             seed: registry[archetype].seed,
             ingredients: { ...fee },
+            glyphs: ['origin', 'form', 'stability'],
+            path: [],
+          }
+        }
+        if (action === 'ignite_machine') {
+          const { family, motor } = this.state.armature.records[this.uid]
+          const { profiles, fees } = this.catalog.armature
+          args = {
+            archetype: family,
+            seed: profiles[family][motor].seed,
+            ingredients: { ...fees[motor] },
             glyphs: ['origin', 'form', 'stability'],
             path: [],
           }

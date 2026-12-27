@@ -31,6 +31,54 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_foundry_remembers_modules_between_profiles_and_filters(self):
+        from portable import import_world
+
+        catalog = server.catalog()
+        self.assertNotIn("armature", self.state)
+        self.act("set_pack", pack="DLC09", enabled=True)
+        self.act("trade", ingredient="BIO-002", quantity=1)
+
+        def fit(move, pair):
+            revision = self.state["armature"]["revision"]
+            result = self.act("fit_machine", revision=revision, move=move, value=pair)
+            with self.assertRaises(server.ActionError):
+                self.act("fit_machine", revision=revision, move=move, value=pair)
+            raw = server.restore(self.key, self.save).dump()
+            w = import_world(raw, catalog)
+            self.assertEqual(raw, w.dump())
+            self.key = secrets.token_bytes(32)
+            self.save = server.snapshot(self.key, w, None)["save"]
+            return result
+
+        family = "DLC09-B2"
+        profile = catalog["armature"]["profiles"][family][2]
+        fit("plan", [family, 2])
+        for i, part in enumerate(profile["order"]):
+            goal = profile["inlets"][i]
+            delta = (goal - profile["start"][part] + 2) % 4 - 2
+            if delta:
+                fit("turn", [part, delta])
+            self.assertEqual(fit("seat", [part, profile["path"][i]]), i+1)
+        full = self.state["armature"]
+        self.act("mask_family", family=family, hidden=True)
+        self.assertTrue(self.state["armature"]["held"])
+        self.assertNotIn(family, json.dumps(self.state["armature"]))
+        with self.assertRaises(server.ActionError):
+            self.act("ignite_machine", revision=full["revision"])
+        self.act("mask_family", family=family, hidden=False)
+        self.assertEqual(self.state["armature"], full)
+        uid = self.act("ignite_machine", revision=full["revision"])
+        self.assertEqual(self.state["entities"][uid]["genome"]["seed"],profile["genome"])
+        self.assertEqual(self.state["entities"][uid]["anatomy"],profile["anatomy"])
+        self.assertEqual(self.state["inventory"]["BIO-002"],0)
+        self.assertEqual(self.state["inventory"]["POU-004"],2)
+        self.assertEqual(self.state["armature"]["links"],0)
+        with self.assertRaises(server.ActionError):
+            self.act("ignite_machine", revision=full["revision"])
+        raw = server.restore(self.key, self.save).dump()
+        self.assertEqual(import_world(raw, catalog).dump(),raw)
+
     def test_parallax_signal_relics_and_membership_cross_profiles(self):
         from portable import import_world
 

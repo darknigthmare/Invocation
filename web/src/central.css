@@ -1,38 +1,5 @@
-#veil:has(#panel[data-page='central']) {
-  background: linear-gradient(180deg, #07091160, transparent 15%, transparent 85%, #08071391);
-  backdrop-filter: none;
-}
-#panel[data-page='central'] {
-  width: 100vw;
-  height: 100dvh;
-  min-height: 0;
-  max-height: 100dvh;
-  background: none;
-  box-shadow: none;
-  border: none;
-  animation: none;
-}
-#panel[data-page='central']::before,
-#panel[data-page='central']::after,
-#panel[data-page='central'] > header small {
-  display: none;
-}
-#panel[data-page='central'] > header {
-  padding: 6px clamp(12px, 2.4vw, 36px);
-  margin: 0;
-  flex-shrink: 0;
-  background: linear-gradient(90deg, #0b1525f5, #26171dfa);
-}
-#panel[data-page='central'] #heading {
-  font-size: clamp(15px, 2.12vw, 26px);
-  margin: 0;
-}
-#panel[data-page='central'] .body {
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  padding: 0;
-}
+@import './instrument.css';
+
 .line-grid {
   display: grid;
   height: 100%;
