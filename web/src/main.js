@@ -1294,6 +1294,18 @@ async function handle(command) {
       await act('attune', { uid: id })
       sound('portal')
       break
+    case 'engrave':
+      await act('engrave', { uid: id }, 'Empreinte gravée · Apparence conservée')
+      sound('gem')
+      break
+    case 'farewell':
+      await act('farewell', { uid: id }, 'Départ accompli · Habitat disponible')
+      sound('portal')
+      break
+    case 'imprint':
+      await act('imprint', { uid: s.crypt.source, version: id })
+      cue('turn')
+      break
     case 'release-seal':
       await act('release_seal', {}, 'Sceau délié · Offrande conservée')
       break

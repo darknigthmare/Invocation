@@ -182,3 +182,37 @@
     padding-block: 7px;
   }
 }
+.echo-plate {
+  margin: 14px 0;
+  padding: 14px;
+  background: linear-gradient(115deg, #53341857, transparent);
+  border: 1px solid #dcb07454;
+  border-radius: 6px;
+}
+.echo-plate strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #edca89;
+}
+.echo-plate button {
+  min-width: 0;
+  height: auto;
+  padding: 9px 5px;
+}
+.echo-plate button[aria-pressed='true'] {
+  border-color: #d6ae6c;
+  color: #ffe1a3;
+  background: #83572455;
+}
+.echo-plate summary {
+  cursor: pointer;
+  color: var(--jade);
+  font-size: 14px;
+}
+.echo-plate .duo {
+  margin: 10px 0;
+}
+.echo-plate p {
+  font-size: 14px;
+}

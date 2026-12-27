@@ -723,17 +723,18 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const seal = game.state.crypt
     const source = seal && game.state.entities[seal.source]
     if (!source || !game.active.includes(game.byId[source.genome.family].pack)) return clearProjection()
-    const key = JSON.stringify([seal.source, source.genome.seed, source.anatomy])
+    const anatomy = seal.appearance || source.anatomy
+    const key = JSON.stringify([seal.source, source.genome.seed, anatomy])
     if (key !== projectedKey) {
       clearProjection()
       projection = createCreature(
         source.genome.rig,
         Number(BigInt(source.genome.seed) % 4294967296n),
-        source.anatomy,
+        anatomy,
         source.genome.family,
       )
       projection.group.position.y = 0.21
-      projection.group.scale.setScalar(Math.min(1, 108 / (source.anatomy.scale_percent || 100)))
+      projection.group.scale.setScalar(Math.min(1, 108 / (anatomy.scale_percent || 100)))
       cryptScene.add(projection.group)
       projectedKey = key
     }

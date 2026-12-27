@@ -33,6 +33,7 @@ from mirror import MIRROR, status as mirror_status
 from packs import manifest
 from power_profiles import resolve_powers
 from wing import WING
+import reliquary
 from world import EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -137,6 +138,8 @@ def snapshot(key, world, result):
     state["patrolQueue"], state["patrolAssist"] = world.patrol_plan(world.cycles)
     if state["crypt"] is not None:
         state["crypt"]["ready"] = world.seal_ready
+        if world.crypt["source"] in world.plates:
+            state["crypt"]["appearance"] = reliquary.appearance(world)
     if world.mirror is not None:
         seed = world.entities[world.mirror["uid"]].genome.seed
         state["mirror"] = mirror_status(world.mirror, seed)
@@ -151,6 +154,11 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Already engraved": "Une empreinte est déjà gravée pour ce résident.",
+    "Living donor required": "Gravez d’abord l’empreinte d’un résident de la demeure.",
+    "Unsafe departure": "Scellez la faille de la cellule avant le départ.",
+    "Invalid imprint": "Choisissez l’empreinte gravée ou la dernière apparence.",
+    "Departed specimen": "Ce résident a quitté la demeure. Sa lignée reste consultable.",
     "Unknown specimen": "Sélectionnez un spécimen de la demeure.",
     "Mirror reserved": "Terminez la traversée ou annulez la réservation au Sas des doubles.",
     "Wrong mirror stage": "Cette étape du sas est indisponible.",
@@ -346,6 +354,12 @@ def perform(world, action, args):
         return world.press_symbol(args["habitat"], args["symbol"])
     if action == "attune":
         return world.attune(args["uid"])
+    if action == "engrave":
+        return reliquary.archive(world, args["uid"])
+    if action == "farewell":
+        return reliquary.release(world, args["uid"])
+    if action == "imprint":
+        return reliquary.select(world, args["uid"], args["version"])
     if action == "turn_ring":
         return world.turn_ring(args["ring"], args["step"])
     if action == "release_seal":

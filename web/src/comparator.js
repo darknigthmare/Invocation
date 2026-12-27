@@ -16,7 +16,7 @@ function related(a, b) {
 // The pair is independent of the habitat selection. Viewing and changing the
 // two portraits never transfers a resident or advances a cycle.
 export function compare(hud, scene, onExit, selection = []) {
-  const available = g.visibleIds
+  const available = g.registry
   const selected = selection[0] || g.uid
   const first = available.includes(selected) ? selected : available[0]
   const second =

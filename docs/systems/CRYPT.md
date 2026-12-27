@@ -31,6 +31,12 @@ Le champ `echo_of` conserve l’identifiant de la source. Seule l’hybridation 
 3. Déclencher la restauration. Dans le grimoire, ouvrir **Lignées** puis comparer les deux individus. Vérifier la similitude physique et la différence des identifiants. Le nom et le repas restent propres à l’original.
 4. Si l’enclos est plein, bâtir une seconde cellule de bipède et transférer l’écho. Réclamer les 50 crédits du contrat **Résonance retrouvée**. Recharger et vérifier qu’aucune seconde prime n’est proposée.
 
-## Prochaine expérience proposée
+## L’ambre des absents · 0.19.0
 
-Conserver l’empreinte d’un résident ayant quitté la demeure. Le joueur choisirait entre l’anatomie du jour de l’archivage et une dernière empreinte avant le départ. Ce scénario nécessite un historique daté des mutations et un moyen de libérer un résident. Ces deux éléments restent à concevoir.
+Dans **Crypte → Examiner**, choisir une source, puis **Graver une empreinte en ambre**. La gravure est gratuite et unique pour cette source. Elle retient le nombre de mutations à cet instant. Faire évoluer le résident dans sa cellule puis revenir. **Empreinte gravée** et **Actuelle** permettent de choisir l’anatomie à transmettre. En observation, la projection suit le choix. Délier le sceau efface les positions des anneaux et conserve la gravure.
+
+Pour rendre sa liberté au résident, ouvrir **La voie du départ** et confirmer le départ définitif. La pièce doit être sous tension, sans faille. Le résident ne doit pas traverser le sas. L’habitat est libéré, l’original quitte la population active et son histoire reste consultable dans les lignées. Ni le temps ni les soins ne modifient ensuite cette fiche. L’ambre reste disponible même quand la cellule accueille un autre résident. Un pack désactivé masque son contenu jusqu’à sa réactivation.
+
+Sélectionner **Au départ** ou la première empreinte, aligner les anneaux et payer l’offrande habituelle. Le nouveau spécimen a sa propre identité. Il commence sans les souvenirs, les annotations, les liens du salon ou les produits de l’original. Son origine reste lisible dans le grimoire. Une seule restauration est possible pour les deux apparences réunies.
+
+Les [contrôles de conservation](../../prototype/test_reliquary.py) rejouent les deux choix après import portable. Le [parcours navigateur](../../web/amber_smoke.py) exporte une partie après le départ puis la reprend dans un autre profil.

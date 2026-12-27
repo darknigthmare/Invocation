@@ -7,6 +7,7 @@ from simulation import Genome
 from anatomy import resolve, MODULES
 import astral
 import brewing
+import reliquary
 import tide
 import dream as dreams
 import bonds
@@ -207,6 +208,7 @@ class World:
     cargo: list = field(default_factory=list)
     flask: dict | None = None
     spills: dict = field(default_factory=dict)
+    plates: dict = field(default_factory=dict)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -615,7 +617,7 @@ class World:
         name = unicodedata.normalize("NFC", name.strip())
         if not re.fullmatch(r"[\w ’'-]{0,32}", name):
             raise ValueError("Invalid name")
-        self.entities[uid].name = name
+        self._living(uid).name = name
         self.events.append({"type": "rename", "entity": uid, "name": name, "cycle": self.cycles})
 
     def annotate(self, uid, note):
@@ -624,7 +626,7 @@ class World:
         # Preserve text verbatim, but reject control codes and lone surrogates.
         if any(c not in "\n\r\t" and unicodedata.category(c) in {"Cc", "Cs"} for c in note):
             raise ValueError("Invalid note")
-        self.entities[uid].note = note
+        self._living(uid).note = note
 
     def interact(self, uid, action):
         entity = self.entities[uid]
@@ -1226,6 +1228,11 @@ class World:
         self._record("hatch", f"Nurserie · Éclosion de {archetype}.", archetype=archetype, entity=egg.uid)
         return egg.uid
 
+    def _living(self, uid):
+        if reliquary.departed(self, uid):
+            raise ValueError("Departed specimen")
+        return self.entities[uid]
+
     def _echo_source(self, uid):
         # Conditions can change while a seal is stored, notably after a power cut.
         if not isinstance(uid, str) or uid not in self.entities:
@@ -1235,10 +1242,11 @@ class World:
             raise ValueError("Echo cannot be a source")
         if any(e.echo_of == uid for e in self.entities.values()):
             raise ValueError("Echo already restored")
-        if source.escaped or source.habitat is None or not self.power.get(source.habitat, True):
-            raise ValueError("Powered habitat required")
-        if source.genome.rig not in self.habitats.get(source.habitat, ()):
-            raise ValueError("Incompatible habitat")
+        if not reliquary.departed(self, uid):
+            if source.escaped or source.habitat is None or not self.power.get(source.habitat, True):
+                raise ValueError("Powered habitat required")
+            if source.genome.rig not in self.habitats.get(source.habitat, ()):
+                raise ValueError("Incompatible habitat")
         if not any(row["id"] == source.genome.family for row in self.available_archetypes()):
             raise ValueError("Unavailable archetype")
         return source
@@ -1283,7 +1291,7 @@ class World:
         # The immutable genome and current appearance survive. Everything learned,
         # collected or earned belongs solely to the original individual.
         uid = str(uuid4())
-        echo = Entity(source.genome, anatomy=source.anatomy.copy(),
+        echo = Entity(source.genome, anatomy=reliquary.appearance(self),
                       personality=source.personality, echo_of=origin)
         for key, count in ingredients.items():
             self.inventory[key] -= count
@@ -1296,7 +1304,7 @@ class World:
     def _destination(self, uid, habitat):
         if type(uid) is not str or uid not in self.entities:
             raise ValueError("Unknown specimen")
-        entity = self.entities[uid]
+        entity = self._living(uid)
         if type(habitat) is not str or entity.genome.rig not in self.habitats.get(habitat, ()):
             raise ValueError("Incompatible habitat")
         if not self.power.get(habitat, True):
@@ -1435,6 +1443,8 @@ class World:
                 self.power[habitat] = True
                 self.outages[habitat] = 0
         for uid, entity in self.entities.items():
+            if reliquary.departed(self, uid):
+                continue
             if entity.habitat is not None and self.outages.get(entity.habitat,0) >= 3:
                 self.events.append({"type":"escape","entity":uid,"habitat":entity.habitat})
                 self._record("escape", "Évasion du spécimen.", habitat=entity.habitat, entity=uid)
@@ -1535,6 +1545,8 @@ class World:
         data = asdict(self)
         # Old portable saves use exact canonical JSON. Absence of the ledger
         # conveys unknown origin, including for previously born hybrids.
+        if not self.plates:
+            del data["plates"]
         if not data["cargo"]:
             del data["cargo"]
         if self.flask is None:
@@ -1576,6 +1588,7 @@ class World:
         dreams.validate(world)
         brewing.validate(world)
         doubles.validate(world)
+        reliquary.validate(world)
         if not valid_wing(world.wing, world.cycles):
             raise ValueError("Invalid glass wing")
         if (type(world.bonds) is not dict or not world.bonds.keys() <= world.entities.keys()

@@ -262,7 +262,7 @@ async function inspect(file) {
     save,
     cycles: Math.max(state.cycles, data.meta.cycles),
     credits: state.credits,
-    total: Object.keys(state.entities).length,
+    total: Object.keys(state.entities).filter((uid) => state.plates?.[uid]?.departed == null).length,
     destination: state.expedition?.theme,
     expeditionBonus: state.expeditionBonus,
   }

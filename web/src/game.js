@@ -142,8 +142,14 @@ export const game = {
   get entity() {
     return this.state?.entities[this.uid]
   },
+  // Historical records remain available to the crypt and family tree only.
+  get registry() {
+    return Object.keys(this.state?.entities || {}).filter((uid) =>
+      this.active.includes(this.byId[this.state.entities[uid].genome.family]?.pack),
+    )
+  },
   get ids() {
-    return Object.keys(this.state?.entities || {})
+    return Object.keys(this.state?.entities || {}).filter((uid) => this.state.plates?.[uid]?.departed == null)
   },
   get remaining() {
     if (!this.held) return 0
@@ -350,6 +356,14 @@ export const game = {
       }
       this.cycles = Math.max(this.cycles, this.state.cycles)
       if (action === 'order') this.form.orderId = data.result
+      if (this.state.plates) {
+        const gone = (id) => this.state.plates[id]?.departed != null
+        if (gone(this.uid)) this.uid = this.visibleIds[0] || this.ids[0]
+        if (gone(this.form.second)) this.form.second = ''
+        if (gone(this.form.astral.uid)) this.form.astral = draft()
+        if (gone(this.form.tide.uid)) this.form.tide = tideDraft()
+        if (gone(this.form.dream.uid)) this.form.dream = dreamDraft()
+      }
       if (action === 'restore_echo') this.place = 'hall'
       if (
         ['summon', 'hybridize', 'hatch', 'restore_echo', 'distill', 'tide_cast', 'dream_hatch'].includes(

@@ -87,7 +87,7 @@ function transmissions(uid, subject, active, name, traits, values) {
 }
 
 export function lineage(traits, values) {
-  const ids = g.visibleIds
+  const ids = g.registry
   const active = new Set(ids)
   if (!ids.length)
     return g.ids.length
@@ -107,7 +107,8 @@ export function lineage(traits, values) {
     const type = g.byId[e.genome.family].name
     return e.name || type[0].toUpperCase() + type.slice(1)
   }
-  const label = (id) => name(id) + ' · ' + id.slice(0, 6)
+  const label = (id) =>
+    name(id) + ' · ' + id.slice(0, 6) + (g.state.plates?.[id]?.departed != null ? ' · Parti' : '')
 
   function link(id) {
     const e = entities[id]
@@ -147,7 +148,7 @@ export function lineage(traits, values) {
       ${up && `<div class="kin-up">${up}</div>`}
       <section class="kin-center${subject.echo_of ? ' kin-echo' : ''}" aria-live="polite">
         ${seal(f.rig)}
-        <div><small>${method} · ${escape(species[f.rig])}</small>
+        <div><small>${g.state.plates?.[uid]?.departed != null ? 'Parti au cycle ' + g.state.plates[uid].departed : method} · ${escape(species[f.rig])}</small>
           <h4>${escape(name(uid))}</h4>
           <small>${escape(f.family)} · Stabilité ${Math.round(f.stability * 100)} %</small>
         </div>
@@ -157,6 +158,6 @@ export function lineage(traits, values) {
     ${!up && !down ? '<p>Ce spécimen n’a pas encore de lien visible. Les hybridations et les échos ajoutent des branches à sa lignée.</p>' : `<div class="kin-help"><small>Sélectionnez un nom pour suivre sa lignée.</small><small>${icon('GitCompare')} Comparer en 3D</small></div>`}
     ${transmissions(uid, subject, active, name, traits, values)}
     ${further}
-    ${ids.length < g.ids.length ? `<small>Les spécimens des packs désactivés sont masqués.</small>` : ''}
+    ${ids.length < Object.keys(entities).length ? `<small>Les spécimens des packs désactivés sont masqués.</small>` : ''}
   </div>`
 }
