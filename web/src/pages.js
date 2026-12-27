@@ -10,7 +10,8 @@ import { lineage } from './lineage.js'
 import { nursery } from './nursery.js'
 import { standalone } from './transport.js'
 import { realms } from './expeditions.js'
-import { game as g, read, settings, studies, keyHint } from './game.js'
+import { careerPanel } from './career.js'
+import { game as g, read, settings, keyHint } from './game.js'
 import { btn, cap, cell, escape, field, ib, icon, meter, options, range, species, stations } from './ui.js'
 
 const phase = { origin: 'Origine', form: 'Forme', stability: 'Stabilité' }
@@ -809,20 +810,7 @@ export function grimoire(tab, playing) {
   if (tab === 'chronicle' && playing) return out + chronicle()
   if (tab === 'lineage' && playing) return out + lineage(traits, values)
   if (tab === 'studies')
-    return (
-      out +
-      tool('open:contracts', 'Contrats et primes', 'ScrollText') +
-      heading('Rang · ' + g.rank) +
-      meter('Progression', (100 * g.studies.length) / studies.length) +
-      note(
-        'Chaque paire d’études terminées vous fait gagner un rang. Réalisez-les dans l’ordre de votre choix.',
-      ) +
-      list(
-        studies.map(([id, label, station, hint]) =>
-          entry('go:' + station, label, hint, icon(g.studies.includes(id) ? 'Check' : 'ChevronRight')),
-        ),
-      )
-    )
+    return out + tool('open:contracts', 'Contrats et primes', 'ScrollText') + careerPanel(g, entry, list)
   if (tab === 'packs')
     return (
       out +

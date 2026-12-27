@@ -3,49 +3,8 @@ import { dreamDraft, validDream } from './dream-rules.js'
 import { tideDraft, validTide } from './tide-rules.js'
 import { draft, validDraft } from './astral.js'
 import { request } from './transport.js'
-export const studies = [
-  [
-    'summon',
-    'Invoquer une première créature',
-    'ritual',
-    'Reliez les trois glyphes ou activez-les un par un.',
-  ],
-  ['transfer', 'Transférer un spécimen', 'habitat', 'Choisissez une cellule libre adaptée à sa morphologie.'],
-  ['care', 'Soigner une créature', 'habitat', 'Les soins renforcent la confiance et restaurent son énergie.'],
-  [
-    'harvest',
-    'Récolter une ressource',
-    'habitat',
-    'Avancez de dix cycles avec un résident en bonne santé, puis récoltez.',
-  ],
-  ['trade', 'Effectuer un échange', 'market', 'Achetez un ingrédient ou vendez une partie de votre récolte.'],
-  [
-    'transform',
-    'Réaliser une transmutation',
-    'alchemy',
-    'Le mélangeur transforme l’ichor et la chitine en gel.',
-  ],
-  ['activate_ability', 'Activer un pouvoir', 'habitat', 'Choisissez le pouvoir à côté du bouton de récolte.'],
-  [
-    'mutate',
-    'Modifier un trait anatomique',
-    'habitat',
-    'Dans Évolution, choisissez une mutation et dépensez une unité de gel.',
-  ],
-  [
-    'build_habitat',
-    'Construire une cellule',
-    'habitat',
-    'Bâtissez un deuxième habitat pour une même morphologie.',
-  ],
-  [
-    'hybridize',
-    'Créer un hybride',
-    'habitat',
-    'Réunissez deux donneurs de même morphologie et deux unités de gel.',
-  ],
-]
-const ranks = ['Novice', 'Initié', 'Alchimiste', 'Invocateur', 'Occultiste', 'Maître des entités']
+import { studies, rankOf, advanceCareer, validCareer } from './scholarship.js'
+export { studies }
 const prefix = 'abyssarium.1.'
 export function read(name) {
   try {
@@ -108,6 +67,7 @@ export const game = {
     this.held = this.weighing = null
     this.dose = 1
     this.studies = []
+    this.career = null
     this.form = {
       dream: dreamDraft(),
       dreamMode: 'single',
@@ -165,7 +125,7 @@ export const game = {
     return this.state?.enabled_packs || ['CORE']
   },
   get rank() {
-    return ranks[Math.floor(this.studies.length / 2)]
+    return rankOf(this.studies.length).title
   },
   get name() {
     return this.entity?.name || this.byId[this.entity?.genome.family]?.name || ''
@@ -196,6 +156,7 @@ export const game = {
     const snapshot = {
       save: this.save,
       studies: this.studies,
+      career: this.career,
       held: this.held,
       weighing: this.weighing,
       dose: this.dose,
@@ -238,6 +199,7 @@ export const game = {
       const save = action === 'new' ? null : slot ? file?.save : this.save
       const data = await request({ save, action, args })
       if (!data?.state) throw Error(data?.error || 'Connexion au serveur interrompue. Réessayez.')
+      const previous = this.state
       this.state = data.state
       this.save = data.save
       if (action === 'new' || action === 'load') {
@@ -348,9 +310,10 @@ export const game = {
         }
         this.cycles = Number(file?.cycles) || 0
       }
-      if (action === 'mirror_advance' && data.result === 4 && !this.studies.includes('transfer'))
-        this.studies.push('transfer')
-      if (!this.studies.includes(action) && studies.some(([id]) => id === action)) this.studies.push(action)
+      if (file && validCareer(file.career, this.state)) this.career = file.career
+      const updated = advanceCareer(this.studies, this.career, previous, action, args, data)
+      this.career = updated.career
+      this.studies = updated.studies
       if (action === 'tick') this.cycles += data.result
       if (action === 'return' || action === 'depart') {
         this.pose = null

@@ -1,0 +1,80 @@
+.career {
+  margin: 16px 0 6px;
+  background: radial-gradient(ellipse at 50% 0%, #4ca9af1f, transparent 56%);
+  padding: 22px 0 6px;
+  border-top: 1px solid var(--rim);
+}
+.career-medal {
+  display: grid;
+  place-items: center;
+  margin: auto;
+  width: 70px;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(#d5a86680 0deg 1deg, transparent 1deg 9deg);
+  border-radius: 50%;
+  border: 1px solid var(--rim);
+  color: #ffe1a0;
+  box-shadow: 0 0 25px #04999938;
+}
+.career-medal svg {
+  background: #132c36;
+  width: 54px;
+  height: 54px;
+  border: 1px solid #e6bf7d8f;
+  border-radius: 50%;
+  padding: 11px;
+}
+.career-current {
+  margin: 14px auto;
+  text-align: center;
+}
+.career-current h3 {
+  font: 500 clamp(20px, 4vw, 27px) Cinzel;
+  color: #ffe3ab;
+  margin: 5px 0;
+}
+.career ol {
+  list-style: none;
+  margin: 10px auto;
+  padding: 0;
+}
+.career li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  color: #b5bbbf;
+  font: 500 17px Garamond;
+  border-top: 1px solid var(--rim);
+  padding: 8px 0;
+}
+.career .achieved {
+  color: #99e7db;
+}
+.career .current {
+  background: linear-gradient(90deg, #dd996824, transparent);
+  color: #ffdda0;
+}
+.career li small {
+  display: block;
+}
+.career li b {
+  font: 500 12px Manrope;
+}
+.career summary,
+.career-done summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--gold);
+  border-bottom: 1px solid var(--rim);
+}
+.career-balance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 14px 0;
+  gap: 14px;
+}
+.career-balance b {
+  color: #88eedf;
+  display: block;
+  font: 500 20px Cinzel;
+}

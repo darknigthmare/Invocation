@@ -1,3 +1,4 @@
+import { validCareer } from './scholarship.js'
 import { validDream } from './dream-rules.js'
 import { validTide } from './tide-rules.js'
 import { validDraft } from './astral.js'
@@ -67,6 +68,7 @@ function validate(meta, state) {
   fields(meta, [
     'time',
     'studies',
+    'career',
     'uid',
     'dose',
     'held',
@@ -87,6 +89,7 @@ function validate(meta, state) {
     'astral',
   ])
   check(count(meta.time) && meta.time <= 8.64e15 && count(meta.cycles))
+  if (meta.career != null) check(validCareer(meta.career, state))
   const exists = (uid) => typeof uid === 'string' && Object.hasOwn(state.entities, uid)
   check(meta.uid == null || exists(meta.uid))
   check(meta.held == null || (typeof meta.held === 'string' && Object.hasOwn(game.props, meta.held)))
@@ -173,6 +176,7 @@ async function download(slot) {
     time,
     uid,
     studies = [],
+    career,
     dose = 1,
     held = null,
     mix = {},
@@ -195,6 +199,7 @@ async function download(slot) {
     time,
     uid,
     studies,
+    career,
     dose,
     held,
     mix,
