@@ -5,7 +5,7 @@ from smoke import controls, run
 def comparison(page):
     button, click, capture, errors = controls(page)
     page.evaluate("""localStorage.setItem('abyssarium.1.settings',
-        JSON.stringify({quality:'0.55',motion:false}))""")
+        JSON.stringify({quality:'0.55',motion:false,manualClock:true}))""")
     page.reload()
     start = click("new", "new")["state"]
     click("go:market")
@@ -81,4 +81,4 @@ def comparison(page):
 
 
 if __name__ == "__main__":
-    run(comparison, 1100, 720)
+    run(comparison, 1100, 720, scale=0.65, software_ui=True)
