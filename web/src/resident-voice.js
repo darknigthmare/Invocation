@@ -15,6 +15,20 @@ const throats = {
 // The first portrait for each silhouette has a dedicated throat. Keep the
 // rig guard so that an echo from an older catalogue retains a valid register.
 const organs = {
+  'CAM-1': ['biped', 'Brame des lisières', 179, 599, 1108, 0.42, 12, 0.63, 0.88],
+  'CAM-2': ['biped', 'Trille de branchies', 325, 892, 2907, 0.34, 18, 0.84, 0.72],
+  'DLC11-A1': ['biped', 'Écho de tesseract', 216, 849, 2557, 0.16, 7, 0.87, 1.05],
+  'DLC11-A2': ['biped', 'Stridulation de soute', 632, 1924, 3549, 0.81, 32, 0.96, 0.53],
+  'DLC11-A3': ['biped', 'Souffle de scorie', 113, 419, 1009, 0.74, 24, 0.47, 0.86],
+  'DLC11-A4': ['biped', 'Chuchotement de ligne', 389, 1248, 3702, 0.93, 21, 0.58, 0.96],
+  'DLC11-A5': ['biped', 'Fracture souterraine', 69, 247, 854, 0.55, 13, 0.83, 1.06],
+  'DLC11-A6': ['biped', 'Battement de balancier', 141, 523, 1814, 0.36, 9, 0.96, 0.67],
+  'DLC11-B1': ['biped', 'Appel de brume', 176, 536, 1632, 0.48, 6, 0.47, 1.16],
+  'DLC11-B2': ['biped', 'Sifflement de soupape', 459, 1554, 3585, 0.97, 19, 0.52, 0.76],
+  'DLC11-B3': ['biped', 'Crissement de givre', 397, 1209, 4136, 0.25, 28, 0.77, 0.71],
+  'DLC11-B4': ['biped', 'Roucoulement de bourgeon', 303, 897, 1835, 0.38, 16, 0.68, 0.67],
+  'DLC11-B5': ['biped', 'Murmure de parchemin', 212, 681, 1729, 0.86, 23, 0.44, 0.74],
+  'DLC11-B6': ['biped', 'Rire de grelot', 467, 1398, 3351, 0.22, 11, 0.95, 0.73],
   'JOK-1': ['articulated_object', 'Cancanement de forge', 201, 880, 1560, 0.38, 26, 0.76, 0.53],
   'JOK-2': ['articulated_object', 'Sursaut de ressort', 432, 1104, 3738, 0.71, 12, 0.98, 0.44],
   'JOK-3': ['articulated_object', 'Raclement de gorge', 126, 429, 1226, 0.51, 33, 0.52, 0.76],

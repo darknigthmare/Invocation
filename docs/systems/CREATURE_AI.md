@@ -103,3 +103,22 @@ node web/contact-audit.mjs --dense --only="$fiches"
 ```
 
 Deux tailles extrêmes par fiche donnent 2 580 vérifications d’ancrage, dont 860 contrôles sur le maillage actif. Les 25 920 poses dans le hall et la galerie couvrent 421 315 344 positions de sommets et 5 760 contrôles d’appui. Aucune erreur de placement ou de contact relevée sur cet échantillon. Les potentiels 150 archétypes de la bible demeurent une cible du pack.
+
+## Les quatorze visiteurs du Multivers
+
+Dans le grimoire, activer DLC11 puis ouvrir une fiche dans **Blasons**. Le [costume](../../web/src/wayfarers.js) s’adapte aux deux ou quatre bras du génome. Les deux à six yeux suivent le joueur depuis le masque. Pendant le repas, le point de contact et la ration suivent la mandibule. Les bottes partagent le squelette des jambes, y compris les boucles et le bout du pied. La teinte et la surface d’une mutation restent visibles sous les broderies.
+
+- Le chasseur porte une fourche divinatoire. Le visiteur biomécanique respire par six branchies. Sous le [premier ciel](../../web/src/lost-court.js), la clef du puzzle tourne entre deux cages, le parasite replie ses huit fouets et le chevalier ravive son brandon.
+- Sous le [second ciel](../../web/src/second-heaven.js), le spectre tisse sa traîne de signaux, les épaulières du colosse se disloquent et l’automate de crypte entraîne son balancier. Au-dessus du gardien du phare, le feu balaie le verre. Une turbine, un éventail de glace, une fleur, un livre animé et deux hochets accompagnent les cinq derniers pensionnaires.
+
+Les mailles de damas, le laiton oxydé et le verre irisé utilisent trois zones du matériau commun. Les décors rigides autour d’un même pivot sont assemblés avant l’envoi à la carte graphique. Pour la graine 42, six yeux, quatre bras, deux jambes, tête cornue et queue épineuse, les 14 modèles totalisent 370 maillages visibles au repos contre 520 avant regroupement et reprise des pieds. Le nombre de triangles à pleine définition passe de 686 814 à 726 478. Ces mesures décrivent la géométrie des résidents seuls.
+
+`node --test web/test_wayfarers.js` couvre notamment 42 variantes anatomiques, les 14 mouvements distinctifs, les mandibules et 126 réactions vocales. Pour refaire les audits des visiteurs seuls, lancer depuis la racine
+
+```sh
+fiches=$(awk -F, '$4=="DLC11"{print $1}' data/creatures/index.csv | paste -sd , -)
+node web/rig-audit.mjs --only="$fiches"
+node web/contact-audit.mjs --dense --only="$fiches"
+```
+
+À 75 et 150 %, les 2 844 contrôles d’ancrage incluent 948 rapprochements avec le maillage actif. Les premiers passages ont montré que le verre du chevalier traversait la paroi courbe du hall. Ses lames se replient dans cette cellule et se déploient à nouveau dans la galerie. Après correction, les 24 192 poses couvrent 545 428 080 positions de sommets et 8 064 contrôles d’appui sans défaut détecté. L’échantillon couvre les 14 fiches intégrées de DLC11. Les 200 archétypes et 600 composants visés par la bible restent des objectifs.

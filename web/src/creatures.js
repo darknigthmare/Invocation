@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { visitors, visitorFinish, wayfarer } from './wayfarers.js'
 import { company, cabaretFinish, castCurio } from './cabaret.js'
 import { polish } from './polish.js'
 import { articulation, avoidFrame, expression, comb } from './creature-fold.js'
@@ -106,6 +107,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const flower = family === 'VEG-102' && rig === 'amorphous'
   const toy = patternFor(family, rig)
   const curio = rig === 'articulated_object' && Object.hasOwn(company, family) ? company[family] : null
+  const visitor = rig === 'biped' && Object.hasOwn(visitors, family) ? visitors[family] : null
   const puppet = family === 'ART-101' && rig === 'articulated_object'
   const impGuard = family === 'INF-3' && rig === 'biped'
   const hound = family === 'INF-4' && rig === 'quadruped'
@@ -122,6 +124,15 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     arms = new Map(),
     wingsAt = new Set()
   const palette =
+    (visitor
+      ? [
+          new T.Color(visitor[1])
+            .lerp(new T.Color(palettes[anatomy.palette]?.[0] ?? visitor[1]), 0.3)
+            .getHex(),
+          visitor[2],
+          visitor[3],
+        ]
+      : null) ??
     (curio
       ? [
           new T.Color(curio[1]).lerp(new T.Color(palettes[anatomy.palette]?.[0] ?? curio[1]), 0.32).getHex(),
@@ -247,6 +258,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       stratify(shader, expressionState)
     }
     if (mark) paintMark(shader, mark)
+    if (visitor) visitorFinish(shader)
     if (curio) cabaretFinish(shader)
     if (toy) fabric(shader)
     if (spinner || flower || puppet) guildFinish(shader)
@@ -254,6 +266,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     subsurface(surface, shader, '.24 + .94 * (1.-st.y) + .75 * abs(2.*st.x-1.) + veins', 'webbing')
   }
   if (spinner || flower || puppet) surface.defines.GUILD_FINISH = 1
+  if (visitor) surface.defines.VISITOR = 1
   if (curio) surface.defines.CABARET = 1
   if (toy) surface.defines.WOVEN = 1
   if (guard) surface.defines.WATCH = 1
@@ -355,6 +368,12 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const body = joint(group)
   const batches = new Map()
   function bake(parent, geo, color, glow = false, lane = 0) {
+    // A fixed die is a modelling transform, not another renderable joint.
+    if (parent.userData.mould) {
+      parent.updateMatrix()
+      geo.applyMatrix4(parent.matrix)
+      parent = parent.userData.mould
+    }
     if ((guard || mark) && !glow) {
       // A mechanical orb has a shell in place of hide. Reserve lane 5 for
       // unpainted accents such as the dark eye socket and inside of a jaw.
@@ -938,25 +957,26 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       [0.083, 0.087, 0.039],
     )
     ring(forearm, brass, 0.319, -0.644, 0.164, 0.063, 0.013, 1.05)
-    for (let i = 0; i < 3; i++) {
-      const x = 0.02 + i * 0.057
-      spine(
-        g,
-        plate,
-        [x, 0.04, 0],
-        [x * 1.35, 0.182 - i * 0.039, -0.042],
-        [x * 2.35, 0.28 - i * 0.069, -0.066],
-        0.061,
-      )
-      spine(
-        forearm,
-        plate,
-        [0.282, -0.41 - i * 0.066, 0.048 + i * 0.05],
-        [0.398, -0.367 - i * 0.086, 0.028 + i * 0.044],
-        [0.48, -0.29 - i * 0.1, 0.02 + i * 0.049],
-        0.038,
-      )
-    }
+    if (!visitor)
+      for (let i = 0; i < 3; i++) {
+        const x = 0.02 + i * 0.057
+        spine(
+          g,
+          plate,
+          [x, 0.04, 0],
+          [x * 1.35, 0.182 - i * 0.039, -0.042],
+          [x * 2.35, 0.28 - i * 0.069, -0.066],
+          0.061,
+        )
+        spine(
+          forearm,
+          plate,
+          [0.282, -0.41 - i * 0.066, 0.048 + i * 0.05],
+          [0.398, -0.367 - i * 0.086, 0.028 + i * 0.044],
+          [0.48, -0.29 - i * 0.1, 0.02 + i * 0.049],
+          0.038,
+        )
+      }
     orb(forearm, hide, 0.318, -0.733, 0.194, 0.069, 0.093, 0.079)
     for (let i = 0; i < 4; i++) {
       const x = 0.271 + i * 0.029,
@@ -997,6 +1017,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       elbow.rotation.x = -0.87 * reach - 0.33 * pose.playing * (1 + s * sin(5 * t)) - 0.18 * pose.agitated
       elbow.rotation.y = -0.64 * pose.feeding - 0.18 * chew - 0.57 * welcome
     })
+    return { g, forearm }
   }
   function foot(parent, x, z, back) {
     const hip = joint(parent, x, 0.96, z)
@@ -1026,6 +1047,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       [[x, 0.995, z], knee, ankle, [x * 1.32, 0.109, toe - 0.021]],
       [0.128, 0.154, 0.106, 0.088, 0.071, 0.071],
     )
+    if (visitor) return { g, x, knee, ankle, toe }
     for (let i = 0; i < 3; i++) {
       const px = x * 1.1 + s * 0.029 * i,
         py = 1.047 - 0.072 * i
@@ -2023,6 +2045,37 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       gold: brass,
       ivory: bone,
     })
+  } else if (visitor) {
+    group.name = 'Creature:' + family
+    feedingAnchor = wayfarer({
+      visitor,
+      enclosure: () => boundary.room,
+      body,
+      anatomy,
+      pose,
+      moves,
+      joint,
+      arm,
+      foot,
+      tail,
+      eye,
+      gaze,
+      bake,
+      panel,
+      orb,
+      glint,
+      jewel,
+      brooch,
+      ring,
+      sweep,
+      hide,
+      plate,
+      fire,
+      brass,
+      bone,
+      black,
+      live: (chest) => torsos.set(chest, false),
+    })
   } else if (flower || puppet) {
     group.name = 'Creature:' + family
     const make = flower ? orchid : porcelain
@@ -2083,6 +2136,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       // A small live crest peeks out just behind the cap.
       mount = joint(head, 0, head.userData.bonnet, -0.104)
       mount.scale.setScalar(0.69)
+    }
+    if (visitor) {
+      mount = joint(head, 0, 0.137, -0.09)
+      mount.scale.setScalar(0.71)
     }
     if (curio) {
       mount = joint(head, 0, head.userData.cap - 0.655, head.userData.crestDepth)
