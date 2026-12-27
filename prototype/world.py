@@ -1420,11 +1420,22 @@ class World:
                      habitat=d["room"], entity=d["uid"], side=side)
         return True
 
-    def mirror_advance(self):
+    def mirror_flight(self):
+        entity = self._mirror_at("clear")
+        if entity.genome.rig != "flying" or "airlock" in self.mirror:
+            raise ValueError("Wrong mirror stage")
+        self.mirror["airlock"] = doubles.flight(0)
+
+    def mirror_advance(self, expected=None):
         entity = self._mirror_at("clear", "crossing")
         d = self.mirror
+        extended = "airlock" in d
+        if extended and (type(expected) is not int or expected != d["step"]):
+            raise ValueError("Wrong mirror stage")
         step = d["step"] + 1
-        if step < doubles.MIRROR["steps"]:
+        if step < (doubles.FLIGHT_STEPS if extended else doubles.MIRROR["steps"]):
+            if extended:
+                d["airlock"] = doubles.flight(step)
             d.update(stage="crossing", step=step)
             return step
         # The target is checked again on every advance. Until this commit the
@@ -1435,8 +1446,9 @@ class World:
             self._place(uid, entity, room)
         self.reports.setdefault(uid, {"room": room, "cycle": self.cycles,
                                       "mistakes": d["mistakes"], "side": side})
-        self._record("mirror_pass", "Sas des doubles · Imitation démasquée. Traversée terminée.",
-                     habitat=room, entity=uid, side=side, mistakes=d["mistakes"])
+        message = ("Sas des ailes · Aller-retour terminé. Deux portes verrouillées." if extended else
+                   "Sas des doubles · Imitation démasquée. Traversée terminée.")
+        self._record("mirror_pass", message, habitat=room, entity=uid, side=side, mistakes=d["mistakes"])
         self.mirror = None
         return step
 

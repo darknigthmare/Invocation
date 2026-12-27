@@ -21,7 +21,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 | J02 | [P0 · Tracé](systems/RITUAL_ENGINE.md) | En cours | Ajouter un troisième motif libre. Constituer un corpus de dessins de joueurs et compter les confusions par paire. |
 | J03 | [P0 · Invocation](systems/RITUAL_ENGINE.md) | Terminé | Sur trois générations, modifier un parent et vérifier que les traits hérités à la naissance restent attribués aux bons donneurs. |
 | J04 | [P0 · Créatures](systems/CREATURE_AI.md) | En cours | Faire se croiser deux sujets de taille extrême et un banc. Relever les contacts des pattes et les intersections des ailes image par image. |
-| J05 | [P0 · Confinement](systems/CONTAINMENT_ENGINE.md) | En cours | Faire passer un grand sujet ailé dans les deux sens du sas, interrompre à chaque porte et vérifier position et verrouillage au retour. |
+| J05 | [P0 · Confinement](systems/CONTAINMENT_ENGINE.md) | Terminé | Faire passer un grand sujet ailé dans les deux sens du sas, interrompre à chaque porte et vérifier position et verrouillage au retour. |
 | J06 | [P0 · Conservation](systems/SAVE_AND_PACKS.md) | En cours | Couper un appareil pendant une sauvegarde puis transférer la dernière version lisible sur un second appareil. Comparer les stocks et les horloges. |
 | J07 | [P1 · Incidents surnaturels](systems/MIRROR.md) | Terminé | Déclencher une apparition après deux chocs témoins dans une seule aile. Vérifier que l’aile intacte conserve son historique. |
 | J08 | [Modes et récit](../web/relief_smoke.py) | En cours | Sur les huit départs, relever l’heure du premier ordre, le nombre de vitres brisées et la réussite sans aide lors de premières parties. |
@@ -40,6 +40,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 ## Les voix de verre
 
+- **J05.** Le [grand sas](systems/MIRROR.md) éprouve les ailes à pleine échelle. Quatre passages par modèle et [2 883 poses contrôlées](../web/test_airlock.js), dont un dragon plus large que la porte avant repli. La [reprise](../web/airlock_smoke.py) conserve le verrou, le sens et le quai.
 - **J06.** Les [quatre arrêts de processus](../web/crash_smoke.py) préservent un état complet après transfert entre deux profils sur deux origines. [F2](../web/recovery_smoke.py) restaure un secours même avec deux emplacements illisibles. Une interruption d’alimentation réelle reste à vérifier.
 - **J07.** [Deux incidents dans la même travée](../prototype/test_witnesses.py) donnent une apparition. Une alerte isolée à temps ou une cellule évacuée ne donnent aucun témoin. Une [réponse commencée](../web/voices_smoke.py) reprend au deuxième signe et ne modifie aucune faille.
 - **J09.** Le [mortier](../web/mortar_smoke.py) reprend une course interrompue, permet de restituer un chargement et donne les mêmes quantités que la recette rapide. Les [tests du plateau](../prototype/test_mortar.py) interrompent la course aux 400 positions et vérifient les trois quantités.

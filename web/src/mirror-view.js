@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { createCreature } from './creatures.js'
 import { mirrorRoom } from './mirror-room.js'
 import { createMimic } from './mimic.js'
+import { createAirlock } from './airlock-view.js'
 import { passage } from './mirror-rules.js'
 
 const tau = 2 * Math.PI
@@ -254,6 +255,7 @@ export function createMirrorView() {
     scan = null,
     zoom = -1,
     yaw = 0
+  let airlock
   let actors = [],
     phantom
   function discard(a) {
@@ -264,6 +266,17 @@ export function createMirrorView() {
   }
   function sync(uid, e, m, report) {
     const nextStamp = e ? JSON.stringify([uid, e.anatomy, e.echo_of]) : ''
+    if (m?.airlock && e) {
+      if (airlock?.key !== nextStamp) {
+        airlock?.dispose()
+        airlock = createAirlock(nextStamp, e, m.step)
+      } else airlock.set(m.step)
+      return
+    }
+    if (m || !report || airlock?.key !== nextStamp || !airlock?.finish()) {
+      airlock?.dispose()
+      airlock = null
+    }
     const nextSide =
       e && m && m.stage !== 'scan' ? m.readings.findIndex((v) => v.symbol === m.target.symbol) : -1
     const completed = !m && !!report
@@ -327,6 +340,11 @@ export function createMirrorView() {
   function update(time, delta, motion) {
     const t = motion ? time : 0
     const dt = motion ? delta : 0
+    if (airlock) {
+      if (!airlock.update(t, dt, motion, camera.aspect)) return
+      airlock.dispose()
+      airlock = null
+    }
     progress = motion ? Math.min(step, progress + dt * 1.35) : step
     flare = motion ? Math.max(0, flare - dt * 0.86) : 0
     // The audio clock runs at full speed even if a long frame clamps dt.
@@ -403,8 +421,18 @@ export function createMirrorView() {
     camera.updateProjectionMatrix()
   }
   return {
-    scene,
-    camera,
+    get scene() {
+      return airlock?.scene || scene
+    },
+    get camera() {
+      return airlock?.camera || camera
+    },
+    get flight() {
+      return !!airlock
+    },
+    switch() {
+      airlock?.switch()
+    },
     update,
     sync,
     resize(aspect) {
@@ -425,6 +453,7 @@ export function createMirrorView() {
       listenUntil = performance.now() / 1000 + 3.95
     },
     dispose() {
+      airlock?.dispose()
       actors.forEach(discard)
       discard(phantom)
       room.userData.dispose()

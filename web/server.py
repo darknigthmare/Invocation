@@ -346,8 +346,10 @@ def perform(world, action, args):
         return world.mirror_probe(args["probe"])
     if action == "mirror_choose":
         return world.mirror_choose(args["side"])
+    if action == "mirror_flight":
+        return world.mirror_flight()
     if action == "mirror_advance":
-        return world.mirror_advance()
+        return world.mirror_advance(args.get("expected"))
     if action == "mirror_cancel":
         return world.mirror_cancel()
     if action == "duplex_begin":

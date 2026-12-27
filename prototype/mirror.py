@@ -6,6 +6,32 @@ two readings are reconstructed on demand from the original's frozen genome.
 
 MIRROR = {"steps": 4, "probes": ["prism", "pulse"], "symbols": 4, "beats": [2, 3, 4]}
 MAX_MISTAKES = 10**9
+# Authoritative stops. Distances are in decimetres. Neither door moves
+# while the sled moves. The return is the reverse of the outbound route.
+TRACK = ((96, "shut"), (96, "shut"), (96, "A"), (0, "A"), (0, "shut"),
+         (0, "B"), (-96, "B"), (-96, "shut"))
+FLIGHT_STEPS = 16
+
+
+def flight(step):
+    if type(step) is not int or not 0 <= step <= FLIGHT_STEPS:
+        raise ValueError("Invalid flight")
+    index = min(step, FLIGHT_STEPS-step, len(TRACK)-1)
+    z, gate = TRACK[index]
+    return {"z": z, "gate": gate, "returning": step >= 8,
+            "folded": step not in (0, 8, FLIGHT_STEPS)}
+
+
+def valid_flight(d, entity):
+    if "airlock" not in d:
+        return type(d["step"]) is int and 0 <= d["step"] < MIRROR["steps"]
+    if (entity.genome.rig != "flying" or d["stage"] == "scan"
+            or type(d["step"]) is not int or not 0 <= d["step"] < FLIGHT_STEPS):
+        return False
+    pose = d["airlock"]
+    expected = flight(d["step"])
+    return (pose == expected and all(type(pose[k]) is type(v) for k, v in expected.items()))
+
 
 
 def evidence(seed):
@@ -56,7 +82,7 @@ def validate(world):
     d = world.mirror
     if d is None:
         return
-    if type(d) is not dict or d.keys() != {"uid", "room", "stage", "prism", "pulse", "step", "mistakes"}:
+    if type(d) is not dict or d.keys() - {"airlock"} != {"uid", "room", "stage", "prism", "pulse", "step", "mistakes"}:
         raise ValueError("Invalid mirror dossier")
     entity = _subject(world, d["uid"], d["room"], d["mistakes"])
     evidence(entity.genome.seed)
@@ -65,6 +91,6 @@ def validate(world):
     if (type(d["prism"]) is not bool or type(d["pulse"]) is not bool
             or d["stage"] not in ("scan", "clear", "crossing")
             or (d["stage"] != "scan" and not (d["prism"] and d["pulse"]))
-            or type(d["step"]) is not int or not 0 <= d["step"] < MIRROR["steps"]
+            or not valid_flight(d, entity)
             or (d["stage"] == "crossing") != (d["step"] > 0)):
         raise ValueError("Invalid mirror stage")

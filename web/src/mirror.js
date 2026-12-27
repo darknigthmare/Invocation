@@ -1,4 +1,5 @@
 import './mirror.css'
+import { commands } from './airlock-rules.js'
 import { game as g, keyHint } from './game.js'
 import { btn, ib, cap, cell, escape, icon } from './ui.js'
 import { mapButton } from './estate.js'
@@ -77,6 +78,20 @@ function controls(m) {
         cancel,
       )
     )
+  if (m.airlock) {
+    const { z, gate, returning, folded } = m.airlock
+    const label = z === 0 ? 'Chambre centrale' : z > 0 ? 'Quai A' : 'Quai B'
+    const lamps = ['A', 'B']
+      .map(
+        (k) =>
+          `<b class="${gate === k ? 'opened' : ''}">${icon(gate === k ? 'Check' : 'Lock')} ${k} · ${gate === k ? 'ouverte' : 'verrouillée'}</b>`,
+      )
+      .join('')
+    return `<div class="m-gates" data-z="${z}" data-gate="${gate}">${lamps}</div>
+    ${line((returning ? 'Retour' : 'Aller') + ' · ' + label + ' · ' + (folded ? 'Ailes repliées' : 'Ailes déployées'))}
+    <progress class="m-trip" aria-label="Aller et retour" value="${m.step}" max="${commands.length}"></progress>
+    ${row(ib('mirror-angle', 'Camera', 'Changer d’angle'), action('advance', commands[m.step], returning ? 'ArrowLeft' : 'ArrowRight', true), cancel)}`
+  }
   if (m.stage !== 'scan') {
     const side = m.readings.findIndex((v) => v.symbol === m.target.symbol)
     return (
@@ -95,6 +110,9 @@ function controls(m) {
       row(
         ib('mirror-focus:' + (1 - side), 'Eye', 'Examiner le Ravisseur'),
         action('advance', stages[m.step], 'ArrowRight', true),
+        m.step === 0 && g.entity.genome.rig === 'flying'
+          ? action('flight', 'Grand sas · aller-retour', 'Feather')
+          : '',
         cancel,
       )
     )
@@ -139,7 +157,7 @@ export function mirrorHud(hud, scene, dispatch) {
     m && have && !near
       ? '<small>' + subject() + ' · ' + cell(m.room) + '</small>'
       : '<small>La veille · XIV</small>'
-  const title = near ? 'Vue de ' + gates[zoom].toLowerCase() : 'Sas des doubles'
+  const title = m?.airlock ? 'Le grand sas' : near ? 'Vue de ' + gates[zoom].toLowerCase() : 'Sas des doubles'
   const badge =
     m?.stage === 'scan' && have && !near
       ? '<span class="m-reference">Empreinte ' + reading(m.target) + '</span>'
@@ -280,10 +298,22 @@ export async function mirrorAction(key, id, { scene, act, go, updateHUD }) {
     case 'mirror-cancel':
       heartbeat([])
       return act('mirror_cancel', {}, 'Destination libérée')
+    case 'mirror-angle':
+      scene.mirrorGesture('switch')
+      return
+    case 'mirror-flight':
+      f.mirrorZoom = -1
+      await act('mirror_flight')
+      sound('latch')
+      return
     case 'mirror-advance': {
-      const step = await act('mirror_advance', {}, (n) => (n === 4 ? 'Traversée terminée' : ''))
-      sound(step === 4 ? 'success' : step === 1 ? 'latch' : 'bridge')
-      if (step === 4) f.room = room
+      const end = m.airlock ? commands.length : stages.length
+      const gate = m.airlock && [2, 4, 5, 7, 10, 12, 13, 15].includes(m.step + 1)
+      const step = await act('mirror_advance', m.airlock ? { expected: m.step } : {}, (n) =>
+        n === end ? 'Traversée terminée' : '',
+      )
+      sound(step === end ? 'success' : gate || step === 1 ? 'latch' : 'bridge')
+      if (step === end) f.room = room
       return
     }
     case 'mirror-focus':

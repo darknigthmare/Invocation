@@ -910,13 +910,14 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     acousticFrame(view?.camera || camera, hallView ? emitter : null, game.state.clock.daylight)
     if (studio) return optics.render(studio.scene, studio.camera, 0.115, q, settings)
     if (inDream()) return optics.render(dream.scene, dream.camera, 0.096, q, settings, sources.dream)
-    if (inMill()) {
+    if (inMill() || (inMirror() && mirror.flight)) {
       const shadow = renderer.shadowMap
       const { enabled, type } = shadow
       shadow.enabled = settings.shadows && settings.cinema && q >= 0.75
       shadow.type = T.PCFSoftShadowMap
       try {
-        return optics.render(mill.scene, mill.camera, 0.104, q, settings)
+        const stage = inMill() ? mill : mirror
+        return optics.render(stage.scene, stage.camera, 0.104, q, settings)
       } finally {
         shadow.enabled = enabled
         shadow.type = type
