@@ -1,0 +1,18 @@
+export const commands = [
+  'Replier les ailes',
+  'Ouvrir A',
+  'Entrer dans le sas',
+  'Verrouiller A',
+  'Ouvrir B',
+  'Sortir côté B',
+  'Verrouiller B',
+  'Faire demi-tour',
+  'Replier les ailes',
+  'Ouvrir B',
+  'Revenir dans le sas',
+  'Verrouiller B',
+  'Ouvrir A',
+  'Sortir côté A',
+  'Verrouiller A',
+  'Terminer le transfert',
+]

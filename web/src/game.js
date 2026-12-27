@@ -234,7 +234,7 @@ export const game = {
     this.unsaved = !ok
     return ok
   },
-  async act(action, args = {}, slot = null) {
+  async act(action, args = {}, slot = null, prepare = null) {
     if (this.exercise && (slot || action === 'load'))
       throw Error('Terminez votre essai avant de charger une partie.')
     if (this.pending) throw Error('Action en cours.')
@@ -244,6 +244,9 @@ export const game = {
       const save = action === 'new' ? null : slot ? file?.save : this.save
       const data = await request({ save, action, args })
       if (!data?.state) throw Error(data?.error || 'Connexion au serveur interrompue. Réessayez.')
+      // Keep the accepted save in hand until its 3D room is available.
+      // A broken chunk must not install a half-open world or replace auto.
+      if (slot && prepare && !data.state.expedition) await prepare(file?.place)
       const previous = this.state
       this.state = data.state
       this.save = data.save

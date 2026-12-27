@@ -69,3 +69,18 @@ Un contrôle logiciel sur la galerie de la première garde à 390 × 692, qualit
 Avec **Effets de mouvement** désactivés, les commandes, l’horloge du jeu et les annonces du rituel restent à l’écoute. Une pose fixe ne repasse plus par WebGL à chaque rafraîchissement. Les entrées de caméra, changements de pièce, rotations de fiole, mises à jour du monde et photos réactivent le dessin. La marche assistée et le portage peuvent continuer sans touche maintenue. Les instants sans soumission sont écartés du profil.
 
 Le [parcours de contrôle](../web/idle_smoke.py) intercepte les quatre commandes de dessin WebGL 2 sur le canevas principal. Dans une partie neuve à 600 × 420, 60 % de densité, qualité 0,55 et horloge manuelle sous Chromium avec SwiftShader, le sanctuaire immobile passait 63 commandes par image, la serre 25 et la crypte 23. Le nouveau parcours observe **zéro commande** pendant six rafraîchissements au repos dans chacune de ces pièces. Après une photo F8 et réactivation du mouvement, la crypte soumet de nouveau 23 commandes par image. Le [Carrefour des feux](../web/crossing_smoke.py) vérifie séparément les deux marches assistées après reprise. Une commande de dessin n’est ni une mesure de consommation électrique ni un relevé de cadence sur téléphone.
+
+## Chargement des pièces
+
+Le menu ne télécharge plus le moteur 3D. La première scène réunit le hall, la galerie et la crypte pour les trois lieux de départ des testaments. Les [onze autres salles](../web/src/room-loader.js) chargent leurs éléments de décor à la première visite. Les deux parties de l’aile, maquette et sentinelle, arrivent ensemble. Une demande simultanée partage le chargement en cours. En cas d’interruption, le jeu conserve la pièce précédente. Au chargement d’une sauvegarde, la récupération du décor précède l’installation du monde signé.
+
+Mesures sur le build HTTP de la version 0.19.0 avec Chromium et les mêmes modèles, avant et après découpage. Le compteur cumule les URLs JavaScript distinctes du navigateur depuis l’ouverture du menu. Les octets gzip sont calculés localement fichier par fichier au niveau 6. Les images, le CSS, le moteur Python autonome et les données de partie sont exclus.
+
+| Étape | Fichiers JS | Octets avant | Octets après | Gzip avant | Gzip après |
+|---|---:|---:|---:|---:|---:|
+| Menu | 5 → 3 | 1 215 520 | 408 103 | 408 944 | 159 647 |
+| Première partie, hall inclus | 9 → 12 | 1 762 385 | 1 478 695 | 625 940 | 510 101 |
+
+Le menu demande 66,4 % de JavaScript en moins avant compression. Au premier rituel, la baisse cumulée est de 16,1 %, pour trois requêtes supplémentaires. Les tailles des fichiers évoluent à chaque ajout de contenu. Il reste à chronométrer le lancement avec une vraie connexion mobile.
+
+Dans `web/`, lancer `npm run build` puis `python -B arrivals_smoke.py`. Le scénario vérifie le menu, interrompt deux téléchargements, recharge la sauvegarde et visite les onze pièces avec une seconde entrée dans l’aile. `node --test test_room_loader.js` contrôle le partage de requêtes, les refus et la reprise.

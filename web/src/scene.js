@@ -1,15 +1,6 @@
 import * as T from 'three'
-import { createMyr } from './myr.js'
-import { createDream } from './dream-view.js'
-import { createBasket } from './basket-view.js'
-import { createMortar } from './mortar-view.js'
-import { createTide } from './tide-view.js'
-import { createMirrorView } from './mirror-view.js'
+import { roomLoader } from './room-loader.js'
 import { selectMirror, endScan } from './mirror.js'
-import { createCrucible } from './crucible-view.js'
-import { createWhisperView } from './whisper-view.js'
-import { createGantry } from './gantry-view.js'
-import { createWingView } from './wing-view.js'
 import { wingView } from './wing.js'
 import { roomAt } from './wing-plan.js'
 import { createGallery } from './gallery-view.js'
@@ -23,11 +14,9 @@ import { createOffering } from './offering.js'
 import { createPortal } from './portal.js'
 import { createRift } from './rift.js'
 import { navigateRift } from './navigation.js'
-import { createDepot } from './depot.js'
 import { createBalance } from './balance.js'
 import { parcelStatus, selectedParcel } from './delivery.js'
 import { createCrypt } from './crypt.js'
-import { createGarden } from './garden.js'
 import { createSources } from './light-field.js'
 import { createOptics } from './optics.js'
 import { createHall } from './hall.js'
@@ -39,6 +28,7 @@ import { adaptiveDetail, profile } from './performance.js'
 import { ambience, sound, heartbeat, acousticFrame } from './sound.js'
 
 export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, onWard, dispatch) {
+  const { art, prepare } = roomLoader()
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.outputColorSpace = T.SRGBColorSpace
@@ -100,7 +90,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function enterDream() {
     clearProjection()
     clear()
-    dream ??= createDream()
+    dream ??= art.createDream()
     game.place = mode = focus = 'dream'
     game.form.dreamMode = 'single'
     game.form.dreamTip = false
@@ -137,7 +127,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function enterBasket() {
     clearProjection()
     clear()
-    desk ??= createBasket()
+    desk ??= art.createBasket()
     game.place = mode = focus = 'basket'
     offering.drop()
     ambience('hall')
@@ -151,7 +141,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function enterMortar() {
     clearProjection()
     clear()
-    mill ??= createMortar()
+    mill ??= art.createMortar()
     game.place = mode = focus = 'mortar'
     offering.drop()
     ambience('crucible')
@@ -165,7 +155,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function enterTide() {
     clearProjection()
     clear()
-    tide ??= createTide()
+    tide ??= art.createTide()
     game.place = mode = focus = 'tide'
     game.form.tideMode = 'single'
     const { uid } = game.form.tide
@@ -195,7 +185,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function enterMirror() {
     clearProjection()
     clear()
-    mirror ??= createMirrorView()
+    mirror ??= art.createMirrorView()
     game.place = mode = focus = 'mirror'
     game.form.mirrorZoom = -1
     game.form.mirrorRoom = null
@@ -217,7 +207,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function enterCrucible() {
     clearProjection()
     clear()
-    crucible ??= createCrucible()
+    crucible ??= art.createCrucible()
     game.place = mode = focus = 'crucible'
     const { uid } = game.form.astral
     if (uid) game.uid = uid
@@ -241,7 +231,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     clear()
     gantry?.dispose()
     game.form.moving = null
-    gantry = createGantry(
+    gantry = art.createGantry(
       game,
       settings,
       () => {
@@ -705,7 +695,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function enterWhisper() {
     clearProjection()
     clear()
-    salon ??= createWhisperView()
+    salon ??= art.createWhisperView()
     game.place = mode = focus = 'whisper'
     offering.drop()
     game.form.portrait = false
@@ -723,8 +713,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function enterWing() {
     clearProjection()
     clear()
-    wing ??= createWingView()
-    myr ??= createMyr(wing.scene)
+    wing ??= art.createWingView()
+    myr ??= art.createMyr(wing.scene)
     myr.inspect(false)
     game.form.moving = null
     game.place = mode = focus = 'wing'
@@ -774,7 +764,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     clear()
     if (!depot) {
       depotScene = new T.Scene()
-      depot = createDepot(depotScene)
+      depot = art.createDepot(depotScene)
     }
     game.place = mode = focus = 'depot'
     offering.drop()
@@ -862,7 +852,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function enterGarden(restore = false) {
     clearProjection()
     clear()
-    garden ??= createGarden()
+    garden ??= art.createGarden()
     game.place = 'garden'
     mode = 'garden'
     offering.drop()
@@ -1357,6 +1347,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     visit,
     lightingAvailable,
     photograph,
+    prepare,
     enterGarden,
     visitBed,
     returnToHall,

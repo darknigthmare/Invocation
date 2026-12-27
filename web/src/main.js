@@ -484,10 +484,10 @@ function close() {
   scene?.pause(false)
   updateHUD()
 }
-function go(id, section = id) {
+async function go(id, section = id) {
   if (id === 'basket' && !g.state?.trail) return
   if (playing && g.blockedPlace(id)) {
-    go('grimoire', 'packs')
+    await go('grimoire', 'packs')
     notify('Une fiche est masquée dans cette salle. Sa progression est conservée.')
     return
   }
@@ -496,10 +496,28 @@ function go(id, section = id) {
   endTide()
   endMill()
   endScan()
-  if (page === 'depot') scene.leaveChest()
-  scene?.displayRelic()
   if (!playing) return
   if (g.state.expedition) return open('return')
+  const loading = scene.prepare(id)
+  if (loading) {
+    const curtain = $('#loading'),
+      label = curtain.querySelector('span')
+    const title = label.textContent,
+      hidden = curtain.hidden
+    const reveal = setTimeout(() => {
+      label.textContent = 'Ouverture de la salle'
+      curtain.hidden = false
+    }, 170)
+    try {
+      await loading
+    } finally {
+      clearTimeout(reveal)
+      label.textContent = title
+      curtain.hidden = hidden
+    }
+  }
+  if (page === 'depot') scene.leaveChest()
+  scene.displayRelic()
   if (
     [
       'crypt',
@@ -593,7 +611,7 @@ async function start(slot, scenario = 'classic', rules = {}) {
       }
     }
     duet.reset()
-    await g.act(slot ? 'load' : 'new', slot ? {} : { ...rules, scenario }, slot)
+    await g.act(slot ? 'load' : 'new', slot ? {} : { ...rules, scenario }, slot, scene.prepare)
     title.hidden = true
     play.hidden = false
     playing = true
@@ -891,11 +909,11 @@ function finishMeasure(action) {
     put(ingredient, count)
     sound('success')
   } else g.record('auto')
-  go('ritual')
+  return go('ritual')
 }
-function showDesk(section) {
+async function showDesk(section) {
   if (g.state.expedition) return open('return')
-  if (g.place !== 'depot') go('depot')
+  if (g.place !== 'depot') await go('depot')
   if (section === 'new') {
     const f = g.form
     f.quantity = Math.max(
@@ -919,7 +937,7 @@ async function beginExercise(trial, rules) {
       await start()
       await g.act('dream_weave', { index: 0, kind: 'moon', seed: '42' })
       await g.act('dream_weave', { index: 2, kind: 'sun', seed: '43' })
-      go('dream')
+      await go('dream')
     }
   } catch (e) {
     if (playing) await handle('home')
@@ -949,11 +967,11 @@ async function handle(command) {
     )
       return
     if (!g.catalog.creatures.some((row) => g.available(row.id))) {
-      go('grimoire', 'packs')
+      await go('grimoire', 'packs')
       return notify('Rétablissez une fiche pour utiliser le cabinet.')
     }
     if (!source && g.form.maquette && !g.available(g.form.maquette.family)) {
-      go('grimoire', 'packs')
+      await go('grimoire', 'packs')
       return notify('La maquette est masquée. Rétablissez sa fiche avant de la reprendre.')
     }
     modelModule ??= await import('./clay.js')
@@ -1380,7 +1398,7 @@ async function handle(command) {
         await start(read('auto') ? 'auto' : null)
         if (g.state.expedition) return
       }
-      go(id)
+      await go(id)
       break
     case 'visit-ward':
     case 'room-ward':
@@ -1392,7 +1410,7 @@ async function handle(command) {
       if (!room || s.expedition) break
       f.ward = room
       f.walk = null
-      if (g.place !== 'gallery') go('gallery')
+      if (g.place !== 'gallery') await go('gallery')
       if (key === 'ward') open('gallery')
       else {
         scene.frameCell(false)
@@ -1402,7 +1420,7 @@ async function handle(command) {
       break
     }
     case 'expand':
-      go('habitat', 'build')
+      await go('habitat', 'build')
       break
     case 'ward-call':
     case 'ward-tap': {
@@ -1429,7 +1447,7 @@ async function handle(command) {
     }
     case 'ward-room':
       f.room = f.ward
-      go('habitat', 'rooms')
+      await go('habitat', 'rooms')
       break
     case 'ward-power':
       await act('set_power', { habitat: f.ward, enabled: true }, 'Courant rétabli')
@@ -1504,11 +1522,11 @@ async function handle(command) {
       break
     case 'repair':
       f.room = Object.keys(s.habitats)[Number(id)]
-      go('habitat', 'rooms')
+      await go('habitat', 'rooms')
       break
     case 'rescue':
       selectUid(id)
-      go('habitat')
+      await go('habitat')
       break
     case 'rooms':
       open('habitat', 'rooms')
@@ -1532,13 +1550,13 @@ async function handle(command) {
       )
       break
     case 'go':
-      go(id)
+      await go(id)
       break
     case 'inventory':
-      go('market', 'bag')
+      await go('market', 'bag')
       break
     case 'studies':
-      go('grimoire', 'studies')
+      await go('grimoire', 'studies')
       break
     case 'tab':
       tab = id
@@ -1732,7 +1750,7 @@ async function handle(command) {
     case 'trade':
       f.ingredient = id
       f.quantity = 1
-      go('market', 'trade')
+      await go('market', 'trade')
       break
     case 'weigh':
       if (!s.expedition) beginWeighing(id)
@@ -1747,18 +1765,18 @@ async function handle(command) {
     case 'measure':
     case 'discard':
     case 'suspend':
-      finishMeasure(key)
+      await finishMeasure(key)
       break
     case 'desk':
-      showDesk(id)
+      await showDesk(id)
       break
     case 'quote':
       f.ingredient = id
-      showDesk('new')
+      await showDesk('new')
       break
     case 'shipment':
       f.orderId = id
-      showDesk('track')
+      await showDesk('track')
       g.record('auto')
       break
     case 'count':
@@ -1823,7 +1841,7 @@ async function handle(command) {
       break
     case 'offer':
       put(f.ingredient, Math.min(f.quantity, s.inventory[f.ingredient]))
-      go('ritual')
+      await go('ritual')
       break
     case 'attune':
       await act('attune', { uid: id })
@@ -1859,7 +1877,7 @@ async function handle(command) {
       notify('Écho restauré · Transférez-le avec ' + keyHint('KeyE') + ' et consultez sa lignée avec L.')
       break
     case 'nursery':
-      go('alchemy', 'nursery')
+      await go('alchemy', 'nursery')
       break
     case 'egg':
       f.eggType = id
@@ -1907,7 +1925,7 @@ async function handle(command) {
     case 'gel':
     case 'recipe':
       f.recipe = id || 'morphogenic_gel'
-      go('alchemy')
+      await go('alchemy')
       break
     case 'craft':
       await act('transform', { recipe_id: f.recipe }, 'Préparation ajoutée à la réserve.')
@@ -1937,7 +1955,7 @@ async function handle(command) {
       break
     case 'family':
       f.lineage = id || g.uid
-      go('grimoire', 'lineage')
+      await go('grimoire', 'lineage')
       break
     case 'lineage':
       f.lineage = id
@@ -2012,7 +2030,7 @@ async function handle(command) {
       await manifest('hybridize', { first: uid, second: f.second, seed: f.seed })
       break
     case 'show-packs':
-      go('grimoire', 'packs')
+      await go('grimoire', 'packs')
       break
     case 'veil': {
       const hidden = !s.content_filters?.includes(id)
@@ -2058,7 +2076,7 @@ async function handle(command) {
       if (!playing || !g.available(id)) break
       f.archetype = id
       g.record('auto')
-      go('ritual')
+      await go('ritual')
       break
     case 'repeat': {
       if (!g.registry.includes(id)) return
@@ -2076,7 +2094,7 @@ async function handle(command) {
         partial: null,
       })
       g.record('auto')
-      go('ritual')
+      await go('ritual')
       break
     }
   }

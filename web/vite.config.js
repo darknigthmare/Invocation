@@ -8,6 +8,9 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
+        // Pulling shared gameplay rules into a 3D chunk would preload
+        // the renderer and all skeletons before the first menu click.
+        onlyExplicitManualChunks: true,
         manualChunks(id) {
           if (
             /\/src\/(confluence-(art|basin|view|rules)|metalwork|engraving|moonrays|airlock-art)\.js$/.test(

@@ -1,5 +1,5 @@
 import './mirror.css'
-import { commands } from './airlock-rules.js'
+import { commands } from './airlock-commands.js'
 import { game as g, keyHint } from './game.js'
 import { btn, ib, cap, cell, escape, icon } from './ui.js'
 import { mapButton } from './estate.js'

@@ -1,27 +1,10 @@
+import { commands } from './airlock-commands.js'
 import { MathUtils } from 'three'
+export { commands }
 const { lerp, clamp, smootherstep } = MathUtils
 export const rail = 9.6
 export const halfDoor = 2.85
 export const doorZ = [rail * 0.5, -rail * 0.5]
-export const commands = [
-  'Replier les ailes',
-  'Ouvrir A',
-  'Entrer dans le sas',
-  'Verrouiller A',
-  'Ouvrir B',
-  'Sortir côté B',
-  'Verrouiller B',
-  'Faire demi-tour',
-  'Replier les ailes',
-  'Ouvrir B',
-  'Revenir dans le sas',
-  'Verrouiller B',
-  'Ouvrir A',
-  'Sortir côté A',
-  'Verrouiller A',
-  'Terminer le transfert',
-]
-
 // Stops at integral times are compared with the Python dossier in the tests.
 // A and B have independent motors. A moving carriage always has one full
 // opening, with wings tucked, and one closed door.
