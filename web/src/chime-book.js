@@ -117,9 +117,15 @@ export function bells(d, run) {
     .join('')
 }
 
-export function masked() {
+export function masked(run = true) {
+  if (!run)
+    return {
+      body: '<p>Aucune fiche disponible.</p>',
+      end: btn('close', 'Revenir au grimoire', 'tool primary'),
+      hint: '',
+    }
   return {
-    body: '<h3>Partition suspendue</h3><p>Un thème est masqué. Rétablissez-le dans le grimoire pour continuer, ou rangez la partition sans dépenser d’énergie.</p>',
+    body: '<h3>Partition suspendue</h3><p>Le résident est masqué. Rétablissez sa fiche dans le grimoire pour continuer, ou rangez la partition sans dépenser d’énergie.</p>',
     end: btn('chime-end', 'Ranger la partition', 'tool primary'),
     hint: '',
   }

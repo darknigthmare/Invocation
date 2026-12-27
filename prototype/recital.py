@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 from anatomy import resolve_extended
 import carillon as bells
 from carillon import check, index
-from packs import ROOT, active_families
+from packs import ROOT
 from power_profiles import STUDIES, profile, schools, spellbook
 from simulation import Genome
 
@@ -63,7 +63,7 @@ def medals(world, uid):
 
 
 def active(world, family):
-    return family in active_families(tuple(world.active_packs))
+    return family in world.visible_families
 
 
 def configure(world, uid, family, study, stage, live):

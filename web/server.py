@@ -30,7 +30,7 @@ from estate import (
 )
 from habitats import KEYS, defaults
 from mirror import MIRROR, status as mirror_status
-from packs import FILTERS, active_families, manifest
+from packs import FILTERS, collections, manifest
 from power_profiles import resolve_powers
 from wing import WING
 import loom
@@ -72,6 +72,7 @@ def catalog():
         "profiles": json.loads((DATA / "ingredients/profiles.json").read_text("utf-8")),
         "packs": list(manifest().values()),
         "filters": FILTERS,
+        "collections": collections(),
         "basket": fireflies.RULES,
         "retort": retort.patterns(),
         "rose": rose.RULES,
@@ -146,12 +147,13 @@ def snapshot(key, world, result):
         raise ActionError("Limite de taille de la sauvegarde atteinte.")
     state = json.loads(raw)
     state["active_packs"] = world.active_packs
-    enabled = active_families(tuple(world.active_packs))
+    enabled = world.visible_families
     hidden = {uid for uid, e in world.entities.items() if e.genome.family not in enabled}
     # Signed save and genealogy retain their original data. Redact only
     # the material prepared for the current view, including old notices.
     for notice in state["incidents"]:
-        if any(type(notice.get(k)) is str and notice[k] in hidden for k in ("entity", "source")):
+        if ((type(notice.get("archetype")) is str and notice["archetype"] not in enabled)
+                or any(type(notice.get(k)) is str and notice[k] in hidden for k in ("entity", "source"))):
             notice["message"] = "Dossier masqué · Le résident est conservé."
     state["contracts"] = world.contracts()
     state["walkers"] = companions.paths(world)
@@ -193,6 +195,8 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Invalid collection preset": "Cette sélection de packs n’existe pas.",
+    "Invalid card mask": "Vérifiez la fiche à masquer.",
     "Invalid retort": "Examinez la charge, les deux robinets et la position des leviers.",
     "Stale retort": "Le laboratoire a déjà enregistré ce geste.",
     "Reverse paddle": "Au trait de cuivre, inversez le sens du courant.",
@@ -600,6 +604,10 @@ def perform(world, action, args):
         if not isinstance(changes, dict) or not changes or changes.keys() - set(KEYS):
             raise ActionError("Réglages d’habitat invalides.")
         return world.tune_habitat(args["name"], **changes)
+    if action == "mask_family":
+        return world.mask_family(args["family"], args["hidden"])
+    if action == "set_collection":
+        return world.set_collection(args["key"])
     if action == "set_filter":
         return world.set_filter(args["name"], args["hidden"])
     if action == "set_pack":

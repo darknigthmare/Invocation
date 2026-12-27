@@ -120,9 +120,7 @@ export const game = {
   },
   // Historical records remain available to the crypt and family tree only.
   get registry() {
-    return Object.keys(this.state?.entities || {}).filter((uid) =>
-      this.active.includes(this.byId[this.state.entities[uid].genome.family]?.pack),
-    )
+    return Object.keys(this.state?.entities || {}).filter((uid) => this.shown(this.state.entities[uid]))
   },
   get ids() {
     return Object.keys(this.state?.entities || {}).filter((uid) => this.state.plates?.[uid]?.departed == null)
@@ -142,8 +140,15 @@ export const game = {
   get active() {
     return this.state?.active_packs ?? this.enabled
   },
+  available(family) {
+    return this.active.includes(this.byId[family]?.pack) && !this.state?.masked_families?.includes(family)
+  },
+  blockedPlace(place) {
+    const key = place === 'crucible' ? 'astral' : place === 'tide' || place === 'dream' ? place : null
+    return key !== null && !this.available(this.catalog[key].family)
+  },
   shown(e) {
-    return !!e && this.active.includes(this.byId[e.genome.family]?.pack)
+    return !!e && this.available(e.genome.family)
   },
   label(e) {
     if (!e) return ''
@@ -262,7 +267,8 @@ export const game = {
           ].includes(file?.place)
             ? file.place
             : 'hall'
-        if (this.place === 'basket' && !this.state.trail) this.place = 'hall'
+        if ((this.place === 'basket' && !this.state.trail) || this.blockedPlace(this.place))
+          this.place = 'hall'
         if (this.place === 'gallery') this.form.walk = recall(this.state, file?.walk)
         if (typeof file?.ward === 'string' && Object.hasOwn(this.state.habitats, file.ward))
           this.form.ward = file.ward
@@ -443,9 +449,16 @@ export const game = {
         if (!max) delete this.form.ingredients[id]
         else this.form.ingredients[id] = Math.min(n, max)
       }
-      if (this.form.archetype && !this.active.includes(this.byId[this.form.archetype]?.pack))
-        this.form.archetype = 'INF-3'
-      if (['load', 'set_pack', 'set_filter'].includes(action)) {
+      if (this.form.archetype && !this.available(this.form.archetype))
+        this.form.archetype = this.available('INF-3') ? 'INF-3' : ''
+      if (['load', 'set_pack', 'set_filter', 'mask_family', 'set_collection'].includes(action)) {
+        const hidden = (d) => d?.uid && !this.shown(this.state.entities[d.uid])
+        if (hidden(this.form.astral)) this.form.astral = draft()
+        if (hidden(this.form.tide)) this.form.tide = tideDraft()
+        if (hidden(this.form.dream)) this.form.dream = dreamDraft()
+        if (this.form.walk?.members.some((id) => !this.state.walkers?.[id])) this.form.walk = null
+        if (!this.available(this.form.eggType))
+          this.form.eggType = Object.keys(this.catalog.eggs).find((id) => this.available(id)) || ''
         if (this.form.folio) keepPage(this)
         if (this.form.second && !this.visibleIds.includes(this.form.second)) this.form.second = ''
         if (this.form.lineage && !this.registry.includes(this.form.lineage)) this.form.lineage = ''

@@ -65,6 +65,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 - **J16.** [Éclat](../prototype/test_spark.py) traverse les 124 plans de trois et quatre pièces en commençant par le vivarium. En [secours conjoint](../web/spark_smoke.py), l’alerte unique consomme un seul cristal. L’isolation gratuite reste disponible.
 - **J18.** Le [carrefour](../web/crossing_smoke.py) lie chaque serment à une seule rive. Les [36 traversées](../prototype/test_crossroads.py) reprennent la sauvegarde après chaque levier, la collecte et le retour.
 - **J19.** Les [358 récoltes](../web/test_folio.js) et le [parcours de commande](../web/heraldry_smoke.py) couvrent huit filtres, la manette standard simulée, les gestes tactiles Chromium et la désactivation du pack affiché. La fiche de remplacement et le filtre survivent au chargement.
+- **J19 · Sélections.** Les [douze sélections](CONTENT_PACKS.md) et les 358 masques individuels se combinent avec les six filtres. [Vérification en partie](../web/collection_smoke.py) de la reprise des soins et de l’identité après rechargement.
 - **J20.** L’[Accord de verre](../web/duplex_smoke.py) relie deux profils isolés via un serveur local ou WebRTC. Les deux profils rechargent après une coupure, puis trois renvois du second choix laissent le même reçu et une seule dépense. Un deuxième tour passe par lettres. Le matériel de test est commun aux deux profils.
 
 ## Résultats des eaux du Trèfle

@@ -23,7 +23,7 @@ import loom
 import rose
 import recital
 import mirror as doubles
-from packs import active_families, effective_packs, filter_change, valid_filters
+from packs import active_families, effective_packs, filter_change, mask_change, preset, valid_filters, valid_masks
 from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_spark, new_wing, patrol_step, relocate, valid_wing, yield_quantity
 from estate import (
     BREACH, CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
@@ -240,6 +240,7 @@ class World:
     companions: dict = field(default_factory=dict)
     basket: dict | None = None
     content_filters: list = field(default_factory=list)
+    masked_families: list = field(default_factory=list)
     rose: dict | None = None
     figures: dict = field(default_factory=dict)
     recital: dict | None = None
@@ -717,7 +718,7 @@ class World:
 
     def bond_status(self, uid):
         entity = self.entities[uid]
-        visible = entity.genome.family in active_families(tuple(self.active_packs))
+        visible = entity.genome.family in self.visible_families
         record = self.bonds.get(uid) or bonds.new_bond()
         return bonds.bond_status(entity, record, visible=visible,
                                  available=self.expedition is None and self._can_offer(entity))
@@ -728,7 +729,7 @@ class World:
         if type(uid) is not str or uid not in self.entities:
             raise ValueError("Unknown bond partner")
         entity = self.entities[uid]
-        if entity.genome.family not in active_families(tuple(self.active_packs)):
+        if entity.genome.family not in self.visible_families:
             raise ValueError("Unavailable archetype")
         return entity
 
@@ -928,6 +929,17 @@ class World:
     def active_packs(self):
         return effective_packs(self.enabled_packs, self.content_filters)
 
+    @property
+    def visible_families(self):
+        enabled = active_families(tuple(self.active_packs))
+        return enabled.difference(self.masked_families) if self.masked_families else enabled
+
+    def mask_family(self, family, hidden):
+        self.masked_families = mask_change(self.masked_families, family, hidden)
+
+    def set_collection(self, key):
+        self.enabled_packs = preset(key)
+
     def set_filter(self, name, hidden):
         updated = filter_change(self.content_filters, name, hidden)
         self.content_filters = updated
@@ -938,7 +950,7 @@ class World:
 
     def available_archetypes(self):
         from packs import available
-        return available(self.active_packs)
+        return [r for r in available(self.active_packs) if r["id"] not in self.masked_families]
 
     def transform(self, recipe_id, batches=1, *, experimental=False):
         from alchemy import RECIPES, experimental_recipes
@@ -1021,7 +1033,7 @@ class World:
             raise ValueError("Two distinct donors and integer seed required")
         ids = sorted([first,second])
         donors = [self.entities[k] for k in ids]
-        allowed = active_families(tuple(self.active_packs))
+        allowed = self.visible_families
         if any(e.genome.family not in allowed for e in donors):
             raise ValueError("Unavailable archetype")
         if donors[0].genome.rig != donors[1].genome.rig:
@@ -1077,7 +1089,7 @@ class World:
 
     def mutate(self, uid, trait, value):
         entity = self.entities[uid]
-        if entity.genome.family not in active_families(tuple(self.active_packs)):
+        if entity.genome.family not in self.visible_families:
             raise ValueError("Unavailable archetype")
         if entity.escaped or entity.habitat is None or not self.power.get(entity.habitat,True):
             raise ValueError("Stable habitat required")
@@ -1209,7 +1221,7 @@ class World:
     def distill(self, liquid, dose, path, seed):
         if self.expedition is not None:
             raise ValueError("Already exploring")
-        if "CORE" not in self.enabled_packs:
+        if astral.ASTRAL["family"] not in self.visible_families:
             raise ValueError("Unavailable archetype")
         genome, anatomy, personality, recipe = astral.distill(liquid, dose, path, seed)
         uid = str(uuid4())
@@ -1223,7 +1235,7 @@ class World:
     def _dream_nest(self, index):
         if self.expedition is not None:
             raise ValueError("Already exploring")
-        if "CORE" not in self.enabled_packs:
+        if dreams.DREAM["family"] not in self.visible_families:
             raise ValueError("Unavailable archetype")
         if not dreams.position(index):
             raise ValueError("Invalid dream nest")
@@ -1266,7 +1278,7 @@ class World:
     def tide_cast(self, ichor, turns, path, seed):
         if self.expedition is not None:
             raise ValueError("Already exploring")
-        if "CORE" not in self.enabled_packs:
+        if tide.TIDE["family"] not in self.visible_families:
             raise ValueError("Unavailable archetype")
         genome, anatomy, personality, recipe = tide.cast(ichor, turns, path, seed)
         uid = str(uuid4())
@@ -1298,6 +1310,8 @@ class World:
             genome = invoke_v3(glyphs, ingredients, seed)
         else:
             genome = invoke_affinity(glyphs, ingredients, seed)
+        if genome.family in self.masked_families:
+            raise ValueError("Unavailable archetype")
         if any(self.inventory.get(k,0) < v for k,v in ingredients.items()):
             raise ValueError("Insufficient stock")
         from anatomy import resolve_extended
@@ -1334,6 +1348,8 @@ class World:
         egg = self.egg
         if egg is None or self.cycles < egg.ready_at:
             raise ValueError("Egg not ready")
+        if egg.specimen.genome.family in self.masked_families:
+            raise ValueError("Unavailable archetype")
         self.entities[egg.uid] = egg.specimen
         self.egg = None
         archetype = egg.specimen.genome.family
@@ -1429,7 +1445,7 @@ class World:
         if self.expedition is not None:
             raise ValueError("Already exploring")
         entity = self._destination(uid, room)
-        if entity.genome.family not in active_families(tuple(self.active_packs)):
+        if entity.genome.family not in self.visible_families:
             raise ValueError("Unavailable archetype")
         return entity
 
@@ -1675,6 +1691,8 @@ class World:
         data = asdict(self)
         # Old portable saves use exact canonical JSON. Absence of the ledger
         # conveys unknown origin, including for previously born hybrids.
+        if not self.masked_families:
+            del data["masked_families"]
         if not self.content_filters:
             del data["content_filters"]
         if self.recital is None:
@@ -1733,6 +1751,8 @@ class World:
         if isinstance(d.get("wing"), dict) and "scout" not in d["wing"]:
             d["wing"]["scout"] = new_scout()
         world = cls(**d)
+        if not valid_masks(world.masked_families):
+            raise ValueError("Invalid card mask")
         if not valid_filters(world.content_filters):
             raise ValueError("Invalid content filters")
         if world.cargo != []:

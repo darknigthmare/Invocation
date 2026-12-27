@@ -1,7 +1,8 @@
 // The by-product table comes from the same world data as an actual harvest.
 // A hidden card must never stay selected in either the UI or the save.
-export function selection({ creatures, byproducts }, active, rig, form) {
-  const available = creatures.filter((row) => active.includes(row.pack))
+export function selection({ creatures, byproducts }, active, rig, form, masked = []) {
+  const available = creatures.filter((row) => active.includes(row.pack) && !masked.includes(row.id))
+  if (!available.length) return { rows: [], total: 0, index: 0, resource: '' }
   const yieldOf = (row) => byproducts[rig[row.id]]
   const counts = new Map()
   for (const row of available) {
@@ -18,8 +19,14 @@ export function selection({ creatures, byproducts }, active, rig, form) {
   return { rows, index, row, resource, ingredient: yieldOf(row), counts, total: available.length }
 }
 export function keepPage(game) {
-  const { row, resource } = selection(game.catalog, game.active, game.rig, game.form)
-  game.form.folio = row.id
+  const { row, resource } = selection(
+    game.catalog,
+    game.active,
+    game.rig,
+    game.form,
+    game.state?.masked_families,
+  )
+  game.form.folio = row?.id || ''
   game.form.yieldId = resource
 }
 

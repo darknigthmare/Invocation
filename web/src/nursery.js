@@ -7,9 +7,18 @@ export function nursery() {
   const { egg, clock, inventory } = g.state
   const type = eggType(),
     recipe = g.catalog.eggs[type]
+  if (!g.available(type)) {
+    return (
+      '<p>' +
+      (egg ? 'Œuf conservé · La fiche est masquée.' : 'Les trois fiches de la nurserie sont masquées.') +
+      '</p>' +
+      btn('show-packs', 'Gérer la collection', 'primary')
+    )
+  }
   const requirements = Object.entries(recipe.ingredients)
   const funded = requirements.every(([id, n]) => inventory[id] >= n)
   const choices = Object.keys(g.catalog.eggs)
+    .filter((id) => g.available(id))
     .map((id) => btn('egg:' + id, name(id), id === type ? 'active' : ''))
     .join('')
   const display = btn('admire', icon('Eye') + ' Examiner en 3D', 'tool')

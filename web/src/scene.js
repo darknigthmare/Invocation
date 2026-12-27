@@ -840,7 +840,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     dirty = true
     const seal = game.state.crypt
     const source = seal && game.state.entities[seal.source]
-    if (!source || !game.active.includes(game.byId[source.genome.family].pack)) return clearProjection()
+    if (!source || !game.shown(source)) return clearProjection()
     const anatomy = seal.appearance || source.anatomy
     const key = JSON.stringify([seal.source, source.genome.seed, anatomy])
     if (key !== projectedKey) {
@@ -930,7 +930,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     }
     if (inCrypt()) return refreshProjection()
     const e = game.entity
-    const enabled = e && game.active.includes(game.byId[e.genome.family].pack)
+    const enabled = game.shown(e)
     const key = enabled ? JSON.stringify([game.uid, e.anatomy, e.echo_of]) : ''
     if (signature !== key || e?.habitat) ritual.cancel()
     if (signature !== key) {

@@ -1,4 +1,5 @@
 import './gallery.css'
+import { demonstration } from './encounter.js'
 import { confluenceHud } from './confluence.js'
 import { game as g, settings, keyHint } from './game.js'
 import { behavior } from './pages.js'
@@ -110,7 +111,7 @@ export function galleryHud() {
     ${settings.hints && g.state.scenario === 'classic' ? '<div class="garden-tip">Touchez une cellule pour l’examiner</div>' : ''}
     ${page}
     ${verdict(start)?.voices.length === 2 ? btn('testimony', icon('Drama') + 'La troisième voix', 'voice-call') : ''}
-    </div><div class="right">${btn('walk-enter', icon('Footprints') + 'Confluence', 'walk-link', false, 'La Confluence · Rencontrer un résident')}${ib('sanctuary', 'House', 'Revenir au sanctuaire')}${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
+    </div><div class="right">${btn('walk-enter', icon('Footprints') + 'Confluence', 'walk-link', !demonstration(g.state) && Object.keys(g.state.walkers || {}).length < 2, 'La Confluence · Rencontrer un résident')}${ib('sanctuary', 'House', 'Revenir au sanctuaire')}${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
     <div class="ward-nav">${btn('use', '<kbd>' + keyHint('KeyE') + '</kbd>' + (current.breach ? 'Intervenir' : 'Examiner') + ' · ' + marks[current.index % 3], 'prompt')}
     <div class="ward-rail">${controls}</div></div>`
 }

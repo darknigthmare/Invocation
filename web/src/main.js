@@ -326,7 +326,11 @@ function draw(keep = false) {
   if (playing) {
     const show = page === 'alchemy'
     scene.displayRelic(
-      show && tab === 'relics' ? g.form.relic : show && tab === 'nursery' ? 'egg-' + eggType() : undefined,
+      show && tab === 'relics'
+        ? g.form.relic
+        : show && tab === 'nursery' && g.available(eggType())
+          ? 'egg-' + eggType()
+          : undefined,
     )
   }
   const previous = keep ? document.activeElement?.dataset : null
@@ -457,6 +461,11 @@ function close() {
 }
 function go(id, section = id) {
   if (id === 'basket' && !g.state?.trail) return
+  if (playing && g.blockedPlace(id)) {
+    go('grimoire', 'packs')
+    notify('Une fiche est masquée dans cette salle. Sa progression est conservée.')
+    return
+  }
   stopGesture()
   endDream()
   endTide()
@@ -912,6 +921,8 @@ async function handle(command) {
   if (page === 'retort' && key.startsWith('vat-')) return apparatus?.action(key, id)
   if (playing && key === 'chime-open' && (page === 'grimoire' || page === 'habitat')) {
     if (g.state.expedition) return open('return')
+    if (!g.state.recital && !g.catalog.creatures.some((row) => g.available(row.id)))
+      return notify('Rétablissez une fiche pour utiliser le carillon.')
     chimeModule ??= await import('./chimes.js')
     const origin = [page, tab, command]
     open('carillon')
@@ -981,6 +992,7 @@ async function handle(command) {
   }
   if (page === 'loom' && key.startsWith('loom-')) return loom?.action(key, id)
   if (key === 'cab-enter' && page === 'grimoire' && tab === 'heraldry') {
+    if (!folio().row) return
     portraitModule ??= await import('./portraits.js')
     open('cabinet')
     try {
@@ -1741,6 +1753,7 @@ async function handle(command) {
       sound('success')
       break
     case 'admire':
+      if (tab === 'nursery' && !g.available(eggType())) return
       page = 'admire'
       veil.hidden = true
       play.inert = title.inert = false
@@ -1874,7 +1887,23 @@ async function handle(command) {
       )
       break
     }
+    case 'mask-family': {
+      if (!playing) break
+      const hidden = !s.masked_families?.includes(id)
+      await act(
+        'mask_family',
+        { family: id, hidden },
+        hidden ? 'Fiche retirée · Résidents conservés.' : 'Fiche rétablie selon vos filtres.',
+      )
+      break
+    }
+    case 'collection':
+      if (playing && g.catalog.collections[id]) {
+        await act('set_collection', { key: id }, 'Collection mise à jour · Filtres conservés.')
+      }
+      break
     case 'pack':
+      f.collectionKey = 'custom'
       await act('set_pack', { pack: id, enabled: !g.enabled.includes(id) }, 'Catalogue mis à jour.')
       break
     case 'folio':
@@ -1890,7 +1919,7 @@ async function handle(command) {
       break
     }
     case 'target':
-      if (!playing || !g.active.includes(g.byId[id]?.pack)) break
+      if (!playing || !g.available(id)) break
       f.archetype = id
       g.record('auto')
       go('ritual')
@@ -1898,8 +1927,8 @@ async function handle(command) {
     case 'repeat': {
       if (!g.registry.includes(id)) return
       const { args } = g.journal.find((x) => x.uid === id)
-      if (args.archetype && !g.active.includes(g.byId[args.archetype].pack))
-        return notify('Réactivez le pack associé.')
+      if (args.archetype && !g.available(args.archetype))
+        return notify('Rétablissez cette fiche et son extension.')
       if (Object.entries(args.ingredients).some(([k, n]) => !(s.inventory[k] >= n)))
         return notify('Ingrédients manquants. Consultez la réserve.')
       Object.assign(f, {

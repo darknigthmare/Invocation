@@ -1222,6 +1222,21 @@ class SimulationTests(unittest.TestCase):
         self.act("incubate", archetype="SPE-1", seed=7)
         self.assertEqual(self.state["egg"]["remaining"], 12)
 
+    def test_masked_egg_stays_anonymous_through_incubation(self):
+        self.act("incubate", archetype="INF-3", seed="14")
+        self.act("mask_family", family="INF-3", hidden=True)
+        self.act("tick", count=12)
+        self.act("tick", count=3)
+        self.act("load")
+        self.assertTrue(self.state["egg"]["ready"])
+        for event in self.state["incidents"]:
+            self.assertNotIn("INF-3", event["message"])
+        with self.assertRaises(server.ActionError):
+            self.act("hatch")
+        self.act("mask_family", family="INF-3", hidden=False)
+        self.assertIn("INF-3", self.state["incidents"][-1]["message"])
+        self.assertTrue(self.act("hatch"))
+
     def test_nursery_matures_on_expedition_and_requires_manual_hatching(self):
         seed = str(2**64 - 1)
         self.act("incubate", archetype="INF-3", seed=seed, ingredients={}, ready=True, remaining=0)

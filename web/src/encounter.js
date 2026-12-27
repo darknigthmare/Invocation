@@ -29,9 +29,13 @@ const rehearsal = [
   },
 ]
 export const stations = [0, 0.344, 0.521, 1]
+export function demonstration(state) {
+  return rehearsal.every((e) => !state.masked_families?.includes(e.genome.family))
+}
 export function invite(state, practice = false) {
   const ids = Object.keys(state.walkers || {}).sort((a, b) => state.walkers[a].rest - state.walkers[b].rest)
   const members = ids.length < 2 || practice ? [] : ids.slice(0, 2)
+  if (!members.length && !demonstration(state)) return null
   return { members, stop: 0, side: 1, overhead: false, gestures: [null, null] }
 }
 
@@ -39,6 +43,7 @@ export function recall(state, file) {
   if (!file || !Array.isArray(file.members) || !Array.isArray(file.gestures)) return null
   const { members, stop, gestures, side, overhead } = file
   if (
+    (!members.length && !demonstration(state)) ||
     ![0, 2].includes(members.length) ||
     new Set(members).size !== members.length ||
     !members.every((u) => typeof u === 'string' && Object.hasOwn(state.walkers || {}, u))

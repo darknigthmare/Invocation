@@ -1,5 +1,4 @@
 """The confluence. Remember how each resident received the other."""
-from packs import active_families
 
 
 REST = 4
@@ -29,7 +28,7 @@ def preference(entity, welcomed):
 
 
 def paths(world):
-    families = active_families(tuple(world.active_packs))
+    families = world.visible_families
     rest = {}
     for pair in world.companions.values():
         for uid in pair["members"]:

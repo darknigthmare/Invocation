@@ -168,7 +168,7 @@ function sketch(path) {
 }
 export function ritual() {
   const { form: f, catalog: c, state: s } = g
-  const allowed = c.creatures.filter((r) => g.active.includes(r.pack))
+  const allowed = c.creatures.filter((r) => g.available(r.id))
   const target = selector('archetype', 'Archétype', [
     ['', 'Affinités du mélange'],
     ...allowed.map((r) => [r.id, r.name + ' · ' + r.id]),
@@ -433,7 +433,7 @@ function specimen(e) {
     return (
       heading('Résident masqué') +
       note(
-        'Les soins et le confinement restent accessibles. Retrouvez sa fiche en rétablissant son pack et son thème dans le grimoire.',
+        'Les soins et le confinement restent accessibles. Retrouvez sa fiche en rétablissant sa fiche, son pack et son thème dans le grimoire.',
       ) +
       tool('show-packs', 'Gérer les packs et les filtres', 'BookOpen') +
       (e.habitat
@@ -708,7 +708,7 @@ function dreamBook() {
   ]
   const marks = dreamFinds(g.state.entities)
   const count = marks.filter(Boolean).length
-  const ids = g.ids.filter((id) => g.state.entities[id].dream)
+  const ids = g.visibleIds.filter((id) => g.state.entities[id].dream)
   return (
     heading('Carnet des songes') +
     meter('Pages dévoilées · ' + count + ' / 4', count * 25) +
@@ -761,7 +761,7 @@ function tideAtlas() {
       'Le troisième sillage a effacé les deux autres. Une seule aile a suffi pour couvrir les trois marches du bassin.',
     ],
   ]
-  const residents = g.ids.filter((id) => g.state.entities[id].tide)
+  const residents = g.visibleIds.filter((id) => g.state.entities[id].tide)
   const count = marks.filter(Boolean).length
   return (
     heading('Atlas des marées') +
@@ -867,7 +867,7 @@ function chronicle() {
     ) +
     meter('Feuillets révélés · ' + count + ' / 4', count * 25) +
     duo(tool('go:crucible', 'Au Creuset', 'FlaskConical'), tool('tab:journal', 'Journal', 'BookOpen')) +
-    (g.ids.filter((id) => g.state.entities[id].astral).length >= 2
+    (g.visibleIds.filter((id) => g.state.entities[id].astral).length >= 2
       ? tool('dragon-compare', 'Comparer deux dragons', 'GitCompare')
       : '') +
     list(entries)
@@ -901,9 +901,7 @@ export function grimoire(tab, playing) {
   if (tab === 'packs') return out + packShelf(g, playing)
   if (tab === 'powers') {
     const rules = c.carillon
-    const active = new Set(
-      c.creatures.filter((r) => g.active.includes(r.pack)).map((r) => rules.schoolsById[r.id]),
-    )
+    const active = new Set(c.creatures.filter((r) => g.available(r.id)).map((r) => rules.schoolsById[r.id]))
     return (
       out +
       (playing
@@ -958,7 +956,7 @@ export function grimoire(tab, playing) {
             }),
           ))
     )
-  const visible = c.creatures.filter((r) => g.active.includes(r.pack))
+  const visible = c.creatures.filter((r) => g.available(r.id))
   const known = new Set(playing ? g.visibleIds.map((id) => g.state.entities[id].genome.family) : [])
   return (
     out +

@@ -64,3 +64,88 @@
 .veil-grid button:disabled {
   opacity: 0.7;
 }
+
+.veil-presets {
+  margin: 15px 0;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--rim);
+  background: linear-gradient(113deg, #25343a73, transparent 58%), #0a1119;
+  box-shadow:
+    inset 0 0 0 4px #0e141b,
+    inset 0 0 0 5px #ad90452e;
+  overflow-wrap: anywhere;
+}
+.veil-presets > div {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 13px;
+}
+.veil-presets > div small,
+.veil-presets strong {
+  display: block;
+  line-height: 1.15;
+}
+.veil-presets strong {
+  color: var(--gold);
+  font: 500 1.24rem Garamond;
+}
+.veil-presets > div small {
+  margin-bottom: 0.45rem;
+  color: #a4cbc5;
+  text-transform: uppercase;
+  font: 500 0.68rem Manrope;
+  letter-spacing: 0.12em;
+}
+.veil-presets > div > svg {
+  flex: none;
+  width: clamp(54px, 7vw, 87px);
+  height: auto;
+  fill: none;
+  stroke: #b79860;
+  stroke-width: 0.9;
+}
+.veil-presets svg > g {
+  fill: #222b31;
+  stroke: #9b9066aa;
+}
+.veil-presets .slot-on {
+  fill: #39786e;
+  stroke: #b4faec;
+}
+.veil-presets .slot-closed {
+  fill: #714836;
+  stroke: #dda455;
+}
+.veil-presets > div > svg > path {
+  fill: #eace97;
+}
+.veil-presets .field select {
+  min-width: 0;
+  max-width: 100%;
+}
+.veil-presets .primary {
+  margin: 8px 0;
+}
+.veil-presets .age-caution {
+  display: block;
+  color: #f1c390;
+}
+.veil-presets p {
+  margin: 9px 0;
+  line-height: 1.4;
+}
+.veil-return {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.veil-return .tool {
+  margin: 0;
+  font-size: 0.88rem;
+  min-height: 44px;
+}
+.veil-return b {
+  margin-right: auto;
+}

@@ -38,8 +38,9 @@ const approach = {
     'Observez les pivots, le métal et les reflets. Vérifiez l’alimentation avant le transfert.',
 }
 export function folio() {
-  const current = selection(g.catalog, g.active, g.rig, g.form)
+  const current = selection(g.catalog, g.active, g.rig, g.form, g.state?.masked_families)
   const { row } = current
+  if (!row) return current
   const key = row.id,
     rig = g.rig[key]
   const ids = g.visibleIds.filter((uid) => g.state.entities[uid].genome.family === key)
@@ -66,6 +67,8 @@ function crest(key) {
 }
 export function fieldGuide(playing, available) {
   const { rows, index, row, rig, ids, sample, counts, resource, ingredient, total } = folio()
+  if (!row)
+    return '<p>Les fiches sont toutes masquées.</p>' + btn('show-packs', 'Gérer la collection', 'primary')
   const key = row.id,
     mark = speciesMark(key),
     form = speciesForm(key)
@@ -102,5 +105,6 @@ export function fieldGuide(playing, available) {
     <small aria-live="polite" id="call-name">${residentCaption(sample, 'greet')}</small>
     ${playing ? btn('target:' + key, icon('Orbit') + 'Préparer le rituel', 'primary') : ''}
     ${live ? btn('family:' + ids[0], icon('Network') + 'Voir la lignée', 'tool') : ''}
+    ${playing ? btn('mask-family:' + key, icon('Lock') + 'Masquer cette fiche', 'tool') : ''}
     <small>Le blason synthétise la signature de l’archétype. Les individus conservent leurs propres variantes.</small></section>`
 }

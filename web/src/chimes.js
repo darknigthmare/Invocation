@@ -9,7 +9,7 @@ export { shell } from './chime-book.js'
 
 export function conduct({ scene, dispatch, notify, request, origin }) {
   const rules = g.catalog.carillon
-  const active = g.catalog.creatures.filter((r) => g.active.includes(r.pack)).map((r) => r.id)
+  const active = g.catalog.creatures.filter((r) => g.available(r.id)).map((r) => r.id)
   active.sort((a, b) => g.byId[a].name.localeCompare(g.byId[b].name, 'fr'))
   const fromPower = request?.startsWith('ABL-')
   const projection = fromPower && lookup(rules, active, request)
@@ -20,7 +20,7 @@ export function conduct({ scene, dispatch, notify, request, origin }) {
       : (performers(g.state, g.visibleIds)[0] ?? null)
   const d = {
     uid,
-    family: 'INF-3',
+    family: active.includes('INF-3') ? 'INF-3' : active[0],
     study: 0,
     stage: 0,
     target: 1,
@@ -57,7 +57,7 @@ export function conduct({ scene, dispatch, notify, request, origin }) {
         stage: run.stage,
         ...(run.family ? { family: run.family, study: run.study } : {}),
       })
-    const hidden = !!run?.hidden
+    const hidden = !!run?.hidden || !active.length
     const actor = hidden
       ? null
       : d.uid
@@ -71,7 +71,7 @@ export function conduct({ scene, dispatch, notify, request, origin }) {
       body,
       end: actions,
       hint,
-    } = hidden ? masked() : run ? turnPage(d, run, entity) : setup(d, entity, active)
+    } = hidden ? masked(!!run) : run ? turnPage(d, run, entity) : setup(d, entity, active)
     sheet.innerHTML = body
     end.innerHTML = actions
     const live = run && !hidden

@@ -101,8 +101,7 @@ function placing(d, geo) {
 function crystal(plan, angle = plan.nodes[5][2] % 4) {
   if (plan.bowls[5]?.[0] !== 'MIN-002' || angle == null) return ''
   const { studies, schoolsById } = g.catalog.carillon
-  const prefix =
-    plan.mode === 'target' && g.active.includes(g.byId[plan.target]?.pack) ? schoolsById[plan.target] : null
+  const prefix = plan.mode === 'target' && g.available(plan.target) ? schoolsById[plan.target] : null
   const [a, p] = studies[angle]
   const names = prefix
     ? [a, p].map((n) => cap(g.byId[`ABL-${prefix}-${n}`].name)).join(' · ')
@@ -177,7 +176,7 @@ function linking(d, geo) {
 function choosing(p, geo) {
   const mode = p.mode,
     rig = g.catalog.rose.rigs[geo.sector]
-  const allowed = g.catalog.rigs.filter((row) => row.rig === rig && g.active.includes(row.pack))
+  const allowed = g.catalog.rigs.filter((row) => row.rig === rig && g.available(row.id))
   return (
     heading('Appel', species[rig]) +
     group(

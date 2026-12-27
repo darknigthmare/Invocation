@@ -14,7 +14,7 @@ from brewing import rewind_traits
 from estate import RELICS, clock
 from ingredient_profiles import profiles
 from knotwork import N, RIGS, ROSE, geometry, integer, require
-from packs import ROOT, active_families, manifest
+from packs import ROOT, manifest
 from power_profiles import STUDIES, profile
 from simulation import Genome
 
@@ -254,9 +254,9 @@ def suspended(world):
     r = world.rose["record"]
     target = world.entities[source].genome.family if source else r["plan"]["target"]
     if target is not None:
-        return target not in active_families(tuple(world.active_packs))
+        return target not in world.visible_families
     if len(r["beats"]) == 2:
-        return resolve(canonical(r))[0].family not in active_families(tuple(world.active_packs))
+        return resolve(canonical(r))[0].family not in world.visible_families
     return not set(r["packs"]) <= set(world.active_packs)
 
 
@@ -266,7 +266,7 @@ def arm(world, plan=None, source=None):
     if source is not None:
         require(type(source) is str and source in world.figures and plan is None)
         require(
-            world.entities[source].genome.family in active_families(tuple(world.active_packs)),
+            world.entities[source].genome.family in world.visible_families,
             "Unavailable archetype",
         )
         record = deepcopy(world.figures[source])
@@ -280,6 +280,7 @@ def arm(world, plan=None, source=None):
             "beats": [],
         }
     _, amounts = check_record(record, world.cycles)
+    require(record["plan"]["target"] not in world.masked_families, "Hidden rose")
     # Archived figures without a facet (including an old crystal) always
     # replay with their original interpretation, even after an update.
     if source is None and (angle := facet(record["plan"])) is not None:
@@ -320,7 +321,7 @@ def step(world, token, position, move):
     from world import Entity
 
     genome, body, temper = resolve(canonical(record))
-    require(genome.family in active_families(tuple(world.active_packs)), "Hidden rose")
+    require(genome.family in world.visible_families, "Hidden rose")
     uid = str(uuid4())
     world.entities[uid] = Entity(genome, anatomy=body.copy(), personality=temper)
     world.figures[uid] = record

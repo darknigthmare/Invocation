@@ -94,3 +94,33 @@ test('All 15 mascot portraits keep the harmless chibi manifestation even alongsi
   }
   assert.equal(count, 15)
 })
+
+test('Masking an individual card keeps the cell occupied without any preview, including CORE', () => {
+  const byId = Object.fromEntries(catalog.creatures.map((c) => [c.id, c]))
+  for (const { id } of catalog.creatures) {
+    const state = {
+      masked_families: [id],
+      habitats: {},
+      power: {},
+      breaches: {},
+      entities: { alpha: { habitat: 'physical', genome: { family: id } } },
+    }
+    const form = { ward: 'physical', folio: id }
+    const game = { catalog, rig, byId, active, state, form }
+    const { rows } = selection(catalog, active, rig, form, state.masked_families)
+    assert.equal(rows.length, 357)
+    assert.ok(!rows.some((r) => r.id === id))
+    keepPage(game)
+    assert.notEqual(form.folio, id)
+    const { current } = wards(game)
+    assert.ok(current.occupied)
+    assert.equal(current.uid, null)
+    assert.equal(current.resident, null)
+    state.masked_families = []
+    assert.equal(wards(game).current.uid, 'alpha')
+  }
+  const state = { masked_families: Object.keys(byId) }
+  const form = { ward: 'physical', folio: 'INF-3' }
+  keepPage({ catalog, rig, byId, active, state, form })
+  assert.equal(form.folio, '')
+})

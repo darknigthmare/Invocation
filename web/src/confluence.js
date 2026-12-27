@@ -1,6 +1,6 @@
 import './confluence.css'
 import { game as g, settings } from './game.js'
-import { encounter, invite } from './encounter.js'
+import { encounter, invite, demonstration } from './encounter.js'
 import { btn, ib, cap, icon } from './ui.js'
 import { sound, residentVoice, residentCaption } from './sound.js'
 
@@ -85,7 +85,7 @@ export function confluenceHud() {
          <div class="walk-row">
          ${!stop && !pause ? ib('walk-side', side === 1 ? 'Sun' : 'Moon', side === 1 ? 'Passer côté lune' : 'Passer côté soleil') : ''}
          ${pause ? call('practice', 'Répéter', 'Footprints', true) : call('next', buttons[stop], stop === 3 ? 'RotateCcw' : stop === 1 ? 'Heart' : 'ArrowRight', true, stop === 1 && !ready)}
-         ${!stop && !pause && (rehearsal || !preview) ? ib('walk-practice', preview ? 'Users' : 'Drama', preview ? 'Choisir les résidents' : 'Répéter avec deux échos') : ''}
+         ${!stop && !pause && demonstration(g.state) && (rehearsal || !preview) ? ib('walk-practice', preview ? 'Users' : 'Drama', preview ? 'Choisir les résidents' : 'Répéter avec deux échos') : ''}
          </div>
        </div>
        ${member(rows[1], 1, walk)}

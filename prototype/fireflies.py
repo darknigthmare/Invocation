@@ -26,7 +26,7 @@ def mascots():
 
 def reason(world, uid):
     e = world.entities.get(uid)
-    if not e or e.genome.family not in mascots() or "DLC08" not in world.active_packs:
+    if not e or e.genome.family not in mascots() or e.genome.family not in world.visible_families:
         return "Unavailable archetype"
     if (
         world.expedition is not None
@@ -98,17 +98,20 @@ def sweeping(world):
 
 
 def panel(world):
-    if "DLC08" not in world.active_packs:
+    enabled = mascots() & world.visible_families
+    if not enabled:
         return None
     ledger = world.basket or fresh()
     companions = {
         uid: reason(world, uid)
         for uid, e in world.entities.items()
-        if e.genome.family in mascots() and e.behavior != "departed"
+        if e.genome.family in enabled and e.behavior != "departed"
     }
     result = {"helpers": companions, "rest": rest(world, ledger), "clean": sweeping(world)}
     if ledger["outing"] is not None:
         uid = ledger["outing"]["uid"]
+        if world.entities[uid].genome.family not in enabled:
+            return None
         result.update(history(world, ledger), blocked=reason(world, uid))
     return result
 
@@ -140,7 +143,7 @@ def pending(world, serial, step, *, closing=False):
         and len(ledger["outing"]["path"]) == step,
         "Stale trail",
     )
-    require("DLC08" in world.active_packs, "Unavailable archetype")
+    require(world.entities[ledger["outing"]["uid"]].genome.family in world.visible_families, "Unavailable archetype")
     if not closing:
         error = reason(world, ledger["outing"]["uid"])
         require(not error, error)

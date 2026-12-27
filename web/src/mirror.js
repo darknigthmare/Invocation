@@ -23,10 +23,10 @@ function reception() {
   if (!ids.length)
     return (
       line('Un résident doit franchir le sas pour révéler son double.') +
-      (g.state.inventory['MIN-001']
+      (g.state.inventory['MIN-001'] && (g.available('INF-3') || g.available('SPE-1'))
         ? row(
-            action('first:INF-3', 'Diablotin', 'Flame', true),
-            action('first:SPE-1', 'Fantôme', 'Moon', true),
+            g.available('INF-3') ? action('first:INF-3', 'Diablotin', 'Flame', true) : '',
+            g.available('SPE-1') ? action('first:SPE-1', 'Fantôme', 'Moon', true) : '',
           ) + line('Invocation · 1 obsidienne spectrale')
         : linked('go:ritual', 'Cercle rituel', 'Orbit')) +
       (g.ids.length ? linked('mirror-packs', 'Packs', 'BookOpen') : '')

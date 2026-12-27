@@ -37,3 +37,24 @@ Gore+Cyber, Horny+Cyber adulte, Kawaii Horny+Cyber adulte, Chibi+Cyber, Chibi+Co
 Les 11 extensions du catalogue sont embarquées et facultatives. Les [six filtres du grimoire](systems/SAVE_AND_PACKS.md) se superposent au choix des packs. Aucun téléchargement ni achat n’est requis. Les ambiances et les listes ci-dessus définissent les intentions de la bible. Les gestes jouables actuellement sont ceux du soin, du jeu, du repos, du salut et des talismans. Aucun système de sexualité ou de violence graphique entre résidents n’est livré. Les mascottes conservent leurs appels et leurs effets Chibi même si tous les autres packs sont actifs. Les entrées de DLC11 sont des hommages originaux.
 
 Les quinze compagnons de DLC08 disposent du [Panier des lucioles](systems/FIREFLIES.md). Le bureau réunit une recherche par indices sur six objets, la collecte de cristaux, les semis et le nettoyage des cellules. La messagerie et la détection dans le reste du mobilier demeurent des intentions de la bible.
+
+### Sélections du conservateur
+
+Dans **Grimoire → Packs**, la rosace affiche les volumes retenus et le nombre de fiches consultables avant de changer de sélection. Le bouton d’application modifie la partie en cours. Les six préférences thématiques et les fiches masquées à la main restent prioritaires. Chaque sélection inclut le fonds CORE.
+
+| Sélection | Extensions demandées |
+| --- | --- |
+| Demeure seule | Aucune |
+| Horreur pure | 01, 03, 04 |
+| Grands abîmes | 06 |
+| Labyrinthe de chair | 01, 03, 04, 05 |
+| Réanimation | 01, 03, 09 |
+| Cour nocturne · adultes | 02, 05 |
+| Palais pastel · adultes | 07 |
+| Enfer mécanique | 05, 09 |
+| Collectionneur | 05, 06, 08, 09 |
+| Comédie infernale | 08, 10 |
+| Multivers | 06, 11 |
+| Chaos absolu · tous les packs | 01 à 11, thèmes adultes compris |
+
+La position **Sur mesure** correspond à une autre combinaison. Dans **Blasons**, masquer une fiche la retire pour toute sa famille, y compris dans le fonds permanent. **Packs** permet de la retrouver par son identifiant. La protection des mascottes suit chaque fiche, y compris en présence d’extensions adultes. Le [contrôle jouable](../web/collection_smoke.py) superpose les trois réglages et recharge la partie.

@@ -18,7 +18,10 @@ export function wards(game) {
     if (!room) return null
     const uid = occupants.get(room)
     const entity = s.entities[uid]
-    const enabled = entity && game.active.includes(game.byId[entity.genome.family]?.pack)
+    const enabled =
+      entity &&
+      game.active.includes(game.byId[entity.genome.family]?.pack) &&
+      !s.masked_families?.includes(entity.genome.family)
     const breach = Object.hasOwn(s.breaches, room) ? s.breaches[room] : null
     return {
       room,

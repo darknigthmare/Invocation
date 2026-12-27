@@ -207,6 +207,7 @@ export function problem(p, state, catalog) {
     !catalog.rigs.some(
       (row) =>
         row.id === p.target &&
+        !state.masked_families?.includes(row.id) &&
         row.rig === catalog.rose.rigs[geo.sector] &&
         (state.active_packs || state.enabled_packs).includes(row.pack),
     )

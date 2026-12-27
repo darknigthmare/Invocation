@@ -44,3 +44,11 @@ Ce réglage de présentation par partie ne protège pas le contenu d’un fichie
 **F2 → Exporter** inclut la position sur les passerelles, les gestes choisis à la Confluence et la piste du Panier des lucioles. La caisse posée et ses lots font partie du monde signé. La vue doit se trouver dans la salle ou sur sa moitié de pont. Chaque geste doit correspondre à un choix admis et les participants doivent être disponibles.
 
 Le [test HTTP](../../web/rooms_smoke.py) passe du premier profil à un second en 390 × 844 sur le même serveur. Il retrouve la caisse, la déballe, suit l’indice du Panier et complète le geste manquant du duo, sur trois fichiers indépendants. Une autre installation HTTP munie d’une clé différente refuse ces fichiers. Dans l’édition autonome, le [test des trois transferts](../../web/rooms_static_smoke.py) importe chaque fichier dans une autre origine et un autre profil. Il compare le monde entier et la position ou les gestes après chargement. Les deux éditions ont des formats distincts.
+
+## Masquer une fiche et changer de sélection
+
+Les [douze sélections](../CONTENT_PACKS.md) écrivent la liste habituelle des packs activés. Le jeu retrouve la sélection à partir des identifiants. Le champ facultatif `masked_families` est une liste triée, sans doublon, d’identifiants présents dans le catalogue complet. La partie la conserve lorsque son pack est coupé. Une partie antérieure sans ce champ conserve toutes ses fiches.
+
+La réservation d’un œuf, son échéance et l’avancement des instruments survivent à la suspension. Un œuf peut mûrir pendant celle-ci. Le nom de la famille disparaît des avis et il faut la rétablir pour éclore. On peut annuler une rosace suspendue et récupérer son dépôt. Les dossiers masqués restent soignables. Les signatures des sauvegardes protègent l’intégrité des données, qui restent lisibles.
+
+Les [tests de simulation](../../prototype/test_collections.py) couvrent les combinaisons et les interruptions. Le [test du grimoire](../../web/test_folio.js) croise les sélections et les 64 combinaisons thématiques et contrôle les 358 cartes masquées. Les essais Chromium comprennent une cellule occupée, un passage à tous les packs avec les thèmes adultes bloqués, la reprise des soins et la restitution de l’identité et du génome.
