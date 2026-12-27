@@ -61,7 +61,13 @@ Conservez le même profil, le même hôte et le même port pour retrouver vos pa
 Python sert les fichiers statiques. La simulation tourne dans le navigateur.
 Le jeu fonctionne sans compte et sans connexion après téléchargement.
 
-La résonance des salles · 0.16.0
+La relève des Veilleurs · 0.17.0
+
+  Première garde → Personnaliser une relève. Avec U, rejoignez Myr.
+  Lancez sa ronde et activez Éclat. Avancez d’une heure pour deux
+  failles, de deux heures pour trois. Revenez à la galerie, terminez
+  les sceaux et réclamez la prime. Ma garde indique vos objectifs.
+
 Au casque, comparez le son des pas dans le sanctuaire et la crypte.
 Dans Paramètres, changez la taille du texte et le contraste. La rubrique
 Souris, clavier et manette règle aussi la course par maintien ou bascule.

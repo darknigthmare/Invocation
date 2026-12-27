@@ -1,10 +1,14 @@
 # Abyssarium · Où en est la bible du jeu ?
 
-**Version web 0.16.0 · La résonance des salles.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
+**Version web 0.17.0 · La relève des Veilleurs.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
 
 [Consulter les pourcentages, leurs dénominateurs et les priorités de la prochaine livraison](AVANCEMENT.md).
 
-**À essayer dans cette version.** Au casque, marchez dans le sanctuaire puis la crypte. Changez de direction près du cercle. Dans le registre des paramètres, essayez la taille de texte **Très grand** et affectez une autre touche à **Interagir**. La première garde permet de comparer les trois morphologies retravaillées. [Le guide Unreal](../unreal/MANIFESTATION.md) sépare les sources de présentation des assets à créer et des tests à exécuter dans le moteur.
+[Suivre les vingt systèmes et les six chantiers techniques](CHANTIERS.md).
+
+**À essayer dans cette version.** Ouvrez la première garde et personnalisez une relève. Lancez une ronde avec Éclat pour isoler deux alertes ensemble. Rétablissez le courant puis terminez chaque sceau à la main.
+
+**À écouter.** Au casque, marchez dans le sanctuaire puis la crypte. Changez de direction près du cercle. Dans le registre des paramètres, essayez la taille de texte **Très grand** et affectez une autre touche à **Interagir**. La première garde permet de comparer les trois morphologies retravaillées. [Le guide Unreal](../unreal/MANIFESTATION.md) sépare les sources de présentation des assets à créer et des tests à exécuter dans le moteur.
 
 **Au sanctuaire.** Activez les sous-titres et le détail des besoins dans les paramètres. Lancez une invocation. Les quatre losanges suivent le son, le cercle et la croissance du modèle. Après le transfert, ouvrez les automates avec **B**. Choisissez un relais à une heure et coupez l’alimentation. Revenez dans le hall et vérifiez le délai sous l’alerte. Avancez d’une heure et consultez le registre.
 
@@ -44,21 +48,21 @@ Les seize repères du plan sont des accès rapides. Les stations du sanctuaire p
 | --- | --- | --- |
 | P0 · Manipulation | Balance, coffre, fiole inclinable et mélange de deux liquides à la roue. Les fioles entamées sont communes au Creuset et aux Marées. | Récupérer un récipient lâché en plein geste et éprouver les pertes sans duplication. |
 | P0 · Tracé | Trois sceaux, couronne à cinq étoiles et deux motifs libres. L’anneau et le huit tolèrent décalage, déformation et changement de sens. | Mesurer les erreurs de reconnaissance sur des dessins de joueurs et distinguer un troisième motif. |
-| P0 · Invocation | Affinités au cercle, couronne du dragon v6 et recette v7 de la raie. Mélange, brassage et signe influencent la naissance et le premier transfert. | Tester la transmission des caractères propres aux deux rituels lors d’un croisement. |
-| P0 · Créatures | Huit morphologies, cerbère, dragon, Ravisseur de voix et raie spectrale à membrane animée. Portrait, mémoire, noms et besoins. Banc de trois raies et papillons aux ailes articulées. | Vérifier intersections, appuis et transitions sur les tailles extrêmes et dans les bancs. |
+| P0 · Invocation | Affinités au cercle, couronne du dragon v6 et recette v7 de la raie. Mélange, brassage et signe influencent la naissance et le premier transfert. | Trois générations de bipèdes vérifiées. Étendre l’essai aux autres morphologies. |
+| P0 · Créatures | Huit morphologies, cerbère, dragon, Ravisseur de voix et raie spectrale à membrane animée. Portrait, mémoire, noms et besoins. Banc de trois raies, papillons articulés, repères héraldiques pour 358 fiches et appuis des marcheurs sur sol plat. | Vérifier intersections, appuis et transitions sur les tailles extrêmes et dans les bancs. |
 | P0 · Confinement | Cellules par morphologie, alimentation, climat, reconfinement, rappel et sas à quatre étapes. Le premier transfert d’une raie applique sa pollution une seule fois. | Ajuster les appuis et le passage des ailes sur les plus grands gabarits. |
 | P0 · Conservation | Sauvegarde automatique, trois manuelles, état précédent et transfert de parties autonomes. Reprise des enquêtes et du tracé libre à mi-geste après relâchement. | Tester une perte d’alimentation physique et un transfert entre appareils réels. |
-| P1 · Incidents surnaturels | Failles par cellule, avertissement de trois heures, choc unique, isolement manuel et sceau persistant. Identification d’une imitation par son signe et son pouls, rapport individuel conservé. | Lier les apparitions à l’historique des failles et aux témoins de chaque aile. |
-| Modes et récit | Départ classique ou première garde avec trois résidents, une lettre et trois objectifs. Le joueur conserve ses résidents après la relève. | Proposer les règles d’une partie personnalisée et tester différentes difficultés. |
+| P1 · Incidents surnaturels | Failles par cellule, avertissement de trois heures, choc unique, éclats de verre et impacts sonores, isolement manuel et sceau persistant. Identification d’une imitation par son signe et son pouls, rapport individuel conservé. | Lier les apparitions à l’historique des failles et aux témoins de chaque aile. |
+| Modes et récit | Départ classique ou première garde avec trois résidents, une lettre et trois objectifs. La relève ajoute huit départs combinant deux ou trois alertes, panne et réserve de cristaux. | Faire mesurer les écarts de difficulté lors de premières parties sans aide. |
 | P1 · Atelier et ressources | Marché, 384 ingrédients, 52 recettes, trois essences végétales et trois reliques. La roue brasse 100 ml de deux liquides en proportions réglables. | Donner un geste propre aux autres machines de l’atelier. |
 | P1 · Commandes et livraison | Cinq maisons marchandes, trois lots en parallèle, annulation, déballage et rangement au comptoir. | Regrouper plusieurs marchandises et laisser le joueur déplacer le colis jusqu’à la réserve. |
 | P1 · Incubation et nurserie | Un œuf astral et trois chrysalides en parallèle. Prisme partagé, besoins lumineux distincts et éclosion manuelle. | Évaluer les stratégies des joueurs face à deux espèces aux besoins opposés. |
-| P1 · Évolution | Mutation, hybridation, exploration des parents, ancêtres, enfants et échos. Comparaison 3D depuis une lignée. | Mesurer les transmissions, distinguer les traits acquis des traits hérités et dater les mutations. |
+| P1 · Évolution | Mutation, hybridation, exploration des parents, ancêtres, enfants et échos. Les nouveaux hybrides conservent le cycle et les parents compatibles par caractère. Le journal distingue les mutations par âge. | Étendre la mesure des 112 hybrides aux sept autres morphologies. |
 | P1 · Crypte | Une empreinte par résident, trois anneaux, projection et restauration d’un écho doté de sa propre mémoire. | Étudier des empreintes archivées après le départ d’un résident et leur conservation à long terme. |
 | P1 · Progression | Dix études, vingt contrats et six rangs. Le premier papillon rapporte 95 crédits. Le carnet révèle quatre pages. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
 | P1 · Architecture modulaire | Maquette à trois pièces, seize plans connectés, éclairage commun, orchidée et veine mobile. | Ajouter un quatrième module et éprouver les circulations avec plusieurs occupants. |
-| P2 · Assistants et défense | Myr franchit les ponts et isole une faille par heure. Sa ronde reprend après une coupure. | Laisser le joueur régler ses priorités et tester plusieurs assistants sur la même alerte. |
-| P2 · Automatisation | Seuils distincts par cellule pour le distributeur, le purificateur et le relais. Horloge commune et registre des 64 derniers événements. | Classer les pannes et les failles par urgence, puis laisser le joueur modifier les priorités de Myr. |
+| P2 · Assistants et défense | Myr suit les ordres du joueur. Éclat peut isoler une seconde faille distincte la même heure contre un cristal. | Vérifier les conflits de trajet avec un second assistant autonome. |
+| P2 · Automatisation | Seuils distincts par cellule pour le distributeur, le purificateur et le relais. Horloge commune, incidents classés par urgence, priorités de ronde et registre des 64 derniers événements. | Après les douze séries avec panne, confronter le relais automatique à des indisponibilités prolongées de l’aile. |
 | P2 · Exploration | Trois ambiances dimensionnelles, navigation sur les ponts, astrolabe, butin, retour et reprise de traversée. | Varier les chemins et les énigmes, puis vérifier chaque retour après interruption. |
 | Contenus et confort | Onze packs optionnels activables, désactivation réversible, réduction de mouvement, commandes tactiles, remappage, navigation à la manette standard, texte agrandi, contraste, résolution et particules adaptatives. | Fournir les variantes artistiques propres aux packs et les filtres par ressource. Tester manette, remappage et lisibilité avec des joueurs. |
 | P3 · Coopération facultative | Dialogue partagé sur un écran. J1 choisit un talisman et J2 interprète le besoin. Une paire compatible déclenche une seule opération. | Tester une ressource épuisable et une déconnexion entre les deux choix sur des appareils distincts. |
@@ -67,7 +71,7 @@ Les 358 archétypes du catalogue, dont 212 du noyau, partagent huit modèles de 
 
 ## Périmètre du bilan
 
-Les vingt systèmes suivis disposent chacun d’au moins un parcours jouable. Cette liste regroupe les priorités du prototype. La production des modèles individuels, les interactions libres, la personnalisation des parties, le jeu en réseau et la campagne complète restent à développer.
+Les vingt systèmes suivis disposent chacun d’au moins un parcours jouable. Cette liste regroupe les priorités du prototype. La production des modèles individuels, les interactions libres, la personnalisation au-delà des huit départs, le jeu en réseau et la campagne complète restent à développer.
 
 ## Qualité visuelle et validation
 

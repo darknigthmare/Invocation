@@ -1,4 +1,4 @@
-// Calibrated by ear for the game's metre-scale rooms. Tail lengths are
+// Designed for the game's metre-scale rooms. Tail lengths are
 // synthetic targets, not measurements of real architecture.
 // RT60 (s), first reflection (ms), wet gain, air detail (Hz), gust rate (Hz).
 const spaces = {
@@ -91,12 +91,81 @@ function move(node, key, xyz, now, first) {
 }
 const changed = (a, b) => !a || a.some((v, i) => Math.abs(v - b[i]) > 0.00001)
 
+// Geometric proxies for createHall(): two stone dividers at z=0 and the
+// six piers at the vault spring points. The cage faces an open gallery.
+// Taper the boundary of each pier so that grazing rays are only muffled.
+export function hallOcclusion(listener, source) {
+  const [x, y, z] = listener
+  const dx = source[0] - x,
+    dy = source[1] - y,
+    dz = source[2] - z
+  const length2 = dx * dx + dz * dz
+  if (length2 < 1e-8) return 0
+  if (z * source[2] < 0) {
+    const t = -z / dz
+    const cross = Math.abs(x + dx * t),
+      height = y + dy * t
+    if (cross >= 4.9 && cross <= 9.3 && height >= 0 && height <= 6) return 1
+  }
+  let coverage = 0
+  for (const px of [-4.79, 4.79]) {
+    for (const pz of [-6, 0, 6]) {
+      const t = ((px - x) * dx + (pz - z) * dz) / length2
+      if (t <= 0 || t >= 1 || y + t * dy < 0 || y + t * dy > 4.4) continue
+      const distance2 = (x + t * dx - px) ** 2 + (z + t * dz - pz) ** 2
+      coverage = Math.max(coverage, Math.min(1, (0.25 - distance2) / 0.19))
+    }
+  }
+  return coverage
+}
+
+// Occlusion happens after binaural positioning, before the room receives
+// the source. Stop scheduling once the listener and source have clear sight.
+function screenEmitter(ctx, panner, pose, origin, send) {
+  const filter = ctx.createBiquadFilter(),
+    level = ctx.createGain()
+  filter.type = 'lowpass'
+  filter.Q.value = -3
+  panner.connect(filter).connect(level)
+  send(level)
+  let amount
+  const open = Math.min(20000, ctx.sampleRate * 0.475)
+  function update(pose, source = origin) {
+    const next = hallOcclusion(pose, source)
+    if (amount === next) return
+    const cutoff = open * (820 / open) ** next
+    const gain = 1 - 0.69 * next
+    if (amount === undefined) {
+      filter.frequency.value = cutoff
+      level.gain.value = gain
+    } else {
+      filter.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.035)
+      level.gain.setTargetAtTime(gain, ctx.currentTime, 0.035)
+    }
+    amount = next
+  }
+  update(pose)
+  return {
+    update,
+    disconnect() {
+      filter.disconnect()
+      level.disconnect()
+    },
+  }
+}
+
 // One moving subject and at most three pinned emitters. All layers of a
 // gesture share one HRTF and the whole room shares one stereo convolution.
 export function createStage(ctx, effects) {
   const listener = ctx.listener
   const capable = !!(listener?.positionX && listener.forwardX && listener.upX && ctx.createPanner)
   const fixed = new Set()
+  const screens = new Map()
+  function disconnect(panner) {
+    panner?.disconnect()
+    screens.get(panner)?.disconnect()
+    screens.delete(panner)
+  }
   let enabled = true,
     pose,
     subject,
@@ -107,9 +176,9 @@ export function createStage(ctx, effects) {
   let profile = spaces.hall,
     next = 0
   function flush() {
-    tracking?.disconnect()
+    disconnect(tracking)
     tracking = null
-    for (const panner of fixed) panner.disconnect()
+    for (const panner of fixed) disconnect(panner)
     fixed.clear()
     response?.disconnect()
     wet?.disconnect()
@@ -134,6 +203,7 @@ export function createStage(ctx, effects) {
     next = now + 1 / 30
     const location = listenerPose(camera)
     if (!location) return
+    const moved = !pose || pose[0] !== location[0] || pose[1] !== location[1] || pose[2] !== location[2]
     if (changed(pose, location)) {
       move(listener, 'position', location, now, !pose)
       move(listener, 'forward', location.slice(3), now, !pose)
@@ -141,10 +211,13 @@ export function createStage(ctx, effects) {
       pose = location
     }
     const p = point(origin) ?? [0, 1.15, 0]
-    if (changed(subject, p)) {
+    const shifted = changed(subject, p)
+    if (shifted) {
       if (tracking) move(tracking, 'position', p, now, !subject)
       subject = p
     }
+    if (moved) for (const pin of fixed) screens.get(pin)?.update(pose)
+    if (moved || shifted) screens.get(tracking)?.update(pose, subject)
   }
   function send(input) {
     input.connect(effects)
@@ -168,7 +241,8 @@ export function createStage(ctx, effects) {
     p.rolloffFactor = 0.63
     p.maxDistance = 32
     move(p, 'position', position, ctx.currentTime, true)
-    send(p)
+    if (profile === spaces.hall) screens.set(p, screenEmitter(ctx, p, pose, position, send))
+    else send(p)
     return p
   }
   function route(origin) {
@@ -183,7 +257,7 @@ export function createStage(ctx, effects) {
     return tracking
   }
   function release(node) {
-    if (fixed.delete(node)) node.disconnect()
+    if (fixed.delete(node)) disconnect(node)
   }
   return { frame, route, release, flush, room, enable }
 }

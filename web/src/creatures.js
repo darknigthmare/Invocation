@@ -1,4 +1,8 @@
 import * as T from 'three'
+import { speciesMark } from './heraldry.js'
+import { paintMark, cornea, ruff } from './creature-surface.js'
+import { bindLeg, inhale } from './creature-motion.js'
+import { detailRig, registerBatch, registerPanel } from './creature-detail.js'
 import {
   contactMaterial,
   foldWing,
@@ -15,6 +19,8 @@ import { makeButterfly, butterflyColors } from './butterfly.js'
 import { makeManta, mantaColors } from './manta.js'
 import { dragonColors, makeDragon } from './dragon.js'
 import { markMembrane, subsurface } from './subsurface.js'
+
+export { detailCreatures } from './creature-detail.js'
 
 const { PI, sin, cos } = Math
 const sides = [-1, 1]
@@ -57,6 +63,7 @@ function panel(width, height, point) {
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(indices)
+  registerPanel(geo, width, height)
   geo.computeVertexNormals()
   return geo
 }
@@ -85,8 +92,11 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const hound = family === 'INF-4' && rig === 'quadruped'
   const shade = family === 'SPE-1' && spectral
   const guard = impGuard || hound || shade
+  const mark = speciesMark(family)
   const details = [],
-    paws = []
+    paws = [],
+    legs = new Map(),
+    torsos = new Map()
   const palette =
     (butterfly ? (butterflyColors[anatomy.palette] ?? butterflyColors.verdigris) : null) ??
     (manta ? (mantaColors[anatomy.palette] ?? mantaColors.verdigris) : null) ??
@@ -140,19 +150,20 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         `
       #include <color_fragment>
       vec2 st = vBumpMapUv;
-      #ifdef WATCH
+      #if defined(WATCH) || defined(SPECIES_INK)
         float lane = floor((st.x+.35)*.5);
         st.x -= lane*2.;
       #else
         const float lane = 0.;
       #endif
-      float webbing = step(1.5, st.y);
-      st.y -= 2. * webbing;
+      float fur=step(3.5,st.y);
+      float webbing = step(1.5, st.y) - fur;
+      st.y -= 2. * webbing + 4. * fur;
       float grain = texture2D(bumpMap,st).r * .34 + texture2D(bumpMap,st * .36).r * .43
         + texture2D(bumpMap,st * .11).r * .23;
       float veins = (1.0-smoothstep(.26,.39,grain)) * .23;
       ${guard ? watchAlbedo : 'diffuseColor.rgb *= (.36 + grain * .85 - veins);'}
-      if (lane < 1.5 && webbing < .5 && scaledSkin > .5 && (scaledSkin < 1.5 || st.x > 1.5)) {
+      if (lane < 1.5 && fur < .5 && webbing < .5 && scaledSkin > .5 && (scaledSkin < 1.5 || st.x > 1.5)) {
         vec2 scales = st*vec2(24.,14.);
         scales.x += .5*mod(floor(scales.y),2.);
         vec2 uvScale = fract(scales)-.5;
@@ -177,42 +188,19 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       #include <opaque_fragment>
     `,
       )
-    if (guard) paintSurface(shader)
+    if (guard || mark) paintSurface(shader)
+    if (mark) paintMark(shader, mark)
     subsurface(surface, shader, '.24 + .94 * (1.-st.y) + .75 * abs(2.*st.x-1.) + veins', 'webbing')
   }
   if (guard) surface.defines.WATCH = 1
+  if (mark) surface.defines.SPECIES_INK = 1
   const lit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide })
   // UV tile 2 of the emissive batch is reserved for corneas. A single
   // uniform drives the whole eye cluster, even on a six-eyed head.
   const irisState = { value: new T.Vector4() }
   lit.onBeforeCompile = (shader) => {
     shader.uniforms.irisState = irisState
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 eyeUV;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\neyeUV = uv;')
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 eyeUV; uniform vec4 irisState;')
-      .replace(
-        '#include <opaque_fragment>',
-        `
-      if (eyeUV.x > 1.5) {
-        vec2 st = (eyeUV - vec2(2.5, .5)) * 2.;
-        vec2 p = vec2(st.x, st.y * .48) - irisState.xy;
-        float radius = length(p);
-        float fibres = sin(27. * atan(p.y, p.x) + 2. * sin(radius*13.));
-        float aperture = 1. - smoothstep(.40, .49, radius);
-        float pupil = length(p * vec2(irisState.w, 1.));
-        float line = 1. - smoothstep(.0, .057, abs(radius - .383));
-        float spot = 1. - smoothstep(.047, .108, distance(p, vec2(-.156, .177)));
-        vec3 glow = outgoingLight * (.45 + aperture * (.73 + fibres * .16) + line);
-        glow += vec3(.56, .41, .18) * line;
-        glow *= smoothstep(.266, .341, pupil);
-        float lid = 1. - smoothstep(.87, 1., abs(st.y) + irisState.z);
-        outgoingLight = lid * (glow + 2.4 * spot);
-      }
-      #include <opaque_fragment>
-      `,
-      )
+    cornea(shader)
   }
   const gradient = falloff()
   const aura = new T.SpriteMaterial({
@@ -225,6 +213,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   })
   const group = new T.Group()
   group.name = 'Creature:' + rig
+  if (mark) group.userData.mark = mark
   const moves = []
   // Independent channels let a current gesture finish naturally when the
   // simulation switches behaviour (e.g. feeding straight after a patrol).
@@ -282,9 +271,17 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const body = joint(group)
   const batches = new Map()
   function bake(parent, geo, color, glow = false, lane = 0) {
-    if (guard && !glow) {
-      const tile =
-        lane || (color === brass ? goldLane : color === bone ? ivoryLane : color === plate ? plateLane : 0)
+    if ((guard || mark) && !glow) {
+      // A mechanical orb has a shell in place of hide. Reserve lane 5 for
+      // unpainted accents such as the dark eye socket and inside of a jaw.
+      const shell = rig === 'articulated_object' && color === plate
+      let tile = lane
+      if (!tile && color !== hide && !shell) {
+        if (color === brass) tile = goldLane
+        else if (color === bone) tile = ivoryLane
+        else if (color === plate) tile = plateLane
+        else if (mark) tile = 10
+      }
       const uv = geo.attributes.uv
       if (tile) for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + tile)
     }
@@ -573,6 +570,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       orb(g, black, 0, -0.065, 0.34, 0.058, 0.029, 0.034)
       if (hound)
         details.push(() => {
+          bake(g, ruff(false), hide)
           for (const s of sides) {
             // A pair of swept cheek ruffs behind each jaw and an inner ear.
             for (let j = 0; j < 4; j++) {
@@ -889,30 +887,22 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     const hip = joint(parent, x, 0.96, z)
     const g = joint(hip, -x, -0.96, -z)
     const diagonal = Math.sign(x) * (back ? -1 : 1)
-    moves.push(() => {
-      const lifted = Math.max(0, diagonal * sin(stride))
-      hip.position.y = 0.96 + 0.062 * lifted * pace
-      hip.rotation.z = 0.092 * diagonal * cos(stride) * pace
-      hip.position.z = z + 0.047 * diagonal * cos(stride) * pace
-    })
+    if (avian)
+      moves.push(() => {
+        const lifted = Math.max(0, diagonal * sin(stride))
+        hip.position.y = 0.96 + 0.062 * lifted * pace
+        hip.rotation.z = 0.092 * diagonal * cos(stride) * pace
+        hip.position.z = z + 0.047 * diagonal * cos(stride) * pace
+      })
     const s = Math.sign(x),
       toe = z + (back ? 0.062 : 0.16)
-    if (guard) {
-      const ground = new T.Vector3()
-      paws.push(ground)
-      moves.push(() => {
-        const angle = hip.rotation.z
-        const localX = 0.32 * x
-        // Paw centre after the pivot at the hip. Z stores lift above the sole.
-        ground.set(
-          x + localX * cos(angle) + 0.89 * sin(angle),
-          toe + 0.072 + hip.position.z - z,
-          Math.max(0, hip.position.y - 0.96 + localX * sin(angle) + 0.89 * (1 - cos(angle))),
-        )
-      })
-    }
     const knee = [x * 1.15, 0.632, z + (back ? 0.114 : 0.206)]
     const ankle = [x * 1.28, 0.294, z - (back ? 0.229 : 0.077)]
+    if (!avian) {
+      const contact = new T.Vector3()
+      paws.push(contact)
+      legs.set(g, { x, z, back, toe, knee, ankle, contact })
+    }
     orb(g, hide, x, 0.942, z, 0.138, 0.152, 0.147)
     sweep(
       g,
@@ -1036,6 +1026,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     for (const s of sides) foot(body, s * 0.194, 0, false)
     tail(-0.093)
     const chest = joint(body, 0, 1.01, 0)
+    if (!metallic) torsos.set(chest, false)
     orb(chest, plate, 0, 0, 0, 0.249, 0.19, 0.182)
     ring(chest, brass, 0, 0.023, 0, 0.215, 0.014, PI / 2)
     for (let i = -3; i <= 3; i++) {
@@ -1165,6 +1156,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   function cerberus() {
     tail(-0.581)
     const trunk = joint(body, 0, 1.074, 0)
+    if (!metallic) torsos.set(trunk, true)
     for (const s of sides) {
       for (let i = 0; i < 3; i++) {
         const y = -0.13 + i * 0.078
@@ -1188,6 +1180,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     }
     if (hound)
       details.push(() => {
+        bake(trunk, ruff(true), hide)
         for (const s of sides) {
           for (let j = 0; j < 6; j++) {
             const k = j * 0.055
@@ -1779,7 +1772,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   details.length = 0
   const shadow = new T.Mesh(
     new T.PlaneGeometry(3, 2.3),
-    guard
+    guard || paws.length
       ? contactMaterial(paws)
       : new T.MeshBasicMaterial({
           map: gradient,
@@ -1789,7 +1782,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         }),
   )
   shadow.rotation.x = -PI / 2
-  if (guard) {
+  if (guard || paws.length) {
     shadow.name = 'Ground contact'
     shadow.rotation.order = 'YXZ'
     shadow.renderOrder = 2
@@ -1802,9 +1795,18 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     for (const [i, geometries] of parts.entries()) {
       if (!geometries.length) continue
       const geometry = mergeGeometries(geometries)
+      registerBatch(geometry, geometries)
       const wing = impGuard && parent.name.startsWith('Wing:') && !i
       if (wing) foldWing(geometry)
-      const mesh = new T.Mesh(geometry, i ? lit : surface)
+      const chest = !i && torsos.has(parent)
+      if (chest) inhale(geometry, torsos.get(parent))
+      const leg = !i && legs.has(parent) ? bindLeg(geometry, surface, legs.get(parent)) : null
+      const mesh = leg?.mesh ?? new T.Mesh(geometry, i ? lit : surface)
+      if (leg) moves.push(() => leg.solve(body, stride, pace))
+      if (chest)
+        moves.push((t, breath, mood) => {
+          mesh.morphTargetInfluences[0] = T.MathUtils.clamp(0.42 + 0.33 * breath + 0.2 * mood, 0, 1)
+        })
       if (wing) {
         const side = Math.sign(parent.position.x)
         moves.push((t) => {
@@ -1829,6 +1831,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   }
   batches.clear()
   const size = T.MathUtils.clamp((anatomy.scale_percent ?? 100) / 100, 0.75, 1.5)
+  const resolution = detailRig(group, size)
   const hover =
     manta || avian || spectral || rig === 'amorphous' || (rig === 'articulated_object' && !anatomy.legs)
   const headHeight = rig === 'arachnid' || rig === 'amorphous' || rig === 'articulated_object' ? 1.16 : 1.72
@@ -1916,7 +1919,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     body.position.z += 0.088 * welcome - 0.155 * recoil
     shadow.position.x = body.position.x
     shadow.position.z = body.position.z
-    if (guard) {
+    if (guard || paws.length) {
       shadow.scale.setScalar(size)
       shadow.rotation.y = body.rotation.y
       shadow.material.uniforms.clearance.value = Math.max(0, body.position.y)
@@ -1932,9 +1935,12 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     userData: group.userData,
     resonance,
     update,
+    detail: resolution.detail,
     dispose() {
+      resolution.dispose()
       group.removeFromParent()
       group.traverse((o) => {
+        if (o.isSkinnedMesh) o.skeleton.dispose()
         if (o.isMesh) o.geometry.dispose()
       })
       mantle?.dispose()

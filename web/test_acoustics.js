@@ -1,7 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Group, Vector3 } from 'three'
-import { createStage, listenerPose, roomImpulse, roomProfile, airMotion } from './src/acoustics.js'
+import { voiceBank } from './src/resident-voice.js'
+import { residentCaption, impact, residentVoice } from './src/sound.js'
+import { strike, acceptsImpact } from './src/impacts.js'
+import {
+  hallOcclusion,
+  createStage,
+  listenerPose,
+  roomImpulse,
+  roomProfile,
+  airMotion,
+} from './src/acoustics.js'
 
 const rooms =
   'hall crypt garden gallery depot wing whisper crucible mirror tide dream void inferno frost'.split(' ')
@@ -171,4 +181,135 @@ test('Daylight and room material modulate one shared air texture without schedul
   assert.ok(filters[0].frequency.value < low)
   assert.equal(oscillators.length, 2)
   assert.ok(oscillators.every((n) => n.started && n.frequency.value > 0 && n.frequency.value < 1))
+})
+
+test('Stone dividers and piers obstruct sight in both directions. The open cage and nave stay clear', () => {
+  for (const sign of [-1, 1]) {
+    const wall = [6 * sign, 1.4, 3],
+      opposite = [8 * sign, 1, -3]
+    assert.equal(hallOcclusion(wall, opposite), 1)
+    assert.equal(hallOcclusion(opposite, wall), 1)
+    assert.equal(hallOcclusion([2 * sign, 1.4, 3], [3 * sign, 1, -3]), 0)
+    assert.equal(hallOcclusion([4.28 * sign, 1.65, -3], opposite), 0)
+    assert.equal(hallOcclusion([6 * sign, 6.1, 3], [6 * sign, 6.1, -3]), 0)
+    for (const z of [-6, 0, 6]) {
+      const along = (x) => hallOcclusion([x * sign, 2, z + 2], [x * sign, 1, z - 2])
+      assert.equal(along(4.79), 1)
+      assert.ok(along(4.39) > 0 && along(4.39) < 1)
+      assert.equal(along(4.15), 0)
+    }
+  }
+  assert.equal(hallOcclusion([0, 2, 0], [0, 2, 0]), 0)
+})
+
+test('Hall occlusion follows both fixed and moving sources, releases filters and stays out of the crypt', () => {
+  const { ctx, stage, camera, filters } = fixture()
+  camera.position.set(6, 1.4, 3)
+  stage.frame(camera, [6, 1.4, -3])
+  stage.route()
+  const pin = stage.route([8, 1.4, -3])
+  assert.deepEqual(
+    filters.map((f) => f.frequency.value),
+    [820, 820],
+  )
+  ctx.currentTime = 0.1
+  stage.frame(camera, [6, 1.4, 1])
+  assert.deepEqual(
+    filters.map((f) => f.frequency.value),
+    [11400, 820],
+  )
+  camera.position.set(6, 1.4, -2)
+  ctx.currentTime = 0.2
+  stage.frame(camera, [6, 1.4, 1])
+  assert.deepEqual(
+    filters.map((f) => f.frequency.value),
+    [820, 11400],
+  )
+  stage.release(pin)
+  assert.ok(filters[1].closed)
+  stage.flush()
+  assert.ok(filters.every((f) => f.closed))
+  stage.room('crypt')
+  stage.frame(camera, [6, 1.4, 1])
+  stage.route()
+  assert.equal(filters.length, 2)
+})
+
+const resident = (rig, seed = '13749291856482733645') => ({
+  genome: { rig, family: 'INF-3', seed, stability: 0.678 },
+  energy: 80,
+  stress: 5,
+  trust: 47,
+})
+test('Eight anatomies produce nine short, audible responses each, with silent endpoints and matching captions', () => {
+  const bank = voiceBank({ createBuffer: buffer })
+  const rigs = 'biped quadruped flying floating serpentine arachnid amorphous articulated_object'.split(' ')
+  const reactions = 'feed care play transfer alert hatch apparition greet rest'.split(' ')
+  const signatures = new Set(),
+    labels = new Set()
+  for (const rig of rigs)
+    for (const reaction of reactions) {
+      const entity = resident(rig)
+      const voice = bank(entity, reaction),
+        wave = voice.getChannelData(0)
+      assert.ok(voice.duration > 0.21 && voice.duration < 1.41)
+      assert.ok(Math.abs(wave[0]) < 1e-8 && Math.abs(wave.at(-1)) < 1e-8)
+      let power = 0,
+        peak = 0
+      for (const value of wave) {
+        power += value * value
+        peak = Math.max(peak, Math.abs(value))
+      }
+      assert.ok(peak <= 0.471 && Math.sqrt(power / wave.length) > 0.013)
+      signatures.add(wave.slice(941, 949).join(','))
+      labels.add(residentCaption(entity, reaction))
+    }
+  assert.equal(signatures.size, 72)
+  assert.equal(labels.size, 72)
+})
+
+test('A saved genome retains its timbre across reloads. Individual seed and live needs affect the call', () => {
+  const bank = voiceBank({ createBuffer: buffer }),
+    entity = resident('biped')
+  const original = bank(entity, 'play')
+  const restored = JSON.parse(JSON.stringify(entity))
+  assert.equal(bank(restored, 'play'), original)
+  const pcm = (e) => bank(e, 'play').getChannelData(0)
+  assert.deepEqual(voiceBank({ createBuffer: buffer })(restored, 'play').getChannelData(0), pcm(entity))
+  assert.notDeepEqual(pcm(entity), pcm(resident('biped', '13749291856482733646')))
+  for (const [key, value] of [
+    ['stress', 95],
+    ['energy', 0],
+    ['trust', 90],
+  ])
+    assert.notDeepEqual(pcm({ ...entity, [key]: value }), pcm(entity))
+  assert.deepEqual(entity, restored)
+  assert.equal(bank(null), null)
+  assert.equal(bank(resident('constructor')), null)
+  assert.equal(bank(entity, 'toString'), null)
+  assert.equal(residentCaption(entity, 'unknown'), '')
+  assert.equal(residentVoice(entity, 'alert'), false)
+  assert.equal(impact('wood'), false)
+})
+
+test('Six materials respond to the strength of the contact and bound their layers', () => {
+  const profiles = new Set()
+  for (const material of ['stone', 'glass', 'metal', 'wood', 'water', 'seal']) {
+    const layers = (strength) => {
+      const calls = []
+      const write = (...args) => calls.push(args)
+      strike(material, strength, write, write)
+      return calls
+    }
+    assert.ok(acceptsImpact(material, 1))
+    const hard = layers(1),
+      soft = layers(0.12)
+    assert.ok(hard.length <= 6 && hard.every((layer) => layer.every(Number.isFinite)))
+    assert.ok(soft.every((layer, i) => layer[4] < hard[i][4]))
+    assert.deepEqual(hard, layers(100))
+    profiles.add(JSON.stringify(hard))
+  }
+  assert.equal(profiles.size, 6)
+  assert.ok(!acceptsImpact('constructor', 1))
+  assert.ok(!acceptsImpact('metal', NaN) && !acceptsImpact('glass', 0))
 })

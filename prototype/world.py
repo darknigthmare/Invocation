@@ -12,7 +12,7 @@ import dream as dreams
 import bonds
 import mirror as doubles
 from packs import active_families
-from wing import ROOMS, WING, adjacent, new_scout, new_wing, patrol_step, relocate, valid_wing, yield_quantity
+from wing import PRIORITIES, ROOMS, WING, adjacent, new_scout, new_wing, patrol_step, relocate, valid_wing, yield_quantity
 from estate import (
     BREACH, CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
     breach_target, egg_schedule, enchant, ingredient_names, market_offers, seal_target, validate_threshold,
@@ -202,6 +202,8 @@ class World:
     mirror: dict | None = None
     reports: dict = field(default_factory=dict)
     dream: dict = field(default_factory=dreams.empty)
+    transmissions: dict = field(default_factory=dict)
+    relief: dict | None = None
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -297,6 +299,35 @@ class World:
             status = "Ronde de Myr suspendue."
         self._record("wing_patrol", f"Aile de verre · {status}", enabled=enabled)
 
+    def wing_orders(self, priority, support):
+        scout = self._in_wing()["scout"]
+        if type(priority) is not str or priority not in PRIORITIES or type(support) is not bool:
+            raise ValueError("Invalid patrol setting")
+        if (scout.get("priority", "deadline"), scout.get("support", False)) == (priority, support):
+            return
+        scout.update(priority=priority, support=support)
+        extra = "Éclat en renfort." if support else "Ronde en solitaire."
+        self._record("wing_orders", f"Myr · {PRIORITIES[priority]}. {extra}", priority=priority, support=support)
+
+    def patrol_queue(self, start):
+        """One queue for the player's preview and the actual start of the hour."""
+        priority = self.wing["scout"].get("priority", "deadline")
+        occupants = {e.habitat: e for e in self.entities.values() if not e.escaped}
+
+        def rank(room):
+            deadline = self.breaches[room]["deadline"]
+            e = occupants.get(room)
+            bias = 0
+            if priority == "frail":
+                bias = (e.energy - e.stress - e.contamination) if e else 101
+            elif priority == "outage":
+                bias = int(self.power[room])
+            # An imminent opening always beats a more distant warning.
+            return deadline > start + 1, bias, deadline, room
+
+        return sorted((room for room, b in self.breaches.items()
+                       if b["isolated"] is None and b["deadline"] > start), key=rank)
+
     def _advance_patrol(self):
         scout = self.wing["scout"]
         if not (scout["enabled"] and self.wing["power"]):
@@ -304,16 +335,21 @@ class World:
         # Respond to the most urgent warning at the start of this hour. Even
         # the last hour before the pulse counts. Report the rescue at tick end.
         start = self.cycles - 1
-        alerts = ((b["deadline"], room) for room, b in self.breaches.items()
-                  if b["isolated"] is None and b["deadline"] > start)
-        alert = min(alerts, default=None)
-        if alert is None:
+        queue = self.patrol_queue(start)
+        if not queue:
             patrol_step(self.wing)
             return
-        _, habitat = alert
+        habitat = queue[0]
         self.breaches[habitat]["isolated"] = start
         scout["rescues"] += 1
         self._record("wing_rescue", "Myr a isolé la faille à distance. Composez le sceau.", habitat=habitat)
+        if len(queue) > 1 and scout.get("support") and self.inventory.get("MIN-002", 0) >= 1:
+            # One projection, a distinct target, payment only on intervention.
+            second = queue[1]
+            self.breaches[second]["isolated"] = start
+            self.inventory["MIN-002"] -= 1
+            scout["assists"] = scout.get("assists", 0) + 1
+            self._record("wing_assist", "Éclat a isolé la seconde faille. Un cristal consommé.", habitat=second)
 
     def wing_seed(self):
         wing = self._in_wing("store")
@@ -805,6 +841,14 @@ class World:
         uid = str(uuid4())
         child = Entity(genome,anatomy=anatomy,personality=rng.choice([e.personality for e in donors]),parents=ids)
         self.entities[uid] = child
+        # Freeze the matching donor set before later mutations. Equal values
+        # are attributed to both, never guessed from the random draw order.
+        self.transmissions[uid] = {
+            "cycle": self.cycles,
+            "traits": {trait: sum(1 << i for i, donor in enumerate(donors)
+                                  if donor.anatomy.get(trait) == value)
+                       for trait, value in anatomy.items()},
+        }
         self.inventory["LIQ-003"] -= 2
         for e in donors:
             e.energy -= 20
@@ -922,6 +966,8 @@ class World:
         if breach["progress"] < len(breach["target"]):
             return "correct"
         del self.breaches[habitat]
+        if self.relief and habitat in self.relief["pending"]:
+            self.relief["pending"].remove(habitat)
         self.sealed += 1
         self._record("breach_sealed", "Faille scellée. Les trois symboles sont alignés.", habitat=habitat)
         return "sealed"
@@ -1333,8 +1379,59 @@ class World:
         entity.stress = max(0,entity.stress-10)
         entity.memory = (entity.memory + ["care_received"])[-32:]
 
+    def _check_relief(self):
+        if self.scenario != "relief":
+            if self.relief is not None:
+                raise ValueError("Unexpected watch orders")
+            return
+        orders = self.relief
+        if (type(orders) is not dict or orders.keys() != {"count", "outage", "scarce", "pending"}
+                or type(orders["count"]) is not int or orders["count"] not in (2, 3)
+                or type(orders["outage"]) is not bool or type(orders["scarce"]) is not bool
+                or type(orders["pending"]) is not list):
+            raise ValueError("Invalid watch orders")
+        original = ["spectral", "physical", "Enclos des braises"][:orders["count"]]
+        pending = orders["pending"]
+        if (pending != [k for k in original if k in pending] or not set(original) <= self.habitats.keys()
+                or len(pending) + self.sealed < len(original)
+                or any(room not in self.breaches or self.breaches[room]["started"] != 0 for room in pending)):
+            raise ValueError("Invalid watch objectives")
+
+    def _check_transmissions(self):
+        if type(self.transmissions) is not dict or not self.transmissions.keys() <= self.entities.keys():
+            raise ValueError("Invalid inheritance record")
+        for uid, record in self.transmissions.items():
+            child = self.entities[uid]
+            if (len(child.parents) != 2 or len(set(child.parents)) != 2
+                    or any(p not in self.entities or p == uid for p in child.parents)
+                    or type(record) is not dict or record.keys() != {"cycle", "traits"}
+                    or type(record["cycle"]) is not int or not 0 <= record["cycle"] <= self.cycles
+                    or type(record["traits"]) is not dict
+                    or record["traits"].keys() != MODULES[child.genome.rig].keys()
+                    or any(type(mask) is not int or mask not in (1, 2, 3) for mask in record["traits"].values())):
+                raise ValueError("Invalid inheritance record")
+            # A recorded contribution must be possible in that parent's history.
+            original = child.anatomy.copy()
+            for change in reversed(child.mutations):
+                original[change["trait"]] = change["before"]
+            for i, parent in enumerate(child.parents):
+                donor = self.entities[parent]
+                if donor.genome.rig != child.genome.rig:
+                    raise ValueError("Invalid inheritance record")
+                history = {(m["trait"], m["before"]) for m in donor.mutations}
+                for trait, mask in record["traits"].items():
+                    if mask & (1 << i) and donor.anatomy.get(trait) != original[trait] and (trait, original[trait]) not in history:
+                        raise ValueError("Invalid inheritance record")
+
     def dump(self):
-        return json.dumps(asdict(self),sort_keys=True)
+        data = asdict(self)
+        # Old portable saves use exact canonical JSON. Absence of the ledger
+        # conveys unknown origin, including for previously born hybrids.
+        if self.relief is None:
+            del data["relief"]
+        if not data["transmissions"]:
+            del data["transmissions"]
+        return json.dumps(data, sort_keys=True)
 
     @classmethod
     def load(cls,payload):
@@ -1354,6 +1451,8 @@ class World:
         if isinstance(d.get("wing"), dict) and "scout" not in d["wing"]:
             d["wing"]["scout"] = new_scout()
         world = cls(**d)
+        world._check_transmissions()
+        world._check_relief()
         for units in world.devices.values():
             for device, unit in units.items():
                 if "threshold" in unit:

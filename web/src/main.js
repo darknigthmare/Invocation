@@ -46,7 +46,8 @@ import './access.css'
 import { applyReading, controlsPanel, walkKeys } from './access.js'
 import { connectControls } from './gamepad.js'
 import { logical, normalizeBindings, rebind } from './controls.js'
-import { sound, volume, quietAudio } from './sound.js'
+import { folio } from './field-guide.js'
+import { impact, residentVoice, sound, volume, quietAudio } from './sound.js'
 import { pages, titles, other, preferences } from './pages.js'
 
 const title = $('#title'),
@@ -443,7 +444,7 @@ async function initGame() {
     label.textContent = 'Ouverture du sanctuaire'
   }
 }
-async function start(slot, scenario = 'classic') {
+async function start(slot, scenario = 'classic', rules = {}) {
   $('#loading').hidden = false
   try {
     await initGame()
@@ -469,7 +470,7 @@ async function start(slot, scenario = 'classic') {
       }
     }
     duet.reset()
-    await g.act(slot ? 'load' : 'new', slot ? {} : { scenario }, slot)
+    await g.act(slot ? 'load' : 'new', slot ? {} : { ...rules, scenario }, slot)
     title.hidden = true
     play.hidden = false
     playing = true
@@ -518,6 +519,7 @@ function put(id, n) {
 async function act(action, args, message) {
   const before = g.escaping
   const rescues = g.state.wing.scout.rescues
+  const assists = g.state.wing.scout.assists || 0
   const flower = g.state.wing.growth
   const readyWings = readyDreams(g.state)
   const eggReady = g.state.egg?.ready
@@ -532,15 +534,23 @@ async function act(action, args, message) {
   if (!g.state.expedition) scene.showCreature()
   if (!g.held) scene.offering.drop()
   if (g.escaping && before !== g.escaping) {
-    cue('escape')
+    cue('escape', 0, g.visibleIds.includes(g.escaping) ? g.state.entities[g.escaping] : null, 'alert')
     notify('Évasion ! Rétablissez le courant puis reconfinez le spécimen.')
   } else if (g.unsaved) notify('Espace de sauvegarde insuffisant.')
   else if (opening.some(([room]) => g.state.breaches[room]?.phase === 'open')) {
     notify('Faille ouverte · 0 pour rejoindre la galerie')
-    cue('warning')
+    const room = opening.find(([id]) => g.state.breaches[id]?.phase === 'open')[0]
+    const speaker = g.visibleIds.find((uid) => g.state.entities[uid].habitat === room)
+    cue('warning', 0, g.state.entities[speaker], 'alert')
+    impact('glass', 0.85)
   } else if (g.state.wing.scout.rescues > rescues) {
-    const n = g.state.wing.scout.rescues - rescues
-    notify('Myr · ' + (n === 1 ? 'Une faille isolée' : n + ' failles isolées') + ' · 0 pour sceller')
+    const extra = (g.state.wing.scout.assists || 0) - assists
+    const n = g.state.wing.scout.rescues - rescues + extra
+    notify(
+      (extra ? 'Myr et Éclat · ' : 'Myr · ') +
+        (n === 1 ? 'Une faille isolée' : n + ' failles isolées') +
+        ' · 0 pour sceller',
+    )
     sound('latch')
   } else if (parcels < g.state.orders.filter((o) => o.ready).length) {
     notify('Livraison au comptoir · 9 pour rejoindre le coffre')
@@ -861,9 +871,29 @@ async function handle(command) {
     case 'salon-power':
       await act('set_power', { habitat: g.entity.habitat, enabled: true }, 'Courant rétabli')
       break
+    case 'priority':
+    case 'support': {
+      const current = s.wing.scout
+      await act(
+        'wing_orders',
+        {
+          priority: key === 'priority' ? id : current.priority || 'deadline',
+          support: key === 'support' ? !current.support : !!current.support,
+        },
+        'Ordres de garde enregistrés',
+      )
+      break
+    }
     case 'patrol':
       await act('wing_patrol', { enabled: !s.wing.scout.enabled })
       sound('latch')
+      break
+    case 'relief':
+      await start(null, 'relief', {
+        count: Number($('#relief-count').value),
+        outage: $('#relief-outage').checked,
+        scarce: $('#relief-scarce').checked,
+      })
       break
     case 'watch':
       await start(null, 'watch')
@@ -1028,7 +1058,10 @@ async function handle(command) {
       if (g.held) scene.offering.rotate()
       break
     case 'drop':
-      if (g.held) carry(null)
+      if (g.held) {
+        carry(null)
+        impact('glass', 0.24)
+      }
       break
     case 'trace':
       beginTrace()
@@ -1406,7 +1439,18 @@ async function handle(command) {
     case 'pack':
       await act('set_pack', { pack: id, enabled: !g.active.includes(id) }, 'Catalogue mis à jour.')
       break
+    case 'folio':
+      f.folio = id
+      draw(true)
+      break
+    case 'hear-resident': {
+      const { sample } = folio()
+      const heard = residentVoice(sample, 'greet', [0, 1.3, 0])
+      if (!heard) notify('Vérifiez le volume et les effets sonores dans les paramètres.')
+      break
+    }
     case 'target':
+      if (!playing || !g.active.includes(g.byId[id]?.pack)) break
       f.archetype = id
       g.record('auto')
       go('ritual')
@@ -1686,6 +1730,7 @@ setInterval(async () => {
     document.hidden ||
     busy ||
     g.pending ||
+    (g.state.relief && g.state.cycles === 0 && !g.state.wing.scout.enabled) ||
     ++time < 12
   )
     return

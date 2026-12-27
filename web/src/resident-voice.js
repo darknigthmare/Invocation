@@ -1,0 +1,163 @@
+// Short, nonverbal vocalisations. Identity comes from the saved genome alone.
+// Pitch, two vocal-tract resonances (Hz), breath fraction, flutter (Hz),
+// articulation depth and duration. No pitches or samples from recordings.
+const throats = {
+  biped: ['Glapissement', 254, 925, 2220, 0.4, 16, 0.41, 0.61],
+  quadruped: ['Grondement', 82, 322, 1085, 0.58, 31, 0.72, 0.89],
+  flying: ['Pépiement', 723, 1810, 3680, 0.15, 8, 0.83, 0.58],
+  floating: ['Soupir', 192, 498, 1560, 0.91, 4, 0.15, 1.03],
+  serpentine: ['Sifflement', 352, 1850, 4260, 0.98, 22, 0.13, 0.82],
+  arachnid: ['Crissement', 473, 1510, 3380, 0.74, 34, 0.98, 0.63],
+  amorphous: ['Gargouillis', 125, 342, 949, 0.44, 9, 0.91, 0.83],
+  articulated_object: ['Cliquetis', 308, 1237, 3350, 0.89, 14, 1, 0.74],
+}
+
+// Start, apex and end pitch relative to the individual. Last three values
+// control the count of exhalations, duration and vocal effort.
+const responses = {
+  apparition: ['ample', 0.77, 1.34, 0.68, 1, 1.08, 1],
+  greet: ['montant', 0.86, 1.12, 1.33, 1, 0.81, 0.73],
+  feed: ['satisfait', 1.05, 0.95, 0.57, 2, 0.91, 0.77],
+  play: ['enjoué', 0.85, 1.56, 1.17, 3, 0.98, 0.86],
+  care: ['apaisé', 1.18, 1.03, 0.69, 1, 1, 0.65],
+  rest: ['assoupi', 0.89, 0.72, 0.51, 1, 1.14, 0.52],
+  transfer: ['bref', 0.78, 1.19, 0.82, 1, 0.57, 0.68],
+  alert: ['d’alerte', 1.12, 1.66, 0.79, 2, 0.83, 1],
+  hatch: ['naissant', 1.31, 1.51, 0.94, 2, 0.68, 0.83],
+}
+
+export function residentCaption(entity, reaction = 'greet') {
+  const rig = entity?.genome?.rig
+  if (!Object.hasOwn(throats, rig) || !Object.hasOwn(responses, reaction)) return ''
+  return throats[rig][0] + ' ' + responses[reaction][0]
+}
+
+const unit = (value, fallback) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback)
+const tau = 2 * Math.PI
+const rate = 24000
+
+// Two periods include a quiet subharmonic. Interpolate through the table
+// so the audio loop does not need several trigonometric calls per sample.
+const glottis = Float32Array.from({ length: 4096 }, (_, i) => {
+  const t = (tau * i) / 2048
+  return Math.sin(t + Math.sin(t) * 0.86) + 0.37 * Math.sin(t * 0.5)
+})
+
+// Damped formant. Recompute the centre frequency every 2 ms as the mouth opens.
+function formant(width) {
+  const r = Math.exp((-Math.PI * width) / rate)
+  let a,
+    gain,
+    y = 0,
+    last = 0
+  return {
+    tune(hz) {
+      const w = (tau * hz) / rate
+      a = 2 * r * Math.cos(w)
+      gain = (1 - r) * Math.sin(w)
+    },
+    tick(x) {
+      const next = a * y - r * r * last + gain * x
+      last = y
+      y = next
+      return y
+    },
+  }
+}
+
+function synthesize(ctx, genome, reaction, stress, energy, trust) {
+  const [, pitch, low, high, air, flutter, depth, length] = throats[genome.rig]
+  const [, start, apex, end, count, duration, effort] = responses[reaction]
+  let seed = 2171
+  for (const c of genome.family + '/' + genome.seed) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619)
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+  const register = pitch * (0.82 + 0.36 * random()) * (1 + 0.23 * stress)
+  const size = 0.89 + 0.23 * random()
+  const speed = flutter * (0.9 + 0.23 * random())
+  const tremor = 0.012 + (1 - unit(genome.stability, 0.8)) * 0.061 + stress * 0.058
+  const seconds = duration * length * (0.92 + 0.16 * random()) * (1.09 - 0.16 * energy)
+  const buffer = ctx.createBuffer(1, Math.ceil(seconds * rate), rate)
+  const samples = buffer.getChannelData(0)
+  const mechanical = genome.rig === 'articulated_object'
+  const first = formant(mechanical ? 55 : 165),
+    second = formant(mechanical ? 76 : 350)
+  const growl = genome.rig === 'quadruped'
+  const fluttering = genome.rig === 'flying'
+  let phase = 0,
+    peak = 0,
+    power = 0,
+    envelope = 0,
+    rasp = 0
+  // Slow values are shared by at most 48 samples. Interpolate amplitude
+  // between control points, keeping both ends of the buffer exactly silent.
+  for (let i = 1; i < samples.length; i += 48) {
+    const stop = Math.min(i + 48, samples.length)
+    const t = (stop - 1) / rate
+    const u = ((stop - 1) / (samples.length - 1)) * count
+    const x = u - Math.floor(u)
+    const mouth = Math.sin(Math.PI * x)
+    // Breath at both ends, a pitched core and a rough, less regular throat
+    // under strain. The first pulse of an exhalation is the strongest.
+    rasp += (random() - 0.5 - rasp) * 0.37
+    const flutterWave = Math.sin(tau * speed * t + 0.71 * Math.sin(22 * t))
+    const voiced = mouth * (1 - air)
+    const breath = 1 - voiced * 0.91
+    const shake = rasp * ((growl ? 0.77 : 0.16) + 0.25 * stress)
+    const lift = fluttering ? 0.28 * Math.sin(13 * x) : 0
+    first.tune(low * size * (mechanical ? 1 : 0.77 + mouth * 0.35))
+    second.tune(high * size * (mechanical ? 1 : 1.04 - mouth * 0.17))
+    const contour = shake + lift + start + (end - start) * x + (apex - (start + end) / 2) * mouth
+    const pitchBend =
+      genome.rig === 'amorphous'
+        ? 0.49 * flutterWave
+        : mechanical
+          ? 0
+          : tremor * flutterWave + 0.024 * Math.sin(37 * t)
+    const step = ((register * 2048) / rate) * (contour + pitchBend) * (1 - 0.064 * Math.floor(u))
+    const gate = 1 - depth * (0.5 + 0.5 * flutterWave)
+    const target = Math.sqrt(mouth) * (mechanical ? gate ** 5 : gate) * (1 - 0.52 * x) * (1 + rasp * 0.78)
+    const slope = (target - envelope) / (stop - i)
+    for (let j = i; j < stop; j++) {
+      phase += step
+      const k = Math.floor(phase)
+      const pulse = glottis[k & 4095] * (1 - phase + k) + glottis[(k + 1) & 4095] * (phase - k)
+      const grain = random() * 2 - 1
+      const excitation = breath * grain + voiced * (pulse + 0.61 * grain * pulse)
+      const color = first.tick(excitation) * 3.7 + second.tick(excitation) * 2.4
+      const tone = mechanical ? 0.16 * Math.sin((3.47 * tau * phase) / 2048) : 0.34 * voiced * pulse
+      envelope += slope
+      const sample = envelope * (color + tone)
+      peak = Math.max(peak, Math.abs(sample))
+      power += sample * sample
+      samples[j] = sample
+    }
+    envelope = target
+  }
+  samples[samples.length - 1] = 0
+  // Match breath and pitched calls while preserving the player's mix and
+  // effort. Keep sharp onsets under the effects bus headroom.
+  const level = effort * (0.73 + 0.2 * energy + 0.1 * trust)
+  const gain = level * Math.min(0.47 / peak, 0.108 / Math.sqrt(power / samples.length))
+  for (let i = 0; i < samples.length; i++) samples[i] *= gain
+  return buffer
+}
+
+// At most eight mono buffers, independent of how many residents exist.
+// Repeated actions share the same articulation until the state changes.
+export function voiceBank(ctx) {
+  const cache = new Map()
+  return (entity, reaction = 'greet') => {
+    if (!residentCaption(entity, reaction)) return null
+    const { genome } = entity
+    const state = [unit(entity.stress / 100, 0), unit(entity.energy / 100, 1), unit(entity.trust / 100, 0.5)]
+    const key = [genome.rig, genome.family, genome.seed, genome.stability, reaction, ...state].join('/')
+    if (!cache.has(key)) {
+      if (cache.size === 8) cache.delete(cache.keys().next().value)
+      cache.set(key, synthesize(ctx, genome, reaction, ...state))
+    }
+    return cache.get(key)
+  }
+}

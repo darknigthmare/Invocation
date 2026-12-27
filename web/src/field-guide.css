@@ -1,0 +1,55 @@
+.folio-card {
+  background:
+    radial-gradient(ellipse at 50% 40%, #203039c7, transparent 68%),
+    linear-gradient(100deg, #080e14, #131821 50%, #080e14);
+  border: 1px solid #9879508c;
+  box-shadow:
+    inset 0 0 0 5px #090f17,
+    inset 0 0 0 6px #9d7c474a;
+  padding: 18px 20px;
+  margin-top: 12px;
+  text-align: center;
+}
+.folio-top,
+.folio-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.folio-top {
+  font:
+    600 12px Cinzel,
+    serif;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+.folio .house-emblem {
+  display: block;
+  width: min(180px, 55%);
+  height: auto;
+  margin: 6px auto;
+  filter: drop-shadow(0 0 10px currentColor);
+}
+#panel .folio-card h3 {
+  margin: 3px 0;
+  font:
+    600 clamp(18px, 2.4vw, 27px) / 1.28 Cinzel,
+    serif;
+  text-transform: none;
+  letter-spacing: 0.03em;
+  color: var(--paper);
+}
+#panel .folio-card p {
+  margin: 6px 0 10px;
+}
+.folio-switch small {
+  flex: 1;
+}
+#call-name {
+  display: block;
+  color: var(--gold);
+  text-align: center;
+  margin: 8px;
+}

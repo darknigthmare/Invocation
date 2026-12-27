@@ -55,3 +55,14 @@ Les six touches de la rangée numérique correspondent à Lune, Soleil, Étoile,
 Les vitrages sont des volumes d’observation. Les résidents de grande taille sont adaptés à l’espace de présentation. Le comparateur du grimoire reste le bon outil pour examiner leurs tailles relatives. Le transfert direct change immédiatement le lieu de résidence. Le [Sas des doubles](MIRROR.md) propose un autre itinéraire en quatre étapes avec diagnostic. Les déplacements libres dans la cellule restent à produire.
 
 Les incidents sont provoqués par le joueur ou initialisés au départ de la garde. La prochaine enquête proposée relierait les traces d’une faille aux témoignages des résidents voisins. Le mode personnalisé, les difficultés multiples et une campagne narrative restent à concevoir.
+
+
+## La relève des Veilleurs · 0.17.0
+
+Dans **La première garde → Personnaliser une relève**, combiner deux ou trois alertes, la panne spectrale facultative et une réserve de un ou trois cristaux. L’horloge automatique attend l’activation de la ronde ou une première avance manuelle. **Ma garde** indique la prochaine action. Depuis l’aile de verre, ordonner la ronde de [Myr et Éclat](WING.md). Une heure suffit pour isoler deux alertes. Avancer encore une heure pour la troisième. Rétablir le courant au plus tard avant la troisième heure de panne pour éviter une fuite.
+
+La feuille de garde demande une intervention conjointe, le scellement de chaque faille initiale et le versement unique de la prime. Si deux avertissements ne sont plus disponibles pour Éclat, refermer les failles ouvertes et provoquer deux nouvelles alertes simultanées. Le registre conserve les sceaux initiaux déjà terminés. La prime est celle du contrat Veilleur des seuils. Le rapport affiche le résultat à 470 crédits si le joueur n’a fait aucun autre achat ou gain.
+
+Le choc fragmente la vitre en 96 triangles. Le premier signe répare le bas, les deux suivants ramènent le milieu et le haut. Un mauvais signe réinitialise la séquence. Le mouvement réduit montre directement l’état acquis. Au chargement, l’état de la cellule et le nombre de signes réussis suffisent à restaurer la vitre sans rejouer le choc.
+
+Contrôler le [parcours de relève](../../web/relief_smoke.py) et la [reprise d’une vitre endommagée](../../web/glass_smoke.py).

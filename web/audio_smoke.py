@@ -17,7 +17,7 @@ def serve(route):
     path = urlparse(route.request.url).path
     if path == "/":
         return route.fulfill(body="<title>Audio</title>", content_type="text/html")
-    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js"):
+    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js", "/src/resident-voice.js", "/src/impacts.js"):
         return route.fulfill(path=ROOT / path[1:], content_type="application/javascript")
     return route.abort()
 
@@ -25,7 +25,8 @@ def serve(route):
 RENDER = """async demo => {
   const {createMixer} = await import('/src/sound.js')
   const rate = demo ? 48000 : 24000
-  const ctx = new OfflineAudioContext(2, 22 * rate, rate)
+  const seconds = demo === 'voices' ? 24 : demo ? 22 : 32
+  const ctx = new OfflineAudioContext(2, seconds * rate, rate)
   const m = createMixer(ctx)
   const camera = yaw => ({
     position: {x: 0, y: 1.4, z: 0},
@@ -39,7 +40,37 @@ RENDER = """async demo => {
   function check(condition, message) {
     if (!condition) throw Error(message)
   }
-  if (demo) {
+  const resident = (rig, family, seed='21547098365409613') =>
+    ({genome:{rig,family,seed,stability:0.73},stress:8,trust:72,energy:79})
+  const imp = resident('biped','INF-3')
+  const materials = ['stone','wood','glass','water','metal','seal']
+  // Identical distance, pose and genome. Shift both endpoints laterally
+  // across a divider in hall.js. The cage faces a clear aisle.
+  function acrossHall(x) {
+    const listener = camera(0)
+    listener.position = {x, y:1.4, z:3}
+    const source = [x,1.4,-3]
+    m.acousticFrame(listener,source)
+    check(m.residentVoice(imp,'alert',source),'missing alert')
+  }
+  if (demo === 'voices') {
+    m.levels(97,100,32,true)
+    m.ambience('hall')
+    m.acousticFrame(camera(0),[0,1.4,-2])
+    const rigs = [
+      ['biped','INF-3'], ['quadruped','INF-4'], ['floating','SPE-1'], ['flying','INS-105'],
+      ['serpentine','AQU-105'], ['arachnid','ARA-101'], ['amorphous','MUT-1'], ['articulated_object','ART-101']
+    ]
+    rigs.forEach(([rig,family],i)=>at(0.23+1.23*i,()=>
+      m.residentVoice(resident(rig,family),'greet',[(i%2 ? 1 : -1)*1.1,1.45,-1.7])))
+    const second = resident('biped','INF-3','21547098365409614')
+    for (const [t,who,response] of [[10.1,imp,'feed'],[11.2,imp,'care'],[12.3,imp,'play'],[13.4,second,'play']])
+      at(t,()=>m.residentVoice(who,response,[0,1.4,-2]))
+    materials.forEach((v,i)=>at(14.55+i*0.72,()=>m.impact(v,0.86,[i*0.68-1.7,1.2,-2])))
+    at(18.9,()=>m.levels(97,100,0))
+    for (const [i,x] of [3,6,3].entries()) at(19.25+i*1.52,()=>acrossHall(x))
+    at(23.8,()=>m.levels(0))
+  } else if (demo) {
     // All motion is an actual listener or emitter update. A 3.6 s
     // invocation starts at 1.2 s, and a second one at 12.2 s.
     m.levels(93,100,80,true)
@@ -116,6 +147,29 @@ RENDER = """async demo => {
       m.acousticFrame(camera(0),[0,1.4,-1])
       m.playCue('seal')
     })
+    for(const [i,x] of [3,6,3].entries()) at(21.3+i*1.3,()=>{
+      m.ambience('hall')
+      acrossHall(x)
+    })
+    materials.forEach((material,i)=>at(25+i*0.7,()=>{
+      m.ambience('hall')
+      m.acousticFrame(camera(0),[0,1.4,-2])
+      check(m.impact(material,0.8),'impact refused')
+      check(!m.impact(material,0.8),'duplicate contact')
+    }))
+    at(29.4,()=>{
+      m.residentVoice(imp,'rest')
+      m.stopCues()
+    })
+    at(30.1,()=>{
+      m.quietAudio(true)
+      check(!m.residentVoice(imp,'feed') && !m.impact('wood'),'hidden voice')
+    })
+    at(31.1,()=>{
+      m.quietAudio(false)
+      m.residentVoice(imp,'play')
+      m.impact('glass')
+    })
   }
   const [mix] = await Promise.all([ctx.startRendering(),...tasks])
   const channels = [mix.getChannelData(0),mix.getChannelData(1)]
@@ -151,13 +205,19 @@ RENDER = """async demo => {
   check(rms(13.26,13.98)[0]>rms(13.26,13.98)[1]*3,'left pulse')
   check(rms(15.31,16.03)[1]>rms(15.31,16.03)[0]*3,'right pulse')
   check(rms(20.11,20.45).every(v=>v>0.001),'failed to restore')
-  return {rate,peak,left,right,turned,near,far,crypt,garden,flat,fixed}
+  const [direct,blocked,restored] = [21.3,22.6,23.9].map(t=>rms(t+0.12,t+0.67)[0])
+  check(direct > blocked * 2.7 && blocked > 0 && Math.abs(restored/direct - 1) < 0.05, 'occlusion')
+  const impacts = materials.map((_,i)=>rms(25.01+i*0.7,25.17+i*0.7)[0])
+  check(impacts.every(v=>v>0.001), 'inaudible material')
+  check(rms(29.5,31).every(v=>v===0) && rms(31.15,31.54)[0]>0.001,'pending call on mute')
+  return {rate,peak,left,right,turned,near,far,crypt,garden,flat,fixed,direct,blocked,restored,impacts}
 }"""
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wav", type=Path, help="Render a separate 22-second headphone demonstration")
+    parser.add_argument("--voices", type=Path, help="Render 24 seconds of anatomies, responses, contacts and occlusion")
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which("chromium"))
@@ -165,9 +225,11 @@ def main():
         page.route("**/*", serve)
         page.goto("http://127.0.0.1/")
         print(dumps(page.evaluate(RENDER, False)), flush=True)
-        if args.wav:
-            result = page.evaluate(RENDER, True)
-            with wave.open(str(args.wav), "wb") as target:
+        for kind, path in (("rooms", args.wav), ("voices", args.voices)):
+            if not path:
+                continue
+            result = page.evaluate(RENDER, kind)
+            with wave.open(str(path), "wb") as target:
                 target.setnchannels(2)
                 target.setsampwidth(2)
                 target.setframerate(result["rate"])

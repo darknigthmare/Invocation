@@ -134,6 +134,7 @@ def snapshot(key, world, result):
     state["breaches"] = {room: breach_status(b, world.cycles) for room, b in world.breaches.items()}
     state["egg"] = world.egg.status(world.cycles) if world.egg else None
     state["hatches"] = world.hatches
+    state["patrolQueue"] = world.patrol_queue(world.cycles)
     if state["crypt"] is not None:
         state["crypt"]["ready"] = world.seal_ready
     if world.mirror is not None:
@@ -320,6 +321,8 @@ def perform(world, action, args):
         return world.wing_power()
     if action == "wing_patrol":
         return world.wing_patrol(args["enabled"])
+    if action == "wing_orders":
+        return world.wing_orders(args["priority"], args["support"])
     if action == "wing_seed":
         return world.wing_seed()
     if action == "wing_plant":
@@ -435,14 +438,14 @@ def perform(world, action, args):
 
 def start_game(request):
     scenario = request.get("args", {}).get("scenario", "classic")
-    if scenario not in ("classic", "watch"):
+    if scenario not in ("classic", "watch", "relief"):
         raise ActionError("Scénario de départ inconnu.")
-    if scenario == "watch" and request.get("save") is not None:
+    if scenario in ("watch", "relief") and request.get("save") is not None:
         raise ActionError("La première garde nécessite une nouvelle partie.")
     world = new_world()
     world.inventory = STARTER.copy()
     world.scenario = scenario
-    if scenario == "watch":
+    if scenario in ("watch", "relief"):
         # Use the same paid construction, ritual and transfer as free play.
         enclosure = "Enclos des braises"
         world.build_habitat(enclosure, "quadruped", paid=True)
@@ -450,6 +453,19 @@ def start_game(request):
             uid = world.summon(G, {"MIN-001": 1}, 42, experimental=True, archetype=family)
             world.transfer(uid, room)
         world.start_breach("spectral")
+        if scenario == "relief":
+            args = request["args"]
+            count, outage, scarce = args.get("count", 2), args.get("outage", False), args.get("scarce", False)
+            if type(count) is not int or count not in (2, 3) or type(outage) is not bool or type(scarce) is not bool:
+                raise ActionError("Choisissez les règles proposées pour la relève.")
+            pending = ["spectral", "physical", enclosure][:count]
+            for room in pending[1:]:
+                world.start_breach(room)
+            if outage:
+                world.set_power("spectral", False)
+            if scarce:
+                world.inventory["MIN-002"] = 1
+            world.relief = {"count": count, "outage": outage, "scarce": scarce, "pending": pending}
     return world
 
 

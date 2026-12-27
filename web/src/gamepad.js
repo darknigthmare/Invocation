@@ -32,7 +32,7 @@ export function connectControls({ settings, playing, modal, blocked, press, back
     const root = rootElement()
     const choices = Array.from(
       root.querySelectorAll(
-        'button:enabled,select:enabled,input:enabled:not([type=hidden]),[role=button][tabindex="0"]',
+        'summary,button:enabled,select:enabled,input:enabled:not([type=hidden]),[role=button][tabindex="0"]',
       ),
     ).filter(
       (el) =>
@@ -122,7 +122,7 @@ export function connectControls({ settings, playing, modal, blocked, press, back
             )
           } else if (
             rootElement().contains(active) &&
-            active.matches('button:enabled') &&
+            active.matches('button:enabled,summary,input[type=checkbox]:enabled') &&
             !active.closest('[inert],[hidden]')
           )
             active.click()

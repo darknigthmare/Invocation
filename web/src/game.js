@@ -319,7 +319,7 @@ export const game = {
         }
         this.uid = this.ids.includes(file?.uid) ? file.uid : this.ids[0]
         this.journal = file?.journal || []
-        if (action === 'new' && this.state.scenario === 'watch') {
+        if (action === 'new' && ['watch', 'relief'].includes(this.state.scenario)) {
           this.place = 'gallery'
           this.form.ward = 'spectral'
           this.uid = this.ids.find((id) => this.state.entities[id].habitat === 'spectral')

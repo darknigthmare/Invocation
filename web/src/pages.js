@@ -5,6 +5,7 @@ import { discoveries as mirrorDiscoveries } from './mirror-rules.js'
 import { discoveries } from './astral.js'
 import { backupTools } from './backup.js'
 import { orderLink } from './delivery.js'
+import { fieldGuide } from './field-guide.js'
 import { lineage } from './lineage.js'
 import { nursery } from './nursery.js'
 import { standalone } from './transport.js'
@@ -785,16 +786,18 @@ export function grimoire(tab, playing) {
   const c = g.catalog
   const out = tabs(tab, {
     grimoire: 'Bestiaire',
+    heraldry: 'Blasons',
     powers: 'Pouvoirs',
     packs: 'Packs',
     journal: 'Journal',
     ...(playing ? { lineage: 'Lignées', studies: 'Études' } : {}),
   })
+  if (tab === 'heraldry') return out + fieldGuide(playing, availability)
   if (tab === 'dreams' && playing) return out + dreamBook()
   if (tab === 'atlas' && playing) return out + tideAtlas()
   if (tab === 'investigations' && playing) return out + investigations()
   if (tab === 'chronicle' && playing) return out + chronicle()
-  if (tab === 'lineage' && playing) return out + lineage()
+  if (tab === 'lineage' && playing) return out + lineage(traits, values)
   if (tab === 'studies')
     return (
       out +
@@ -966,8 +969,12 @@ export function other(page, playing) {
     case 'pause':
       return (
         primary('close', 'Reprendre') +
-        (g.state.scenario === 'watch' && !g.state.expedition
-          ? tool('open:report', 'La première garde', 'ScrollText')
+        (['watch', 'relief'].includes(g.state.scenario) && !g.state.expedition
+          ? tool(
+              'open:report',
+              g.state.relief ? 'La relève des Veilleurs' : 'La première garde',
+              'ScrollText',
+            )
           : '') +
         tool('photo', 'Télécharger une photo', 'Camera') +
         (g.state.expedition
@@ -998,7 +1005,7 @@ export function other(page, playing) {
         list(
           ['auto', 'slot1', 'slot2', 'slot3', ...(read('previous') ? ['previous'] : [])].map((slot, i) => {
             const file = read(slot)
-            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : file.place === 'whisper' ? note('Salon des murmures') : file.place === 'dream' ? note('La Volière des songes') : file.place === 'tide' ? note('Les Marées de verre') : file.place === 'mirror' ? note('Sas des doubles') : file.place === 'crucible' ? note('Creuset astral') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : file.scenario === 'relief' ? note('La relève des Veilleurs') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : file.place === 'whisper' ? note('Salon des murmures') : file.place === 'dream' ? note('La Volière des songes') : file.place === 'tide' ? note('Les Marées de verre') : file.place === 'mirror' ? note('Sas des doubles') : file.place === 'crucible' ? note('Creuset astral') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
           }),
         ) +
         note(

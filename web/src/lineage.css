@@ -325,3 +325,19 @@
     width: 17px;
   }
 }
+.kin-inheritance {
+  margin-block: 14px;
+  padding: 3px 14px 12px;
+  border: 1px solid var(--rim);
+  background: linear-gradient(110deg, #162228aa, #15141d88);
+  overflow-wrap: anywhere;
+}
+.kin-inheritance .row {
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-block: 6px;
+  border-top: 1px solid var(--rim);
+}
+.kin-inheritance .row small {
+  color: var(--gold);
+}

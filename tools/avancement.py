@@ -5,6 +5,29 @@ import re
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def worklist():
+    """Track the bounded acceptance scenarios separately from the QA matrix."""
+    plan = ROOT / "docs/CHANTIERS.md"
+    content = plan.read_text(encoding="utf-8")
+    objectives = re.findall(r"^\| ([GJ]\d{2}) \| [^|]+ \| ([^|]+) \| [^|]+ \|$", content, re.M)
+    for target in re.findall(r"\]\(([^)]+)\)", content):
+        if not (plan.parent / target).is_file():
+            raise SystemExit("Fichier absent " + target)
+    states = ("Terminé", "En cours", "À commencer")
+    for group, total, title in (("G", 6, "Priorités techniques"), ("J", 20, "Scènes de réception")):
+        rows = [(key, value) for key, value in objectives if key.startswith(group)]
+        if [key for key, _ in rows] != [f"{group}{n:02}" for n in range(1, total + 1)]:
+            raise SystemExit("Vérifier la liste des objectifs de " + title)
+        if any(value not in states for _, value in rows):
+            raise SystemExit("État non reconnu dans " + title)
+        parts = []
+        for state in states:
+            count = sum(value == state for _, value in rows)
+            rate = f"{100 * count / total:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+            parts.append(f"{state} {count}/{total} ({rate} %)")
+        print(" · ".join([title, *parts]))
+
+
 def main():
     report = ROOT / "docs/AVANCEMENT.md"
     content = report.read_text(encoding="utf-8")
@@ -32,6 +55,7 @@ def main():
         print(f"{label} · {actual} · {rate} %")
     if not sections:
         raise SystemExit("Aucune section chiffrée.")
+    worklist()
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+import { speciesMark } from './heraldry.js'
 import * as T from 'three'
 import { inlaidSeal, scatter } from './seal-shards.js'
 
@@ -78,11 +79,15 @@ export function createManifestation(scene) {
     time: { value: 0 },
     hue: { value: new T.Color() },
     atlas: { value: alphabet() },
+    crest: { value: new T.Vector4() },
+    ink: { value: new T.Color() },
   }
   const shared = `
     uniform float age, time, cue, strength;
     uniform int family, species;
     uniform float stature;
+    uniform vec4 crest;
+    uniform vec3 ink;
     const int IMP=1, HOUND=2, GHOST=3;
     const int FIRE=0, VEIL=1, STAR=2, BLOOM=3, GEAR=4, GLINT=5, BOUNCE=6, CONFETTI=7;
     uniform vec3 hue;
@@ -172,6 +177,17 @@ export function createManifestation(scene) {
         float base=exp(-r*r*1.6)*smoothstep(.62,1.14,cue)*(1.-smoothstep(1.34,2.,cue));
         light=hue*(2.8*base+seal+.62*tide);
         light+=mix(hue,accent(),.58)*front*1.7*(1.-smoothstep(1.5,2.13,cue));
+        if(crest.x>0.){
+          // A separate filigree inside the seven ritual sockets. The same
+          // angular spacing and palette appear in the resident's field guide.
+          float theta=crest.x*(a+crest.y+.26*age);
+          float lobes=.5+.5*cos(theta);
+          float tip=.78+.21*crest.z*lobes;
+          float width=abs(r-tip);
+          float inset=exp(-58.*width)+.54*exp(-49.*abs(width-.075));
+          float beads=pow(lobes,17.)*exp(-25.*abs(r-1.11));
+          light+=ink*(inset+beads*2.)*smoothstep(.1,.8,cue)*(1.-smoothstep(2.4,3.8,cue));
+        }
         if(family==BLOOM) light+=accent()*sockets*exp(-abs(r-.95-.21*finial)*8.);
         if(family==GEAR) light*=.66+.78*smoothstep(.28,.64,finial);
       }
@@ -482,13 +498,15 @@ export function createManifestation(scene) {
         if(family==CONFETTI) opacity=1.-smoothstep(.65,.97,max(q.x,q.y));
       }
       if(symbol>=0.){
-        vec2 tile=vec2(mod(symbol,4.),3.-floor(symbol/4.));
+        float rune=mod(symbol+crest.w,16.);
+        vec2 tile=vec2(mod(rune,4.),3.-floor(rune/4.));
         opacity=.115*opacity+texture2D(atlas,(tile+st)/4.).a;
       }
       gl_FragColor=vec4(light,power*opacity);
     `,
   )
 
+  let previousMark
   function update(t, magic, entity, frame = null) {
     group.visible = frame ? frame.motion && frame.age > 0 && frame.age < 1 : magic > 0
     if (!group.visible) return
@@ -500,6 +518,15 @@ export function createManifestation(scene) {
     // Restored echoes retain the spectral family treatment. Skip the
     // extra triangles entirely outside the three watch manifestations.
     const species = frame && !entity?.echo_of ? watch.indexOf(entity?.genome?.family) + 1 : 0
+    const code = frame && !entity?.echo_of ? entity?.genome?.family : null
+    if (code !== previousMark) {
+      previousMark = code
+      const mark = speciesMark(code)
+      if (mark) {
+        uniforms.crest.value.set(mark.count, mark.phase, mark.length, mark.motif)
+        uniforms.ink.value.setHex(mark.color)
+      } else uniforms.crest.value.set(0, 0, 0, 0)
+    }
     uniforms.species.value = species
     uniforms.stature.value = T.MathUtils.clamp((entity?.anatomy?.scale_percent ?? 100) / 100, 0.75, 1.5)
     seal.setDrawRange(0, species ? seal.index.count : 6)

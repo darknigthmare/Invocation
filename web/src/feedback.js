@@ -1,5 +1,5 @@
 import { game, settings } from './game.js'
-import { playCue, stopCues } from './sound.js'
+import { playCue, stopCues, residentCaption, residentVoice, impact } from './sound.js'
 import { ritualClock } from './ritual-clock.js'
 
 const labels = ['Anticipation', 'Apparition', 'Stabilisation', 'Résidu']
@@ -20,6 +20,8 @@ const captions = {
   care: 'Brume de soin',
   clean: 'Jet de nettoyage',
   harvest: 'Récolte recueillie',
+  rest: 'Le résident se repose',
+  greet: 'Le résident vous répond',
   transfer: 'La porte de la cellule se referme',
   escape: 'Alarme d’évasion',
   warning: 'La faille gronde',
@@ -33,6 +35,7 @@ const captions = {
 
 // These commands have their own feedback once the action has succeeded.
 const specific = new Set([
+  'hear-resident',
   'invoke',
   'hatch',
   'hybrid',
@@ -70,23 +73,40 @@ export function clearCaption() {
 }
 
 // Captions are independent from Web Audio support, gesture unlock and mute.
-export function cue(id, pan = 0) {
+export function cue(id, pan = 0, entity, reaction = id, origin) {
   if (document.hidden) return
+  const answer = residentCaption(entity, reaction)
+  if (answer) residentVoice(entity, reaction, origin)
   const caption = document.querySelector('#audio-caption')
   if (settings.captions && captions[id]) {
     clearCaption()
-    caption.textContent = captions[id]
+    caption.textContent = [captions[id], answer].filter(Boolean).join(' · ')
     caption.hidden = false
     timeout = setTimeout(clearCaption, 2100)
   }
-  playCue(id, undefined, pan)
+  playCue(id, undefined, pan, origin)
 }
 
 export function actionCue(action, args, result) {
-  if (['feed', 'care', 'play', 'clean', 'harvest', 'transfer'].includes(action)) cue(action)
-  if (action === 'start_breach') cue('warning')
+  if (['feed', 'care', 'play', 'rest', 'transfer'].includes(action)) {
+    const e = game.state.entities[args.uid]
+    if (game.visibleIds.includes(args.uid)) cue(action, 0, e)
+    if (action === 'transfer') impact('metal', 0.54)
+  }
+  if (action === 'offer') cue('greet', 0, game.state.entities[args.uid])
+  if (action === 'clean' || action === 'harvest') cue(action)
+  if (action === 'start_breach') {
+    const id = game.visibleIds.find((id) => game.state.entities[id].habitat === args.habitat)
+    cue('warning', 0, game.state.entities[id], 'alert')
+  }
+  if (action === 'isolate_breach') impact('metal', 0.48)
+  if (action === 'press_symbol' && result === 'sealed') impact('seal', 0.64)
+  if (action === 'tide_turn') impact('water', 0.43)
+  if (action === 'open_order') impact('wood', 0.65)
+  if (action === 'trade' && args.quantity) impact('metal', 0.25)
   if (action === 'set_power') cue(args.enabled ? 'powerOn' : 'powerOff')
-  if (action === 'dream_hatch') cue('hatch')
+  if (action === 'dream_hatch') cue('hatch', 0, game.entity)
+  if (action === 'tide_cast' || action === 'distill') cue('hatch', 0, game.entity)
   if (action === 'dream_turn' || action === 'set_threshold') cue('turn')
   if (action === 'press_symbol') cue(result === 'wrong' ? 'reject' : result === 'sealed' ? 'seal' : 'turn')
 }
@@ -107,11 +127,18 @@ export function manifestationClock() {
         ' · Stabilité ' +
         Math.round(100 * game.entity.genome.stability) +
         ' %'
-      panel.querySelector('em').textContent = settings.captions ? voices[family][phase] : ''
+      const call = phase === 1 ? residentCaption(game.entity, 'apparition') : ''
+      panel.querySelector('em').textContent = settings.captions
+        ? [voices[family][phase], call].filter(Boolean).join(' · ')
+        : ''
       panel.querySelectorAll('i').forEach((el, i) => {
         el.className = i === phase ? 'current' : i < phase ? 'complete' : ''
       })
       playCue(id, family)
+      if (phase === 1) {
+        residentVoice(game.entity, 'apparition', [0, 1.3, 0])
+        impact('seal', frame.softened ? 0.27 : 0.62, [0, 0.16, 0])
+      } else if (phase === 2) impact('stone', 0.29, [0, 0.15, 0])
     },
     () => {
       panel.hidden = true

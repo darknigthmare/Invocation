@@ -1,10 +1,16 @@
-# Abyssarium · Édition web 0.16.0
+# Abyssarium · Édition web 0.17.0
 
 Prototype solo à la première personne, en français. Le client Three.js utilise WebGL 2 et les modules Python simulent le monde. Le jeu fonctionne hors ligne une fois compilé. Dans l’archive prête à jouer, suivre le fichier `LIRE-MOI.txt` à la racine.
 
-**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0 ou 0.15.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
+**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0 ou 0.16.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
 
 Pour découvrir cette version, essayer [les quatre temps du cercle](#les-quatre-temps-du-cercle), [la Volière des songes](#la-volière-des-songes), [les Marées de verre](#les-marées-de-verre), [le Sas des doubles](#sas-des-doubles), [le Creuset astral](#creuset-astral), [le Salon des murmures](#salon-des-murmures), [l’Aile de verre](#aile-de-verre), [La première garde](#la-première-garde), le [Comptoir des Brumes](#comptoir-des-brumes), la [balance](#balance-dapothicaire), la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+
+## La relève des Veilleurs
+
+Ouvrez **La première garde → Personnaliser une relève**. Choisissez deux ou trois failles, une panne éventuelle et le stock de cristaux. Dans l’aile de verre (**U**), lancez la ronde de Myr, activez Éclat et avancez d’une heure. Si trois failles menacent, laissez passer une deuxième heure. Revenez en galerie, rétablissez le courant si nécessaire, terminez chaque sceau et réclamez la prime de 40 crédits. Le temps automatique attend la première ronde ou la première avance manuelle. **Ma garde** indique la prochaine action. Un seul cristal est utilisé par intervention double.
+
+Dans le grimoire, comparez les blasons des packs actifs. Dans la lignée, les nouveaux hybrides indiquent si un caractère correspond à un parent ou aux deux. Le mode photo restitue le maillage complet.
 
 ## La résonance des salles
 
@@ -30,7 +36,7 @@ L’archive **Abyssarium-Portable** contient le site autonome et un lanceur loca
 
 Le lanceur sert les fichiers du jeu sur la machine. La simulation tourne dans le navigateur, comme sur Vercel. Il est donc possible d’y importer une partie exportée depuis le site. L’archive **Abyssarium-Web** utilise le serveur de simulation Python avec sa propre clé. L’archive **Abyssarium-Autonome** contient uniquement le site à héberger.
 
-Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.16.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
+Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.17.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
 
 ## Déploiement sur Vercel
 
@@ -300,7 +306,7 @@ Les raccourcis des salles fonctionnent dans la demeure quand les panneaux sont f
 
 ## Image et performances
 
-La version 0.16.0 reprend directement les sauvegardes 0.15.0 dans chaque édition. Les options graphiques s’appliquent au navigateur et restent indépendantes de la partie.
+La version 0.17.0 reprend directement les sauvegardes 0.16.0 dans chaque édition. Les options graphiques s’appliquent au navigateur et restent indépendantes de la partie.
 
 **Ombres portées** et **Diffusion et rayons** se règlent séparément dans **Paramètres → Éclairage cinématique**. Pour comparer, essayer la qualité **Haute** dans la serre, puis couper les ombres. Regarder la rosace du sanctuaire en activant et en désactivant la diffusion. La couleur des membranes à contre-jour reste visible même en mode Performance. Avec **F**, rejoindre les Marées de verre et faire tourner la roue pour voir les projections. **Effets de mouvement** permet d’arrêter les gouttes. [Détails du rendu et budgets](../docs/systems/LIGHTING.md).
 
@@ -388,7 +394,7 @@ Après `npm run build`, lancer `python -B access_smoke.py` pour tester le remapp
 
 Le test `python -B interruption_smoke.py` provoque quatre fermetures d’onglet au cours de l’enregistrement automatique. Les reprises comparent les deux versions de sauvegarde, le journal, les seuils, les résidents et le stock. Un profil Chromium jetable permet de remplir le quota du navigateur, de libérer l’espace et de réessayer la sauvegarde. Un second onglet observe la propagation de la nouvelle écriture avant le redémarrage normal de Chromium. Après `npm run build:static`, ajouter `--standalone` pour utiliser le moteur WebAssembly. Le test ne remplit pas le disque de la machine.
 
-Après compilation, `python -B package_game.py ../Abyssarium-Web-0.16.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
+Après compilation, `python -B package_game.py ../Abyssarium-Web-0.17.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
 
 Contrôles du prototype depuis la racine du dépôt.
 

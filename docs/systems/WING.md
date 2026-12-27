@@ -37,7 +37,7 @@ Le bouton **Myr** ouvre la fiche et le portrait de la sentinelle. **F8** permet 
 
 Myr quitte le sas, visite la réserve, rejoint le vivarium puis rentre au sas. Elle avance d’un pont par heure alimentée. Une ronde sans intervention dure quatre heures sur un plan fixe. Lors d’un réaménagement, elle recalcule le prochain pont. Traverser le sas en chemin vers le vivarium ne termine pas une ronde.
 
-À chaque heure, une faille encore en avertissement dans la [Galerie des Veilleurs](GALLERY.md) a priorité sur la marche. Myr isole à distance celle dont l’échéance est la plus proche. À échéance égale, l’identifiant interne de la cellule les départage. L’intervention remplace le déplacement de cette heure. Elle est encore possible au début de la dernière heure avant le choc. Le registre indique la cellule protégée. La sentinelle n’utilise ni ration ni ingrédient.
+À chaque heure, une faille encore en avertissement dans la [Galerie des Veilleurs](GALLERY.md) a priorité sur la marche. Par défaut, Myr isole à distance celle dont l’échéance est la plus proche. À échéance égale, l’identifiant interne de la cellule les départage. L’intervention remplace le déplacement de cette heure. Elle est encore possible au début de la dernière heure avant le choc. Le registre indique la cellule protégée. La sentinelle n’utilise ni ration ni ingrédient.
 
 Le joueur doit encore composer le sceau. Myr ne se charge ni des failles déjà ouvertes ni des cellules isolées. Elle ne nettoie pas la contamination et ne touche pas aux automates. Elle reste en service pendant une expédition tant que l’aile est alimentée.
 
@@ -49,3 +49,12 @@ Le joueur doit encore composer le sceau. Myr ne se charge ni des failles déjà 
 ## Limites de cette version
 
 La maquette correspond à une aile spécialisée. Déplacer sa réserve ne déplace pas le marché du sanctuaire. Les intérieurs en vue subjective, les extensions au-delà des trois pièces et les priorités configurables des sentinelles restent à produire. Le [duo local](WHISPERS.md) est disponible dans le salon.
+
+
+## Ordres de la relève · 0.17.0
+
+Sous **Myr**, choisir de traiter par échéance, de secourir les résidents les plus fragiles ou de donner la priorité aux pannes. Une faille dans sa dernière heure passe toujours avant les autres. Dans chaque groupe, le mode fragilité classe par énergie moins stress et contamination, du plus faible au plus élevé. Le mode panne place les cellules privées de courant en tête. L’échéance puis l’identifiant tranchent les égalités. Une panne de la cellule visée n’empêche pas l’intervention. Une panne de l’aile arrête la ronde.
+
+**Éclat** est une projection de Myr. Si son renfort est activé et qu’il reste une deuxième alerte au début de la même heure, la projection la protège contre un cristal abyssal. Le coût est prélevé au moment de la seconde intervention. La simple activation, une alerte isolée ou un cristal manquant n’entraînent aucune dépense. Éclat partage le trajet de Myr. Les deux opérations laissent deux entrées au registre.
+
+Les [tests de ronde](../../prototype/test_relief.py) vérifient les priorités, les stocks et les interruptions. Pour vérifier le résultat à l’écran, choisir trois failles, une panne et un seul cristal. Désigner les pannes comme prioritaires puis avancer d’une heure. La chambre spectrale est protégée, le cristal est consommé et une alerte reste à traiter.

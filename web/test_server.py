@@ -331,6 +331,160 @@ class SimulationTests(unittest.TestCase):
         self.act("return")
         self.assertEqual(self.act("wing_harvest", bonus=True)["quantity"], 2)
 
+    def resume_portable(self):
+        from portable import import_world
+
+        raw = server.restore(self.key, self.save).dump()
+        restored = import_world(raw, server.catalog())
+        self.assertEqual(restored.dump(), raw)
+        previous = self.state
+        self.key = secrets.token_bytes(32)
+        self.save = server.snapshot(self.key, restored, None)["save"]
+        self.act("load")
+        self.assertEqual(self.state, previous)
+
+    def test_all_relief_rules_through_joint_response_seals_reward_and_portable_transfer(self):
+        from itertools import product
+
+        for count, outage, scarce in product((2, 3), (False, True), (False, True)):
+            rules = dict(count=count, outage=outage, scarce=scarce)
+            with self.subTest(**rules):
+                self.save = None
+                self.act("new", scenario="relief", pending=[], sealed=3, **rules)
+                rooms = ["spectral", "physical", "Enclos des braises"][:count]
+                self.assertEqual(self.state["relief"], {**rules, "pending": rooms})
+                self.assertCountEqual(self.state["breaches"], rooms)
+                self.assertEqual(self.state["power"]["spectral"], not outage)
+                crystals = 1 if scarce else 3
+                self.assertEqual(self.state["inventory"]["MIN-002"], crystals)
+                self.act("wing_orders", priority="outage", support=True)
+                queue = self.state["patrolQueue"]
+                if outage:
+                    self.assertEqual(queue[0], "spectral")
+                self.act("wing_patrol", enabled=True)
+                self.act("tick")
+                self.assertEqual(self.state["patrolQueue"], queue[2:])
+                self.assertEqual(self.state["inventory"]["MIN-002"], crystals - 1)
+                self.assertEqual(self.state["wing"]["scout"]["assists"], 1)
+                self.assertEqual(self.state["sealed"], 0)
+                with self.assertRaises(server.ActionError):
+                    self.act("claim", id="warden")
+                if count == 3:
+                    self.act("tick")
+                self.assertEqual(self.state["patrolQueue"], [])
+                self.assertEqual(self.state["inventory"]["MIN-002"], crystals - 1)
+                self.assertEqual(self.state["wing"]["scout"]["rescues"], count - 1)
+                for index, room in enumerate(rooms):
+                    breach = self.state["breaches"][room]
+                    self.assertEqual(breach["phase"], "isolated")
+                    for step, symbol in enumerate(breach["target"]):
+                        result = self.act("press_symbol", habitat=room, symbol=symbol)
+                        self.assertEqual(result, "sealed" if step == 2 else "correct")
+                        if index == 1 and step == 0:
+                            self.resume_portable()
+                    self.assertEqual(self.state["relief"]["pending"], rooms[index + 1:])
+                self.assertFalse(self.state["breaches"])
+                self.assertEqual(self.state["sealed"], count)
+                before = self.state["credits"]
+                self.assertEqual(self.act("claim", id="warden"), 40)
+                self.resume_portable()
+                self.assertEqual(self.state["credits"], before + 40)
+                self.assertEqual(self.state["claimed"].count("warden"), 1)
+                with self.assertRaises(server.ActionError):
+                    self.act("claim", id="warden")
+
+    def test_relief_rejects_wrong_types_and_preserves_the_original_profile(self):
+        from portable import import_world
+
+        previous = self.save
+        with self.assertRaises(server.ActionError):
+            self.act("new", scenario="relief")
+        self.assertEqual(previous, self.save)
+        for key in ("count", "outage", "scarce"):
+            values = (True, 1, 4, "2", 2.0, None, [], {}) if key == "count" else (0, 1, "false", 0.0, None, [], {})
+            for value in values:
+                with self.subTest(key=key, value=value), self.assertRaises(server.ActionError):
+                    server.apply_action(self.key, {"action": "new", "args": {"scenario": "relief", key: value}})
+        self.save = None
+        self.act("new", scenario="relief")
+        previous = self.save
+        for orders in (dict(priority="deadline"), dict(priority=[], support=True),
+                       dict(priority="other", support=False), dict(priority="outage", support=1),
+                       dict(priority="frail", support="false")):
+            with self.subTest(orders=orders), self.assertRaises(server.ActionError):
+                self.act("wing_orders", **orders)
+            self.act("load")
+            self.assertEqual(self.save, previous)
+        raw = server.restore(self.key, previous).dump()
+        for key, value in (("count", 2.0), ("outage", 1), ("scarce", "false"), ("pending", {}),
+                           ("pending", []), ("pending", ["spectral", "spectral"])):
+            tree = json.loads(raw)
+            tree["relief"][key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                import_world(json.dumps(tree, sort_keys=True), server.catalog())
+
+    def test_portable_transmissions_from_v6_and_v7_parents_and_legacy_hybrids(self):
+        from portable import import_world
+
+        for version, rig, action, recipes in (
+            (6, "flying", "distill", [dict(liquid=liquid, dose=50, path=server.catalog()["astral"]["points"])
+                                      for liquid in ("LIQ-001", "LIQ-002")]),
+            (7, "serpentine", "tide_cast", [dict(ichor=50, turns=4, path=sample(motif))
+                                            for motif in ("ring", "eight")]),
+        ):
+            with self.subTest(version=version):
+                self.save = None
+                self.act("new")
+                parents = []
+                for i, recipe in enumerate(recipes):
+                    uid = self.act(action, **recipe, seed=str(2**64 - 1 - i))
+                    self.assertEqual(self.state["entities"][uid]["genome"]["version"], version)
+                    room = f"Donneur {i}"
+                    self.act("build_habitat", name=room, rig=rig)
+                    self.act("transfer", uid=uid, habitat=room)
+                    parents.append(uid)
+                self.act("tick")
+                child = self.act("hybridize", first=max(parents), second=min(parents), seed=42)
+                self.resume_portable()
+                entities = self.state["entities"]
+                newborn = entities[child]
+                self.assertEqual(newborn["parents"], sorted(parents))
+                self.assertEqual(newborn["genome"]["version"], 3)
+                masks = {trait: sum(1 << i for i, uid in enumerate(newborn["parents"])
+                                    if entities[uid]["anatomy"][trait] == value)
+                         for trait, value in newborn["anatomy"].items()}
+                self.assertEqual(self.state["transmissions"], {child: {"cycle": 1, "traits": masks}})
+                raw = server.restore(self.key, self.save).dump()
+                tree = json.loads(raw)
+                del tree["transmissions"]
+                legacy = json.dumps(tree, sort_keys=True)
+                restored = import_world(legacy, server.catalog())
+                self.assertEqual(restored.dump(), legacy)
+                self.assertEqual(restored.transmissions, {})
+                for field, invalid in (("cycle", True), ("cycle", 2), ("traits", []),
+                                       ("traits", dict(masks, eyes=1.0)), ("traits", dict(masks, eyes=False))):
+                    attempted = json.loads(raw)
+                    attempted["transmissions"][child][field] = invalid
+                    with self.subTest(field=field, invalid=invalid), self.assertRaises(ValueError):
+                        import_world(json.dumps(attempted, sort_keys=True), server.catalog())
+
+    def test_relief_preview_and_portable_resume(self):
+        from portable import import_world
+        self.save = None
+        self.act("new", scenario="watch")
+        self.act("start_breach", habitat="physical")
+        self.act("wing_orders", priority="outage", support=True, assists=99)
+        self.act("set_power", habitat="spectral", enabled=False)
+        self.assertEqual(self.state["patrolQueue"], ["spectral", "physical"])
+        self.act("wing_patrol", enabled=True)
+        self.act("tick")
+        self.assertEqual(self.state["patrolQueue"], [])
+        self.assertEqual(self.state["inventory"]["MIN-002"], 2)
+        w = server.restore(self.key, self.save)
+        restored = import_world(w.dump(), server.catalog())
+        self.assertEqual(w.dump(), restored.dump())
+        self.assertEqual(restored.wing["scout"]["assists"], 1)
+
     def test_patrol_can_save_the_watch_on_its_last_hour_but_never_signs_for_the_player(self):
         self.save = None
         self.act("new", scenario="watch")

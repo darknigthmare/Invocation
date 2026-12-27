@@ -1,0 +1,23 @@
+// Custom HLSL, Particle Update. Keep ChipIndex from spawn (0..41).
+// Inputs: int ChipIndex, float RitualAge, float Cue = Phase + PhaseProgress.
+// Outputs: seven floats. Local XYZ in cm, angles in radians.
+float angle = (ChipIndex + 0.5f) * (6.28318530718f / 42.0f);
+float delay = 0.624f + 0.21f * ((ChipIndex * 23) % 41) / 41.0f;
+float speed = 3.82f + 1.49f * ((ChipIndex * 17) % 43) / 43.0f;
+float travel = 0.25f + 0.64f * ((ChipIndex * 13) % 41) / 41.0f;
+float dt = max(0.0f, 3.6f * RitualAge - delay);
+float flight = 2.0f * speed / 9.81f;
+float bounce = 0.24f * flight;
+float first = min(dt, flight);
+float second = clamp(dt - flight, 0.0f, bounce);
+float height = first * (speed - 4.905f * first) + second * (0.24f * speed - 4.905f * second);
+float drift = 1.0f - exp(-1.48f * dt);
+float radius = 1.68f + travel * drift;
+float azimuth = angle + 0.12f * drift * cos(3.0f * angle);
+OutX = -100.0f * radius * cos(azimuth);
+OutY = -100.0f * radius * sin(azimuth);
+OutZ = 100.0f * (0.081f + max(0.0f, height));
+Tumble = 6.28318530718f * first / flight + 0.44f * sin(3.141593f * second / bounce);
+Roll = sin(3.141593f * first / flight) * sin(angle * 19.0f) * 2.0f;
+Crumble = 1.0f - smoothstep(3.0f, 3.85f + 0.11f * sin(angle * 7.0f), Cue);
+Impact = 1.0f - smoothstep(0.0f, 0.13f, abs(dt - flight));

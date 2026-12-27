@@ -10,7 +10,16 @@ export const plateLane = 2,
 export const watchAlbedo = `
       float wrinkle = .5+.5*sin(st.y*89.+st.x*13.+grain*3.);
       float thread = 0.;
-      if(webbing>.5) {
+      if(fur>.5) {
+        float shaft=abs(2.*st.x-1.);
+        float w=5.1*st.x+.23*st.y+.17*grain;
+        float comb=.5+.5*cos(6.283*w);
+        comb=mix(comb,.5,smoothstep(.12,.58,fwidth(w)));
+        float ridge=exp(-3.7*shaft);
+        float tip=smoothstep(.17,.95,st.y);
+        diffuseColor.rgb*=.49+.46*tip+.42*comb+.51*ridge;
+        diffuseColor.rgb+=vec3(.13,.051,.056)*tip*(.58+comb);
+      } else if(webbing>.5) {
         float rib = min(st.x,1.-st.x);
         float stem = st.x + .042*sin(st.y*7.+st.x*6.);
         float fork = abs(fract(4.*stem+st.y*.85+.18*sin(12.*st.y))-.5);
@@ -37,7 +46,11 @@ export const watchAlbedo = `
       } else if(lane==3.) {
         diffuseColor.rgb *= .68+.25*grain+.17*wrinkle;
       } else {
-        diffuseColor.rgb *= .63 + grain*.57 - veins*.61;
+        float pores=1.-smoothstep(.275,.45,grain);
+        float capillary=pores*pores*(.45+.55*wrinkle);
+        diffuseColor.rgb *= .66 + grain*.53 - veins*.56;
+        diffuseColor.rgb += vec3(.053,.009,.006)*capillary;
+
       }
 `
 
@@ -53,11 +66,15 @@ export function paintSurface(shader) {
       '#include <roughnessmap_fragment>',
       `
       #include <roughnessmap_fragment>
-      if(webbing>.5) roughnessFactor=.48+.15*grain;
+      if(fur>.5) roughnessFactor=.64+.18*grain;
+      else if(webbing>.5) roughnessFactor=.48+.15*grain;
       else if(lane==1.) roughnessFactor=.32+.145*grain;
       else if(lane==2.) roughnessFactor=.22+.21*grain;
       else if(lane==3.) roughnessFactor=.38+.25*grain;
-      else if(lane==4.) roughnessFactor=.61-.31*thread;
+      #ifdef WATCH
+        else if(lane==4.) roughnessFactor=.61-.31*thread;
+      #endif
+      else roughnessFactor=clamp(roughnessFactor+.21*(grain-.5),.09,1.);
     `,
     )
     .replace(

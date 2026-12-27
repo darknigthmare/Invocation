@@ -1,4 +1,7 @@
 // Original sound effects. No audio files or external requests.
+import { voiceBank } from './resident-voice.js'
+import { acceptsImpact, strike } from './impacts.js'
+export { residentCaption } from './resident-voice.js'
 import { cueFor } from './foley.js'
 import { createStage, airMotion } from './acoustics.js'
 
@@ -81,6 +84,9 @@ export function createMixer(ctx) {
   let audible = false,
     surface = 800,
     offset = 0
+  const sample = voiceBank(ctx)
+  const lastImpact = new Map()
+  let nextCall = 0
   function discard(node) {
     node.onended()
     node.onended = null
@@ -94,6 +100,8 @@ export function createMixer(ctx) {
     stop(active)
     stop(pulses)
     stage.flush()
+    lastImpact.clear()
+    nextCall = 0
   }
   function quietAudio(value) {
     hidden = !!value
@@ -185,6 +193,33 @@ export function createMixer(ctx) {
     cue(...voiceMaker(start, Number.isFinite(pan) ? clamp(pan, -1, 1) : 0, active, destination))
     return true
   }
+  function residentVoice(entity, reaction, origin) {
+    const now = ctx.currentTime
+    if (!audible || now < nextCall) return false
+    const buffer = sample(entity, reaction)
+    if (!buffer) return false
+    nextCall = now + 0.15
+    if (active.size >= maxSources) discard(active.values().next().value)
+    const src = ctx.createBufferSource()
+    const destination = stage.route(origin)
+    src.buffer = buffer
+    src.connect(destination)
+    active.add(src)
+    src.onended = () => {
+      if (active.delete(src)) stage.release(destination)
+    }
+    // Let the action's contact transient precede the creature's response.
+    src.start(now + 0.079)
+    return true
+  }
+  function impact(material, strength = 1, origin) {
+    const now = ctx.currentTime
+    if (!audible || !acceptsImpact(material, strength)) return false
+    if (now < lastImpact.get(material)) return false
+    lastImpact.set(material, now + 0.036)
+    strike(material, strength, ...voiceMaker(now, 0, active, stage.route(origin)))
+    return true
+  }
   function heartbeat(beats) {
     stop(pulses)
     if (!audible) return
@@ -241,7 +276,18 @@ export function createMixer(ctx) {
     if (event === 'step') noise(0.28, surface, 0.15)
     tone(0, time, freq, event === 'portal' ? 38 : event === 'ritual' ? 32 : freq * 0.78, amp, 0.012)
   }
-  return { levels, ambience, playCue, sound, heartbeat, stopCues, acousticFrame, quietAudio }
+  return {
+    levels,
+    ambience,
+    playCue,
+    sound,
+    heartbeat,
+    stopCues,
+    acousticFrame,
+    quietAudio,
+    residentVoice,
+    impact,
+  }
 }
 
 let ctx,
@@ -287,4 +333,11 @@ export function playCue(id, family = 'infernal', pan = 0, origin) {
 }
 export function stopCues() {
   mixer?.stopCues()
+}
+
+export function residentVoice(entity, reaction, origin) {
+  return mixer?.residentVoice(entity, reaction, origin) ?? false
+}
+export function impact(material, strength, origin) {
+  return mixer?.impact(material, strength, origin) ?? false
 }

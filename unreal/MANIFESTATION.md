@@ -2,7 +2,7 @@
 
 Le [composant de présentation](Source/Abyssarium/InvocationManifestationComponent.cpp) est installé sur chaque `AInvocationAltar`. Une invocation doit d’abord créer le résident et consommer les ingrédients. L’autel appelle ensuite `BeginManifestation`, puis son événement Blueprint `InvocationCompleted`. Les échecs de paiement et de création ne déclenchent aucun effet. Une ressource graphique ou sonore absente ne change jamais le paiement.
 
-La passerelle contient les sources C++ de l’horloge, de la lumière, des commandes Niagara, de la lecture audio et du HUD UMG. Aucun fichier `.uasset`, système Niagara final ni niveau jouable n’est inclus. La compilation et le rendu dans UE 5.6 restent à confirmer.
+La passerelle contient les sources C++ de l’horloge, de la lumière, des commandes Niagara, de la lecture audio et du HUD UMG. Aucun fichier `.uasset`, système Niagara final ni niveau jouable n’est inclus. La compilation et le rendu dans UE 5.6 restent à confirmer. Le [banc de contrôle](CONTROLE.md) ajoute les poses de la Première garde, un contrôle des liaisons Niagara et un relevé de douze mesures.
 
 ## Compiler les deux cibles
 
@@ -35,7 +35,7 @@ python3 -B tools/export_unreal_catalog.py
   -ReportExportPath="$PWD/unreal/Saved/Manifestation" -stdout
 ```
 
-Ouvrir le rapport dans `unreal/Saved/Manifestation` et le journal dans `unreal/Saved/Logs`. Confirmer la découverte et le succès des [deux tests d’automatisation](Source/Abyssarium/Tests/InvocationManifestationTests.cpp). **Defaults** contrôle les huit signatures, les légendes, les instants limites et la recherche d’un son. **Transfer** crée un monde temporaire, essaie une cellule hors tension puis alimentée et vérifie l’échelle restaurée, la graine et les annulations successives. Ces essais utilisent un résident de test. Vérifier séparément la transaction, les particules, l’affichage et les haut-parleurs en jeu.
+Ouvrir le rapport dans `unreal/Saved/Manifestation` et le journal dans `unreal/Saved/Logs`. Confirmer la découverte et le succès des [trois tests d’automatisation](Source/Abyssarium/Tests/InvocationManifestationTests.cpp). **Defaults** contrôle les huit signatures, les légendes, les instants limites et la recherche d’un son. **Transfer** crée un monde temporaire, essaie une cellule hors tension puis alimentée et vérifie l’échelle restaurée, la graine et les annulations successives. **Watch** refuse une banque vide, vérifie les indices d’espèce puis utilise un cube du moteur pour contrôler le banc et le remplacement du maillage enfant. Après import et création du graphe, exécuter séparément **Abyssarium.Content.Watch** selon [la procédure du banc](CONTROLE.md). Vérifier séparément la transaction, les particules, l’affichage et les haut-parleurs en jeu.
 
 ## Utiliser le composant
 
@@ -68,10 +68,11 @@ Une seule voix est jouée à la fois par autel. Les changements de phase arrête
 
 ## Raccorder Niagara et UMG
 
-Dans **Manifestation → Styles**, affecter un système Niagara par signature. Pour un premier essai, créer un système avec un émetteur de sprites, une durée de 3,6 s et un seul cycle. Lier les paramètres utilisateur ci-dessous dans les modules de mise à jour. Les premières valeurs sont transmises avant l’activation. Les particules restent indépendantes de l’échelle du corps.
+Dans **Manifestation → Styles**, affecter un système Niagara par signature. Pour la Première garde, le système partagé de **Model Bank** est prioritaire. Pour un premier essai, créer un système avec un émetteur de sprites, une durée de 3,6 s et un seul cycle. Lier les paramètres utilisateur ci-dessous dans les modules de mise à jour. Les premières valeurs sont transmises avant l’activation. Les particules restent indépendantes de l’échelle du corps.
 
 | Paramètre | Type Niagara | Utilisation |
 | --- | --- | --- |
+| `User.Species` | Int32 | Spécifique au système de la banque de modèles, 1 pour INF-3, 2 pour INF-4, 3 pour SPE-1 |
 | `User.Phase` | Int32 | Sélection de l’étape 0 à 3 |
 | `User.PhaseProgress` | Float | Courbe locale dans l’étape |
 | `User.RitualAge` | Float | Progression totale de 0 à 1 |

@@ -46,7 +46,7 @@ export function galleryHud() {
   return `<div class="upper"><div><div class="location">Galerie des Veilleurs</div>
     ${timeButton()}${alertButton()}
     ${shiftButton()}
-    ${settings.hints && g.state.scenario !== 'watch' ? '<div class="garden-tip">Touchez une cellule pour l’examiner</div>' : ''}
+    ${settings.hints && g.state.scenario === 'classic' ? '<div class="garden-tip">Touchez une cellule pour l’examiner</div>' : ''}
     ${page}</div><div class="right">${ib('sanctuary', 'House', 'Revenir au sanctuaire')}${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
     <div class="ward-nav">${btn('use', '<kbd>' + keyHint('KeyE') + '</kbd>' + (current.breach ? 'Intervenir' : 'Examiner') + ' · ' + marks[current.index % 3], 'prompt')}
     <div class="ward-rail">${controls}</div></div>`
@@ -68,7 +68,7 @@ function consolePanel(slot) {
       header +
       `<p>${
         b.phase === 'open'
-          ? 'Le choc est passé. Isolez la faille pour pouvoir la sceller. Le nettoyage reste possible après la fermeture.'
+          ? 'La vitre a cédé. Isolez la faille pour pouvoir la sceller. Le nettoyage reste possible après la fermeture.'
           : 'Une fois le délai écoulé, l’occupant gagnera ' +
             contamination +
             ' points de contamination. L’isolement immédiat le protège.'
@@ -95,7 +95,7 @@ function consolePanel(slot) {
     header +
     `<p>Reproduisez les trois signes de gauche à droite. Une erreur ramène au premier signe.</p>
     <div class="sequence">${target}</div><div class="mark-pad">${keys}</div>
-    <small>${b.aggravated ? 'Isolement après le choc.' : 'Isolement à temps. Le résident est protégé.'} La progression est sauvegardée.</small></section>`
+    <small>${b.aggravated ? `Vitre brisée · ${b.progress} / 3 sections restaurées.` : 'Isolement à temps. Le résident est protégé.'} La progression est sauvegardée.</small></section>`
   )
 }
 export function galleryPanel() {

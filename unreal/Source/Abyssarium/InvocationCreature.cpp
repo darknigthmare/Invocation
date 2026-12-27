@@ -1,5 +1,6 @@
 #include "InvocationCreature.h"
 #include "InvocationManifestationComponent.h"
+#include "InvocationRitualModels.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
@@ -41,7 +42,20 @@ void AInvocationCreature::BeginManifestation(UInvocationManifestationComponent* 
  if(!IsValid(Presentation)) return;
  CancelManifestation();
  ActivePresentation=Presentation;
- Presentation->PlayManifestation(Mesh,UInvocationRitualLibrary::ManifestationSignature(ArchetypeId));
+ const FName Id(*ArchetypeId);
+ if(IsValid(Presentation->ModelBank)) {
+  UStaticMesh* Model=Presentation->ModelBank->Models.FindRef(Id).Get();
+  if(IsValid(Model) && Model->GetBounds().BoxExtent.Z>0) {
+   // The placeholder body has a non-uniform scale. Fit the static pose to
+   // its actual height without stretching limbs or changing collision.
+   const double Scale=Body->Bounds.BoxExtent.Z / Model->GetBounds().BoxExtent.Z;
+   Mesh->SetStaticMesh(Model);
+   Mesh->SetAbsolute(false,false,true);
+   Mesh->SetRelativeRotation(FRotator(0,Presentation->ModelBank->ModelYaw,0));
+   Mesh->SetRelativeScale3D(FVector(Scale));
+  }
+ }
+ Presentation->PlayManifestation(Mesh,UInvocationRitualLibrary::ManifestationSignature(ArchetypeId),Id);
 }
 void AInvocationCreature::CancelManifestation() {
  // An older resident may leave after the altar has already presented a newer one.

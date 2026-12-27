@@ -393,3 +393,38 @@
     height: clamp(106px, 18dvh, 184px);
   }
 }
+.relief {
+  border: 1px solid #c1945f70;
+  padding: 12px 15px;
+  margin: 12px 0;
+  background: linear-gradient(95deg, #2c1f1b66, #151d2666);
+}
+.relief summary {
+  color: var(--gold);
+  cursor: pointer;
+  font:
+    600 16px Cinzel,
+    serif;
+}
+.relief label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 11px 0;
+}
+.relief select {
+  padding: 8px;
+  background: #141a20;
+  border: 1px solid var(--rim);
+  max-width: 100%;
+}
+.relief input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.brief-steps:has(.relief[open]) > :is(.shift-list, .primary, p:not(.overwrite)) {
+  display: none;
+}

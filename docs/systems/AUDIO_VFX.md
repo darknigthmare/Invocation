@@ -35,7 +35,7 @@ Les huit signatures partagent les mêmes [trois passes](../../web/src/manifestat
 
 **Options.** L’atténuation limite le facteur de la lampe à 15 % du maximum et le gain des trois passes à 26 %. Ces valeurs décrivent les réglages du rendu. Elles ne sont pas une mesure de luminance de l’écran ni une garantie médicale. Sans mouvement, le modèle apparaît directement à sa taille finale, sans ces trois passes ni lampe de manifestation. [Les légendes](../../web/src/feedback.js) restent disponibles quand le son est coupé.
 
-Les voix procédurales dialoguées, l’occlusion acoustique à travers les murs, les effets de caméra et les réactions physiques aux particules restent à travailler. Le [nœud Unreal proposé](../../unreal/README.md) couvre uniquement l’horloge.
+À la sortie de la 0.15, le [nœud Unreal](../../unreal/README.md) couvrait uniquement l’horloge. Les dialogues procéduraux, l’occlusion des sons et les réactions physiques aux particules restaient à travailler.
 
 ## Son · La résonance des salles · 0.16.0
 
@@ -44,10 +44,34 @@ Dans **Paramètres**, activez **Son 3D et réverbération** et jouez au casque. 
 - **Direction et distance.** Le [moteur acoustique](../../web/src/acoustics.js) actualise l’écoute au plus 30 fois par seconde. Chaque émetteur partage un nœud Web Audio HRTF entre les couches d’un même geste. L’atténuation inverse commence à 2,8 unités, avec un facteur de 0,63. Les clics d’interface, les pas du joueur et les alarmes restent proches. Les battements du sas conservent leurs deux côtés, indépendamment de la caméra.
 - **Réflexions.** Les quatorze ambiances ont des réponses impulsionnelles stéréo synthétiques. La première réflexion arrive après 8 ms dans la serre et 33 ms dans la crypte. Les durées de décroissance visées y sont respectivement de 0,29 et 1,52 s. Un seul convolueur diffuse les effets de la pièce. Les changements de salle, l’interruption d’une invocation et la mise en sourdine interrompent aussi les résonances.
 - **Air et lumière.** Deux oscillateurs de contrôle modulent le souffle filtré et le déplacement latéral d’une seconde bande. La luminosité du cycle change le timbre et le niveau de cette bande. Les deux couches partagent la boucle de bruit de six secondes. Leurs réglages passent par **Ambiance**. **Effets sonores** règle les gestes et leurs réflexions.
-- **Repli et limites.** Désactiver le son 3D conserve le mixage stéréo des gestes. Un navigateur sans écoute spatiale compatible utilise aussi ce mode. Les sous-titres restent lisibles même sans Web Audio. La page masquée coupe le mixage et annule les sons en attente. Le budget reste de 24 sources d’action et 16 pulsations réservées, avec au plus une source spatiale mobile et trois points fixes simultanés. Au-delà, les gestes partagent le point mobile. La réponse de la pièce est calculée au premier effet spatialisé. L’acoustique ne simule ni murs interposés ni mesures physiques du bâtiment.
+- **Repli et limites.** Désactiver le son 3D conserve le mixage stéréo des gestes. Un navigateur sans écoute spatiale compatible utilise aussi ce mode. Les sous-titres restent lisibles même sans Web Audio. La page masquée coupe le mixage et annule les sons en attente. Le budget reste de 24 sources d’action et 16 pulsations réservées, avec au plus une source spatiale mobile et trois points fixes simultanés. Au-delà, les gestes partagent le point mobile. La réponse de la pièce est calculée au premier effet spatialisé. Dans la 0.16, les murs n’intervenaient pas dans le calcul.
 
 ### Contrôles reproductibles du son
 
 Depuis `web/`, exécuter `node --test test_foley.js test_acoustics.js` puis `python -B audio_smoke.py` avec Playwright et Chromium. L’option `--wav ecoute.wav` produit une démonstration stéréo en 48 kHz. Elle traverse le hall, la serre, la crypte et les Marées toutes les 5,5 secondes. Le [scénario](../../web/audio_smoke.py) rend les modules réels dans un `OfflineAudioContext`, sans carte son. Il mesure les deux canaux avant et après rotation, l’atténuation, les fins de réverbération, le repli stéréo, l’interruption, les volumes, le pouls et la reprise.
 
 Lors de l’essai sous Chromium, le niveau efficace du déclic a diminué d’un facteur 4,6 entre 2 et 18 unités. La crête est restée à 0,838 ou moins pendant 60 déclenchements simultanés. Les coupures ont produit un silence numérique. Les valeurs de bruit varient entre les essais. L’écoute sur casques et enceintes, le coût sur l’appareil cible et la reproduction dans Unreal Engine restent à vérifier.
+
+## Son · La relève des Veilleurs · 0.17.0
+
+### Les appels des résidents
+
+Démarrer **La première garde**, puis nourrir un résident, jouer avec lui et lui proposer du repos. Refaire ces gestes avec les deux autres pensionnaires. Pour suivre leurs réponses sans son, activer **Sous-titres des effets**. Le [texte de la réaction](../../web/src/feedback.js) accompagne aussi la phase d’apparition du cercle.
+
+Les [voix synthétiques](../../web/src/resident-voice.js) sont des appels non verbaux. Le bipède glapit, le quadrupède gronde, la forme flottante soupire et la volante pépie. Le serpent siffle, l’arachnide crisse, la forme amorphe gargouille et l’objet articulé cliquette. Chaque morphologie peut répondre à neuf événements. L’apparition, le salut, le repas, le jeu, le soin, le repos, le transfert, l’alerte et l’éclosion modifient la hauteur, le nombre d’expirations, la durée et l’intensité du son.
+
+- La famille et la graine conservée dans la sauvegarde déterminent le registre, deux résonances du conduit vocal, la vitesse des fluctuations et le souffle. La stabilité module le tremblement. Le stress agit sur la hauteur et la rugosité, l’énergie sur la durée et le niveau, la confiance sur le niveau. Un changement de nom conserve le timbre.
+- Le navigateur synthétise chaque appel en mono à 24 kHz. Une table d’onde, du bruit déterministe et deux filtres résonants alimentent une seule source par appel. Le mélangeur garde les huit derniers sons distincts en mémoire. Un appel commence 79 ms après le geste. Deux départs sont espacés d’au moins 150 ms.
+- Les voix et contacts partagent les 24 sources des effets et passent par les mêmes contrôles de volume, de spatialisation et d’interruption. Le pouls du sas, les alertes et les commandes gardent leurs propres repères. Les appels ne changent aucun état de jeu.
+
+### Ce qui sépare la source de l’auditeur
+
+Les [contacts](../../web/src/impacts.js) ont six matières. La pierre, le bois, le verre, le métal et le sceau associent un bruit d’attaque à des résonances de durées différentes. Le sceau ajoute deux éclats retardés. L’eau superpose un jet et trois bulles. La force détermine le niveau, la durée et la proportion d’aigus. Le mélangeur accepte un contact par matière toutes les 36 ms au plus.
+
+Dans le hall, le [calcul d’occlusion](../../web/src/acoustics.js) teste le segment entre l’auditeur et chaque émetteur contre les deux cloisons de pierre et les six piles de la [nef](../../web/src/hall.js). L’accès à l’habitat reste ouvert. Au bord d’une pile, l’atténuation varie avec la profondeur du passage. En pleine obstruction, un filtre passe-bas descend à 820 Hz et le gain cible passe à 31 %. La transition suit une constante de temps de 35 ms. Le champ réverbéré reçoit lui aussi le son filtré. Les autres salles, les meubles, la diffraction aux ouvertures et les réflexions sur chaque obstacle restent hors de ce calcul.
+
+### Vérifier et écouter
+
+Depuis `web/`, exécuter `node --test test_foley.js test_acoustics.js` puis `python -B audio_smoke.py --voices Voix-du-hall.wav`. Les 15 tests Node ont réussi, dont la synthèse des 72 couples morphologie et réaction, la reprise d’une graine, les contacts, l’obstruction des points fixes et mobiles et l’arrêt avant la première expiration. Dans le [rendu Chromium](../../web/audio_smoke.py), l’appel d’alerte à six unités de distance a donné un niveau efficace de 0,0290 à gauche, puis 0,0084 derrière une cloison et 0,0290 après retour. Cette mesure concerne le signal numérique d’un appel. Le matériel d’écoute reste à tester.
+
+L’aperçu de 24 s en stéréo à 48 kHz fait entendre les huit salutations jusqu’à 10 s. Suivent le repas, le soin et le jeu d’un diablotin, puis le jeu d’un deuxième individu. À 14,55 s commencent les six contacts. À 19,25 s, le même appel retentit en vue directe, derrière la cloison et de nouveau à découvert. La banque [Unreal](../../unreal/MANIFESTATION.md) conserve les 32 sons originaux des phases du cercle, vérifiés hors moteur. Les voix et impacts de cette section restent propres à la version web.

@@ -9,6 +9,7 @@
 
 class UAudioComponent;
 class UInvocationManifestationWidget;
+class UInvocationRitualModels;
 class UMeshComponent;
 class UNiagaraComponent;
 class UNiagaraSystem;
@@ -68,7 +69,7 @@ public:
 
     /** Call after committing a birth. Only a separate collision-free visual may be animated. */
     UFUNCTION(BlueprintCallable, Category="Invocation|Ritual")
-    bool PlayManifestation(UMeshComponent* Visual, FName Signature);
+    bool PlayManifestation(UMeshComponent* Visual, FName Signature, FName Archetype = NAME_None);
 
     UFUNCTION(BlueprintCallable, Category="Invocation|Ritual")
     void CancelManifestation();
@@ -83,6 +84,9 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Invocation|Ritual")
     TObjectPtr<UInvocationManifestationAudioBank> AudioBank;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Invocation|Ritual")
+    TObjectPtr<UInvocationRitualModels> ModelBank;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Invocation|Ritual")
     TSubclassOf<UInvocationManifestationWidget> WidgetClass;

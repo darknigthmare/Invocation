@@ -1,4 +1,4 @@
-# La lumière des verrières · Édition web 0.16.0
+# La lumière des verrières · Édition web 0.17.0
 
 Dans **Paramètres**, choisir **Haute** et activer **Éclairage cinématique**. Les deux commandes qui suivent agissent indépendamment. **Ombres portées** règle l’assombrissement des surfaces. **Diffusion et rayons** règle la lumière visible dans l’air ou dans l’eau. Les préférences sont locales au navigateur. Les inventaires, les graines et les sauvegardes restent inchangés.
 
@@ -23,7 +23,27 @@ Commencer **La première garde** pour comparer les silhouettes dans la galerie. 
 
 Les [matériaux](../../web/src/watch-surface.js) distinguent peau, plaques, laiton, ivoire et étoffe par des zones de coordonnées UV. Les ornements sont intégrés aux maillages de leurs articulations. Un seul plan transparent par résident porte toutes ses ombres de contact. Ce calcul local reste disponible quand la carte d’ombres est désactivée. Le repli des ailes interpole les positions et les normales d’une seconde pose.
 
-Pour les trois génomes de départ, graine **42**, les [modèles](../../web/src/creatures.js) conservent respectivement **14, 17 et 12 maillages** dans l’ordre du tableau. Les halos et les particules des repas sont comptés séparément. Le détail ajouté porte la géométrie à **49 736, 52 838 et 34 162 triangles** contre **47 048, 47 350 et 31 914** dans la version 0.15.0. Ces mesures décrivent les objets de la scène, sans prédire la cadence sur un appareil donné.
+## Pelage, regard et appuis
+
+Approcher la caméra du Cerbère et tourner autour de ses trois têtes. Chaque joue porte neuf mèches effilées réparties sur trois couches. Une seconde épaisseur descend sur le poitrail. Leur arête prend la lumière et les stries longitudinales s’estompent à distance. Les [reflets des yeux](../../web/src/creature-surface.js) glissent sur la cornée avec le point de vue. La paupière masque aussi le reflet à la fermeture. Ces deux sources de lumière simulées sont fixes par rapport à la caméra.
+
+En patrouille, le Cerbère lève les pattes par diagonale. Le [solveur de cinématique inverse](../../web/src/creature-motion.js) calcule la position du genou à partir des longueurs de la cuisse et de la jambe. Les trois os pondèrent les sommets de la peau. La plante reste horizontale et son empreinte suit sa hauteur. L’appui au sol résiste à la rotation du tronc, puis cède si la cible s’éloigne de plus de 0,21 unité locale. Le gonflement des cuisses suit l’effort. La respiration déforme la cage thoracique des bipèdes et quadrupèdes organiques. Le sol de référence reste horizontal. Une pente ou une marche exigerait un sondage du terrain.
+
+En dehors des six modèles emblématiques, les [marques d’espèce](../../web/src/heraldry.js) associent aux 352 profils restants une encre, un dessin et une fréquence. Comparer les flancs et le cercle de deux résidents apparentés. Le motif se répète selon les coordonnées des pièces de peau, des robes ou des coques mécaniques. Les plaques, l’ivoire, les membranes et les yeux restent lisibles. Ces variations partagent les mêmes bases anatomiques.
+
+## Détail des maillages
+
+Les [modèles](../../web/src/creatures.js) de **La première garde**, graine **42**, donnent les mesures ci-dessous. Le tableau compte les triangles indexés, plan de contact compris. Les halos et les particules des repas sont comptés séparément.
+
+| Résident | Maillages | Détail complet | Intermédiaire | Réduit |
+| --- | ---: | ---: | ---: | ---: |
+| Diablotin INF-3 | 14 | 49 736 | 24 208 | 12 242 |
+| Cerbère INF-4 | 17 | 53 510 | 27 038 | 14 990 |
+| Fantôme SPE-1 | 12 | 34 162 | 16 970 | 8 358 |
+
+Le [choix du détail](../../web/src/creature-detail.js) tient compte de la distance, du zoom et de la taille du résident. Deux seuils distincts pour l’approche et l’éloignement évitent les bascules répétées. À une qualité inférieure à 0,85, le niveau intermédiaire devient le plus fin disponible pendant le jeu. À 0,55 ou moins, le jeu emploie le niveau réduit. Une photo rétablit les sommets d’origine pour la capture.
+
+Chaque variante est construite au premier usage. La réduction conserve les bords des îlots UV, les poids des os et les poses de déformation. Les nageoires et les rubans recalculés à chaque image gardent leur géométrie dynamique. Les variantes occupent de la mémoire jusqu’au retrait du résident. Le nombre de triangles ne suffit pas à prédire la cadence sur un appareil donné.
 
 ## La brisure du sceau
 
@@ -38,7 +58,7 @@ Les [42 éclats](../../web/src/seal-shards.js) occupent la passe de sol existant
 
 La trajectoire est calculée à partir du temps écoulé et d’une pesanteur de 9,81 m/s². Elle reste identique après un saut d’image. Les éclats ne se heurtent pas entre eux. La disparition du sceau temporaire laisse le sol intact. Aucun dégât, objet à ramasser ou état de sauvegarde ne dépend de cet effet.
 
-Les échos restaurés conservent la signature spectrale commune. Les autres espèces utilisent les motifs de leur famille sans les éclats. **Atténuer les éclats du cercle** réduit le gain des trois passes à 26 % et celui du souffle lumineux à 15 %. Désactiver le mouvement masque la manifestation. Depuis `web/`, exécuter `node --test test_guard_vfx.js test_manifestation.js test_creatures.js test_subsurface.js` pour contrôler les poses, les matériaux, les contacts, les budgets et les temps de chute.
+Les échos restaurés conservent la signature spectrale commune. Les autres espèces utilisent les motifs de leur famille sans les éclats. Pour les 352 profils marqués, la même encre colore aussi les lobes du cercle. **Atténuer les éclats du cercle** réduit le gain des trois passes à 26 % et celui du souffle lumineux à 15 %. Désactiver le mouvement masque la manifestation. Depuis `web/`, exécuter `node --test test_guard_vfx.js test_manifestation.js test_creatures.js test_subsurface.js` pour contrôler les poses, les matériaux, les contacts, les budgets et les temps de chute.
 
 ## Huit techniques, un seul chemin de rendu
 
@@ -71,3 +91,9 @@ Les échos restaurés conservent la signature spectrale commune. Les autres esp�
 Il s’agit d’une approximation temps réel avec une direction dominante par scène. Les ombres modulent la couleur composée, avec une atténuation réduite sur les hautes lumières. Les objets translucides, les halos et le ciel ne projettent pas d’ombre opaque. Les déformations calculées uniquement dans certains shaders décoratifs, comme le vent sur les feuilles, peuvent s’écarter de la silhouette de référence. Les tissus utilisent la transmission simple à travers des couches minces. La diffusion multiple dans un volume de peau épais reste à étudier.
 
 Depuis `web/`, exécuter `npm test`, `npm run build` puis `python -B lighting_smoke.py` avec Chromium et Playwright. Le [rapport de validation](QA_MATRIX.md) sépare les vérifications WebGL 2 sous SwiftShader des mesures à faire sur carte graphique et sur téléphone. L’adaptation des matériaux et du brouillard dans Unreal Engine 5.6 reste un chantier distinct.
+
+## Détail des résidents · 0.17.0
+
+La [géométrie adaptative](../../web/src/creature-detail.js) maintient trois maillages pour les surfaces paramétrées. Le niveau complet sert de source. Les deux autres conservent les bords, les attributs de sommet et les cibles de déformation. Chaque niveau est produit à sa première utilisation. La taille apparente dans la caméra et la qualité interne fixent le seuil. Deux seuils de retour distincts évitent les bascules à chaque image. Le parcours ignore les groupes masqués. La photo retrouve les surfaces complètes et le jeu reprend le niveau courant après capture.
+
+Les [zones de fourrure et la cornée](../../web/src/creature-surface.js) partagent les lots de dessin du visage et du poitrail. Les reflets de l’œil suivent la normale de la surface. Les [membres](../../web/src/creature-motion.js) conservent les longueurs des deux segments et visent un appui horizontal. Les variations de volume utilisent des normales propres aux cibles musculaires. Le banc couvre les bipèdes et les quadrupèdes sur sol horizontal. Les marches, les pentes et l’évitement entre résidents restent ouverts.

@@ -1,3 +1,4 @@
+import { fallingPane, glassFragments } from './pane-fall.js'
 import * as T from 'three'
 import { glowMap, marble, lancet, banner, sigil } from './hall-art.js'
 import { atmospherics } from './hall-surface.js'
@@ -448,6 +449,9 @@ export function createWatch() {
     lamps.push(lamp)
   }
   panes(root, uniforms)
+  const fragments = glassFragments()
+  const glass = [-4.5, 0, 4.5].map((x) => fallingPane(fragments, x))
+  for (const piece of glass) root.add(piece.mesh)
   addShafts(root, uniforms)
   for (let i = 0; i < 928; i++) {
     const r = 0.023 + 0.096 * rand() ** 3
@@ -475,7 +479,8 @@ export function createWatch() {
       else if (slot.occupied) glow.set(0x66ffef).multiplyScalar(1.41)
       else glow.set(0x69c6ff)
       occupied.setComponent(i, slot?.occupied ? 1 : 0)
-      activePane.setComponent(i, !slot || phase === 'open' ? 0 : 1)
+      const broken = glass[i].update(slot, dt, motion)
+      activePane.setComponent(i, !slot || broken ? 0 : 1)
       lamps[i].color.copy(glow)
       lamps[i].intensity = slot?.occupied ? 3.9 : 0
     }

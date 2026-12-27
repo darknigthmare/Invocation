@@ -7,6 +7,9 @@
 #include "InvocationHabitat.h"
 #include "InvocationManifestationComponent.h"
 #include "InvocationManifestationWidget.h"
+#include "InvocationRitualModels.h"
+#include "InvocationRitualStage.h"
+#include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "Misc/ScopeExit.h"
@@ -93,6 +96,73 @@ bool FInvocationManifestationTransfer::RunTest(const FString& Parameters)
     Presenter->CancelManifestation();
     TestEqual(TEXT("Idle after repeated cancellation"), Presenter->CurrentFrame.Phase, -1);
     return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FInvocationManifestationWatch,
+    "Abyssarium.Manifestation.Watch", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FInvocationManifestationWatch::RunTest(const FString& Parameters)
+{
+    auto* Bank = NewObject<UInvocationRitualModels>();
+    TArray<FString> Errors;
+    TestFalse(TEXT("Empty bank rejected"), Bank->ValidateBindings(Errors));
+    TestEqual(TEXT("Three missing models and a missing effect"), Errors.Num(), 4);
+    TestEqual(TEXT("No watch variant"), UInvocationRitualModels::Species(NAME_None), 0);
+    TestEqual(TEXT("Imp"), UInvocationRitualModels::Species(FName(TEXT("INF-3"))), 1);
+    TestEqual(TEXT("Cerberus"), UInvocationRitualModels::Species(FName(TEXT("INF-4"))), 2);
+    TestEqual(TEXT("Ghost"), UInvocationRitualModels::Species(FName(TEXT("SPE-1"))), 3);
+
+    UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+    if (!TestNotNull(TEXT("Transient test world"), World)) return false;
+    ON_SCOPE_EXIT { World->DestroyWorld(false); };
+    auto* Stage = World->SpawnActor<AInvocationRitualStage>();
+    auto* Resident = World->SpawnActor<AInvocationCreature>();
+    auto* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (!TestNotNull(TEXT("Stage"), Stage) || !TestNotNull(TEXT("Resident"), Resident) ||
+        !TestNotNull(TEXT("Test geometry"), Cube)) return false;
+    Bank->Models.Add(Stage->Archetype, Cube);
+    Stage->Manifestation->ModelBank = Bank;
+    Stage->ReviewSeconds = .93;
+    Stage->PreviewPose();
+    const auto Frame = UInvocationRitualLibrary::SampleManifestation(.93, false, true);
+    TestTrue(TEXT("Selected mesh"), Stage->Visual->GetStaticMesh() == Cube);
+    TestTrue(TEXT("Preview scale"), Stage->Visual->GetRelativeScale3D().Equals(FVector(Frame.VisualScale)));
+    TestFalse(TEXT("Preview silent"), Stage->Manifestation->IsPlayingManifestation());
+    Stage->PlayRitual();
+    TestTrue(TEXT("Stage playback"), Stage->Manifestation->IsPlayingManifestation());
+    Stage->StopRitual();
+    TestTrue(TEXT("No compounded scale"), Stage->Visual->GetRelativeScale3D().Equals(FVector::OneVector));
+
+    if (!Resident->InitializeCreature(TEXT("INF-3"), 42)) return false;
+    auto* Body = CastChecked<UStaticMeshComponent>(Resident->GetRootComponent());
+    const FVector BodyScale = Body->GetRelativeScale3D();
+    Stage->Manifestation->bMotion = false;
+    Resident->BeginManifestation(Stage->Manifestation);
+    auto* Visual = Cast<UStaticMeshComponent>(Body->GetChildComponent(0));
+    if (!TestNotNull(TEXT("Visual child"), Visual)) return false;
+    TestTrue(TEXT("Bound mesh"), Visual->GetStaticMesh() == Cube);
+    const FVector Scale = Visual->GetComponentTransform().GetScale3D();
+    TestTrue(TEXT("Uniform visual"), Scale.Equals(FVector(Scale.Z)));
+    TestTrue(TEXT("Height matches body"), FMath::IsNearlyEqual(Body->Bounds.BoxExtent.Z, Visual->Bounds.BoxExtent.Z));
+    TestTrue(TEXT("Body transform preserved"), Body->GetRelativeScale3D().Equals(BodyScale));
+    Resident->CancelManifestation();
+    return true;
+}
+
+// Deliberately separate from asset-free smoke tests. Run after the GLB import
+// and assignment of a real Niagara system in the editor.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FInvocationWatchContent,
+    "Abyssarium.Content.Watch", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FInvocationWatchContent::RunTest(const FString& Parameters)
+{
+    auto* Bank = LoadObject<UInvocationRitualModels>(nullptr,
+        TEXT("/Game/Abyssarium/Ritual/DA_RitualModels.DA_RitualModels"));
+    if (!TestNotNull(TEXT("Imported watch bank"), Bank)) return false;
+    TArray<FString> Errors;
+    bool bSuccess = Bank->ValidateBindings(Errors);
+    for (const auto& Error : Errors) AddError(Error);
+    return bSuccess;
 }
 
 #endif

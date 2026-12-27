@@ -91,7 +91,7 @@ def specimen(entity, rigs, rooms):
 
 
 def validate_world(w, catalog):
-    check(w.scenario in ("classic", "watch"))
+    check(w.scenario in ("classic", "watch", "relief"))
     check(count(w.credits) and count(w.cycles))
     ingredients = {row["id"] for row in catalog["ingredients"]}
     stock(w.inventory, ingredients)

@@ -28,7 +28,7 @@ import { createGarden } from './garden.js'
 import { createSources } from './light-field.js'
 import { createOptics } from './optics.js'
 import { createHall } from './hall.js'
-import { createCreature } from './creatures.js'
+import { createCreature, detailCreatures } from './creatures.js'
 import { game, settings } from './game.js'
 import { logical, runningMode } from './controls.js'
 import { adaptiveDetail, profile } from './performance.js'
@@ -842,6 +842,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   // The held vial belongs to the camera in the hall. When rendering the
   // separate expedition scene Three.js won't update that parent chain.
   const emitter = new T.Vector3()
+  let restoreDetail
   function renderWorld(photo = false) {
     const current =
       rift?.scene || (inGarden() ? garden.scene : inCrypt() ? cryptScene : inDepot() ? depotScene : scene)
@@ -866,6 +867,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
                   : inGallery()
                     ? gallery
                     : null)
+    const world = view?.scene || current
+    const lens = view?.camera || camera
+    if (photo) restoreDetail = () => detailCreatures(world, lens, q, false)
+    detailCreatures(world, lens, q, photo)
     const hallView = current === scene && !view
     if (hallView) {
       hall.detail(photo ? 1 : q)
@@ -911,6 +916,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       renderWorld(true)
       snapshot = new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
     } finally {
+      restoreDetail?.()
+      restoreDetail = null
       hall.detail(quality())
       if (portrait) myr.resize()
       if (exportRatio !== ratio) renderer.setPixelRatio(ratio)

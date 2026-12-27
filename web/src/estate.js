@@ -264,6 +264,7 @@ function alerts(detailed = false) {
   const { habitats, power, outages, entities, devices } = g.state
   const names = rooms(g.state)
   const warnings = Object.entries(g.state.breaches).map(([room, b]) => [
+    b.phase === 'open' ? 1 : b.phase === 'isolated' ? 9 : 1 + b.remaining,
     'ward:' + names.indexOf(room),
     'Faille · ' + cell(room),
     detailed && b.phase === 'open'
@@ -273,7 +274,12 @@ function alerts(detailed = false) {
         : breachLabel(b),
   ])
   if (!g.state.wing.power && g.state.wing.growth !== null && !orchids())
-    warnings.push(['go:wing', 'Orchidée de verre', detailed ? 'Rétablir le courant' : 'Croissance suspendue'])
+    warnings.push([
+      8,
+      'go:wing',
+      'Orchidée de verre',
+      detailed ? 'Rétablir le courant' : 'Croissance suspendue',
+    ])
   // Link by index in this snapshot. Custom room names can contain colons.
   Object.keys(habitats).forEach((room, i) => {
     if (power[room]) return
@@ -285,16 +291,21 @@ function alerts(detailed = false) {
       const delay = backup.threshold ?? g.catalog.devices.backup.defaultThreshold
       status = 'Relais dans ' + Math.max(1, delay - elapsed) + ' h'
     } else if (occupied) status = 'Évasion dans ' + Math.max(1, 3 - elapsed) + ' h'
-    warnings.push(['repair:' + i, 'Panne · ' + cell(room), status])
+    warnings.push([
+      occupied ? 1 + Math.max(1, 3 - elapsed) : 7,
+      'repair:' + i,
+      'Panne · ' + cell(room),
+      status,
+    ])
   })
-  for (const uid of g.ids) {
+  for (const uid of g.visibleIds) {
     const e = entities[uid]
     const name = cap(e.name || g.byId[e.genome.family].name)
-    if (e.escaped) warnings.push(['rescue:' + uid, 'Évasion · ' + name, 'Reconfiner'])
+    if (e.escaped) warnings.push([0, 'rescue:' + uid, 'Évasion · ' + name, 'Reconfiner'])
     else if (e.habitat && e.contamination >= 60)
-      warnings.push(['rescue:' + uid, 'Contamination · ' + name, 'Nettoyer'])
+      warnings.push([5, 'rescue:' + uid, 'Contamination · ' + name, 'Nettoyer'])
   }
-  return warnings
+  return warnings.sort(([a], [b]) => a - b).map(([, ...warning]) => warning)
 }
 export function alertButton(detailed = false) {
   const warnings = alerts(detailed)

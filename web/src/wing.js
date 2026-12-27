@@ -1,7 +1,7 @@
 import './wing.css'
 import { game as g, keyHint } from './game.js'
 import { alertButton, mapButton, timeButton } from './estate.js'
-import { btn, ib, icon } from './ui.js'
+import { btn, cell, ib, icon } from './ui.js'
 import { adjacent, roomAt, targets, nextStep, veinIndex } from './wing-plan.js'
 import { sound } from './sound.js'
 
@@ -201,8 +201,24 @@ export function sentry() {
   const w = g.state.wing
   const { scout: s, power } = w
   const goal = ['store', 'dome', 'gate'][s.leg]
-  const waiting = Object.values(g.state.breaches).filter((b) => b.phase === 'warning').length
-  const duty = waiting ? 'Isoler une faille' : 'Rejoindre ' + rooms[goal][2]
+  const queue = g.state.patrolQueue
+  const crystals = g.state.inventory['MIN-002'] || 0
+  const priority = s.priority || 'deadline'
+  const orders = [
+    ['deadline', 'Échéance'],
+    ['frail', 'Fragilité'],
+    ['outage', 'Panne'],
+  ]
+  const help = {
+    deadline: 'D’abord la faille qui va s’ouvrir le plus tôt.',
+    frail:
+      'D’abord le résident qui a le moins d’énergie après déduction de son stress et de sa contamination.',
+    outage: 'D’abord les cellules dont le courant est coupé.',
+  }
+  const duty = queue.length ? 'Isoler une faille · ' + cell(queue[0]) : 'Rejoindre ' + rooms[goal][2]
+  const support = s.support && crystals > 0
+  const assignment = (i) =>
+    !power || !s.enabled ? 'En attente' : !i ? 'Myr' : i === 1 && support ? 'Éclat' : 'À couvrir'
   const act = s.enabled
     ? 'Suspendre la ronde'
     : s.at !== 'gate' || s.rounds || s.leg || s.rescues
@@ -213,6 +229,19 @@ export function sentry() {
     ${btn('patrol', icon(s.enabled ? 'Hourglass' : 'Shield') + act, 'primary')}
     <div class="myr-stats"><span><strong>${s.rounds}</strong> Rondes</span><span><strong>${s.rescues}</strong> Failles isolées</span></div>
     <h3>Prochaine tâche</h3><p>${duty}. ${power ? '' : 'Rétablissez le courant au sas pour que Myr puisse repartir.'}</p>
+    <h3>Ordre de garde</h3>
+    <div class="tabs" role="group" aria-label="Priorité de Myr">${orders
+      .map(
+        ([k, label]) =>
+          `<button data-act="priority:${k}" aria-pressed="${priority === k}" class="${priority === k ? 'active' : ''}">${label}</button>`,
+      )
+      .join('')}</div>
+    <p>${help[priority]} La dernière heure avant ouverture reste prioritaire.</p>
+    <button class="preference" data-act="support" aria-pressed="${!!s.support}">${icon('Sparkles')} Éclat en renfort<i aria-hidden="true"></i></button>
+    <p>Cette projection de Myr dépense un cristal abyssal pour isoler une seconde faille dans la même heure. Stock · ${crystals}. Interventions · ${s.assists || 0}.</p>
+    ${s.support && !crystals ? '<p>Renfort suspendu faute de cristal. Myr peut continuer seule.</p>' : ''}
+    ${queue.length ? '<h3>Ordre prévu à la prochaine heure</h3>' + queue.map((room, i) => `<div class="row"><span>${i + 1} · ${cell(room)} · ${g.state.breaches[room].remaining} h</span><b>${assignment(i)}</b></div>`).join('') : ''}
+    ${btn('tick:1', icon('Hourglass') + 'Avancer d’une heure', 'tool')}
     <p>Myr franchit un pont par heure. Sa ronde relie la réserve, le vivarium et le sas. Si une faille menace de s’ouvrir, elle consacre cette heure à l’isoler à distance, même pendant vos expéditions.</p>
     <p>En cas de coupure, elle attend sur place. Les failles déjà ouvertes et tous les sceaux restent à votre charge.</p>
     <div class="duo">${btn('photo', icon('Camera') + 'Portrait', 'tool')}${btn('go:gallery', icon('ScanEye') + 'Galerie', 'tool')}</div>

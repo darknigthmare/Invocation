@@ -1,6 +1,10 @@
 # ABYSSARIUM — Unreal Engine foundation
 
-Experimental C++ project targeting UE 5.6. Requires Unreal Engine and its supported C++ toolchain. Open Abyssarium.uproject and generate/build project files. Compilation has not yet been verified. No maps, meshes, Blueprint assets or playable pawn are supplied.
+Experimental C++ project targeting UE 5.6. Requires Unreal Engine and its supported C++ toolchain. Open Abyssarium.uproject and generate/build project files. Compilation has not yet been verified. No cooked maps, .uasset files or playable pawn are supplied. Three static GLB poses can be generated from the web game.
+
+## Le banc de la Première garde · 0.17.0
+
+Le [guide du banc de contrôle](CONTROLE.md) décrit la génération de trois poses GLB, leur import Interchange, les liaisons Niagara, le code HLSL des 42 éclats et les mesures de caméra et de phase. Onze tests ont réussi hors moteur. Le shader isolé a compilé en SPIR-V et 9 072 échantillons de ses calculs scalaires ont été vérifiés en C++. Le graphe Niagara, la compilation UE 5.6, les quatre tests d’éditeur et la comparaison de rendu restent à réaliser ou à valider.
 
 ## La lumière des verrières
 
@@ -45,6 +49,6 @@ Editor and game targets compile; catalog counts match Python; pack locks enforce
 
 ## Les quatre temps du cercle · 0.16.0
 
-Le [guide de la manifestation](MANIFESTATION.md) décrit le composant relié à l’autel après paiement, le maillage indépendant des collisions, le widget UMG natif, les paramètres Niagara et l’import facultatif de 32 sons. Il donne les commandes de compilation pour Windows et Linux ainsi que les critères des deux tests d’automatisation UE.
+Le [guide de la manifestation](MANIFESTATION.md) décrit le composant relié à l’autel après paiement, le maillage indépendant des collisions, le widget UMG natif, les paramètres Niagara et l’import facultatif de 32 sons. Il donne les commandes de compilation pour Windows et Linux ainsi que les critères des tests d’automatisation UE.
 
 Les sept tests hors moteur ont réussi, dont 14 408 échantillons de l’horloge, 8 884 étapes de lecture et 720 classifications comparées à JavaScript. La compilation sous UE 5.6, les tests en éditeur et le rendu des assets restent à valider.

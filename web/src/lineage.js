@@ -55,7 +55,38 @@ function ancestors(uid, entities, active) {
   return generations
 }
 
-export function lineage() {
+function transmissions(uid, subject, active, name, traits, values) {
+  const birth = g.state.transmissions?.[uid]
+  const parents = subject.parents
+  const label = (v) => escape(values[v] ?? v)
+  const rows = []
+  if (parents.length && !parents.every((id) => active.has(id))) {
+    rows.push('<p>Transmission masquée tant qu’un parent appartient à un pack désactivé.</p>')
+  } else if (birth) {
+    const original = { ...subject.anatomy }
+    for (const change of [...subject.mutations].reverse()) original[change.trait] = change.before
+    const donors = parents.map((id) => escape(name(id)) + ' · ' + escape(id.slice(0, 6)))
+    const masks = Object.values(birth.traits)
+    const total = (mask) => masks.filter((m) => m === mask).length
+    rows.push(`<h3>À la naissance · Cycle ${birth.cycle}</h3>
+      <p>${donors[0]} · ${total(1)} propres<br>${donors[1]} · ${total(2)} propres<br>En commun · ${total(3)} sur ${masks.length} traits</p>`)
+    for (const [k, m] of Object.entries(birth.traits)) {
+      rows.push(`<div class="row"><span>${escape(traits[k] ?? k)} · ${label(original[k])}</span>
+        <small>${m === 3 ? 'Les deux parents' : donors[m - 1]}</small></div>`)
+    }
+  } else if (parents.length) {
+    rows.push('<p>La partie ne contient pas le relevé de naissance de cet hybride.</p>')
+  }
+  if (subject.mutations.length) {
+    rows.push('<h3>Traits acquis</h3>')
+    for (const m of subject.mutations)
+      rows.push(`<div class="row"><span>${escape(traits[m.trait] ?? m.trait)} · ${label(m.before)} → ${label(m.after)}</span>
+      <small>Âge · ${m.age} h</small></div>`)
+  }
+  return rows.length ? '<section class="kin-inheritance">' + rows.join('') + '</section>' : ''
+}
+
+export function lineage(traits, values) {
   const ids = g.visibleIds
   const active = new Set(ids)
   if (!ids.length)
@@ -124,6 +155,7 @@ export function lineage() {
       ${down && `<div class="kin-down">${down}</div>`}
     </div>
     ${!up && !down ? '<p>Ce spécimen n’a pas encore de lien visible. Les hybridations et les échos ajoutent des branches à sa lignée.</p>' : `<div class="kin-help"><small>Sélectionnez un nom pour suivre sa lignée.</small><small>${icon('GitCompare')} Comparer en 3D</small></div>`}
+    ${transmissions(uid, subject, active, name, traits, values)}
     ${further}
     ${ids.length < g.ids.length ? `<small>Les spécimens des packs désactivés sont masqués.</small>` : ''}
   </div>`

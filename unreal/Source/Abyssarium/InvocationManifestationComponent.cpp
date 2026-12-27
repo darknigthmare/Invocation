@@ -1,5 +1,6 @@
 #include "InvocationManifestationComponent.h"
 #include "InvocationManifestationWidget.h"
+#include "InvocationRitualModels.h"
 #include "Components/AudioComponent.h"
 #include "Components/MeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -62,7 +63,7 @@ bool UInvocationManifestationComponent::IsPresenting(const UMeshComponent* Visua
     return Playback.IsPlaying() && Target.Get() == Visual;
 }
 
-bool UInvocationManifestationComponent::PlayManifestation(UMeshComponent* Visual, FName Signature)
+bool UInvocationManifestationComponent::PlayManifestation(UMeshComponent* Visual, FName Signature, FName Archetype)
 {
     UWorld* World = GetWorld();
     if (!IsRegistered() || !World || World->GetNetMode() == NM_DedicatedServer ||
@@ -79,6 +80,9 @@ bool UInvocationManifestationComponent::PlayManifestation(UMeshComponent* Visual
     OriginalScale = Visual->GetRelativeScale3D();
     CurrentSignature = Signature;
     Style = Styles.FindChecked(Signature);
+    const int32 Species = UInvocationRitualModels::Species(Archetype);
+    const bool bWatchGraph = Species && IsValid(ModelBank) && IsValid(ModelBank->Particles);
+    if (bWatchGraph) Style.Particles = ModelBank->Particles;
     StartedAt = World->GetTimeSeconds();
     const auto First = Playback.Start(bSoftFlashes, bMotion);
     FCoreDelegates::ApplicationWillDeactivateDelegate.AddUObject(this, &UInvocationManifestationComponent::CancelManifestation);
@@ -99,6 +103,7 @@ bool UInvocationManifestationComponent::PlayManifestation(UMeshComponent* Visual
             Visual->GetComponentLocation(), Visual->GetComponentRotation(), FVector::OneVector, false, false);
         if (IsValid(Effect))
         {
+            if (bWatchGraph) Effect->SetVariableInt(TEXT("User.Species"), Species);
             Effect->SetVariableLinearColor(TEXT("User.Tint"), Style.Color);
             Effect->SetVariableFloat(TEXT("User.FlashGain"), bSoftFlashes ? .26f : 1.f);
         }

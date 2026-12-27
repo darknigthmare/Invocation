@@ -5,6 +5,7 @@ WING = {"veins": [8, 1, 6], "hours": 3}
 ROOMS = {"gate": "Sas", "store": "Réserve", "dome": "Vivarium"}
 GATE = 7
 PATROL = ("store", "dome", "gate")
+PRIORITIES = {"deadline": "Échéance", "frail": "Résident fragile", "outage": "Hors tension"}
 
 
 def new_scout():
@@ -74,11 +75,23 @@ def patrol_step(wing):
 
 
 def valid_scout(scout, cycles):
-    if type(scout) is not dict or scout.keys() != new_scout().keys():
+    if type(scout) is not dict:
+        return False
+    # Keep untouched saves byte-compatible. Extra orders and the assistant's
+    # count are only stored after the corresponding feature has been used.
+    if scout.keys() - {"priority", "support", "assists"} != new_scout().keys():
+        return False
+    if type(scout.get("priority", "")) is not str or scout.get("priority", "deadline") not in PRIORITIES:
+        return False
+    if type(scout.get("support", False)) is not bool:
+        return False
+    if type(scout.get("assists", 0)) is not int:
         return False
     if type(scout["enabled"]) is not bool or type(scout["at"]) is not str or scout["at"] not in ROOMS:
         return False
     if not all(type(scout[k]) is int and scout[k] >= 0 for k in ("rounds", "rescues", "leg")):
+        return False
+    if not 0 <= scout.get("assists", 0) <= scout["rescues"]:
         return False
     leg = scout["leg"]
     if leg >= len(PATROL) or scout["at"] == PATROL[leg]:

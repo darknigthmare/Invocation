@@ -1,4 +1,4 @@
-# Avancement mesuré · Abyssarium 0.16.0
+# Avancement mesuré · Abyssarium 0.17.0
 
 **La boucle du prototype couvre 7 étapes sur 7. Le jalon M2 dispose de preuves sur 5 critères sur 6.** Les [vingt systèmes jouables](ETAT_DU_JEU.md) restent à des stades différents. Ni la durée de production restante, ni la qualité artistique finale ne se déduisent d’une somme de fonctionnalités.
 
@@ -95,22 +95,35 @@ Les trois propriétés se vérifient par [rendu audio hors temps réel](../web/a
 - [x] Réverbération selon la pièce
 - [x] Ambiances modulées par le jour et les déplacements
 
-## Mesure et adaptation · 3/5
+## Relève des Veilleurs · 6/6
+
+Ces contrôles portent sur le scénario personnalisé. La difficulté pour les nouveaux joueurs reste à mesurer.
+
+- [x] Démarrer les huit combinaisons et refuser les paramètres invalides. [Scénarios](../web/test_server.py)
+- [x] Laisser une alerte imminente passer avant la priorité de l’opérateur. [Ronde](../prototype/test_relief.py)
+- [x] Réserver deux alertes distinctes et consommer un seul cristal à l’intervention. [Renfort](../prototype/test_relief.py)
+- [x] Rétablir le courant, recharger puis composer les trois sceaux. [Parcours](../web/relief_smoke.py)
+- [x] Vérifier le rapport, les trois objectifs et la prime unique. [Rapport](../web/relief_smoke.py)
+- [x] Conserver un sceau partiel et les ordres dans un transfert autonome. [Transfert](../web/test_server.py)
+
+## Mesure et adaptation · 4/6
 
 - [x] Diminution et remontée graduées de la résolution en qualité adaptative
 - [x] Densité variable des particules du hall et restauration pour la photo
 - [x] Relevé et export JSON des intervalles. [Mesure](../web/profile_smoke.py)
+- [x] Réduire les maillages selon la taille apparente et retrouver les originaux en photo. [Géométrie](../web/test_creature_detail.js)
 - [ ] Rejouer et profiler dix invocations sur le GPU de référence en 1080p
 - [ ] Faire le même relevé sur un téléphone physique, après chauffe
 
-## Présentation Unreal Engine 5.6 · 3/6
+## Présentation Unreal Engine 5.6 · 4/7
 
 Le [plan de vérification](../unreal/MANIFESTATION.md) décrit les artefacts et les essais en attente. Il concerne exclusivement la manifestation.
 
 - [x] Vérifier l’horloge, les interruptions et les signatures avec les essais C++17 hors moteur
 - [x] Écrire le composant d’autel, les appels Niagara et le HUD UMG
 - [x] Fournir les 32 WAV et vérifier leurs formats avec [l’importeur](../unreal/Tools/import_ritual_audio.py)
-- [ ] Compiler les deux cibles dans Unreal Engine 5.6 et exécuter les deux tests d’éditeur
+- [x] Générer et contrôler les trois modèles statiques et les mesures de référence. [Banc de contrôle](../unreal/CONTROLE.md)
+- [ ] Compiler les deux cibles dans Unreal Engine 5.6 et exécuter les tests d’éditeur
 - [ ] Importer les sons, créer et raccorder le système Niagara et les maillages dans le projet
 - [ ] Comparer les quatre phases jouées dans les deux moteurs avec la même caméra
 
@@ -137,9 +150,11 @@ La [matrice originale](systems/QA_MATRIX.md) fournit le dénominateur commun. Un
 
 ## Prochaines priorités
 
-1. Profiler dix invocations sur GPU physique et téléphone. Préparer les niveaux de détail des maillages de la garde à partir des plus gros coûts observés.
-2. Tester les contacts des pieds et le débattement des ailes aux quatre tailles. Étendre ensuite les manifestations aux autres silhouettes.
-3. Vérifier une manette physique et le texte agrandi dans les ateliers. Observer une première invocation sans consigne.
-4. Suivre le guide Unreal, brancher les contenus graphiques et sonores, puis comparer les deux rendus et leur chronologie.
+Le [tableau des chantiers](CHANTIERS.md) donne les critères de clôture des vingt objectifs de jeu et des six priorités techniques.
 
-À chaque livraison, joindre les fractions mises à jour, les tests réellement exécutés, le commit publié et les priorités restantes.
+1. Filmer les contacts au sol, les ailes et les ombres sur les quatre tailles. Mesurer les trois niveaux de détail sur téléphone et GPU physique.
+2. Éprouver la relève sans consigne, avec une manette puis au tactile. Observer la première décision du joueur et la durée de chaque alerte.
+3. Étendre les silhouettes et les voix propres à chaque espèce, en commençant par une espèce par morphologie. Les 358 fiches possèdent un blason. Six blasons sont dédiés, 352 sont composés par règle.
+4. Importer les trois poses, les voix du cercle et les éclats dans Unreal, puis comparer les deux rendus et leur chronologie.
+
+Les catégories de mesure et de présentation incluent chacune une preuve nouvelle en 0.17. Les mesures sur matériel et les essais dans l’éditeur restent ouverts. Les pourcentages concernent uniquement les critères listés.
