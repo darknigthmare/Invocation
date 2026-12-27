@@ -31,6 +31,56 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_switchboard_calls_survive_signed_and_portable_saves(self):
+        from portable import import_world
+        import telephone
+
+        catalog = server.catalog()
+        self.assertNotIn("exchange", self.state)
+        self.act("set_pack", pack="DLC10", enabled=True)
+
+        def press(move, **kw):
+            version = self.state["exchange"]["revision"]
+            result = self.act("exchange", revision=version, move=move, **kw)
+            raw = server.restore(self.key, self.save).dump()
+            self.assertEqual(import_world(raw, catalog).dump(), raw)
+            with self.assertRaises(server.ActionError):
+                self.act("exchange", revision=version, move=move, **kw)
+            return result
+
+        press("rate", value=100)
+        for i in range(15):
+            self.act("tick", count=3)
+            line = self.state["exchange"]["line"]
+            family = line["family"]
+            self.assertNotIn("target", line)
+            self.act("mask_family", family=family, hidden=True)
+            self.assertNotIn(family, json.dumps(self.state["exchange"]))
+            self.assertTrue(self.state["exchange"]["held"])
+            self.act("mask_family", family=family, hidden=False)
+            self.assertEqual(self.state["exchange"]["line"], line)
+            press("lift")
+            target = telephone.order(line["case"], family, line["when"])[1]
+            for digit in target:
+                press("dial", value=int(digit))
+            paid = press("send", bonus=1000000, token=False)
+            self.assertEqual(paid["bonus"], 8 if i < 10 else 0)
+            self.assertEqual(paid["token"], True)
+        self.assertEqual(self.state["credits"],580)
+        board = self.state["exchange"]
+        family = "JOK-1"
+        uid = self.act("invite", family=family, revision=board["revision"])
+        self.assertEqual(self.state["entities"][uid]["trust"], 60)
+        self.assertEqual(self.state["inventory"]["MIN-001"], 4)
+        raw = server.restore(self.key, self.save).dump()
+        self.assertEqual(import_world(raw, catalog).dump(), raw)
+        with self.assertRaises(server.ActionError):
+            self.act("invite", family=family, revision=self.state["exchange"]["revision"])
+        self.act("set_pack", pack="DLC10", enabled=False)
+        self.assertNotIn("exchange", self.state)
+        self.act("set_pack", pack="DLC10", enabled=True)
+        self.assertEqual(self.state["exchange"]["keepsakes"][family], uid)
+
     def test_journey_metadata_stays_outside_signed_progress(self):
         from portable import import_world
 

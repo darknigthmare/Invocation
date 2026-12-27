@@ -58,3 +58,5 @@ Dans **Grimoire → Packs**, la rosace affiche les volumes retenus et le nombre 
 | Chaos absolu · tous les packs | 01 à 11, thèmes adultes compris |
 
 La position **Sur mesure** correspond à une autre combinaison. Dans **Blasons**, masquer une fiche la retire pour toute sa famille, y compris dans le fonds permanent. **Packs** permet de la retrouver par son identifiant. La protection des mascottes suit chaque fiche, y compris en présence d’extensions adultes. Le [contrôle jouable](../web/collection_smoke.py) superpose les trois réglages et recharge la partie.
+
+DLC10 dessert le [standard des curiosités](systems/STANDARD.md) avec les dix incidents, les six fréquences et quinze objets à retrouver. Les quinze correspondants ont chacun une [sculpture animée et une voix](systems/CREATURE_AI.md). Une invitation obtenue au standard mène à la même demeure que le rituel.

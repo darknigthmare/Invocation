@@ -413,6 +413,7 @@ export const game = {
         [
           'summon',
           'imprint',
+          'invite',
           'hybridize',
           'weave',
           'hatch',
@@ -423,6 +424,16 @@ export const game = {
         ].includes(action)
       ) {
         this.uid = data.result
+        if (action === 'invite') {
+          const archetype = this.entity.genome.family
+          args = {
+            archetype,
+            seed: this.catalog.telephone.guests[archetype].seed,
+            ingredients: { ...this.catalog.telephone.fee },
+            glyphs: ['origin', 'form', 'stability'],
+            path: [],
+          }
+        }
         if (action === 'imprint') args = { archetype: this.entity.genome.family, seed: args.seed }
         if (action === 'weave') args = { first: args.first, second: args.second, seed: args.seed }
         if (bornFromRose) {

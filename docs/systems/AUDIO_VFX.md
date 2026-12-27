@@ -126,3 +126,9 @@ Les [gestes de laboratoire](../../web/src/retort-sound.js) déclenchent un loque
 Dans `web`, `python -B audio_smoke.py --instruments /tmp/instruments.wav` rend les effets de ces deux lieux à 48 kHz en stéréo pendant 18 secondes. Le contrôle vérifie quinze passages, l’orientation des deux robinets, la crête et le silence final. La crête observée dans Chromium est de 0,246 sur une échelle linéaire de 0 à 1. La perception sur haut-parleurs reste à évaluer.
 
 Le [verre](../../web/src/retort-glass.js) borne le trajet réfracté entre deux parois et les deux extrémités du cylindre. La longueur immergée commande l’absorption lumineuse. Le ménisque, les bulles, les couches de liquide et le tourbillon suivent les volumes. Les caustiques du plan de travail et les reflets des fenêtres sont des approximations procédurales. Le mode de mouvement réduit affiche directement le niveau final.
+
+## Standard des curiosités
+
+Le [standard](STANDARD.md) combine deux timbres de sonnerie, deux crochets, un bruit de ligne et les retours du cadran. Le zéro produit dix impulsions. Le relais occupé vient de la droite et la sonnerie de la gauche. Les indices restent à l’écran. Les dix incidents ont chacun une série de figurines instanciées. Les particules suivent le fil puis montent autour du socle, avec 630 points en détail élevé, 192 au niveau économique et aucun en mouvements réduits.
+
+Sous Chromium, `python -B audio_smoke.py --line /tmp/standard.wav --cabaret /tmp/cabaret.wav` a rendu respectivement 14 et 24 secondes de son stéréo à 48 kHz. Crêtes observées de 0,396 et 0,461 sur 1. Le premier extrait fait entendre une erreur puis un raccordement. Le second présente les quinze voix dans l’ordre du registre. Les deux contrôles vérifient le silence après coupure.

@@ -57,7 +57,7 @@ import { connectControls } from './gamepad.js'
 import { logical, normalizeBindings, rebind } from './controls.js'
 import { bindPaging, keepPage } from './folio.js'
 import { folio } from './field-guide.js'
-import { impact, residentVoice, sound, volume, quietAudio } from './sound.js'
+import { impact, phoneNoise, residentVoice, sound, volume, quietAudio } from './sound.js'
 import { pages, titles, other, preferences } from './pages.js'
 
 const title = $('#title'),
@@ -70,6 +70,8 @@ let call,
   easel,
   retortModule,
   apparatus,
+  lineModule,
+  standard,
   chimeModule,
   bells,
   roseModule,
@@ -308,11 +310,21 @@ function renderHUD() {
           .join('') +
         '</span>'
       : ''
-  const hints = settings.hints
-    ? g.state.journey
-      ? willButton('goal')
-      : btn('studies', icon('Compass') + intent, 'goal', false, 'Carnet d’études')
-    : ''
+  const ring = g.state.exchange?.line
+  const hints =
+    ring && !ring.demo
+      ? btn(
+          'line-open',
+          icon('PhoneCall') + (ring.up ? 'Reprendre l’appel' : 'Appel au standard'),
+          'goal incoming',
+          false,
+          'Standard des curiosités',
+        )
+      : settings.hints
+        ? g.state.journey
+          ? willButton('goal')
+          : btn('studies', icon('Compass') + intent, 'goal', false, 'Carnet d’études')
+        : ''
   const guide = settings.hints
     ? `<div class="guide"><span>${icon('Footprints')} ${walkKeys(settings.bindings)}</span><span>${icon('Mouse')} Glisser pour regarder</span></div>`
     : ''
@@ -364,6 +376,7 @@ function draw(keep = false) {
     origins,
     testament,
     sculpt: () => modelModule.template(),
+    central: () => lineModule.template(),
     retort: () => retortModule.casework(),
     carillon: () => chimeModule.shell(),
     rose: () => roseModule.slab(),
@@ -403,6 +416,8 @@ function draw(keep = false) {
 function leavePortraits() {
   easel?.dispose()
   easel = null
+  standard?.dispose()
+  standard = null
   apparatus?.dispose()
   apparatus = null
   bells?.dispose()
@@ -647,6 +662,7 @@ async function act(action, args, message) {
   const readyWings = readyDreams(g.state)
   const eggReady = g.state.egg?.ready
   const parcels = g.state.orders.filter((o) => o.ready).length
+  const ringing = g.state.exchange?.line
   const oldLog = g.state.incidents.at(-1)
   const ready = g.state.plots.filter((p) => p?.ready).length
   const opening = Object.entries(g.state.breaches).filter(([, b]) => b.phase === 'warning')
@@ -654,6 +670,8 @@ async function act(action, args, message) {
   const wasReady = pendingStep()?.ready
   const claims = readyCount()
   const result = await g.act(action, args)
+  const incoming = action === 'tick' && !ringing && g.state.exchange?.line && !g.state.exchange.line.demo
+  if (incoming) phoneNoise('ring')
   actionCue(action, args, result)
   if (!g.state.expedition) scene.showCreature(action === 'mill' && args.move === 'press')
   if (!g.held) scene.offering.drop()
@@ -690,6 +708,7 @@ async function act(action, args, message) {
   else if (flower !== g.state.wing.growth && g.state.wing.growth === g.catalog.wing.hours)
     notify('L’orchidée de verre a fleuri · U pour rejoindre le vivarium')
   else if (!wasReady && pendingStep()?.ready) notify('Une lettre vous attend · F3 ou Pause')
+  else if (incoming) notify('Appel en attente · Pause → Standard')
   else if (action === 'tick' && g.state.legacy?.next === 2)
     notify('La cloche va sonner dans 2 h · Vérifiez la galerie')
   else if (action === 'tick' && g.state.incidents.at(-1)?.cycle > (oldLog?.cycle ?? -1))
@@ -959,6 +978,32 @@ async function handle(command) {
     return
   }
   if (page === 'sculpt' && key.startsWith('model-')) return easel?.action(key, id)
+  if (playing && key === 'line-open' && g.state.exchange) {
+    if (g.state.expedition) return open('return')
+    lineModule ??= await import('./central.js')
+    const origin = [page, tab]
+    open('central')
+    try {
+      standard = lineModule.connect({
+        scene,
+        dispatch,
+        notify,
+        origin,
+        finish: async (args) => {
+          if (g.place !== 'hall') scene.returnToHall()
+          scene.visit('ritual')
+          await manifest('invite', args)
+        },
+      })
+    } catch (error) {
+      if (origin[0]) open(...origin)
+      else close()
+      throw error
+    }
+    return
+  }
+  if (page === 'central' && key === 'line-packs') return go('grimoire', 'packs')
+  if (page === 'central' && key.startsWith('line-')) return standard?.action(key, id)
   if (playing && key === 'vat-open' && page === 'alchemy') {
     if (g.state.expedition) return open('return')
     retortModule ??= await import('./retort.js')
@@ -1139,6 +1184,11 @@ async function handle(command) {
       break
     case 'close':
       if (page === 'sculpt') return open('testament')
+      if (page === 'central' && standard?.origin[0]) {
+        open(...standard.origin)
+        $('[data-act="line-open"]')?.focus()
+        return
+      }
       if (page === 'retort') {
         open('alchemy')
         $('[data-act="vat-open"]')?.focus()

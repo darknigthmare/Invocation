@@ -1054,6 +1054,13 @@ export function other(page, playing) {
     case 'pause':
       return (
         primary('close', 'Reprendre') +
+        (g.state.exchange && !g.state.expedition
+          ? tool(
+              'line-open',
+              g.state.exchange.line ? 'Reprendre la ligne' : 'Standard des curiosités',
+              'PhoneCall',
+            )
+          : '') +
         (g.state.journey && !g.state.expedition
           ? tool('open:testament', 'Mon testament · ' + g.state.journey.stamps.length + ' / 4', 'Feather')
           : '') +
@@ -1252,6 +1259,7 @@ export const titles = {
   lab: 'Carnet d’essais',
   cabinet: 'Atelier des portraits',
   retort: 'Laboratoire de la Verrière',
+  central: 'Le standard des curiosités',
   carillon: 'Le carillon des dons',
   rose: 'Rose des liens',
   loom: 'Métier des lignées',

@@ -1,4 +1,5 @@
 // Original sound effects. No audio files or external requests.
+import { lineNoise } from './dial-sound.js'
 import { laboratory } from './retort-sound.js'
 import { castMetal } from './chime-sound.js'
 import { voiceBank } from './resident-voice.js'
@@ -332,6 +333,9 @@ export function createMixer(ctx) {
     ambience,
     playCue,
     sound,
+    phoneNoise(...args) {
+      if (audible) lineNoise(...voiceMaker(ctx.currentTime, 0), ...args)
+    },
     workshopNoise(...args) {
       if (audible) laboratory(...voiceMaker(ctx.currentTime, 0), ...args)
     },
@@ -395,6 +399,9 @@ export function stopCues() {
 
 export function residentVoice(entity, reaction, origin) {
   return mixer?.residentVoice(entity, reaction, origin) ?? false
+}
+export function phoneNoise(...args) {
+  mixer?.phoneNoise(...args)
 }
 export function workshopNoise(...args) {
   mixer?.workshopNoise(...args)

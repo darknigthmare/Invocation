@@ -45,6 +45,7 @@ import gantry
 import rose
 import retort
 import recital
+import telephone
 from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -79,6 +80,7 @@ def catalog():
         "retort": retort.patterns(),
         "rose": rose.RULES,
         "carillon": recital.rules(),
+        "telephone": telephone.rules(),
         "gantry": gantry.METRICS,
         "market": market_offers(),
         "delivery": DELIVERY,
@@ -161,6 +163,10 @@ def snapshot(key, world, result):
     if world.journey:
         state["legacy"] = chapters.report(world, state["contracts"])
     state["walkers"] = companions.paths(world)
+    state.pop("exchange", None)
+    board = telephone.view(world)
+    if board is not None:
+        state["exchange"] = board
     if world.recital:
         state["recital"] = recital.view(world)
     if world.rose:
@@ -208,6 +214,9 @@ ERRORS = {
     "Invalid model seed": "Entrez une graine positive ou nulle sur 64 bits.",
     "Invalid collection preset": "Cette sélection de packs n’existe pas.",
     "Invalid card mask": "Vérifiez la fiche à masquer.",
+    "Invalid exchange": "Vérifiez les touches et la position du combiné.",
+    "Stale exchange": "La ligne a changé depuis ce geste.",
+    "Silent exchange": "Correspondant indisponible. Vérifiez le pack, le filtre et la fréquence.",
     "Invalid retort": "Examinez la charge, les deux robinets et la position des leviers.",
     "Stale retort": "Le laboratoire a déjà enregistré ce geste.",
     "Reverse paddle": "Au trait de cuivre, inversez le sens du courant.",
@@ -437,6 +446,10 @@ def perform(world, action, args):
         return chapters.replenish(world)
     if action == "imprint":
         return chapters.imprint(world, args)
+    if action == "exchange":
+        return telephone.turn(world, args["revision"], args["move"], args.get("value"), args.get("family"))
+    if action == "invite":
+        return telephone.invite(world, args["revision"], args["family"])
     if action == "chime_begin":
         return recital.open_score(world, args.get("uid"), args.get("family"), args.get("study"),
                                   args["stage"], args["live"])
