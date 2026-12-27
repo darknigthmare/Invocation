@@ -1,11 +1,17 @@
 import * as T from 'three'
+import { registerPlane, mirrorSurface, underwater } from './planar.js'
+import { spires } from './spires.js'
 
 const { PI, sin, cos } = Math
 const tau = 2 * PI
 
 // A continuous sky around the wing. Local directions are independent of
 // the keeper's position, unlike the ridge lines, spires and water below.
+export const lakeLayer = 29
 export function highLake(scene, rand) {
+  const scenery = new T.Group()
+  scenery.name = 'Les hauteurs du lac'
+  scene.add(scenery)
   const size = 256
   const field = new T.DataTexture(
     Uint8Array.from({ length: size * size }, () => rand() * 255),
@@ -91,7 +97,7 @@ export function highLake(scene, rand) {
   )
   sky.renderOrder = -20
   sky.frustumCulled = false
-  scene.add(sky)
+  scenery.add(sky)
   const points = [],
     lum = []
   for (let i = 0; i < 2350; i++) {
@@ -131,11 +137,13 @@ export function highLake(scene, rand) {
     }),
   )
   starlight.frustumCulled = false
-  scene.add(starlight)
+  scenery.add(starlight)
+  const height = -8.8
+  const mirror = registerPlane(scene, height, 1 << lakeLayer)
   const sea = new T.Mesh(
     new T.PlaneGeometry(200, 200).rotateX(-PI / 2),
     new T.ShaderMaterial({
-      uniforms,
+      uniforms: { ...uniforms, ...mirror },
       vertexShader: `
     varying vec3 water;
     void main(){
@@ -145,39 +153,52 @@ export function highLake(scene, rand) {
       fragmentShader: `
       varying vec3 water;
       ${turbulence}
+      ${mirrorSurface}
+      ${underwater}
       void main(){
         vec3 eye=normalize(cameraPosition-water);
         vec2 uv=water.xz*vec2(.34,2.71)+vec2(.094,-.33)*time;
-        float ripples=cloud(uv)+.23*n(uv*6.+time*.31);
-        vec3 normal=normalize(vec3(.174*(n(uv)-.5),1.,(ripples-.62)*.83));
+        float swell=cloud(uv)+.23*n(uv*6.+time*.31);
+        vec3 folds=ripples(water.xz*.75,time);
+        vec3 normal=normalize(vec3(.174*(n(uv)-.5),1.,(swell-.62)*.83)+vec3(folds.x*.047,0.,folds.y*.107));
         vec3 ref=reflect(-eye,normal);
         float highlight=pow(max(0.,dot(luna,ref)),126.);
         float foam=cloud(water.xz*.17+time*.033);
-        vec3 tint=vec3(.007,.031,.07)+vec3(.004,.098,.127)*foam*ripples;
+        vec3 tint=vec3(.007,.031,.07)+vec3(.004,.098,.127)*foam*swell;
+        tint+=.022*vec3(.039,.6,.77)*folds.z;
+        float grazing=pow(1.-clamp(dot(eye,normal),0.,1.),4.);
+        vec2 shift=normal.xz*(.036+.039*grazing);
+        tint=specularPlane(tint,water,shift,.77+1.23*abs(swell-.5),.55+.33*grazing);
         tint+=vec3(.16,.51,.73)*highlight;
-        float haze=smoothstep(12.,56.,distance(cameraPosition,water));
+        float haze=.74*smoothstep(12.,62.,distance(cameraPosition,water));
         gl_FragColor=vec4(mix(tint,vec3(.045,.127,.21),haze),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
     }),
   )
-  sea.position.y = -8.8
+  sea.name = 'Lac des Lanternes'
+  sea.position.y = height
   scene.add(sea)
-  ridges(scene, rand)
-  town(scene, rand)
+  ridges(scenery, rand, uniforms, turbulence)
+  const town = spires(scenery, rand, uniforms)
+  // The sky, ridges and flooded district remain visible to the main eye.
+  // Handheld props and the dust near the keeper never enter the water pass.
+  scenery.traverse((o) => o.layers.enable(lakeLayer))
   return {
     sun: uniforms.luna.value,
+    detail: town.detail,
     update(t) {
       uniforms.time.value = t
     },
     dispose() {
+      town.dispose()
       field.dispose()
     },
   }
 }
 
-function ridges(scene, rand) {
+function ridges(scene, rand, uniforms, turbulence) {
   const positions = [],
     colors = [],
     indices = []
@@ -218,63 +239,42 @@ function ridges(scene, rand) {
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
   geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   geo.setIndex(indices)
-  scene.add(new T.Mesh(geo, new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true })))
-}
-
-function town(scene, rand) {
-  const dummy = new T.Object3D()
-  const color = new T.Color()
-  const solids = new T.MeshBasicMaterial()
-  const batches = [
-    new T.InstancedMesh(new T.CylinderGeometry(0.442, 0.5, 1, 8), solids, 600),
-    new T.InstancedMesh(new T.ConeGeometry(0.5, 1, 8), solids, 240),
-    new T.InstancedMesh(
-      new T.BoxGeometry(),
-      new T.MeshBasicMaterial({ color: new T.Color(1.53, 0.81, 0.266) }),
-      2600,
-    ),
-  ]
-  const counts = [0, 0, 0]
-  function add(i, tint, x, y, z, w, h, d, turn = 0) {
-    dummy.position.set(x, y, z)
-    dummy.scale.set(w, h, d)
-    dummy.rotation.y = turn
-    dummy.updateMatrix()
-    batches[i].setMatrixAt(counts[i], dummy.matrix)
-    batches[i].setColorAt(counts[i]++, color.setHex(tint))
-  }
-  for (let i = 0; i < 155; i++) {
-    const a = (i * tau) / 155 + rand() * 0.15
-    const s = sin(a),
-      c = cos(a),
-      r = 25.27 + rand() * 12
-    const x = r * s,
-      z = r * c
-    const h = 4.2 + rand() ** 3 * 9 + 0.93 * sin(a * 9),
-      w = 0.77 + rand() * 2.15
-    const stone = rand() < 0.52 ? 0x101931 : 0x172842
-    add(0, stone, x, -9 + h * 0.5, z, w, h, w)
-    add(0, 0x263954, x, h - 9, z, w * 1.09, w * 0.18, w * 1.09)
-    add(1, 0x132339, x, h - 9 + w * 0.818, z, w, w * 1.81, w)
-    for (let n = 0; n < 3; n++)
-      for (let j = -2; j < 3; j++) {
-        if (rand() < 0.53) continue
-        const turn = a + PI + j * 0.51
-        add(
-          2,
-          rand() > 0.21 ? 0xffbe5b : 0x8bf6ff,
-          x + sin(turn) * w * 0.459,
-          h - 9 - 0.72 - n * 0.636,
-          z + cos(turn) * w * 0.459,
-          0.104,
-          0.32,
-          0.115,
-          turn,
-        )
-      }
-  }
-  for (const [i, batch] of batches.entries()) {
-    batch.count = counts[i]
-    scene.add(batch)
-  }
+  const range = new T.Mesh(
+    geo,
+    new T.ShaderMaterial({
+      side: T.DoubleSide,
+      vertexColors: true,
+      uniforms,
+      vertexShader: `
+    varying vec3 rock;
+    varying vec3 base;
+    void main(){
+      rock=position;
+      base=color;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+      fragmentShader: `
+    ${turbulence}
+    varying vec3 rock;
+    varying vec3 base;
+    void main(){
+      vec2 uv=vec2(dot(rock.xz,vec2(.841,.616)),rock.y);
+      vec3 normal=normalize(cross(dFdx(rock),dFdy(rock)));
+      float fissure=cloud(uv*vec2(4.32,.93)+cloud(uv*.762));
+      float grains=n(uv*18.11);
+      float ledge=smoothstep(.183,.94,normal.y);
+      float rim=clamp(dot(normal,luna)*.5+.5,0.,1.);
+      float ice=smoothstep(7.,10.4,rock.y+fissure*4.74+ledge*1.3);
+      float drift=.33*ledge+.67*smoothstep(.35,.764,fissure+.096*(grains-.5));
+      vec3 c=base*(.55+.37*rim+.27*fissure+.093*grains);
+      c+=vec3(.18,.31,.422)*drift*ice*(.31+.69*rim);
+      c=mix(c,vec3(.026,.078,.147),.55*(1.-smoothstep(-2.,8.,rock.y)));
+      gl_FragColor=vec4(c,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+    }),
+  )
+  range.name = 'Les trois crêtes'
+  scene.add(range)
 }

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { carved } from './engraving.js'
 import { polish } from './polish.js'
 import { glowMap, rose, lancet, banner } from './hall-art.js'
-import { highLake } from './gantry-night.js'
+import { highLake, lakeLayer } from './gantry-night.js'
 
 const { PI, sin, cos } = Math
 const TAU = 2 * PI,
@@ -183,6 +183,7 @@ function buildSet(root, alloy, rand) {
       if (coarse[shape]) compact.push({ shape, wall, full: wall.geometry })
       wall.castShadow = m < 4 && ['block', 'shaft', 'lamp', 'tip'].includes(shape)
       wall.receiveShadow = m < 4 || m === 7
+      if (['block', 'strap', 'lamp', 'tip'].includes(shape)) wall.layers.enable(lakeLayer)
       wall.name = 'Wing ' + shape + ' ' + m
       root.add(wall)
     }
@@ -566,6 +567,8 @@ export function buildBridges(scene, deck) {
   })
   const key = new T.DirectionalLight(0xffcf9b, 0.89)
   key.position.set(-6, 7, 4)
+  fill.layers.enable(lakeLayer)
+  key.layers.enable(lakeLayer)
   scene.add(fill, sun, sun.target, key, carried, ...lamps)
   const offset = sun.position.clone()
   function update(p, t, motion, power, shadows) {
@@ -588,5 +591,13 @@ export function buildBridges(scene, deck) {
     // Dispose even the finishes omitted from a particular arrangement.
     for (const m of tools.materials) m.dispose()
   }
-  return { update, dispose, materials: tools.materials, detail: tools.detail }
+  return {
+    update,
+    dispose,
+    materials: tools.materials,
+    detail(reduce) {
+      tools.detail(reduce)
+      lake.detail(reduce)
+    },
+  }
 }

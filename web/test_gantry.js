@@ -241,3 +241,59 @@ test('A closed or opening case clears the deck, fits the whole landing and relea
     for (const n of disposals.values()) assert.equal(n, 1)
   }
 })
+
+test('The reflected lake uses one separate landscape pass and swaps tower LOD without resampling the world', async () => {
+  const { highLake, lakeLayer } = await import('./src/gantry-night.js')
+  const { createPlanar } = await import('./src/planar.js')
+  const { PerspectiveCamera, Vector2 } = await import('three')
+  const scene = new Scene()
+  let counter = 1
+  const lake = highLake(scene, () => (counter = (1664525 * counter + 1013904223) >>> 0) / 4294967296)
+  const tower = scene.getObjectByName('Quartier des Lanternes')
+  const water = scene.getObjectByName('Lac des Lanternes')
+  const span = scene.getObjectByName('Chaussée de la lune')
+  const rng = counter
+  assert.equal(tower.count, 155)
+  assert.equal(span.count, 25)
+  const camera = new PerspectiveCamera(66, 1, 0.04, 110)
+  camera.position.set(0, 1.65, 5.08)
+  camera.rotation.set(-0.434, 1.54, 0, 'YXZ')
+  const mirror = createPlanar()
+  const size = new Vector2(1024, 720)
+  const samples = []
+  const renderer = {
+    setRenderTarget(t) {
+      this.target = t
+    },
+    render(root, eye) {
+      assert.equal(root, scene)
+      assert.equal(eye.layers.mask, 1 << lakeLayer)
+      assert.ok(tower.layers.test(eye.layers) && span.layers.test(eye.layers))
+      assert.ok(!water.layers.test(eye.layers))
+      assert.equal(water.material.uniforms.mirrorActive.value, false)
+      samples.push(this.target.texture)
+    },
+  }
+  const opts = [renderer, scene, camera, size]
+  lake.update(2.6)
+  assert.equal(tower.material.uniforms.time.value, 2.6)
+  const high = tower.geometry
+  const poses = tower.instanceMatrix.array.slice()
+  for (const q of [0.55, 1, 1.25, 0.84, 1]) {
+    const reduce = q < 0.85
+    lake.detail(reduce)
+    mirror.render(...opts, q, true)
+    assert.equal(water.material.uniforms.mirrorActive.value, !reduce)
+    if (!reduce) assert.equal(water.material.uniforms.mirrorImage.value, samples.at(-1))
+    assert.equal(tower.geometry.index.count, reduce ? 240 : 672)
+    assert.deepEqual(tower.instanceMatrix.array, poses)
+    assert.equal(counter, rng)
+  }
+  assert.equal(tower.geometry, high)
+  assert.equal(samples.length, 3)
+  mirror.render(...opts, 1, false)
+  assert.equal(water.material.uniforms.mirrorImage.value, null)
+  assert.equal(tower.layers.test(camera.layers), true)
+  lake.dispose()
+  mirror.release()
+})

@@ -4,13 +4,13 @@ import * as T from 'three'
 // aisles in the crypt) share a single colour pass and projection.
 const surfaces = new WeakMap()
 
-export function registerPlane(root, height) {
+export function registerPlane(root, height, layerMask = null) {
   const uniforms = {
     mirrorImage: { value: null },
     mirrorClip: { value: new T.Matrix4() },
     mirrorActive: { value: false },
   }
-  surfaces.set(root, { height, uniforms })
+  surfaces.set(root, { height, uniforms, layerMask })
   return uniforms
 }
 
@@ -54,7 +54,8 @@ export function createPlanar() {
     m[9] *= -1
     m[13] = 2 * height - m[13]
     for (let i = 0; i < 3; i++) m[i] *= -1
-    camera.layers.mask = view.layers.mask
+    // Distant lakes can restrict the reflected landscape to a separate layer.
+    camera.layers.mask = slot.layerMask ?? view.layers.mask
     camera.near = view.near
     camera.far = view.far
     camera.updateMatrixWorld(true)
