@@ -40,6 +40,8 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 ## Les voix de verre
 
+- **J02, J08, J11.** Le [Carnet d’essais](systems/FIELDWORK.md) sépare les gestes assistés, les contrôles et les premières parties déclarées. Les [8 900 tracés](systems/TIDE.md), les 32 relèves et les trois parcours du prisme éprouvent les calculs. Les mesures sur des joueurs volontaires restent à recueillir.
+
 - **J04.** À [La Confluence](systems/CREATURE_AI.md), les deux résidents se répondent individuellement. Les [1 202 poses](../web/test_confluence.js) couvrent les deux tailles extrêmes et les 24 raies. Le [carnet](../web/confluence_smoke.py) survit aux deux reprises.
 - **J05.** Le [grand sas](systems/MIRROR.md) éprouve les ailes à pleine échelle. Quatre passages par modèle et [2 883 poses contrôlées](../web/test_airlock.js), dont un dragon plus large que la porte avant repli. La [reprise](../web/airlock_smoke.py) conserve le verrou, le sens et le quai.
 - **J06.** Les [quatre arrêts de processus](../web/crash_smoke.py) préservent un état complet après transfert entre deux profils sur deux origines. [F2](../web/recovery_smoke.py) restaure un secours même avec deux emplacements illisibles. Une interruption d’alimentation réelle reste à vérifier.

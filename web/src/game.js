@@ -1,4 +1,5 @@
 import { recall } from './encounter.js'
+import { observe } from './observations.js'
 import { checkpoint } from './checkpoints.js'
 import { keepPage } from './folio.js'
 import { keyLabel, normalizeBindings } from './controls.js'
@@ -66,6 +67,7 @@ export const game = {
   pose: null,
   pending: false,
   unsaved: false,
+  exercise: null,
   reset() {
     this.held = this.weighing = null
     this.dose = 1
@@ -189,7 +191,9 @@ export const game = {
       journal: this.journal,
     }
   },
-  record(slot, snapshot = this.snapshot()) {
+  record(slot, snapshot) {
+    if (this.exercise) return true
+    snapshot ??= this.snapshot()
     // Rotate only after a change of signed world. Typing, turning, and
     // opening a menu must never push a recoverable state out of the ring.
     const auto = slot === 'auto'
@@ -200,6 +204,8 @@ export const game = {
     return ok
   },
   async act(action, args = {}, slot = null) {
+    if (this.exercise && (slot || action === 'load'))
+      throw Error('Terminez votre essai avant de charger une partie.')
     if (this.pending) throw Error('Action en cours.')
     this.pending = true
     try {
@@ -210,6 +216,9 @@ export const game = {
       const previous = this.state
       this.state = data.state
       this.save = data.save
+      // The journal later substitutes the birth recipe for the command.
+      // Keep the accepted nest index for the observation before that change.
+      if (this.exercise) observe(this.exercise, previous, action, args, this.state)
       if (action === 'new' || action === 'load') {
         this.reset()
         this.place =
@@ -232,7 +241,7 @@ export const game = {
         if (this.place === 'gallery') this.form.walk = recall(this.state, file?.walk)
         if (typeof file?.ward === 'string' && Object.hasOwn(this.state.habitats, file.ward))
           this.form.ward = file.ward
-        if (action === 'new') this.lastAuto = read('auto')
+        if (action === 'new' && !this.exercise) this.lastAuto = read('auto')
         this.cryptPose = file?.cryptPose || null
         this.depotPose = file?.depotPose || null
         this.form.orderId = this.state.orders.find((o) => o.id === file?.orderId)?.id || ''
@@ -397,6 +406,7 @@ export const game = {
       }
       if (this.held && !this.state.inventory[this.held]) this.held = null
       this.dose = Math.max(1, Math.min(this.dose, this.remaining))
+      if (this.exercise) return data.result
       const snapshot = this.snapshot()
       this.record('auto', snapshot)
       // Independent from localStorage quota and writeback. A blocked or

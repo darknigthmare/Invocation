@@ -985,6 +985,7 @@ export function other(page, playing) {
           : duo(tool('open:estate', 'Plan', 'Map'), tool('open:log', 'Registre', 'Bell'))) +
         tool('open:contracts', 'Contrats', 'ScrollText') +
         tool('open:saves', 'Sauvegarder et charger', 'Save') +
+        tool('open:lab', 'Carnet d’essais', 'NotebookPen') +
         tool('open:settings', 'Paramètres', 'Settings') +
         tool('open:help', 'Comment jouer', 'CircleHelp') +
         tool('home', 'Menu principal', 'House') +
@@ -1158,6 +1159,7 @@ export const titles = {
   lock: 'Le sceau astral',
   crossing: 'Carrefour des feux',
   duplex: 'Accord de verre',
+  lab: 'Carnet d’essais',
   bag: 'Butin',
   return: 'Retour au sanctuaire',
   pause: 'Pause',

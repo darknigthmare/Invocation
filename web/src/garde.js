@@ -47,6 +47,7 @@ export function briefing() {
       ${btn('relief', icon('Sparkles') + 'Commencer la relève', 'primary')}
     </details>
     ${btn('open:duplex', icon('Network') + 'Rejoindre un duo', 'tool')}
+    ${btn('open:lab', icon('NotebookPen') + 'Carnet d’essais', 'tool')}
     ${btn('close', 'Retour au menu', 'tool')}</div>`
 }
 export function report() {

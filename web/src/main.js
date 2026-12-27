@@ -31,6 +31,7 @@ import {
   preferredBed,
 } from './estate.js'
 import { expeditionHud, readyCount, atlas, contracts, cargo, realms } from './expeditions.js'
+import { laboratory, enterBook, bindBook, labAction, showResults } from './fieldwork.js'
 import { briefing, report, milestones } from './garde.js'
 import { mirrorAction, mirrorHud, endScan, suspended } from './mirror.js'
 import { mirrorKey } from './mirror-rules.js'
@@ -332,6 +333,7 @@ function draw(keep = false) {
     blueprint,
     myr: sentry,
     brief: briefing,
+    lab: () => laboratory(playing),
     duplex: () => call.html(),
     report,
   }
@@ -352,6 +354,7 @@ function draw(keep = false) {
           ? 'La demeure  ·  Cycle ' + g.cycles
           : 'Abyssarium'
   panel.innerHTML = `<header><div><small>${sub}</small><h2 id="heading">${titles[page]}</h2></div>${ib('close', 'X', 'Fermer')}</header><div class="body">${content}</div>`
+  if (page === 'lab') bindBook()
   $('.body').scrollTop = scroll || 0
   const keys = ['act', 'field', 'range', 'bind']
   const key = keys.find((k) => previous?.[k])
@@ -362,6 +365,11 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function open(id, section = id) {
+  if (g.exercise) {
+    if (['pause', 'saves'].includes(id) || (id === 'report' && g.exercise.done)) id = section = 'lab'
+    if (['help', 'report'].includes(id) && !g.exercise.done) g.exercise.help = true
+  }
+  if (id === 'lab') enterBook()
   if (page === 'saves') forgetBackups()
   call?.dispose()
   call = null
@@ -616,7 +624,8 @@ async function act(action, args, message) {
     )
   }
   updateHUD()
-  if (watch && !g.state.expedition && milestones().every(Boolean)) {
+  if ((watch && !g.state.expedition && milestones().every(Boolean)) || (g.exercise?.done && !exerciseShown)) {
+    if (g.exercise?.done) exerciseShown = true
     open('report')
     sound('success')
   } else if (page) draw(true)
@@ -800,8 +809,41 @@ function showDesk(section) {
   open('depot', section)
 }
 
+let exerciseShown = false
+async function beginExercise(trial, rules) {
+  if (playing || g.exercise) return
+  exerciseShown = false
+  g.exercise = trial
+  play.classList.add('exercise-mode')
+  try {
+    if (trial.type === 'shift') await start(null, 'relief', rules)
+    else {
+      await start()
+      await g.act('dream_weave', { index: 0, kind: 'moon', seed: '42' })
+      await g.act('dream_weave', { index: 2, kind: 'sun', seed: '43' })
+      go('dream')
+    }
+  } catch (e) {
+    if (playing) await handle('home')
+    g.exercise = null
+    play.classList.remove('exercise-mode')
+    open('lab')
+    throw e
+  }
+}
+async function endExercise(keep) {
+  await handle('home')
+  if (keep) {
+    open('lab')
+    showResults()
+    draw()
+  }
+}
 async function handle(command) {
   const [key, id] = command.split(':')
+  if (page === 'lab' && key.startsWith('lab-'))
+    return labAction(key, id, { playing, redraw: draw, play: beginExercise, home: endExercise })
+  if (key === 'dream-tip' && g.exercise && !g.exercise.done) g.exercise.help = true
   if ((key === 'dream-copy' || key === 'dream-visit') && g.state?.entities[id]?.dream) {
     const recipe = g.state.entities[id].dream
     const index = key === 'dream-copy' ? g.state.dream.nests.indexOf(null) : recipe.index
@@ -869,6 +911,12 @@ async function handle(command) {
       clearCaption()
       scene.stop()
       close()
+      if (g.exercise) {
+        g.exercise = null
+        play.classList.remove('exercise-mode')
+        g.state = g.save = g.uid = null
+        g.place = 'hall'
+      }
       play.hidden = true
       title.hidden = false
       menu()
