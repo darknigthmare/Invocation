@@ -201,7 +201,7 @@ body:has(#veil:not([hidden])) #meter {
   }
   #meter {
     font-size: 11px;
-    white-space: nowrap;
+    width: max-content;
     padding-inline: 4px;
   }
 }

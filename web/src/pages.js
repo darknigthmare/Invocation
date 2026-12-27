@@ -943,9 +943,10 @@ export function preferences(lightingAvailable) {
       ${toggle('bloom', 'Halo des sources lumineuses', 'Sparkles', suspended)}
       <small>${hint}</small>
     </div>` +
+    toggle('meshLOD', 'Détail des résidents selon la distance', 'Eye') +
     toggle('performanceHUD', 'Mesure des temps d’image', 'Hourglass') +
     (settings.performanceHUD
-      ? '<p class="perf-note">Les 600 dernières images de jeu servent au calcul. Le 99ᵉ centile apparaît dès 100 mesures. Une nouvelle salle ou résolution relance le relevé.</p>' +
+      ? '<p class="perf-note">Sur les 600 dernières images, P95 apparaît après 20 intervalles et P99 après 100. GPU indique la durée médiane des passes graphiques si le navigateur la fournit. Changer de scène, de résolution ou d’effet relance la mesure.</p>' +
         tool('profile-export', 'Exporter le relevé JSON', 'Save', lightingAvailable === undefined)
       : '') +
     toggle('motion', 'Effets de mouvement', 'Waves') +

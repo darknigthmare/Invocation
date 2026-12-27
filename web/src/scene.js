@@ -32,6 +32,7 @@ import { createHall } from './hall.js'
 import { createCreature, detailCreatures } from './creatures.js'
 import { game, settings } from './game.js'
 import { logical, runningMode } from './controls.js'
+import { createRenderProbe } from './render-profile.js'
 import { adaptiveDetail, profile } from './performance.js'
 import { ambience, sound, heartbeat, acousticFrame } from './sound.js'
 
@@ -279,17 +280,27 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   const auto = adaptiveDetail(),
     meter = profile(),
     readout = document.querySelector('#meter')
-  let lastReadout = -Infinity
+  let lastReadout = -Infinity,
+    costs
   const pad = { x: 0, z: 0, yaw: 0, pitch: 0 },
     sprint = runningMode()
   function resetProfile() {
     meter.reset()
+    costs?.reset()
     readout.hidden = true
     lastReadout = -Infinity
   }
   function exportProfile() {
     const report = meter.report()
     if (!report) return false
+    Object.assign(report, costs.report())
+    report.settings = Object.fromEntries(
+      ['meshLOD', 'cinema', 'atmosphere', 'ao', 'shadows', 'bloom', 'reflections', 'motion'].map((k) => [
+        k,
+        !!settings[k],
+      ]),
+    )
+    report.cinematic = lightingAvailable()
     const download = document.createElement('a')
     download.download = 'Abyssarium-temps-image.json'
     download.href = URL.createObjectURL(
@@ -301,23 +312,48 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   }
   function measure(ms) {
     if (!settings.performanceHUD || paused) return
-    const view = studio ? 'duo' : relicId || (studying ? 'portrait' : rift ? game.theme : game.place)
-    meter.record(ms, view, canvas.width, canvas.height, quality())
+    const view = studio
+      ? 'duo'
+      : relicId ||
+        (studying
+          ? 'portrait'
+          : rift
+            ? game.theme
+            : inGallery() && gallery.walking
+              ? 'confluence'
+              : inMirror() && mirror.flight
+                ? 'airlock'
+                : inWing() && myr.detail
+                  ? 'myr'
+                  : game.place)
+    costs ??= createRenderProbe(renderer)
+    if (meter.record(ms, view, canvas.width, canvas.height, quality())) {
+      costs.reset()
+      lastReadout = -Infinity
+    }
     if (ms - lastReadout < 500) return
     lastReadout = ms
     const data = meter.report()
     readout.hidden = false
-    readout.textContent = data
-      ? data.fps.toFixed(1) +
-        ' i/s · ' +
-        data.medianMs.toFixed(1) +
-        ' ms · P99 ' +
-        (data.p99Ms === null ? data.frames + '/100' : data.p99Ms.toFixed(1) + ' ms') +
-        ' · ' +
-        data.width +
-        '×' +
-        data.height
-      : 'Mesure en cours…'
+    if (!data) {
+      readout.textContent = 'Mesure en cours…'
+      return
+    }
+    const { gpu } = costs.report()
+    const chip = gpu.available ? (gpu.medianMs == null ? '…' : gpu.medianMs.toFixed(1) + ' ms') : 'n.d.'
+    const tail = (value, n) => (value == null ? data.frames + '/' + n : value.toFixed(1) + ' ms')
+    const compact = innerWidth < 720
+    readout.textContent =
+      data.fps.toFixed(1) +
+      ' i/s · ' +
+      (compact ? '' : data.medianMs.toFixed(1) + ' ms · ') +
+      'P95 ' +
+      tail(data.p95Ms, 20) +
+      ' · P99 ' +
+      tail(data.p99Ms, 100) +
+      ' · GPU ' +
+      chip +
+      (compact ? '' : ' · ' + data.width + '×' + data.height)
   }
   const lamp = new T.PointLight(0xff3514, 0, 8)
   lamp.position.set(0, 1.2, 0.9)
@@ -867,6 +903,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   const emitter = new T.Vector3()
   let restoreDetail
   function renderWorld(photo = false) {
+    if (photo || paused || !settings.performanceHUD || !costs) return renderPasses(photo)
+    return costs.measure(renderPasses)
+  }
+  function renderPasses(photo = false) {
     const current =
       rift?.scene || (inGarden() ? garden.scene : inCrypt() ? cryptScene : inDepot() ? depotScene : scene)
     if (current !== scene) camera.updateMatrixWorld()
@@ -894,8 +934,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
                       : null)
     const world = view?.scene || current
     const lens = view?.camera || camera
-    if (photo) restoreDetail = () => detailCreatures(world, lens, q, false)
-    detailCreatures(world, lens, q, photo)
+    if (photo) restoreDetail = () => detailCreatures(world, lens, q, !settings.meshLOD)
+    detailCreatures(world, lens, q, photo || !settings.meshLOD)
     const hallView = current === scene && !view
     if (hallView) {
       hall.detail(photo ? 1 : q)

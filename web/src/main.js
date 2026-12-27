@@ -541,9 +541,19 @@ function markSettings(k, v) {
   settings[k] = v
   if (k === 'manualClock') time = 0
   settingsChanged()
-  if (k === 'performanceHUD') scene?.resetProfile()
-  if (['quality', 'cinema', 'shadows', 'atmosphere', 'ao', 'reflections', 'bloom'].includes(k))
-    scene?.resize()
+  const visual = [
+    'quality',
+    'cinema',
+    'shadows',
+    'atmosphere',
+    'ao',
+    'reflections',
+    'bloom',
+    'motion',
+    'meshLOD',
+  ].includes(k)
+  if (k === 'performanceHUD' || visual) scene?.resetProfile()
+  if (visual) scene?.resize()
 }
 window.addEventListener('resize', () => {
   // Read the new drawing buffer after the renderer has resized it.

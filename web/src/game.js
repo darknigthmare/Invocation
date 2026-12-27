@@ -35,6 +35,7 @@ export const settings = {
   textSize: '100',
   toggleSprint: false,
   performanceHUD: false,
+  meshLOD: true,
   diagnostics: false,
   softFlashes: matchMedia('(prefers-reduced-motion: reduce)').matches,
   quality: 'auto',

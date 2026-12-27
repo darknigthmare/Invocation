@@ -40,6 +40,8 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 ## Les voix de verre
 
+- **G05.** Le [relevé de rendu](TECHNICAL_DESIGN.md) distingue les intervalles d’affichage, la soumission et les passes WebGL. [Douze vues](../web/profile_smoke.py) peuvent être mesurées avec et sans réduction des maillages. Le contrôle aux deux niveaux dans la galerie utilise SwiftShader.
+
 - **J02, J08, J11.** Le [Carnet d’essais](systems/FIELDWORK.md) sépare les gestes assistés, les contrôles et les premières parties déclarées. Les [8 900 tracés](systems/TIDE.md), les 32 relèves et les trois parcours du prisme éprouvent les calculs. Les mesures sur des joueurs volontaires restent à recueillir.
 
 - **J04.** À [La Confluence](systems/CREATURE_AI.md), les deux résidents se répondent individuellement. Les [1 202 poses](../web/test_confluence.js) couvrent les deux tailles extrêmes et les 24 raies. Le [carnet](../web/confluence_smoke.py) survit aux deux reprises.

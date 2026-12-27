@@ -11,6 +11,7 @@ export function statistics(samples) {
     frames: n,
     fps: rounded(1000 / mean(sorted)),
     medianMs: rounded((sorted[middle] + sorted[Math.floor((n - 1) / 2)]) / 2),
+    p95Ms: n < 20 ? null : rounded(sorted[Math.ceil(0.95 * n) - 1]),
     p99Ms: n < 100 ? null : rounded(sorted[Math.ceil(0.99 * n) - 1]),
     low1Fps: n < 100 ? null : rounded(1000 / mean(sorted.slice(-Math.ceil(n / 100)))),
   }
@@ -35,7 +36,8 @@ export function profile(limit = 600) {
       previous = null
     },
     record(ms, room, w, h, q) {
-      if (room !== scene || width !== w || height !== h || q !== quality) {
+      const changed = room !== scene || width !== w || height !== h || q !== quality
+      if (changed) {
         reset()
         scene = room
         width = w
@@ -48,6 +50,7 @@ export function profile(limit = 600) {
         count = Math.min(count + 1, limit)
       }
       previous = ms
+      return changed
     },
     report() {
       if (!count) return null
