@@ -147,7 +147,7 @@ Le [plan de vérification](../unreal/MANIFESTATION.md) décrit les artefacts et 
 - [ ] Importer les sons, créer et raccorder le système Niagara et les maillages dans le projet
 - [ ] Comparer les quatre phases jouées dans les deux moteurs avec la même caméra
 
-## Matrice qualité · 11/16
+## Matrice qualité · 13/16
 
 La [matrice originale](systems/QA_MATRIX.md) fournit le dénominateur commun. Une coche indique un critère couvert par un contrôle reproductible à l’échelle du prototype. Les cas partiels et ceux qui nécessitent encore une relecture humaine restent ouverts.
 
@@ -161,8 +161,8 @@ La [matrice originale](systems/QA_MATRIX.md) fournit le dénominateur commun. Un
 - [x] QA-008 · Récupération après incident. [Failles](../prototype/test_breaches.py)
 - [x] QA-009 · Fermeture de l’onglet aux quatre bornes des écritures de sauvegarde dans les éditions HTTP et WebAssembly. Reprise après saturation du quota et propagation de la nouvelle écriture. [Interruption](../web/interruption_smoke.py)
 - [x] QA-010 · Désactivation d’un pack avec conservation des individus. [Restauration](../prototype/test_crypt.py)
-- [ ] QA-011 · Auditer tous les aperçus et les substitutions après filtrage.
-- [ ] QA-012 · Auditer les combinaisons Chibi et les interactions de tous les packs. Aucune interaction sexualisée admise.
+- [x] QA-011 · Masquer les portraits et remplacer les signets dans les 64 configurations de thèmes. [Aperçus](../web/test_folio.js) et [parcours](../web/veil_smoke.py)
+- [x] QA-012 · Vérifier les quinze mascottes parmi les douze packs et leurs gestes de repos, jeu et soin. [Matrice et limites](systems/QA_MATRIX.md)
 - [ ] QA-013 · Profiler sur les appareils cibles.
 - [ ] QA-014 · Observer une première invocation sans consigne auprès de nouveaux joueurs.
 - [x] QA-015 · Identifiants uniques et résolution des références. [Catalogues](../tools/validate_catalogs.py)

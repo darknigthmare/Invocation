@@ -27,7 +27,7 @@ g.reset()
 g.uid = 'central'
 g.byId = {'INF-3':{name:'Diablotin',pack:'CORE'},'ALT-4':{name:'Masqué',pack:'ALT'}}
 function entity(name, parents = [], rig = 'biped', family = 'INF-3'){
-  return { name,parents,genome:{rig,family,stability:.91} }
+  return { name,parents,mutations:[],anatomy:{},genome:{rig,family,stability:.91} }
 }
 const entities={
   central:entity('Astrée',['mother','father']),
@@ -40,7 +40,7 @@ const entities={
   absent:entity('Masqué',['ancient'],'biped','ALT-4'),
   ancient:entity('Aïeule')
 }
-g.state={entities,enabled_packs:['CORE']}
+g.state={entities,enabled_packs:['CORE','ALT'],active_packs:['CORE']}
 window.draw=(id,large=false)=>{
   if(large){
     entities.mother.name='<img src=x onerror=alert()>'
@@ -93,6 +93,10 @@ def check(page, origin):
     page.evaluate("draw('oldest')")
     assert "Éclosion" in page.locator(".kin-center").text_content()
     assert links() == ["mother", "father"]
+    page.evaluate("draw('father')")
+    assert "Transmission masquée" in page.locator(".kin-inheritance").text_content()
+    assert "Aïeule" not in page.locator(".kin-tree").text_content()
+    assert "ancient" not in links()
     assert page.evaluate("draw('absent')") == ["central", "central"]
     page.evaluate("draw('central', true)")
     assert page.locator(".lineage img").count() == 0

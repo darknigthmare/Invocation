@@ -19,3 +19,22 @@ Pour reproduire dans `web`, lancer `npm run build:static`, puis `python -B crash
 | Après confirmation de la transaction, emplacement automatique rendu illisible | 19 h | 2 | Après l’intervention |
 
 Ces heures décrivent un passage du banc. Le stockage local peut valider sa propre écriture plus tôt. Dans ce cas, le test accepte aussi le nouvel état complet avant la fin de la transaction de secours. Le [contrôle visuel](../../web/recovery_smoke.py) suit le menu F2 en présence de deux emplacements locaux illisibles. Un arrêt brutal d’un processus ne vérifie pas la perte d’alimentation d’un appareil physique.
+
+## 0.19 · Les voiles du grimoire
+
+Ouvrir **Grimoire → Packs** dans une partie. La grille du haut masque des thèmes. La liste du bas active ou désactive chaque extension séparément. La collection indique combien de fiches et de dossiers restent visibles. Le menu principal présente uniquement le catalogue permanent. Les options de la partie se retrouvent en la chargeant.
+
+| Filtre | Packs suspendus |
+| --- | --- |
+| Thèmes adultes | DLC02 et DLC07 |
+| Violence graphique | DLC01 |
+| Horreur corporelle | DLC03 |
+| Horreur extrême | DLC04 |
+| Chibi | DLC08 |
+| Hommages originaux | DLC11 |
+
+Une extension activée peut rester masquée. La rétablir ne réactive jamais une extension désactivée pendant ce temps. Les [règles](../../prototype/packs.py) fournissent les métadonnées au client et calculent les autorisations du monde. Le champ facultatif `content_filters` conserve une liste triée, unique et validée. Quand cette liste est vide, le format historique reste identique. Le serveur calcule `active_packs` pour chaque réponse. La partie signée conserve `enabled_packs`, les génomes, les notes et les historiques complets.
+
+Le voile suspend la sélection au cercle, les portraits, les dialogues, les croisements, l’évolution et la restauration des échos concernés. Le signet bascule sur une fiche visible du même rendement si possible. Un spécimen déjà présent continue sa vie. Sa cellule reste occupée et le panneau neutre donne accès aux soins et au reconfinement. Une réservation au sas ou un sceau dans la crypte peuvent attendre une réactivation. Le journal reprend son texte après la levée du voile.
+
+Ce réglage de présentation par partie ne protège pas le contenu d’un fichier de sauvegarde contre la lecture. Les filtres concernent le catalogue de créatures et les actions associées. Les matériaux génériques, les intitulés des thèmes, les ressources et les incidents de la demeure de base restent communs à toutes les parties. Voir les [preuves de contrôle](QA_MATRIX.md).

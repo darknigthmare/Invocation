@@ -343,6 +343,40 @@ class SimulationTests(unittest.TestCase):
         self.act("load")
         self.assertEqual(self.state, previous)
 
+    def test_all_suspended_packs_round_trip_without_exposing_clues(self):
+        catalog = server.catalog()
+        rigs = {r["id"]: r["rig"] for r in catalog["rigs"]}
+        for name, theme in catalog["filters"].items():
+            for pack in theme["packs"]:
+                with self.subTest(theme=name, pack=pack):
+                    self.act("new")
+                    self.act("set_pack", pack=pack, enabled=True)
+                    family = next(c["id"] for c in catalog["creatures"] if c["pack"] == pack)
+                    uid = self.summon(family)
+                    self.act("build_habitat", name="Tournelle", rig=rigs[family])
+                    self.act("transfer", uid=uid, habitat="Tournelle")
+                    charm = self.state["entities"][uid]["bond"]["request"]
+                    self.act("offer", uid=uid, charm=charm, step=0)
+                    before = self.state
+                    self.act("set_filter", name=name, hidden=True)
+                    self.assertEqual(self.state["active_packs"], ["CORE"])
+                    self.assertEqual(self.state["enabled_packs"], ["CORE", pack])
+                    self.assertIsNone(self.state["entities"][uid]["bond"]["request"])
+                    self.assertIn("masqué", self.state["incidents"][-1]["message"])
+                    with self.assertRaises(server.ActionError):
+                        self.summon(family)
+                    self.resume_portable()
+                    self.act("set_filter", name=name, hidden=False)
+                    self.assertEqual(self.state, before)
+
+    def test_invalid_theme_request_is_atomic(self):
+        before = self.save
+        for args in ({"name": "core", "hidden": True}, {"name": [], "hidden": True},
+                     {"name": "adult", "hidden": 1}, {"name": "adult"}):
+            with self.assertRaises(server.ActionError):
+                self.act("set_filter", **args)
+            self.assertEqual(self.save, before)
+
     def test_workshop_portable_flask_spill_and_trefoil(self):
         self.act("handle_flask", move="take", liquid="LIQ-002")
         self.act("handle_flask", move="pour", ml=35)

@@ -1,3 +1,4 @@
+import { packShelf } from './veils.js'
 import { sizes, walkKeys } from './access.js'
 import { lights, roman, sign, dreamFinds } from './dream-rules.js'
 import { tideFinds, desc as tideDescription } from './tide-rules.js'
@@ -133,11 +134,7 @@ const searchable = (rows, title) =>
   `<label class="search">${icon('Search')}<input type="search" placeholder="${title}" aria-label="${title}"></label><div class="catalog">${rows.join('')}<p class="empty" hidden>Aucun résultat.</p></div>`
 const entry = (action, main, info, tail, disabled = false) =>
   btn(action, `<span>${main}${small(info)}</span><b>${tail}</b>`, 'entry', disabled)
-export const idPairs = (ids) =>
-  ids.map((id) => [
-    id,
-    (g.state.entities[id].name || getName(g.state.entities[id].genome.family)) + ' · ' + id.slice(0, 6),
-  ])
+export const idPairs = (ids) => ids.map((id) => [id, g.label(g.state.entities[id]) + ' · ' + id.slice(0, 6)])
 const availability = (rig) =>
   Object.keys(g.state.habitats).filter(
     (k) =>
@@ -400,6 +397,31 @@ function specimen(e) {
     .map((key) => primary('move:' + key, (e.escaped ? 'Reconfiner' : 'Transférer') + ' · ' + cell(key)))
     .join('')
   const status = e.escaped ? 'Évasion' : behavior[e.behavior]
+  if (!g.shown(e)) {
+    return (
+      heading('Résident masqué') +
+      note(
+        'Les soins et le confinement restent accessibles. Retrouvez sa fiche en rétablissant son pack et son thème dans le grimoire.',
+      ) +
+      tool('show-packs', 'Gérer les packs et les filtres', 'BookOpen') +
+      (e.habitat
+        ? dataRow(cell(e.habitat), s.power[e.habitat] ? 'Alimenté' : 'Hors tension')
+        : heading(e.escaped ? 'Évasion · Intervention requise' : 'Choisir un habitat')) +
+      (s.mirror?.uid === g.uid ? tool('go:mirror', 'Gérer la réservation du sas', 'ScanEye') : '') +
+      `<div class="vitals">${meter('Énergie', e.energy)}${meter('Satiété', e.satiety)}${meter('Stimulation', e.stimulation)}${meter('Stress', e.stress)}${meter('Contamination', e.contamination)}</div>` +
+      (e.habitat
+        ? duo(
+            tool('feed', 'Nourrir', 'Apple'),
+            tool('play', 'Jouer', 'Smile', e.energy < 10),
+            tool('rest', 'Repos', 'Moon'),
+          ) +
+          duo(tool('care', 'Soigner', 'Heart'), tool('clean', 'Nettoyer', 'Sparkles')) +
+          tool('tab:rooms', 'Gérer la cellule', 'Castle')
+        : '') +
+      (transfer ||
+        (!e.habitat && s.mirror?.uid !== g.uid ? tool('tab:build', 'Construire un habitat', 'Castle') : ''))
+    )
+  }
   const powersLabel = powers[e.ability]
   return (
     small(species[rig] + ' · ' + personality[e.personality] + ' · ' + status) +
@@ -462,7 +484,7 @@ function profile(e) {
     .map((k) => events[k] || escape(k))
     .join(' · ')
   const parents = e.parents.map((k) => g.state.entities[k]).filter(Boolean)
-  const showName = (entity) => (entity.name ? escape(entity.name) : name(entity.genome.family))
+  const showName = (entity) => cap(g.label(entity))
   return `<label class="field">Nom personnel
   <div class="supply"><input type="text" maxlength="32" id="nickname" value="${escape(e.name)}" placeholder="${name(e.genome.family)}">${ib('rename', 'Check', 'Enregistrer le nom')}</div></label>
   ${dataRow('Archétype', name(e.genome.family))}${e.egg_seed != null ? dataRow('Graine d’éclosion', escape(e.egg_seed)) : ''}${dataRow('Âge', e.age + (e.age > 1 ? ' cycles' : ' cycle'))}
@@ -476,7 +498,7 @@ function profile(e) {
   ${g.state.reports[g.uid] ? dataRow('Premier passage au sas', cell(g.state.reports[g.uid].room) + ' · Cycle ' + g.state.reports[g.uid].cycle) + note('Original à ' + (g.state.reports[g.uid].side ? 'droite' : 'gauche') + ' · Erreurs de diagnostic · ' + g.state.reports[g.uid].mistakes) : ''}
   ${heading('Mémoire récente')}${note(record || 'Aucune interaction enregistrée.')}
   ${note('Alternez jeu et nourriture pour gagner sa confiance. Une satiété ou une stimulation faible augmente son stress.')}
-  ${parents.length ? heading('Filiation') + parents.map((entity, i) => entry('track:' + e.parents[i], showName(entity), e.parents[i].slice(0, 6), icon('Eye'))).join('') : ''}
+  ${parents.length ? heading('Filiation') + parents.map((entity, i) => entry('track:' + e.parents[i], showName(entity), e.parents[i].slice(0, 6), icon(g.shown(entity) ? 'Eye' : 'Lock'), !g.shown(entity))).join('') : ''}
   ${tool('inspect', 'Observer en 3D', 'Eye')}${comparison()}
   <label class="field">Notes de terrain
     <textarea id="field-note" rows="4" maxlength="500" placeholder="Habitudes, observations, pistes de recherche…">${escape(e.note || '')}</textarea>
@@ -489,7 +511,7 @@ function evolution(e) {
   if (!editable.includes(f.trait)) f.trait = editable[0]
   const opts = allowed[f.trait].filter((v) => v !== e.anatomy[f.trait])
   if (!opts.includes(f.value)) f.value = opts[0]
-  const donors = g.ids.filter((id) => id !== g.uid && g.state.entities[id].genome.rig === e.genome.rig)
+  const donors = g.visibleIds.filter((id) => id !== g.uid && g.state.entities[id].genome.rig === e.genome.rig)
   if (!donors.includes(f.second)) f.second = donors[0]
   return (
     dataRow('Gel morphogène', g.state.inventory['LIQ-003'] || 0) +
@@ -549,10 +571,7 @@ export function habitat(tab) {
         'Habitat',
         Object.keys(s.habitats).map((k) => [k, cell(k)]),
       ) +
-      dataRow(
-        'Résident',
-        resident ? escape(s.entities[resident].name) || name(s.entities[resident].genome.family) : 'Libre',
-      ) +
+      dataRow('Résident', resident ? cap(g.label(s.entities[resident])) : 'Libre') +
       tool('room-ward', 'Examiner dans la galerie', 'ScanEye') +
       tool('go:devices', 'Automates de la cellule', 'Cog') +
       dataRow('Compatibilité', s.habitats[k].map((r) => species[r]).join(', ')) +
@@ -584,7 +603,13 @@ export function habitat(tab) {
   return (
     out +
     field('Spécimen', 'uid', options(idPairs(g.ids), g.uid)) +
-    (tab === 'profile' ? profile(e) : tab === 'evolve' ? evolution(e) : specimen(e))
+    (!g.shown(e)
+      ? specimen(e)
+      : tab === 'profile'
+        ? profile(e)
+        : tab === 'evolve'
+          ? evolution(e)
+          : specimen(e))
   )
 }
 
@@ -724,7 +749,9 @@ function investigations() {
     ([title, hint, story], i) =>
       `<article><h4>${icon(found[i] ? 'Feather' : 'Lock')} ${title}</h4>${found[i] ? note(story) : ''}${small(hint)}</article>`,
   )
-  const reports = Object.entries(g.state.reports).sort((a, b) => b[1].cycle - a[1].cycle)
+  const reports = Object.entries(g.state.reports)
+    .filter(([uid]) => g.shown(g.state.entities[uid]))
+    .sort((a, b) => b[1].cycle - a[1].cycle)
   const rows = reports.map(([uid, r]) => {
     const e = g.state.entities[uid]
     const name = e.name ? escape(e.name) : cap(g.byId[e.genome.family].name)
@@ -811,25 +838,7 @@ export function grimoire(tab, playing) {
   if (tab === 'lineage' && playing) return out + lineage(traits, values)
   if (tab === 'studies')
     return out + tool('open:contracts', 'Contrats et primes', 'ScrollText') + careerPanel(g, entry, list)
-  if (tab === 'packs')
-    return (
-      out +
-      note(
-        'Les packs ouvrent des entrées du catalogue. Les modèles restent génériques et non explicites. Désactiver un pack préserve les spécimens acquis.',
-      ) +
-      list(
-        c.packs.map((p) =>
-          entry(
-            'pack:' + p.id,
-            escape(p.name),
-            p.id + ' · ' + c.creatures.filter((r) => r.pack === p.id).length + ' archétypes',
-            playing && g.active.includes(p.id) ? icon('Check') : '＋',
-            !playing || p.required,
-          ),
-        ),
-      ) +
-      (!playing ? note('Modifiez les packs pendant une partie.') : '')
-    )
+  if (tab === 'packs') return out + packShelf(g, playing)
   if (tab === 'powers')
     return (
       out +
@@ -867,7 +876,7 @@ export function grimoire(tab, playing) {
           list(
             g.journal.map(({ uid, args, cycle }) => {
               const e = g.state.entities[uid]
-              if (!e) return ''
+              if (!g.shown(e)) return ''
               return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + (e.echo_of ? ' · Écho' : ' · Graine ' + escape(args.seed)))}
       ${note(e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.dream ? dreamDescription(e.dream) : e.tide ? tideDescription(e.tide) : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
       ${e.dream ? small('Graine ' + escape(e.dream.seed)) : e.tide ? `<svg class="stroke" role="img" aria-label="Sceau des marées" viewBox="0 0 1000 1000"><polyline stroke-linecap="round" stroke-linejoin="round" points="${escape(e.tide.path.join(' '))}"/></svg>` : e.astral ? crownSketch(e.astral) : sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
@@ -879,19 +888,19 @@ export function grimoire(tab, playing) {
             }),
           ))
     )
-  const known = new Set(playing ? g.ids.map((id) => g.state.entities[id].genome.family) : [])
+  const visible = c.creatures.filter((r) => g.active.includes(r.pack))
+  const known = new Set(playing ? g.visibleIds.map((id) => g.state.entities[id].genome.family) : [])
   return (
     out +
-    dataRow('Archétypes découverts', known.size + ' / ' + c.creatures.length) +
+    dataRow('Archétypes découverts', known.size + ' / ' + visible.length) +
     searchable(
-      c.creatures.map((r) => {
-        const enabled = g.active.includes(r.pack)
+      visible.map((r) => {
         return entry(
           'target:' + r.id,
           name(r.id),
           r.family + ' · ' + species[g.rig[r.id]] + ' · ' + r.id + (r.pack === 'CORE' ? '' : ' · ' + r.pack),
-          !enabled ? icon('Lock') : known.has(r.id) ? icon('Check') : playing ? icon('ChevronRight') : '',
-          !playing || !enabled,
+          known.has(r.id) ? icon('Check') : playing ? icon('ChevronRight') : '',
+          !playing,
         )
       }),
       'Créature, famille ou pack',

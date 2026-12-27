@@ -36,7 +36,7 @@ function row(player) {
 function message(e) {
   if (!e)
     return g.ids.length
-      ? 'Réactivez le pack d’un résident.'
+      ? 'Réactivez un pack ou levez le filtre de ce résident.'
       : 'Pour entendre les murmures, confiez une créature à un habitat.'
   if (e.escaped)
     return e.bond.ready

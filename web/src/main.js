@@ -969,9 +969,13 @@ async function handle(command) {
       if (g.exercise) {
         g.exercise = null
         play.classList.remove('exercise-mode')
-        g.state = g.save = g.uid = null
-        g.place = 'hall'
       }
+      // A menu visit must never borrow the last player's pack choices,
+      // private portraits or journal entries.
+      g.state = g.save = g.uid = null
+      g.journal = []
+      g.place = 'hall'
+      g.reset()
       play.hidden = true
       title.hidden = false
       menu()
@@ -1615,6 +1619,7 @@ async function handle(command) {
     case 'dragon-compare':
     case 'kincompare':
     case 'compare': {
+      if (g.registry.length < 2) return notify('Choisissez deux résidents visibles.')
       const previous = [page, tab]
       close()
       page = 'compare'
@@ -1644,6 +1649,8 @@ async function handle(command) {
       break
     case 'inspect':
     case 'track':
+      if (!g.registry.includes(id || g.uid))
+        return notify('Ce résident est masqué dans les packs du grimoire.')
       if (id) selectUid(id)
       close()
       observe(true)
@@ -1677,8 +1684,20 @@ async function handle(command) {
     case 'hybrid':
       await manifest('hybridize', { first: uid, second: f.second, seed: f.seed })
       break
+    case 'show-packs':
+      go('grimoire', 'packs')
+      break
+    case 'veil': {
+      const hidden = !s.content_filters?.includes(id)
+      await act(
+        'set_filter',
+        { name: id, hidden },
+        hidden ? 'Thème masqué · Résidents conservés.' : 'Thème rétabli.',
+      )
+      break
+    }
     case 'pack':
-      await act('set_pack', { pack: id, enabled: !g.active.includes(id) }, 'Catalogue mis à jour.')
+      await act('set_pack', { pack: id, enabled: !g.enabled.includes(id) }, 'Catalogue mis à jour.')
       break
     case 'folio':
       f.folio = id
@@ -1699,6 +1718,7 @@ async function handle(command) {
       go('ritual')
       break
     case 'repeat': {
+      if (!g.registry.includes(id)) return
       const { args } = g.journal.find((x) => x.uid === id)
       if (args.archetype && !g.active.includes(g.byId[args.archetype].pack))
         return notify('Réactivez le pack associé.')

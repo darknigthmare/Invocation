@@ -17,7 +17,7 @@ import bonds
 import duplex
 import companions
 import mirror as doubles
-from packs import active_families
+from packs import active_families, effective_packs, filter_change, valid_filters
 from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_spark, new_wing, patrol_step, relocate, valid_wing, yield_quantity
 from estate import (
     BREACH, CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
@@ -230,6 +230,7 @@ class World:
     passages: dict = field(default_factory=dict)
     duplex: dict | None = None
     companions: dict = field(default_factory=dict)
+    content_filters: list = field(default_factory=list)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -701,7 +702,7 @@ class World:
 
     def bond_status(self, uid):
         entity = self.entities[uid]
-        visible = entity.genome.family in active_families(tuple(self.enabled_packs))
+        visible = entity.genome.family in active_families(tuple(self.active_packs))
         record = self.bonds.get(uid) or bonds.new_bond()
         return bonds.bond_status(entity, record, visible=visible,
                                  available=self.expedition is None and self._can_offer(entity))
@@ -712,7 +713,7 @@ class World:
         if type(uid) is not str or uid not in self.entities:
             raise ValueError("Unknown bond partner")
         entity = self.entities[uid]
-        if entity.genome.family not in active_families(tuple(self.enabled_packs)):
+        if entity.genome.family not in active_families(tuple(self.active_packs)):
             raise ValueError("Unavailable archetype")
         return entity
 
@@ -905,13 +906,21 @@ class World:
         validate(conditions)
         self.environment[name]=conditions
 
+    @property
+    def active_packs(self):
+        return effective_packs(self.enabled_packs, self.content_filters)
+
+    def set_filter(self, name, hidden):
+        updated = filter_change(self.content_filters, name, hidden)
+        self.content_filters = updated
+
     def set_pack(self, pack, enabled):
         from packs import configure
         self.enabled_packs = configure(self.enabled_packs,pack,enabled)
 
     def available_archetypes(self):
         from packs import available
-        return available(self.enabled_packs)
+        return available(self.active_packs)
 
     def transform(self, recipe_id, batches=1, *, experimental=False):
         from alchemy import RECIPES, experimental_recipes
@@ -993,6 +1002,9 @@ class World:
             raise ValueError("Two distinct donors and integer seed required")
         ids = sorted([first,second])
         donors = [self.entities[k] for k in ids]
+        allowed = active_families(tuple(self.active_packs))
+        if any(e.genome.family not in allowed for e in donors):
+            raise ValueError("Unavailable archetype")
         if donors[0].genome.rig != donors[1].genome.rig:
             raise ValueError("Incompatible donor rigs")
         if any(e.escaped or e.habitat is None or not self.power.get(e.habitat,True) or e.energy < 50 or e.stress >= 40 for e in donors):
@@ -1030,6 +1042,8 @@ class World:
 
     def mutate(self, uid, trait, value):
         entity = self.entities[uid]
+        if entity.genome.family not in active_families(tuple(self.active_packs)):
+            raise ValueError("Unavailable archetype")
         if entity.escaped or entity.habitat is None or not self.power.get(entity.habitat,True):
             raise ValueError("Stable habitat required")
         if entity.energy < 30 or entity.stress >= 60:
@@ -1243,7 +1257,7 @@ class World:
             if not experimental:
                 raise ValueError("Experimental catalog required")
             from catalog_invocation import invoke_catalog
-            genome = invoke_catalog(archetype,glyphs,ingredients,seed,self.enabled_packs)
+            genome = invoke_catalog(archetype,glyphs,ingredients,seed,self.active_packs)
         elif experimental:
             from invocation_v3 import invoke_v3
             genome = invoke_v3(glyphs, ingredients, seed)
@@ -1380,7 +1394,7 @@ class World:
         if self.expedition is not None:
             raise ValueError("Already exploring")
         entity = self._destination(uid, room)
-        if entity.genome.family not in active_families(tuple(self.enabled_packs)):
+        if entity.genome.family not in active_families(tuple(self.active_packs)):
             raise ValueError("Unavailable archetype")
         return entity
 
@@ -1623,6 +1637,8 @@ class World:
         data = asdict(self)
         # Old portable saves use exact canonical JSON. Absence of the ledger
         # conveys unknown origin, including for previously born hybrids.
+        if not self.content_filters:
+            del data["content_filters"]
         if not self.companions:
             del data["companions"]
         if self.duplex is None:
@@ -1665,6 +1681,8 @@ class World:
         if isinstance(d.get("wing"), dict) and "scout" not in d["wing"]:
             d["wing"]["scout"] = new_scout()
         world = cls(**d)
+        if not valid_filters(world.content_filters):
+            raise ValueError("Invalid content filters")
         if world.cargo != []:
             world._check_cargo(world.cargo)
         world._check_transmissions()

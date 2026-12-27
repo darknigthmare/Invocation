@@ -1,0 +1,66 @@
+.veil-count {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 21px;
+  padding: 15px 20px;
+  border: 1px solid #a0885e85;
+  background: radial-gradient(ellipse at 18% 150%, #25435277, transparent 70%), #0a1119;
+  box-shadow:
+    inset 0 0 0 4px #0e141b,
+    inset 0 0 0 5px #ad90452e;
+  color: var(--paper);
+  font: 500 1.18em Garamond;
+}
+.veil-count strong {
+  color: var(--gold);
+  font: 500 1.65em Garamond;
+  white-space: nowrap;
+}
+.veil-count strong small {
+  font-size: 0.59em;
+}
+.veil-count div small,
+.veil-grid small {
+  display: block;
+  line-height: 1.55;
+  font: 500 0.68rem Manrope;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.veil-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 7px;
+  margin-bottom: 18px;
+}
+.veil-grid button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  min-height: 54px;
+  padding: 10px 12px;
+  border: 1px solid var(--rim);
+  color: var(--paper);
+  background: #28484b24;
+  font: 500 1.08rem Garamond;
+  overflow-wrap: anywhere;
+}
+.veil-grid svg {
+  flex: none;
+  color: #94d1cf;
+}
+.veil-grid [aria-pressed='true'] {
+  border-color: #ceae77a8;
+  background: #b7833215;
+}
+.veil-grid [aria-pressed='true'] :is(svg, small) {
+  color: var(--gold);
+}
+.veil-grid button:enabled:hover {
+  background: #e4bc7417;
+}
+.veil-grid button:disabled {
+  opacity: 0.7;
+}

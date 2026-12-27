@@ -30,7 +30,7 @@ from estate import (
 )
 from habitats import KEYS, defaults
 from mirror import MIRROR, status as mirror_status
-from packs import manifest
+from packs import FILTERS, active_families, manifest
 from power_profiles import resolve_powers
 from wing import WING
 import reliquary
@@ -65,6 +65,7 @@ def catalog():
         "rigs": json.loads((DATA / "creatures/rig_profiles.json").read_text("utf-8")),
         "profiles": json.loads((DATA / "ingredients/profiles.json").read_text("utf-8")),
         "packs": list(manifest().values()),
+        "filters": FILTERS,
         "market": market_offers(),
         "delivery": DELIVERY,
         "modules": MODULES,
@@ -132,6 +133,14 @@ def snapshot(key, world, result):
     if len(payload) > MAX_BODY - 65536:
         raise ActionError("Limite de taille de la sauvegarde atteinte.")
     state = json.loads(raw)
+    state["active_packs"] = world.active_packs
+    enabled = active_families(tuple(world.active_packs))
+    hidden = {uid for uid, e in world.entities.items() if e.genome.family not in enabled}
+    # Signed save and genealogy retain their original data. Redact only
+    # the material prepared for the current view, including old notices.
+    for notice in state["incidents"]:
+        if any(type(notice.get(k)) is str and notice[k] in hidden for k in ("entity", "source")):
+            notice["message"] = "Dossier masqué · Le résident est conservé."
     state["contracts"] = world.contracts()
     state["walkers"] = companions.paths(world)
     if world.expedition and "fork" in world.expedition:
@@ -146,7 +155,7 @@ def snapshot(key, world, result):
     state["patrolQueue"], state["patrolAssist"] = world.patrol_plan(world.cycles)
     if state["crypt"] is not None:
         state["crypt"]["ready"] = world.seal_ready
-        if world.crypt["source"] in world.plates:
+        if world.crypt["source"] in world.plates and world.crypt["source"] not in hidden:
             state["crypt"]["appearance"] = reliquary.appearance(world)
     if world.mirror is not None:
         seed = world.entities[world.mirror["uid"]].genome.seed
@@ -289,6 +298,7 @@ ERRORS = {
     "Insufficient credits": "Crédits insuffisants.",
     "Specialized habitat required": "Un habitat spécialisé est nécessaire.",
     "Invalid environmental indices": "Réglez chaque indice entre 0 et 100.",
+    "Invalid content filters": "Filtre de contenu inconnu.",
     "Invalid pack setting": "Pack inconnu.",
     "Required pack": "Ce pack est indispensable.",
     "Missing dependency": "Activez d’abord les packs requis.",
@@ -498,6 +508,8 @@ def perform(world, action, args):
         if not isinstance(changes, dict) or not changes or changes.keys() - set(KEYS):
             raise ActionError("Réglages d’habitat invalides.")
         return world.tune_habitat(args["name"], **changes)
+    if action == "set_filter":
+        return world.set_filter(args["name"], args["hidden"])
     if action == "set_pack":
         return world.set_pack(args["pack"], args["enabled"])
     if action == "set_power":

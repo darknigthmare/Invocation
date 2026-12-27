@@ -61,7 +61,7 @@ function transmissions(uid, subject, active, name, traits, values) {
   const label = (v) => escape(values[v] ?? v)
   const rows = []
   if (parents.length && !parents.every((id) => active.has(id))) {
-    rows.push('<p>Transmission masquée tant qu’un parent appartient à un pack désactivé.</p>')
+    rows.push('<p>Transmission masquée tant qu’un parent est masqué.</p>')
   } else if (birth) {
     const original = { ...subject.anatomy }
     for (const change of [...subject.mutations].reverse()) original[change.trait] = change.before
@@ -91,7 +91,7 @@ export function lineage(traits, values) {
   const active = new Set(ids)
   if (!ids.length)
     return g.ids.length
-      ? `<p>Réactivez les packs de vos spécimens pour retrouver leurs lignées.</p>`
+      ? `<p>Réactivez les packs ou levez les filtres de vos spécimens pour retrouver leurs lignées.</p>`
       : `<p>La première invocation ou éclosion ouvrira une lignée dans le grimoire.</p>${btn('go:ritual', icon('Orbit') + ' Ouvrir le rituel', 'tool')}`
 
   const entities = g.state.entities
@@ -158,6 +158,6 @@ export function lineage(traits, values) {
     ${!up && !down ? '<p>Ce spécimen n’a pas encore de lien visible. Les hybridations et les échos ajoutent des branches à sa lignée.</p>' : `<div class="kin-help"><small>Sélectionnez un nom pour suivre sa lignée.</small><small>${icon('GitCompare')} Comparer en 3D</small></div>`}
     ${transmissions(uid, subject, active, name, traits, values)}
     ${further}
-    ${ids.length < Object.keys(entities).length ? `<small>Les spécimens des packs désactivés sont masqués.</small>` : ''}
+    ${ids.length < Object.keys(entities).length ? `<small>Certains spécimens sont masqués. Consultez les packs et les filtres.</small>` : ''}
   </div>`
 }

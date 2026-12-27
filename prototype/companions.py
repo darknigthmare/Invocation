@@ -29,7 +29,7 @@ def preference(entity, welcomed):
 
 
 def paths(world):
-    families = active_families(tuple(world.enabled_packs))
+    families = active_families(tuple(world.active_packs))
     rest = {}
     for pair in world.companions.values():
         for uid in pair["members"]:

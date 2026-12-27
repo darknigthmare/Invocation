@@ -10,7 +10,7 @@ import { wards, breachLabel } from './wards.js'
 const emblems = ['Moon', 'Sun', 'Star', 'Eye', 'Flame', 'Waves']
 const marks = ['I', 'II', 'III']
 const residentName = ({ resident: e, occupied }) =>
-  e ? cap(e.name || g.byId[e.genome.family].name) : occupied ? 'Pack désactivé' : 'Cellule libre'
+  e ? cap(e.name || g.byId[e.genome.family].name) : occupied ? 'Résident masqué' : 'Cellule libre'
 const action = (id, glyph, label) => btn(id, icon(glyph) + label, 'tool')
 function responder(room) {
   const { wing, patrolQueue, patrolAssist } = g.state
@@ -179,7 +179,7 @@ export function galleryPanel() {
     <div class="duo">${meter('Énergie', e.energy)}${meter('Contamination', e.contamination)}</div>`
     : '<p>' +
       (occupied
-        ? 'L’apparence du résident est masquée tant que son pack est désactivé.'
+        ? 'Cette cellule reste occupée. Vérifiez le pack et le thème du résident.'
         : 'Cellule libre · ' + g.state.habitats[room].map((r) => species[r]).join(', ')) +
       '</p>'
   const help = e
@@ -187,7 +187,7 @@ export function galleryPanel() {
     ${action('whisper-ward', 'Feather', 'Salon des murmures')}
     ${action('rescue:' + uid, 'Heart', 'Soins et transfert')}`
     : occupied
-      ? action('go:grimoire', 'BookOpen', 'Voir le grimoire')
+      ? action('show-packs', 'BookOpen', 'Packs et filtres')
       : g.target
         ? action('rescue:' + g.target, 'Castle', 'Transférer un spécimen')
         : action('go:ritual', 'Orbit', 'Préparer un rituel')

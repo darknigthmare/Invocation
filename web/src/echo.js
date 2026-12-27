@@ -158,7 +158,7 @@ export function reliquary() {
   )
   if (!seal) return candidates(used)
   const visible = g.registry.includes(seal.source)
-  const error = visible ? blocked(seal.source, used) : 'Pack désactivé'
+  const error = visible ? blocked(seal.source, used) : 'Empreinte masquée · Vérifiez vos packs et filtres'
   const funded = Object.entries(g.catalog.crypt.ingredients).every(([id, n]) => inventory[id] >= n)
   const message =
     error ||

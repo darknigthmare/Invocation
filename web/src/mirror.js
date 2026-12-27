@@ -73,7 +73,7 @@ function controls(m) {
       line('Traversée suspendue · ' + cell(m.room)) +
       row(
         !g.visibleIds.includes(m.uid)
-          ? action('packs', 'Réactiver le pack', 'BookOpen')
+          ? action('packs', 'Packs et filtres', 'BookOpen')
           : action('restore', 'Rétablir le courant', 'Zap', true),
         cancel,
       )

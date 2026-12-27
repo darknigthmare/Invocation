@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { selection, keepPage } from './src/folio.js'
 
+import { wards } from './src/wards.js'
+import { ritualFamily } from './src/ritual-clock.js'
+
 // Read the server's real table. No duplicated species fixtures here.
 const catalog = JSON.parse(
   execFileSync('python', ['-B', '-c', 'import json,server; print(json.dumps(server.catalog()))'], {
@@ -51,4 +54,43 @@ test('Switching off each expansion replaces hidden bookmarks and retains a valid
   const game = { catalog, rig, active: ['CORE'], form: { folio: 'missing', yieldId: 'not-available' } }
   keepPage(game)
   assert.deepEqual(game.form, { folio: core.row.id, yieldId: '' })
+})
+
+test('All 64 theme combinations keep the same cards, selection and live gallery subjects', () => {
+  const themes = Object.values(catalog.filters)
+  const byId = Object.fromEntries(catalog.creatures.map((c) => [c.id, c]))
+  const form = { ward: 'physical' }
+  const state = { habitats: {}, entities: {}, power: {}, breaches: {} }
+  for (let mask = 0; mask < 2 ** themes.length; mask++) {
+    const excluded = new Set(themes.flatMap(({ packs }, i) => (mask & (1 << i) ? packs : [])))
+    const game = { catalog, rig, byId, active: active.filter((p) => !excluded.has(p)), form, state }
+    const { rows } = selection(catalog, game.active, rig, form)
+    const shown = new Set(rows.map((c) => c.id))
+    for (const { id, pack } of catalog.creatures) {
+      const expected = !excluded.has(pack)
+      assert.equal(shown.has(id), expected)
+      form.folio = id
+      state.entities = { test: { habitat: form.ward, genome: { family: id, rig: rig[id] } } }
+      const { current } = wards(game)
+      assert.ok(current.occupied)
+      assert.equal(current.uid, expected ? 'test' : null)
+      assert.equal(current.resident, expected ? state.entities.test : null)
+      if (!expected) {
+        keepPage(game)
+        assert.ok(shown.has(form.folio))
+      }
+    }
+  }
+})
+
+test('All 15 mascot portraits keep the harmless chibi manifestation even alongside adult packs', () => {
+  let count = 0
+  for (const { id, pack } of catalog.creatures) {
+    const family = ritualFamily({ genome: { family: id, rig: rig[id] } })
+    if (pack === 'DLC08') {
+      assert.equal(family, 'chibi', id)
+      count++
+    } else assert.notEqual(family, 'chibi', id)
+  }
+  assert.equal(count, 15)
 })

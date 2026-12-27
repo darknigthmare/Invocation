@@ -131,14 +131,24 @@ export const game = {
       this.active.includes(this.byId[this.state.entities[id].genome.family]?.pack),
     )
   },
-  get active() {
+  get enabled() {
     return this.state?.enabled_packs || ['CORE']
+  },
+  get active() {
+    return this.state?.active_packs ?? this.enabled
+  },
+  shown(e) {
+    return !!e && this.active.includes(this.byId[e.genome.family]?.pack)
+  },
+  label(e) {
+    if (!e) return ''
+    return this.shown(e) ? e.name || this.byId[e.genome.family].name : 'Résident masqué'
   },
   get rank() {
     return rankOf(this.studies.length).title
   },
   get name() {
-    return this.entity?.name || this.byId[this.entity?.genome.family]?.name || ''
+    return this.label(this.entity)
   },
   get stock() {
     return Object.entries(this.state.inventory).filter(([, n]) => n > 0)
@@ -397,7 +407,11 @@ export const game = {
       }
       if (this.form.archetype && !this.active.includes(this.byId[this.form.archetype]?.pack))
         this.form.archetype = 'INF-3'
-      if (this.form.folio && (action === 'load' || action === 'set_pack')) keepPage(this)
+      if (['load', 'set_pack', 'set_filter'].includes(action)) {
+        if (this.form.folio) keepPage(this)
+        if (this.form.second && !this.visibleIds.includes(this.form.second)) this.form.second = ''
+        if (this.form.lineage && !this.registry.includes(this.form.lineage)) this.form.lineage = ''
+      }
       // A suspended measure is a draft. Selling or using the stock elsewhere
       // must not let an old measure put more material back in the circle.
       if (this.weighing) {
