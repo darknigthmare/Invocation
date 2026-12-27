@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { createCreature } from './creatures.js'
+import { orbitDistance, orbitProfile } from './portrait-framing.js'
 import { portraitLight } from './portrait-light.js'
 
 export const expressions = [
@@ -18,8 +19,9 @@ export function portraitBounds(group) {
   group.updateWorldMatrix(true, true)
   group.traverseVisible((node) => {
     if (!node.isMesh || !node.material.depthWrite || node.name === 'Ground contact') return
-    if (!node.geometry.boundingBox) node.geometry.computeBoundingBox()
-    bounds.union(box.copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld))
+    const geometry = node.isInstancedMesh ? node : node.geometry
+    if (!geometry.boundingBox) geometry.computeBoundingBox()
+    bounds.union(box.copy(geometry.boundingBox).applyMatrix4(node.matrixWorld))
   })
   return bounds
 }
@@ -31,6 +33,7 @@ export function portraitStage(rich = true) {
   let actor,
     extent,
     centre,
+    profile,
     size = 1
   const gaze = new T.Vector3(),
     target = new T.Vector3()
@@ -55,6 +58,7 @@ export function portraitStage(rich = true) {
     const frame = portraitBounds(actor.group)
     extent = frame.getSize(new T.Vector3())
     centre = frame.getCenter(new T.Vector3())
+    profile = orbitProfile(actor.group, frame)
     return actor
   }
   function pose({
@@ -83,16 +87,16 @@ export function portraitStage(rich = true) {
     const aspect = w / h
     camera.aspect = aspect
     const f = Math.tan((camera.fov * Math.PI) / 360)
-    const depth = 0.5 * extent.z
-    const broad = Math.max(extent.x, extent.z)
-    const distance = ((Math.max(broad / aspect, extent.y) * 0.576) / f + depth * 0.66) * travel
+    const aim = centre.y * 0.992,
+      elevation = 0.067 + tilt
+    const distance = orbitDistance(profile, aim, f, aspect, elevation) * travel
     // Follow the true eye cluster on the close-up, even when the head bows.
     actor.portraitFocus(gaze)
     const weight = 1 - (1 - zoom) ** 2
-    target.set(0, centre.y * 0.992, 0).lerp(gaze, weight)
+    target.set(0, aim, 0).lerp(gaze, weight)
     const close = ((1.03 * size) / Math.min(aspect, 1)) * travel
     const span = T.MathUtils.lerp(distance * f * 2, close, zoom)
-    direction.set(0, Math.sin(0.067 + tilt), Math.cos(0.067 + tilt))
+    direction.set(0, Math.sin(elevation), Math.cos(elevation))
     camera.position.copy(target).addScaledVector(direction, distance)
     camera.lookAt(target)
     camera.zoom = (distance * f * 2) / span

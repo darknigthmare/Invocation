@@ -12,6 +12,24 @@ const throats = {
   articulated_object: ['Cliquetis', 308, 1237, 3350, 0.89, 14, 1, 0.74],
 }
 
+// The first portrait for each silhouette has a dedicated throat. Keep the
+// rig guard so that an echo from an older catalogue retains a valid register.
+const organs = {
+  'INF-3': ['biped', 'Glapissement de braise', 277, 837, 2360, 0.36, 20, 0.36, 0.63],
+  'INF-4': ['quadruped', 'Grondement triple', 78, 308, 924, 0.39, 28, 0.79, 0.96],
+  'SPE-1': ['floating', 'Souffle de verre', 167, 446, 2027, 0.94, 5, 0.24, 1.02],
+  'INS-105': ['flying', 'Froissement de soie', 634, 1984, 4157, 0.81, 33, 0.52, 0.65],
+  'AQU-105': ['serpentine', 'Sifflement des marées', 224, 1179, 3262, 0.93, 6, 0.29, 0.97],
+  'REP-110': ['flying', 'Feulement astral', 147, 633, 1391, 0.51, 21, 0.55, 0.92],
+  'ARA-101': ['arachnid', 'Frémissement des fils', 511, 1910, 4530, 0.93, 43, 1, 0.77],
+  'ART-101': ['articulated_object', 'Claquement de porcelaine', 431, 1765, 3957, 0.69, 9, 1, 0.69],
+  'VEG-102': ['amorphous', 'Murmure de pollen', 153, 739, 2325, 0.67, 6, 0.53, 0.98],
+}
+function throat({ rig, family }) {
+  const special = Object.hasOwn(organs, family) ? organs[family] : null
+  return special?.[0] === rig ? special.slice(1) : throats[rig]
+}
+
 // Start, apex and end pitch relative to the individual. Last three values
 // control the count of exhalations, duration and vocal effort.
 const responses = {
@@ -29,7 +47,7 @@ const responses = {
 export function residentCaption(entity, reaction = 'greet') {
   const rig = entity?.genome?.rig
   if (!Object.hasOwn(throats, rig) || !Object.hasOwn(responses, reaction)) return ''
-  return throats[rig][0] + ' ' + responses[reaction][0]
+  return throat(entity.genome)[0] + ' ' + responses[reaction][0]
 }
 
 const unit = (value, fallback) => (Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback)
@@ -66,7 +84,7 @@ function formant(width) {
 }
 
 function synthesize(ctx, genome, reaction, stress, energy, trust) {
-  const [, pitch, low, high, air, flutter, depth, length] = throats[genome.rig]
+  const [, pitch, low, high, air, flutter, depth, length] = throat(genome)
   const [, start, apex, end, count, duration, effort] = responses[reaction]
   let seed = 2171
   for (const c of genome.family + '/' + genome.seed) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619)
@@ -86,6 +104,11 @@ function synthesize(ctx, genome, reaction, stress, energy, trust) {
     second = formant(mechanical ? 76 : 350)
   const growl = genome.rig === 'quadruped'
   const fluttering = genome.rig === 'flying'
+  // The two flanking muzzles enter later. Varying their speed prevents
+  // a fixed comb filter, while their envelopes still follow the same call.
+  const triple = genome.family === 'INF-4' && growl
+  const sideA = formant(138),
+    sideB = formant(196)
   let phase = 0,
     peak = 0,
     power = 0,
@@ -109,6 +132,10 @@ function synthesize(ctx, genome, reaction, stress, energy, trust) {
     const lift = fluttering ? 0.28 * Math.sin(13 * x) : 0
     first.tune(low * size * (mechanical ? 1 : 0.77 + mouth * 0.35))
     second.tune(high * size * (mechanical ? 1 : 1.04 - mouth * 0.17))
+    if (triple) {
+      sideA.tune(409 * size * (0.84 + 0.167 * Math.sin(t * 21)))
+      sideB.tune(538 * size * (0.91 + 0.117 * Math.cos(t * 23)))
+    }
     const contour = shake + lift + start + (end - start) * x + (apex - (start + end) / 2) * mouth
     const pitchBend =
       genome.rig === 'amorphous'
@@ -129,7 +156,13 @@ function synthesize(ctx, genome, reaction, stress, energy, trust) {
       const color = first.tick(excitation) * 3.7 + second.tick(excitation) * 2.4
       const tone = mechanical ? 0.16 * Math.sin((3.47 * tau * phase) / 2048) : 0.34 * voiced * pulse
       envelope += slope
-      const sample = envelope * (color + tone)
+      const side = triple
+        ? 1.52 * sideA.tick(glottis[(Math.floor(phase * 0.83) + 313) & 4095] + grain) * Math.min(1, t * 5) +
+          1.24 *
+            sideB.tick(glottis[(Math.floor(phase * 1.09) + 1012) & 4095] + 0.52 * grain) *
+            Math.min(1, t * 3.4)
+        : 0
+      const sample = envelope * (color + tone + side)
       peak = Math.max(peak, Math.abs(sample))
       power += sample * sample
       samples[j] = sample

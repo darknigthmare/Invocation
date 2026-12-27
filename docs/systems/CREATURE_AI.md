@@ -57,3 +57,17 @@ Les [relevés](../../web/test_confluence.js) examinent les sommets transformés 
 | 75 % et 150 %, graines 0 et 0 | 601 | 0,184 | 0,356 | 0,324 | 1 815 |
 
 Les marges sont en unités de scène. À chaque pose au moins un pied du bipède et deux pattes du quadrupède touchent le sol à la tolérance de pose. Le déplacement maximal d’une cheville entre deux mesures d’un même appui reste inférieur à 0,000004. Les 18 018 configurations du solveur de séparation sont indépendantes de ce relevé. La réception concerne ces deux trajets sur le disque de la Confluence. Elle ne couvre pas les corps arbitraires du catalogue, les arachnides ni un terrain librement édité.
+
+### Trois portraits de métier
+
+Les huit morphologies disposent à présent d’au moins un sujet à la géométrie et au timbre dédiés. Ces trois portraits complètent ceux du Diablotin, du Cerbère, du Fantôme, du Papillon des songes, de la raie et du dragon. Chaque ajout conserve son blason et les mutations du génome. Les six emblèmes historiques et les 352 profils de crête gardent ainsi leurs identifiants.
+
+| Blason | Pièce mobile à observer dans [l’atelier des portraits](LIGHTING.md) | Voix |
+| --- | --- | --- |
+| [ARA-101](../../web/src/mist.js) · Tisseuse de brume | Les peignes suivent le visage, les gouttes accompagnent la toile à huit panneaux. Les orbites suivent la courbure du céphalothorax. | Frémissement des fils |
+| [ART-101](../../web/src/porcelain.js) · Marionnette de porcelaine | Le croisillon commande les fils des poignets, des épaules et de la tête. Une mutation sans bras garde trois fils. La coiffe pivote avec le masque. | Claquement de porcelaine |
+| [VEG-102](../../web/src/orchid.js) · Orchidée ambulante | Cinq grands pétales et trois pétales intérieurs se replient au repos. Les racines, les sépales et les bras floraux se déploient à des rythmes différents. | Murmure de pollen |
+
+La [finition des surfaces](../../web/src/guild-surface.js) distingue les fines craquelures de l’émail, les nervures des pétales translucides et les segments de la chitine. Les fils sont des cylindres instanciés entre attaches mobiles. Le modèle reconstitue la tension visuelle entre ces points, sans calculer de nœuds ou de rupture. La [synthèse des voix](../../web/src/resident-voice.js) garde la graine de l’individu, sa confiance, sa fatigue et son stress. Le Cerbère fait aussi entendre ses deux gueules latérales avec des résonances distinctes.
+
+Depuis `web/`, exécuter `node --test test_guild.js test_acoustics.js test_portraits.js`. Les contrôles suivent les fils sur 540 poses, le mouvement des pétales et de la toile, le cadrage d’une orbite sur douze combinaisons d’angle et d’écran, les extrémités, la crête et l’énergie des 81 réponses sonores. Un contrôle de géométrie ou d’amplitude ne vaut pas validation artistique des 358 archétypes.

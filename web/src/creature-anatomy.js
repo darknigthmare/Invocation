@@ -82,11 +82,27 @@ export function crestSurface(rig, form, side, i) {
   }
 }
 
-export function growCrest(parent, rig, form, { panel, bake, hide }) {
+// End each ornament in a short pedicle. In particular, the outside pair
+// on a narrow head would otherwise float when the head pitches.
+export function crestRoot(rig, form, side, i) {
+  const shape = crestSurface(rig, form, side, i)
+  const a = shape(0, 0),
+    b = shape(0.5, 0)
+  return a.map((v, k) => (v + b[k]) * 0.5)
+}
+export function growCrest(parent, rig, form, { panel, bake, hide, sweep, orb, brass }) {
+  const [radius, height, depth] = mounting[rig]
+  const width = radius * 0.16
   for (const side of [-1, 1])
     for (let i = 0; i < form.pairs; i++) {
       const geo = panel(form.kind === 2 ? 4 : 8, form.kind === 5 ? 20 : 12, crestSurface(rig, form, side, i))
       bake(parent, geo, hide, false, 12)
+      const point = crestRoot(rig, form, side, i)
+      const anchor = [side * radius * 0.14, height - 0.49 * radius, depth]
+      const middle = point.map((v, k) => (v + anchor[k]) * 0.5)
+      middle[1] -= 0.12 * radius
+      sweep(parent, hide, [anchor, middle, point], [width * 1.35, width * 0.82, width * 0.74])
+      orb(parent, brass, ...point, width * 0.95, width * 0.69, width * 0.86)
     }
 }
 
@@ -95,7 +111,7 @@ export function bendCrest(geometry, form) {
   shape(
     geometry,
     (p, i) => {
-      if (uv.getX(i) < 11.95) return
+      if (uv.getX(i) < 11.95 || uv.getX(i) > 13.45) return
       const v = uv.getY(i),
         tip = v * v
       p.z += tip * 0.158 * form.length

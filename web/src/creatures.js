@@ -20,6 +20,10 @@ import {
 } from './watch-surface.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { makeButterfly, butterflyColors } from './butterfly.js'
+import { guildFinish } from './guild-surface.js'
+import { orchid } from './orchid.js'
+import { porcelain } from './porcelain.js'
+import { dewWeb, spinnerMask } from './mist.js'
 import { makeManta, mantaColors } from './manta.js'
 import { dragonColors, makeDragon } from './dragon.js'
 import { markMembrane, subsurface } from './subsurface.js'
@@ -92,6 +96,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const butterfly = avian && family === 'INS-105'
   const dragon = avian && family === 'REP-110'
   const manta = rig === 'serpentine' && family === 'AQU-105'
+  const spinner = family === 'ARA-101' && rig === 'arachnid'
+  const flower = family === 'VEG-102' && rig === 'amorphous'
+  const puppet = family === 'ART-101' && rig === 'articulated_object'
   const impGuard = family === 'INF-3' && rig === 'biped'
   const hound = family === 'INF-4' && rig === 'quadruped'
   const shade = family === 'SPE-1' && spectral
@@ -110,6 +117,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     (manta ? (mantaColors[anatomy.palette] ?? mantaColors.verdigris) : null) ??
     (dragon ? (dragonColors[anatomy.palette] ?? dragonColors.ember) : null) ??
     palettes[anatomy.palette] ??
+    (spinner ? [0x402b50, 0x211c31, 0x79ffff] : null) ??
+    (flower ? [0x29716b, 0x0c2821, 0xffd77b] : null) ??
+    (puppet ? [0x722648, 0x1e1a31, 0xff751c] : null) ??
     (spectral
       ? palettes.verdigris
       : [palettes.ember, palettes.ash, palettes.obsidian, palettes.violet][Math.floor(random() * 4)])
@@ -214,8 +224,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       stratify(shader, expressionState)
     }
     if (mark) paintMark(shader, mark)
+    if (spinner || flower || puppet) guildFinish(shader)
     subsurface(surface, shader, '.24 + .94 * (1.-st.y) + .75 * abs(2.*st.x-1.) + veins', 'webbing')
   }
+  if (spinner || flower || puppet) surface.defines.GUILD_FINISH = 1
   if (guard) surface.defines.WATCH = 1
   if (mark) surface.defines.SPECIES_INK = 1
   const lit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide })
@@ -309,7 +321,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       // A mechanical orb has a shell in place of hide. Reserve lane 5 for
       // unpainted accents such as the dark eye socket and inside of a jaw.
       const shell = rig === 'articulated_object' && color === plate
-      let tile = lane
+      let tile = lane || (puppet && color === 0xffecd4 ? 14 : spinner && color === plate ? 18 : 0)
       if (!tile && color !== hide && !shell) {
         if (color === brass) tile = goldLane
         else if (color === bone) tile = ivoryLane
@@ -1528,6 +1540,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     head.name = 'Head'
     const face = joint(head, 0, -0.944, -0.1)
     feedingAnchor = joint(face, 0, 0.745, 0.58)
+    if (spinner) {
+      dewWeb({ joint, body, moves, pose, orb, sweep, jewel, brass, fire })
+      spinnerMask({ joint, face, moves, pose, orb, sweep, jewel, brass, fire, anatomy })
+    }
     orb(body, plate, 0, 1.179, -0.48, 0.616, 0.64, 0.768)
     orb(face, hide, 0, 0.944, 0.1, 0.414, 0.433, 0.562)
     for (let i = 0; i < 6; i++) {
@@ -1551,10 +1567,27 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         const limb = sweep(
           leg,
           plate,
-          [[s * 0.21, 0.92, z], [x * 0.566, 1.346, z * 1.356], knee, [x * 0.928, 0.892, z * 2.457], foot],
+          [
+            [s * 0.27, 0.916, z - (i === 0 ? 0.254 : 0)],
+            [x * 0.566, 1.346, z * 1.32 - (i === 0 ? 0.093 : 0)],
+            knee,
+            [x * 0.928, 0.892, z * 2.457],
+            foot,
+          ],
           [0.125, 0.075, 0.103, 0.059, 0],
         )
         orb(leg, hide, ...knee, 0.121)
+        if (spinner) {
+          for (const d of [0.12, 0.18, 0.25, 0.362, 0.68, 0.81]) {
+            const p = limb.getPointAt(d)
+            const radius = 0.89 * (d < 0.26 ? 0.114 : d < 0.47 ? 0.108 : d < 0.72 ? 0.094 : 0.059)
+            const circle = new T.TorusGeometry(radius, 0.012, 6, 24)
+            const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), limb.getTangentAt(d))
+            circle.applyQuaternion(q).translate(p.x, p.y, p.z)
+            bake(leg, circle, brass)
+          }
+          jewel(leg, fire, knee[0], knee[1] + 0.027, knee[2] + 0.115, 0.034, 0.054, s * 0.22, true)
+        }
         for (let j = 0; j < 3; j++) {
           const p = limb.getPoint(0.563 + j * 0.044).toArray()
           spine(
@@ -1574,8 +1607,15 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
           [knee[0] + s * 0.15, knee[1] + 0.164, knee[2]],
           0.052,
         )
-        if (i * 2 < (anatomy.eyes ?? 8))
-          eye(face, s * (0.064 + 0.079 * i), 0.998 + i * 0.056, 0.646 - i * 0.052, 0.049, 0.29 * s)
+        if (i * 2 < (anatomy.eyes ?? 8)) {
+          // Follow the ellipsoid of the cephalothorax all the way round the temples.
+          const x = s * (0.071 + 0.073 * i),
+            y = 0.994 + i * 0.039
+          const z = 0.1 + 0.562 * Math.sqrt(1 - (x / 0.414) ** 2 - ((y - 0.944) / 0.433) ** 2)
+          const r = 0.061 - i * 0.005
+          orb(face, brass, x, y, z - 0.012, r * 1.52, r * 1.09, r * 0.79, s * 0.3)
+          eye(face, x, y, z + r * 0.61, r, s * (0.29 + i * 0.11))
+        }
       }
       sweep(
         face,
@@ -1778,19 +1818,47 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       gold: brass,
       ivory: bone,
     })
+  } else if (flower || puppet) {
+    group.name = 'Creature:' + family
+    const make = flower ? orchid : porcelain
+    feedingAnchor = make({
+      joint,
+      body,
+      anatomy,
+      pose,
+      moves,
+      gaze,
+      panel,
+      bake,
+      orb,
+      eye,
+      glint,
+      jewel,
+      sweep,
+      ring,
+      brooch,
+      hide,
+      plate,
+      fire,
+      brass,
+      bone,
+      surface,
+    })
   } else build[rig]()
 
   let mount
   if (form) {
     const head = group.getObjectByName('Head')
     mount = ['amorphous', 'articulated_object', 'arachnid'].includes(rig) ? body : head
+    if (puppet) mount = joint(head, 0, -1.47, -0.172)
+    if (flower) mount = joint(body, 0, -0.076, -0.333)
     if (head) head.scale.x *= form.radius
-    details.push(() => growCrest(mount, rig, form, { panel, bake, hide }))
+    details.push(() => growCrest(mount, rig, form, { panel, bake, hide, sweep, orb, brass }))
   }
   // Distinguish variants sharing an onBeforeCompile callback in Three's
   // program cache. Metallic mutations have no transmitting tissue.
   if (!metallic) {
-    if (manta || rig === 'biped' || (avian && !butterfly)) surface.defines.THIN_MEMBRANE = 1
+    if (manta || flower || rig === 'biped' || (avian && !butterfly)) surface.defines.THIN_MEMBRANE = 1
     if (mantle) mantle.defines.THIN_MEMBRANE = 1
   }
 
@@ -1963,7 +2031,11 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const size = T.MathUtils.clamp((anatomy.scale_percent ?? 100) / 100, 0.75, 1.5)
   const resolution = detailRig(group, size)
   const hover =
-    manta || avian || spectral || rig === 'amorphous' || (rig === 'articulated_object' && !anatomy.legs)
+    manta ||
+    avian ||
+    spectral ||
+    rig === 'amorphous' ||
+    (rig === 'articulated_object' && !(anatomy.legs ?? (puppet ? 2 : 4)))
   const headHeight = rig === 'arachnid' || rig === 'amorphous' || rig === 'articulated_object' ? 1.16 : 1.72
 
   function trackObserver(dt) {
@@ -2114,6 +2186,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       group.removeFromParent()
       group.traverse((o) => {
         if (o.isSkinnedMesh) o.skeleton.dispose()
+        if (o.isInstancedMesh) o.dispose()
         if (o.isMesh) o.geometry.dispose()
       })
       mantle?.dispose()

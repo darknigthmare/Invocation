@@ -58,7 +58,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 ## Résultats des eaux du Trèfle
 
-- **G01 et G03.** Les [matières et formes des résidents](systems/CREATURE_AI.md) évoluent avec leur posture et leur attention. L’examen artistique des raccords sous trois lumières et la validation individuelle des variantes et des voix restent ouverts.
+- **G01 et G03.** Dans l’[atelier des portraits](systems/LIGHTING.md), les trois résidents de la garde ont été examinés sous les trois éclairages. Le [banc des huit morphologies](../web/test_guild.js) accompagne neuf voix dédiées. Les 358 fiches restent à approuver individuellement par une direction artistique.
 - **G02.** Les [sondes de mouvement](../web/test_resident_motion.js) relèvent 88 poses sur deux morphologies, deux tailles de génome, deux lieux et onze instants. Les pieds suivent une marche et une rampe en Galerie. Les échantillons des appendices restent à l’intérieur des limites testées. La présentation des grands sujets réduit leur encombrement dans la cellule. Les croisements et le transit dans le sas relèvent de J04 et J05.
 - **G04.** Le [cadre](../web/test_framing.js) se brise et revient en trois gestes. Les morceaux retrouvent leur état après rechargement, y compris en mouvement réduit. Le [contrôle audio](../web/audio_smoke.py) compare le bois, les gravats et la restauration à découvert et derrière un mur du hall.
 - **J01 et J10.** Les [essais de l’atelier](../web/workshop_smoke.py) suivent les 100 ml de départ après chute puis les deux lots de la commande après reprise en réserve.
