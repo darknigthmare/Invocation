@@ -142,6 +142,9 @@ void main(){
   float d=distance(p,cameraPosition);
   c=mix(c,vec3(.017,.041,.086),1.-exp(-.00055*d*d));
   gl_FragColor=vec4(c,1.);
+    #ifndef TONE_MAPPING
+      if(metal)gl_FragColor.a=.32+.27*clamp(stone,0.,1.);
+    #endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }

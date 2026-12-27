@@ -1,4 +1,5 @@
 """Verify the optical controls, migration of old preferences and F8 output on WebGL 2."""
+
 from smoke import controls, run
 
 
@@ -9,10 +10,21 @@ def journey(page):
       JSON.stringify({quality:'1',motion:false,cinema:true,volume:0}))""")
     page.reload()
     click("open:settings")
-    switches = [button("toggle:" + key) for key in ("ao", "reflections", "bloom")]
+    keys = ("ao", "reflections", "bloom", "indirect", "glossy")
+    switches = [button("toggle:" + key) for key in keys]
+    taa = button("toggle:temporal")
+    assert taa.is_disabled() and taa.get_attribute("aria-pressed") == "true"
+    click("toggle:motion")
+    assert taa.is_enabled()
+    click("toggle:temporal")
+    click("toggle:motion")
     assert all(c.get_attribute("aria-pressed") == "true" for c in switches)
     quality = page.locator('[data-field="quality"]')
-    for level, allowed in [("0.55", [False]*3), ("0.8", [True, False, True]), ("1.25", [True]*3)]:
+    for level, allowed in [
+        ("0.55", [False] * 5),
+        ("0.8", [True, False, True, False, False]),
+        ("1.25", [True] * 5),
+    ]:
         quality.select_option(level)
         assert [c.is_enabled() for c in switches] == allowed
     quality.select_option("1")
@@ -24,7 +36,14 @@ def journey(page):
     capture("surfaces-mobile")
     page.reload()
     click("open:settings")
-    assert [c.get_attribute("aria-pressed") for c in switches] == ["true", "true", "false"]
+    assert [c.get_attribute("aria-pressed") for c in switches] == [
+        "true",
+        "true",
+        "false",
+        "true",
+        "true",
+    ]
+    assert taa.is_disabled() and taa.get_attribute("aria-pressed") == "false"
     click("toggle:bloom")
     click("close")
     page.set_viewport_size({"width": 640, "height": 360})
@@ -37,14 +56,17 @@ def journey(page):
             page.keyboard.press("F8")
         data = shot.value.path().read_bytes()
         assert data[:8] == b"\x89PNG\r\n\x1a\n" and len(data) > 40000
-        assert page.evaluate("""document.querySelector('#viewport canvas')
-            .getContext('webgl2').getError()""") == 0
+        assert (
+            page.evaluate("""document.querySelector('#viewport canvas')
+            .getContext('webgl2').getError()""")
+            == 0
+        )
         return data
 
     original = snapshot()
     images = {original}
     previous = None
-    for key in ("ao", "reflections", "bloom", None):
+    for key in (*keys, None):
         page.keyboard.press("Escape")
         click("open:settings")
         if previous:
@@ -59,10 +81,10 @@ def journey(page):
             assert original == result
         print("F8", key, len(result), flush=True)
         previous = key
-    assert len(images) == 4
+    assert len(images) == 6
     assert not errors, errors
-    print("Three visual effects, four quality levels and restored F8 OK")
+    print("Five effects, temporal suspension, four quality levels and restored F8 OK")
 
 
 if __name__ == "__main__":
-    run(journey, 960, 720)
+    run(journey, 960, 720, scale=0.65, software_ui=True)

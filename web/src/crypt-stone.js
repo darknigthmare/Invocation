@@ -174,6 +174,9 @@ export function stonework(root, rand, time, power) {
           float depth=length(cameraPosition-p);
           float fog=1.-exp(-.0038*depth*depth);
           gl_FragColor=vec4(mix(finalColor,vec3(.009,.051,.07),fog),1.);
+        #ifndef TONE_MAPPING
+          if(gilt)gl_FragColor.a=1.-.79*(1.-smoothstep(.24,.74,orm.g));
+        #endif
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,

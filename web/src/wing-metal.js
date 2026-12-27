@@ -110,6 +110,9 @@ export function forge(uniforms) {
         float mist=1.-exp(-.009*max(0.,dot(p.xz,p.xz)-87.)-.11*max(0.,-p.y-1.));
         color=mix(color,vec3(.006,.017,.041),mist*.88);
         gl_FragColor=vec4(color,1.);
+        #ifndef TONE_MAPPING
+          if(metal)gl_FragColor.a=1.-.81*(1.-smoothstep(.24,.74,orm.g));
+        #endif
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

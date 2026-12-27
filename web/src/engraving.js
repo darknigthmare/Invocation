@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { polish } from './polish.js'
 
 // One periodic height field drives colour wear, slope, occlusion and the
 // roughness/metal response. All samplers use UV0, also on the lathed pieces.
@@ -105,6 +106,7 @@ export function finishMaps(kind, seed = 35150, n = 256) {
 export function carved(kind, seed) {
   const maps = finishMaps(kind, seed)
   const surface = new T.MeshStandardMaterial({ ...maps, metalness: 1, roughness: 1 })
+  surface.onBeforeCompile = polish
   surface.addEventListener('dispose', () => {
     for (const tex of new Set(Object.values(maps))) tex.dispose()
   })

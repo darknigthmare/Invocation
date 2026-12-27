@@ -284,6 +284,12 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
           finalColor*=.45+.55*smoothstep(.001,joint,seam);
           float mist=1.-exp(-.00175*dist*dist);
           gl_FragColor=vec4(mix(finalColor,moonlight*(.046+.043*daylight),mist),1.);
+          #ifndef TONE_MAPPING
+            // The pavement already has a true mirrored camera. Reserve
+            // screen-space rays for metal, glass and the crystal inlays.
+            if(metal)gl_FragColor.a=1.-.84*(1.-smoothstep(.24,.74,orm.g));
+            else if(vial||kind==CRYSTAL)gl_FragColor.a=.47;
+          #endif
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,

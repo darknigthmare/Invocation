@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { polish } from './polish.js'
 import { articulation, avoidFrame, expression, comb } from './creature-fold.js'
 import { attachmentList } from './sockets.js'
 import { bindStilt } from './stilt.js'
@@ -228,6 +229,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     }
     if (mark) paintMark(shader, mark)
     if (spinner || flower || puppet) guildFinish(shader)
+    polish(shader)
     subsurface(surface, shader, '.24 + .94 * (1.-st.y) + .75 * abs(2.*st.x-1.) + veins', 'webbing')
   }
   if (spinner || flower || puppet) surface.defines.GUILD_FINISH = 1

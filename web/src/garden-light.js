@@ -167,6 +167,9 @@ const walls =
     vec3 haze=mix(vec3(.009,.058,.078),vec3(.17,.21,.23),day);
     color=mix(color,haze,fog);
     gl_FragColor=vec4(color,1.);
+        #ifndef TONE_MAPPING
+          if(metal)gl_FragColor.a=.32+.23*grain.r;
+        #endif
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }

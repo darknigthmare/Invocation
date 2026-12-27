@@ -134,6 +134,7 @@ export function cabinet({ select, settings, voice, notify }) {
   function change(step) {
     current = select(step)
     const { row, sample, rows, index, live, rig } = current
+    optics.resetHistory()
     view.set(sample)
     pins.change()
     $('#salon-count').textContent = index + 1 + ' / ' + rows.length
@@ -153,7 +154,8 @@ export function cabinet({ select, settings, voice, notify }) {
     const level = view.pose({ ...values, focus: pins.focus() })
     renderer.shadowMap.enabled = settings.cinema && settings.shadows && values.quality >= 0.75
     renderer.shadowMap.type = T.PCFSoftShadowMap
-    optics.render(scene, camera, 0.113, values.quality, settings, view.field)
+    const options = still || values.dt === 0 ? { ...settings, freeze: true } : settings
+    optics.render(scene, camera, 0.113, values.quality, options, view.field)
     pins.draw(camera)
     return level
   }
@@ -260,6 +262,7 @@ export function cabinet({ select, settings, voice, notify }) {
       height: pose.h,
       quality,
       light: pose.angle,
+      passes: { ...optics.passes },
       full: passes[0],
       lod: passes[1],
     }
@@ -326,6 +329,7 @@ export function cabinet({ select, settings, voice, notify }) {
       e.preventDefault()
       if (e.code === 'F8' && !e.repeat) return action('cab-photo')
       if (e.code.startsWith('Digit')) {
+        optics.resetHistory()
         light.selectedIndex = pose.angle = Number(e.code.slice(5)) - 1
         dirty = true
       } else
@@ -336,6 +340,7 @@ export function cabinet({ select, settings, voice, notify }) {
     }
   }
   light.onchange = () => {
+    optics.resetHistory()
     pose.angle = light.selectedIndex
     dirty = true
   }

@@ -158,6 +158,9 @@ export const reefFragment =
     vec3 haze=mix(vec3(.005,.037,.086),vec3(.017,.37,.474),smoothstep(-3.2,2.33,q.y));
     c=mix(c,haze*(.63+.617*shafts(q)),fog);
     gl_FragColor=vec4(c,1.);
+    #ifndef TONE_MAPPING
+      if(metal)gl_FragColor.a=.32+.27*clamp(stone,0.,1.);
+    #endif
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`

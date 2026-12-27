@@ -108,6 +108,9 @@ export function stonework(uniforms) {
           color+=mist*.793*veil*veil;
         }
         gl_FragColor=vec4(color,1.);
+        #ifndef TONE_MAPPING
+          if(metal)gl_FragColor.a=.38+.21*cloud;else if(k==2)gl_FragColor.a=.65;
+        #endif
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

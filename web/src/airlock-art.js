@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { polish } from './polish.js'
 import { casting } from './metalwork.js'
 import { carved } from './engraving.js'
 import { glowMap, lancet, rose } from './hall-art.js'
@@ -25,6 +26,7 @@ export function foundry(scene) {
   const bronze = carved('brass', 142)
   const gold = new T.MeshStandardMaterial({ color: 0xe9aa53, roughness: 0.245, metalness: 0.64 })
   const iron = new T.MeshStandardMaterial({ color: 0x14283b, roughness: 0.34, metalness: 0.68 })
+  gold.onBeforeCompile = iron.onBeforeCompile = polish
   const amber = bright(0xff9f40, 2.1),
     frost = bright(0x71e0ee, 1.66)
   const night = bright(0x07141e),

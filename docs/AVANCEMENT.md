@@ -106,7 +106,7 @@ Ces contrôles portent sur le scénario personnalisé. La difficulté pour les n
 - [x] Vérifier le rapport, les trois objectifs et la prime unique. [Rapport](../web/relief_smoke.py)
 - [x] Conserver un sceau partiel et les ordres dans un transfert autonome. [Transfert](../web/test_server.py)
 
-## Matières, lumière et eau · 12/12
+## Matières, lumière et eau · 15/15
 
 Ce décompte indique la présence des techniques dans au moins une scène WebGL 2. Les fonctions déjà présentes restent comptées. Le [budget par niveau](systems/LIGHTING.md) précise les scènes et les limites.
 
@@ -122,6 +122,9 @@ Ce décompte indique la présence des techniques dans au moins une scène WebGL 
 - [x] Fresnel sur l’eau et sur les alliages. [Reflets](../web/src/mineral.js)
 - [x] Courbe filmique ACES. [Sortie](../web/src/scene.js)
 - [x] Halo calculé à plusieurs résolutions sur les sources lumineuses. [Composition](../web/src/optics.js)
+- [x] Rebond diffus coloré sur les surfaces visibles. [Mire](../web/optics-lab.mjs)
+- [x] Reflets de proximité selon la brillance du matériau. [Rendu](../web/src/bounce.js)
+- [x] Anticrénelage temporel avec reprojection et rejet des occultations. [Mesure](../web/optics_smoke.py)
 
 ## Mesure et adaptation · 4/6
 

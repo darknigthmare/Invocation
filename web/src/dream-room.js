@@ -182,6 +182,10 @@ function windows({ curve, gem, put, ring, column, rod }, light, rand) {
 
 const finish = `
  gl_FragColor=vec4(col,1.);
+ #if defined(AVIARY_FINISH) && !defined(TONE_MAPPING)
+   if(k==1)gl_FragColor.a=.32;
+   else if(k==2)gl_FragColor.a=.59;
+ #endif
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`
@@ -228,6 +232,7 @@ const surface =
   underwater +
   lightField +
   `
+#define AVIARY_FINISH
 varying vec3 p,n,local;
 varying vec4 coat;
 vec3 pool(){

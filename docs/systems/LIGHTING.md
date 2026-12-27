@@ -154,3 +154,24 @@ Relevé de contrôle du 27 décembre 2026 sur **INF-3**, graine 42, dans le parc
 | --- | ---: | ---: | ---: | ---: |
 | Complète | 94 940 | 666,6 ms | 766,6 ms | 634,39 ms |
 | Allégée | 58 632 | 383,3 ms | 450,0 ms | 361,57 ms |
+
+### Reflets de proximité et lumière indirecte
+
+Dans les réglages, activer **Éclairage cinématique** et choisir **Haute**, **Très haute** ou **Adaptative**. Au facteur 1 ou au-dessus, les deux [effets en espace écran](../../web/src/bounce.js) partagent un tampon à demi-largeur et demi-hauteur tant que l’image ne dépasse pas quatre millions de pixels. Le tampon est libéré quand les deux effets sont coupés. La demi-résolution est ramenée à la taille de l’écran par un filtrage sur neuf voisins pondérés par leur distance à la surface.
+
+| Réglage | Haute | Très haute |
+| --- | --- | --- |
+| Lumière indirecte | 10 directions par point | 16 directions |
+| Reflets de proximité | 20 pas maximum | 28 pas maximum |
+
+Le premier effet estime un rebond diffus sur les surfaces voisines. Les normales sont reconstruites du côté appartenant à la même surface. L’orientation de la source et du récepteur, la distance et un test d’occultation à mi-chemin limitent le transfert de couleur. Le second suit un rayon réfléchi dans la profondeur visible, puis affine le croisement par cinq subdivisions. La [brillance du matériau](../../web/src/polish.js) est inscrite dans le canal alpha de la passe HDR opaque. Les créatures, les gravures, les vantaux du sas et les alliages des pièces renseignent ce canal. Les reflets plans de l’eau et du dallage conservent leur propre caméra. Un objet hors champ ou caché derrière le premier plan manque à ces deux estimations. Elles ne simulent qu’un seul rebond, et une surface mince peut manquer un rayon.
+
+### Anticrénelage temporel
+
+Le [filtre temporel](../../web/src/temporal.js) fonctionne à partir du facteur 1 avec mouvement et éclairage cinématique actifs, jusqu’à 3,4 millions de pixels. Il conserve trois surfaces RGBA16F de même résolution, environ 47,5 Mio supplémentaires à 1 920 × 1 080. Il déplace la projection sur huit positions sous-pixel et restitue la matrice originale avec son inverse après chaque image, même si le dessin échoue. Le rééchantillonnage cubique compare la profondeur des contributions de l’image précédente avec la profondeur attendue. Un voisinage de neuf pixels limite ensuite la luminance et la chrominance conservées. La courbe ACES et le grain restent à la sortie.
+
+Une coupe, un changement de scène, de cadrage latéral, de définition ou de qualité annule l’accumulation. Une photo F8 et un portrait figé gardent la projection centrée. Le filtre suit la caméra et rejette les écarts de profondeur. Il ne dispose pas de vecteurs de vitesse par os ou pour les particules transparentes. Un mouvement à profondeur constante peut laisser une traînée.
+
+Depuis `web/`, lancer `python -B optics_smoke.py` avec Chromium et Playwright pour rejouer la [mire](../../web/optics-lab.mjs). Sur le rendu logiciel WebGL 2, comparé à la moyenne de blocs de 4 × 4 pixels de la référence suréchantillonnée, l’écart quadratique moyen du canal rouge, exprimé par sa racine sur 255, passe de 29,58 à 9,46 à l’arrêt et de 29,58 à 17,48 en travelling. Le fond redécouvert et la coupe diffèrent d’au plus un niveau. Le PNG en pose fixe est contrôlé séparément dans la Volière.
+
+Sur la dalle d’essai, 1 175 points devant un panneau rouge donnent un gain moyen de 6,50 niveaux de rouge et 0,16 de bleu pour le seul rebond diffus. Le reflet seul donne 152,80 niveaux de rouge et 8,67 de bleu. Pour le reflet, le gain tombe à zéro sur la finition mate. Quand la source est retirée ou quand le facteur de qualité vaut 0,8, les deux effets réunis ont un gain nul. Ces mesures décrivent la mire et sa géométrie. Les temps de rendu sur cartes graphiques physiques restent à relever. Les exports de profil incluent les effets demandés et les budgets effectivement sélectionnés dans `passes`.

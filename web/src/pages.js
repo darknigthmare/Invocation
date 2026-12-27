@@ -902,7 +902,7 @@ export function preferences(lightingAvailable) {
   const performanceMode = Number(settings.quality) === 0.55
   const suspended = performanceMode || !settings.cinema || lightingAvailable === false
   let hint =
-    'Les reflets plans s’activent en qualité Haute ou Très haute et en mode Adaptative lorsque la résolution le permet.'
+    'La lumière indirecte, les reflets et le lissage temporel s’activent en qualité Haute, Très haute ou Adaptative si la résolution le permet. Le lissage temporel nécessite les effets de mouvement et se coupe en photo.'
   if (performanceMode) hint = 'Le mode Performance suspend l’éclairage cinématique et conserve vos réglages.'
   else if (!settings.cinema) hint = 'Activez l’éclairage cinématique pour régler les ombres et les rayons.'
   else if (suspended) hint = 'Éclairage réduit pour cette configuration. Vos choix restent en mémoire.'
@@ -939,6 +939,9 @@ export function preferences(lightingAvailable) {
       ${toggle('shadows', 'Ombres portées', 'Moon', suspended)}
       ${toggle('atmosphere', 'Diffusion et rayons', 'Sunrise', suspended)}
       ${toggle('ao', 'Occlusion ambiante', 'CircleDashed', suspended)}
+      ${toggle('temporal', 'Anticrénelage temporel', 'Aperture', suspended || !settings.motion || Number(settings.quality) < 1)}
+      ${toggle('indirect', 'Lumière indirecte', 'Sunrise', suspended || Number(settings.quality) < 1)}
+      ${toggle('glossy', 'Reflets de proximité', 'Sparkles', suspended || Number(settings.quality) < 1)}
       ${toggle('reflections', 'Reflets plans', 'Waves', suspended || Number(settings.quality) < 1)}
       ${toggle('bloom', 'Halo des sources lumineuses', 'Sparkles', suspended)}
       <small>${hint}</small>

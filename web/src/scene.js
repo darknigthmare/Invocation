@@ -280,6 +280,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   const auto = adaptiveDetail(),
     meter = profile(),
     readout = document.querySelector('#meter')
+  const measuredPasses = {}
   let lastReadout = -Infinity,
     costs
   const pad = { x: 0, z: 0, yaw: 0, pitch: 0 },
@@ -295,12 +296,22 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (!report) return false
     Object.assign(report, costs.report())
     report.settings = Object.fromEntries(
-      ['meshLOD', 'cinema', 'atmosphere', 'ao', 'shadows', 'bloom', 'reflections', 'motion'].map((k) => [
-        k,
-        !!settings[k],
-      ]),
+      [
+        'meshLOD',
+        'cinema',
+        'atmosphere',
+        'ao',
+        'temporal',
+        'indirect',
+        'glossy',
+        'shadows',
+        'bloom',
+        'reflections',
+        'motion',
+      ].map((k) => [k, !!settings[k]]),
     )
     report.cinematic = lightingAvailable()
+    report.passes = { ...measuredPasses }
     const download = document.createElement('a')
     download.download = 'Abyssarium-temps-image.json'
     download.href = URL.createObjectURL(
@@ -369,6 +380,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   const lightingAvailable = () => optics.available(quality(), settings)
   function resize() {
     meter.suspend()
+    optics.resetHistory()
     dirty = true
     camera.aspect = innerWidth / innerHeight
     studio?.resize(camera.aspect)
@@ -884,6 +896,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     beast.enclose(housed ? 'hall' : null)
   }
   function visit(id) {
+    optics.resetHistory()
     clear()
     dirty = true
     mode = id
@@ -904,7 +917,9 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   let restoreDetail
   function renderWorld(photo = false) {
     if (photo || paused || !settings.performanceHUD || !costs) return renderPasses(photo)
-    return costs.measure(renderPasses)
+    const frame = costs.measure(renderPasses)
+    Object.assign(measuredPasses, optics.passes)
+    return frame
   }
   function renderPasses(photo = false) {
     const current =
@@ -948,8 +963,9 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       else emitter.set(0, 1.2, 0)
     }
     acousticFrame(view?.camera || camera, hallView ? emitter : null, game.state.clock.daylight)
-    if (studio) return optics.render(studio.scene, studio.camera, 0.115, q, settings)
-    if (inDream()) return optics.render(dream.scene, dream.camera, 0.096, q, settings, sources.dream)
+    const opticsOptions = photo || paused ? { ...settings, freeze: true } : settings
+    if (studio) return optics.render(studio.scene, studio.camera, 0.115, q, opticsOptions)
+    if (inDream()) return optics.render(dream.scene, dream.camera, 0.096, q, opticsOptions, sources.dream)
     if (inMill() || (inMirror() && mirror.flight) || (inGallery() && gallery.walking)) {
       const shadow = renderer.shadowMap
       const { enabled, type } = shadow
@@ -962,7 +978,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
           stage.camera,
           0.104,
           q,
-          settings,
+          opticsOptions,
           inGallery() ? sources.confluence : undefined,
         )
       } finally {
@@ -970,14 +986,15 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
         shadow.type = type
       }
     }
-    if (inTide()) return optics.render(tide.scene, tide.camera, 0.096, q, settings, sources.tide)
-    if (inMirror()) return optics.render(mirror.scene, mirror.camera, 0.103, q, settings, sources.mirror)
+    if (inTide()) return optics.render(tide.scene, tide.camera, 0.096, q, opticsOptions, sources.tide)
+    if (inMirror()) return optics.render(mirror.scene, mirror.camera, 0.103, q, opticsOptions, sources.mirror)
     if (inCrucible())
-      return optics.render(crucible.scene, crucible.camera, 0.105, q, settings, sources.crucible)
-    if (inSalon()) return optics.render(salon.scene, salon.camera, 0.095, q, settings, sources.chamber)
-    if (inWing() && myr.detail) return optics.render(myr.scene, myr.camera, 0.12, q, settings)
-    if (inWing()) return optics.render(wing.scene, wing.camera, 0.095, q, settings)
-    if (inGallery()) return optics.render(gallery.scene, gallery.camera, 0.09, q, settings, sources.gallery)
+      return optics.render(crucible.scene, crucible.camera, 0.105, q, opticsOptions, sources.crucible)
+    if (inSalon()) return optics.render(salon.scene, salon.camera, 0.095, q, opticsOptions, sources.chamber)
+    if (inWing() && myr.detail) return optics.render(myr.scene, myr.camera, 0.12, q, opticsOptions)
+    if (inWing()) return optics.render(wing.scene, wing.camera, 0.095, q, opticsOptions)
+    if (inGallery())
+      return optics.render(gallery.scene, gallery.camera, 0.09, q, opticsOptions, sources.gallery)
     if (current === scene) {
       // The inexpensive ribbons remain available on the direct render path.
       hall.ribbons.visible = !lightingAvailable()
@@ -985,7 +1002,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       sources.hall.power = 1.05 + daylight * 1.15
     }
     const sun = rift ? sources.rift : sources[game.place]
-    optics.render(current, camera, rift || inGarden() ? 0.12 : 0.105, q, settings, sun)
+    optics.render(current, camera, rift || inGarden() ? 0.12 : 0.105, q, opticsOptions, sun)
   }
   async function photograph() {
     meter.suspend()

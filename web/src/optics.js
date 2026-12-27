@@ -1,3 +1,5 @@
+import { createTemporal, grain, temporalBudget } from './temporal.js'
+import { createBounce, gatherBounce } from './bounce.js'
 import { createPlanar } from './planar.js'
 import * as T from 'three'
 import { createLightField, lightBudget } from './light-field.js'
@@ -44,13 +46,18 @@ export function createOptics(renderer) {
       gl_FragColor=vec4(a,1.);
     }`,
   )
+  const temporal = createTemporal(filter)
+  const bounce = createBounce(filter)
+  const passes = { temporal: false, traceSteps: 0, diffuseSamples: 0 }
   const mirror = createPlanar()
   const field = createLightField()
   const air = filter(field.uniforms, scatterPass)
   const display = filter(
     {
       ...field.uniforms,
+      ...bounce.uniforms,
       useAO: { value: false },
+      toCanvas: { value: true },
       screenFocal: { value: 0 },
       colorImage: { value: null },
       nearGlow: { value: null },
@@ -61,9 +68,11 @@ export function createOptics(renderer) {
     },
     `
     ${incidentLight}
+    ${gatherBounce}
     uniform sampler2D colorImage,nearGlow,midGlow,farGlow;
     uniform vec2 stepSize;
     uniform float strength;
+    uniform bool toCanvas;
     void main(){
       vec2 x=vec2(stepSize.x,0.), y=vec2(0.,stepSize.y);
       vec3 mid=texture2D(colorImage,st).rgb;
@@ -72,18 +81,19 @@ export function createOptics(renderer) {
       // Preserve silhouettes where a hot light meets a dark foreground.
       vec3 c=mid+clamp(.24*(mid-local),-.09*mid,.09*mid);
       vec3 halo=.26*texture2D(nearGlow,st).rgb+.39*texture2D(midGlow,st).rgb+.35*texture2D(farGlow,st).rgb;
-      c=illuminate(c)+strength*halo;
+      c=illuminate(c+gather(st))+strength*halo;
       float luma=dot(c,vec3(.2126,.7152,.0722));
       c*=mix(vec3(.94,1.,1.068),vec3(1.05,1.016,.972),smoothstep(.012,.55,luma));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-      float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
-      gl_FragColor.rgb+=grain/220.;
+      if(toCanvas){ ${grain} }
     }`,
   )
   let targets = []
   function release() {
+    temporal.release()
+    bounce.release()
     mirror.release()
     field.release()
     for (const target of targets) target.dispose()
@@ -94,6 +104,8 @@ export function createOptics(renderer) {
     return options.cinema && quality > 0.55 && supported && size.x * size.y <= 4500000
   }
   function render(scene, view, strength, quality, options, sun) {
+    passes.temporal = false
+    passes.traceSteps = passes.diffuseSamples = 0
     if (!available(quality, options)) {
       if (targets.length) release()
       renderer.render(scene, view)
@@ -113,6 +125,30 @@ export function createOptics(renderer) {
     }
     for (const [i, target] of targets.entries())
       target.setSize(Math.max(1, size.x >> i), Math.max(1, size.y >> i))
+    const accumulate = temporalBudget(size, quality, options, !options.freeze)
+    if (!accumulate && temporal.surface) temporal.release()
+    let finished = false,
+      frame = 0
+    try {
+      if (accumulate) {
+        const revision =
+          +!!options.ao +
+          2 * !!options.atmosphere +
+          4 * (options.bloom !== false) +
+          8 * !!options.shadows +
+          16 * (options.reflections !== false) +
+          32 * !!options.indirect +
+          64 * !!options.glossy
+        frame = temporal.begin(scene, view, size, quality, revision)
+      }
+      compose(scene, view, strength, quality, options, sun, accumulate, frame)
+      finished = true
+    } finally {
+      if (accumulate) temporal.end(finished)
+      renderer.setRenderTarget(null)
+    }
+  }
+  function compose(scene, view, strength, quality, options, sun, accumulate, frame) {
     const [full, , near, medium, far] = targets
     try {
       mirror.render(renderer, scene, view, size, quality, options.reflections !== false)
@@ -124,6 +160,7 @@ export function createOptics(renderer) {
         draw.material = air
         renderer.render(draw, camera)
       }
+      bounce.render(renderer, draw, camera, view, full, quality, options, frame, passes)
       draw.material = blur
       for (let i = 1; options.bloom !== false && i < targets.length; i++) {
         const prev = targets[i - 1]
@@ -139,7 +176,7 @@ export function createOptics(renderer) {
     }
     const u = display.uniforms
     u.useAO.value = !!options.ao
-    if (u.useAO.value) {
+    if (u.useAO.value || u.useReturn.value) {
       u.eyeDepth.value = full.depthTexture
       u.worldFromClip.value.multiplyMatrices(view.matrixWorld, view.projectionMatrixInverse)
       u.eyePosition.value.setFromMatrixPosition(view.matrixWorld)
@@ -151,8 +188,12 @@ export function createOptics(renderer) {
     u.farGlow.value = options.bloom === false ? null : far.texture
     u.strength.value = options.bloom === false ? 0 : strength
     u.stepSize.value.set(1 / full.width, 1 / full.height)
+    u.toCanvas.value = !accumulate
     draw.material = display
+    if (accumulate) renderer.setRenderTarget(temporal.surface)
     renderer.render(draw, camera)
+    if (accumulate) temporal.present(renderer, draw, camera, full.depthTexture)
+    passes.temporal = accumulate
   }
-  return { render, release, available }
+  return { render, release, available, resetHistory: temporal.reset, passes }
 }
