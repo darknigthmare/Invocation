@@ -179,7 +179,7 @@ def check(page):
     print("WebGL 2, offering, tracing, ritual, transfer, care, identity, claims, harvest, save and load OK")
 
 
-def run(scenario, width=1120, height=720):
+def run(scenario, width=1120, height=720, scale=1):
     with tempfile.TemporaryDirectory() as tmp, GameServer(
         ("127.0.0.1", 0), key_file=Path(tmp) / "key"
     ) as server, sync_playwright() as pw:
@@ -189,7 +189,7 @@ def run(scenario, width=1120, height=720):
             args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         )
         try:
-            page = browser.new_page(viewport={"width": width, "height": height})
+            page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=scale)
             page.goto(f"http://127.0.0.1:{server.server_port}")
             scenario(page)
         finally:

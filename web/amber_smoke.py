@@ -22,7 +22,7 @@ def journey(page):
     page.locator(".echo-plate summary").click()
     start = click("farewell:" + uid, "farewell")["state"]
     capture("ambre")
-    assert start["plates"][uid]["departed"] == 0
+    assert start["plates"][uid]["departed"] == start["cycles"] == start["plates"][uid]["recorded"]
     assert start["entities"][uid]["habitat"] is None
     click("imprint:first", "imprint")
     click("close")
@@ -65,4 +65,4 @@ def journey(page):
 
 
 if __name__ == "__main__":
-    run(journey)
+    run(journey, scale=.48)
