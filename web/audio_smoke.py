@@ -17,7 +17,7 @@ def serve(route):
     path = urlparse(route.request.url).path
     if path == "/":
         return route.fulfill(body="<title>Audio</title>", content_type="text/html")
-    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js", "/src/resident-voice.js", "/src/impacts.js", "/src/glass-sound.js", "/src/chime-sound.js", "/src/retort-sound.js", "/src/dial-sound.js"):
+    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js", "/src/resident-voice.js", "/src/impacts.js", "/src/glass-sound.js", "/src/chime-sound.js", "/src/retort-sound.js", "/src/dial-sound.js", "/src/parallax-sound.js"):
         return route.fulfill(path=ROOT / path[1:], content_type="application/javascript")
     return route.abort()
 
@@ -25,7 +25,7 @@ def serve(route):
 RENDER = """async demo => {
   const {createMixer} = await import('/src/sound.js')
   const rate = demo ? 48000 : 24000
-  const seconds = demo === 'cabaret' ? 24 : demo === 'line' ? 14 : demo === 'instruments' ? 18 : demo === 'glass' ? 14 : demo === 'frames' ? 14 : demo === 'voices' ? 24 : demo ? 22 : 46
+  const seconds = demo === 'sky' ? 30 : demo === 'cabaret' ? 24 : demo === 'line' ? 14 : demo === 'instruments' ? 18 : demo === 'glass' ? 14 : demo === 'frames' ? 14 : demo === 'voices' ? 24 : demo ? 22 : 46
   const ctx = new OfflineAudioContext(2, seconds * rate, rate)
   const m = createMixer(ctx)
   const camera = yaw => ({
@@ -66,7 +66,23 @@ RENDER = """async demo => {
       check(m.residentVoice(who,'greet',source),'missing glass response')
     })
   }
-  if (demo === 'line' || demo === 'cabaret') {
+  if (demo === 'sky') {
+    m.levels(100,100,0,true)
+    m.ambience('hall')
+    const fx=(t,...args)=>at(t,()=>m.skyNoise(...args))
+    fx(.18,'seek',-.44)
+    fx(1.11,'turn',-.54,27,6)
+    fx(1.91,'turn',.5,73,3)
+    fx(2.64,'turn',0,100,1)
+    fx(3.43,'capture')
+    fx(4.58,'stamp',.45)
+    fx(5.36,'undo',.45)
+    fx(6.11,'stamp',.45)
+    const keys=['CAM-1','CAM-2',...[...'AB'].flatMap(a=>[1,2,3,4,5,6].map(b=>'DLC11-'+a+b))]
+    keys.forEach((family,i)=>at(7.21+1.55*i,()=>check(
+        m.residentVoice({genome:{rig:'biped',family,seed:'42'}},'greet'),'no voice '+family)))
+    at(29.14,()=>{m.levels(0);m.skyNoise('capture')})
+  } else if (demo === 'line' || demo === 'cabaret') {
     m.levels(100,100,0,true)
     m.ambience('hall')
     const who = (family, seed, reaction) => {
@@ -304,6 +320,14 @@ RENDER = """async demo => {
   let peak=0
   for(const c of channels) for(const v of c) peak=Math.max(peak,Math.abs(v))
   check(peak>0.01 && peak<0.85,'missing audio, nonfinite sample or clipping')
+  if(demo==='sky'){
+    const times=[.18,1.11,1.91,2.64,3.43,4.58,5.36,6.11,...Array.from({length:14},(_,i)=>7.21+i*1.55)]
+    const readings=times.map(t=>rms(t,t+.42))
+    check(readings.every(v=>v.every(n=>n>.0002)),'missing sky effect')
+    const [left,right]=readings.slice(1,3)
+    check(left[0]>left[1]*1.3 && right[1]>right[0]*1.3,'misplaced wheels')
+    check(rms(29.4,30).every(v=>v===0),'mute after sky')
+  }
   if(demo==='line'||demo==='cabaret'){
     const moments=demo==='line'?[.16,1.48,2.15,3.13,4.1,5,5.96,6.77,7.46,8.33,9.27,10.27,11.25,12.37]:
         Array.from({length:15},(_,i)=>.131+i*1.55)
@@ -366,6 +390,7 @@ def main():
     parser.add_argument("--frames", type=Path, help="Render 14 seconds of collapse, repairs and hall occlusion")
     parser.add_argument("--glass", type=Path, help="Render 14 seconds of calls, a collapse and the repair")
     parser.add_argument("--instruments", type=Path, help="Render the laboratory controls and three bell impacts")
+    parser.add_argument("--sky",type=Path,help="Render all five lens cues and the fourteen visiting voices")
     parser.add_argument("--line",type=Path,help="Render a call with the original mechanical exchange")
     parser.add_argument("--cabaret",type=Path,help="Listen to the fifteen clockworks in catalogue order")
     args = parser.parse_args()
@@ -375,7 +400,7 @@ def main():
         page.route("**/*", serve)
         page.goto("http://127.0.0.1/")
         print(dumps(page.evaluate(RENDER, False)), flush=True)
-        for kind, path in (("rooms", args.wav), ("voices", args.voices), ("frames", args.frames), ("glass", args.glass), ("instruments", args.instruments), ("line",args.line), ("cabaret",args.cabaret)):
+        for kind, path in (("rooms", args.wav), ("voices", args.voices), ("frames", args.frames), ("glass", args.glass), ("instruments", args.instruments), ("sky",args.sky), ("line",args.line), ("cabaret",args.cabaret)):
             if not path:
                 continue
             result = page.evaluate(RENDER, kind)

@@ -40,6 +40,8 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 ## Les voix de verre
 
+- **J03, J19 et G03.** La [Nef des parallaxes](systems/PARALLAXES.md) offre douze pièces à observer et quatorze traversées. [Le calcul des commandes](../web/test_parallax.js) couvre les 8 064 réglages de départ. Le [parcours de visite](../web/observatory_smoke.py) va du verre au journal du premier visiteur.
+
 - **J03 et G03.** Le [Carillon des dons](systems/CARILLON.md) met en jeu 42 actifs, 42 passifs et 21 résistances. Les [1 512 variantes](../tools/carillon.py) ont une solution vérifiée. Le cristal abyssal de la Rose choisit une des quatre combinaisons par fiche.
 
 - **J02 et J03.** La [Rose des liens](systems/RITUAL_ENGINE.md) relie les six pierres, le dosage, le ciel et les deux battements à la naissance. Les [essais](../prototype/test_rose.py) couvrent les 358 cibles et les 384 pigments. La [reprise dans le navigateur](../web/rose_smoke.py) conserve un demi-trait, la réserve et la figure reproductible.

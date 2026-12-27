@@ -38,6 +38,8 @@ Les 11 extensions du catalogue sont embarquées et facultatives. Les [six filtre
 
 Les quinze compagnons de DLC08 disposent du [Panier des lucioles](systems/FIREFLIES.md). Le bureau réunit une recherche par indices sur six objets, la collecte de cristaux, les semis et le nettoyage des cellules. La messagerie et la détection dans le reste du mobilier demeurent des intentions de la bible.
 
+Les quatorze voyageurs de DLC11 passent par la [Nef des parallaxes](systems/PARALLAXES.md). Les joueurs règlent une lunette à trois axes, exposent douze pièces en trois dimensions et composent des empreintes pour inviter les visiteurs. Le musée accepte huit plafonds de rareté. Chaque visite consomme un seul cristal abyssal et garde son identité au rechargement.
+
 ### Sélections du conservateur
 
 Dans **Grimoire → Packs**, la rosace affiche les volumes retenus et le nombre de fiches consultables avant de changer de sélection. Le bouton d’application modifie la partie en cours. Les six préférences thématiques et les fiches masquées à la main restent prioritaires. Chaque sélection inclut le fonds CORE.

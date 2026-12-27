@@ -46,6 +46,7 @@ import rose
 import retort
 import recital
 import telephone
+import observatory
 from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -81,6 +82,7 @@ def catalog():
         "rose": rose.RULES,
         "carillon": recital.rules(),
         "telephone": telephone.rules(),
+        "observatory": observatory.rules(),
         "gantry": gantry.METRICS,
         "market": market_offers(),
         "delivery": DELIVERY,
@@ -163,6 +165,10 @@ def snapshot(key, world, result):
     if world.journey:
         state["legacy"] = chapters.report(world, state["contracts"])
     state["walkers"] = companions.paths(world)
+    state.pop("observatory", None)
+    museum = observatory.view(world)
+    if museum is not None:
+        state["observatory"] = museum
     state.pop("exchange", None)
     board = telephone.view(world)
     if board is not None:
@@ -214,6 +220,11 @@ ERRORS = {
     "Invalid model seed": "Entrez une graine positive ou nulle sur 64 bits.",
     "Invalid collection preset": "Cette sélection de packs n’existe pas.",
     "Invalid card mask": "Vérifiez la fiche à masquer.",
+    "Invalid observatory": "Vérifiez les réglages de la lunette et les empreintes choisies.",
+    "Stale lens": "Le musée a déjà enregistré ce geste.",
+    "Closed observatory": "Le musée est fermé. Vérifiez les filtres et les visiteurs disponibles.",
+    "Defocused lens": "Alignez les trois repères avant de fixer le signal.",
+    "Wrong impressions": "Vérifiez la rareté et l’ordre des empreintes.",
     "Invalid exchange": "Vérifiez les touches et la position du combiné.",
     "Stale exchange": "La ligne a changé depuis ce geste.",
     "Silent exchange": "Correspondant indisponible. Vérifiez le pack, le filtre et la fréquence.",
@@ -446,6 +457,10 @@ def perform(world, action, args):
         return chapters.replenish(world)
     if action == "imprint":
         return chapters.imprint(world, args)
+    if action == "observe_sky":
+        return observatory.advance(world, args["revision"], args["move"], args.get("value"))
+    if action == "parallax":
+        return observatory.cross(world, args["revision"], args["family"])
     if action == "exchange":
         return telephone.turn(world, args["revision"], args["move"], args.get("value"), args.get("family"))
     if action == "invite":

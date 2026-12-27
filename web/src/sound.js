@@ -1,4 +1,5 @@
 // Original sound effects. No audio files or external requests.
+import { lensNoise } from './parallax-sound.js'
 import { lineNoise } from './dial-sound.js'
 import { laboratory } from './retort-sound.js'
 import { castMetal } from './chime-sound.js'
@@ -333,6 +334,9 @@ export function createMixer(ctx) {
     ambience,
     playCue,
     sound,
+    skyNoise(...args) {
+      if (audible) lensNoise(...voiceMaker(ctx.currentTime, 0), ...args)
+    },
     phoneNoise(...args) {
       if (audible) lineNoise(...voiceMaker(ctx.currentTime, 0), ...args)
     },
@@ -399,6 +403,9 @@ export function stopCues() {
 
 export function residentVoice(entity, reaction, origin) {
   return mixer?.residentVoice(entity, reaction, origin) ?? false
+}
+export function skyNoise(...args) {
+  mixer?.skyNoise(...args)
 }
 export function phoneNoise(...args) {
   mixer?.phoneNoise(...args)

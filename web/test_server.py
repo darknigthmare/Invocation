@@ -31,6 +31,54 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_parallax_signal_relics_and_membership_cross_profiles(self):
+        from portable import import_world
+
+        catalog = server.catalog()
+        self.assertNotIn("observatory", self.state)
+        self.act("set_pack", pack="DLC11", enabled=True)
+
+        def lens(move, v=None):
+            revision = self.state["observatory"]["revision"]
+            result = self.act("observe_sky", revision=revision, move=move, value=v)
+            with self.assertRaises(server.ActionError):
+                self.act("observe_sky", revision=revision, move="turn", value=[1, 0, 0])
+            raw = server.restore(self.key, self.save).dump()
+            self.assertEqual(import_world(raw, catalog).dump(), raw)
+            return result
+
+        for i in range(12):
+            if i:
+                lens("seek", i)
+            board = self.state["observatory"]
+            dx, dy, _ = board["needle"]
+            if dx or dy:
+                lens("turn", [dx, dy, 0])
+            phase = self.state["observatory"]["needle"][2]
+            if phase:
+                lens("turn", [0, 0, phase])
+            self.assertEqual(lens("capture"), i)
+        family = "DLC11-B6"
+        guest = catalog["observatory"]["visitors"][family]
+        for k in guest["recipe"]:
+            lens("stamp", k)
+        self.act("set_filter", name="cameos", hidden=True)
+        self.assertNotIn("observatory", self.state)
+        self.act("set_filter", name="cameos", hidden=False)
+        self.assertEqual(self.state["observatory"]["slate"], list(guest["recipe"]))
+        v = self.state["observatory"]["revision"]
+        uid = self.act("parallax", revision=v, family=family)
+        self.assertEqual(self.state["entities"][uid]["genome"]["seed"], guest["genome"])
+        self.assertEqual(self.state["inventory"]["MIN-002"], 2)
+        with self.assertRaises(server.ActionError):
+            self.act("parallax", revision=v, family=family)
+        raw = server.restore(self.key, self.save).dump()
+        self.assertEqual(import_world(raw, catalog).dump(), raw)
+        self.act("mask_family", family=family, hidden=True)
+        self.assertNotIn(family, json.dumps(self.state["observatory"]))
+        self.act("mask_family", family=family, hidden=False)
+        self.assertEqual(self.state["observatory"]["crossings"], {family: uid})
+
     def test_switchboard_calls_survive_signed_and_portable_saves(self):
         from portable import import_world
         import telephone

@@ -72,6 +72,8 @@ let call,
   apparatus,
   lineModule,
   standard,
+  skyModule,
+  museum,
   chimeModule,
   bells,
   roseModule,
@@ -376,6 +378,7 @@ function draw(keep = false) {
     origins,
     testament,
     sculpt: () => modelModule.template(),
+    observatory: () => skyModule.template(),
     central: () => lineModule.template(),
     retort: () => retortModule.casework(),
     carillon: () => chimeModule.shell(),
@@ -416,6 +419,8 @@ function draw(keep = false) {
 function leavePortraits() {
   easel?.dispose()
   easel = null
+  museum?.dispose()
+  museum = null
   standard?.dispose()
   standard = null
   apparatus?.dispose()
@@ -996,6 +1001,33 @@ async function handle(command) {
     return
   }
   if (page === 'sculpt' && key.startsWith('model-')) return easel?.action(key, id)
+  if (playing && key === 'sky-open' && g.state.observatory) {
+    if (g.state.expedition) return open('return')
+    skyModule ??= await import('./observatory.js')
+    const origin = [page, tab]
+    open('observatory')
+    try {
+      museum = skyModule.openSky({
+        scene,
+        dispatch,
+        notify,
+        origin,
+        finish: async (args) => {
+          if (g.place !== 'hall') scene.returnToHall()
+          scene.visit('ritual')
+          await manifest('parallax', args)
+        },
+      })
+    } catch (error) {
+      if (origin[0]) open(...origin)
+      else close()
+      throw error
+    }
+    return
+  }
+  if (page === 'observatory' && key === 'sky-select') return go('grimoire', 'journal')
+  if (page === 'observatory' && key === 'sky-packs') return go('grimoire', 'packs')
+  if (page === 'observatory' && key.startsWith('sky-')) return museum?.action(key, id)
   if (playing && key === 'line-open' && g.state.exchange) {
     if (g.state.expedition) return open('return')
     lineModule ??= await import('./central.js')
@@ -1202,6 +1234,11 @@ async function handle(command) {
       break
     case 'close':
       if (page === 'sculpt') return open('testament')
+      if (page === 'observatory' && museum?.origin[0]) {
+        open(...museum.origin)
+        $('[data-act="sky-open"]')?.focus()
+        return
+      }
       if (page === 'central' && standard?.origin[0]) {
         open(...standard.origin)
         $('[data-act="line-open"]')?.focus()

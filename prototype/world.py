@@ -24,6 +24,7 @@ import loom
 import rose
 import recital
 import telephone
+import observatory
 import mirror as doubles
 from packs import active_families, effective_packs, filter_change, mask_change, preset, valid_filters, valid_masks
 from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_spark, new_wing, patrol_step, relocate, valid_wing, yield_quantity
@@ -248,6 +249,7 @@ class World:
     figures: dict = field(default_factory=dict)
     recital: dict | None = None
     exchange: dict | None = None
+    observatory: dict | None = None
     laurels: dict = field(default_factory=dict)
 
     def _record(self, event_type, message, **context):
@@ -1704,6 +1706,8 @@ class World:
             del data["masked_families"]
         if not self.content_filters:
             del data["content_filters"]
+        if self.observatory is None:
+            del data["observatory"]
         if self.exchange is None:
             del data["exchange"]
         if self.recital is None:
@@ -1780,6 +1784,7 @@ class World:
         rose.validate(world)
         recital.validate(world)
         telephone.validate(world)
+        observatory.validate(world)
         doubles.validate(world)
         reliquary.validate(world)
         witnesses.validate(world)

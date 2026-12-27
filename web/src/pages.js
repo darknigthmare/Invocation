@@ -1054,6 +1054,9 @@ export function other(page, playing) {
     case 'pause':
       return (
         primary('close', 'Reprendre') +
+        (g.state.observatory && !g.state.expedition
+          ? tool('sky-open', 'Musée du multivers', 'Telescope')
+          : '') +
         (g.state.exchange && !g.state.expedition
           ? tool(
               'line-open',
@@ -1259,6 +1262,7 @@ export const titles = {
   lab: 'Carnet d’essais',
   cabinet: 'Atelier des portraits',
   retort: 'Laboratoire de la Verrière',
+  observatory: 'Le musée du multivers',
   central: 'Le standard des curiosités',
   carillon: 'Le carillon des dons',
   rose: 'Rose des liens',

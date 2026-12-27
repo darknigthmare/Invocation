@@ -417,6 +417,7 @@ export const game = {
           'summon',
           'imprint',
           'invite',
+          'parallax',
           'hybridize',
           'weave',
           'hatch',
@@ -427,12 +428,15 @@ export const game = {
         ].includes(action)
       ) {
         this.uid = data.result
-        if (action === 'invite') {
+        if (action === 'invite' || action === 'parallax') {
+          const registry =
+            action === 'invite' ? this.catalog.telephone.guests : this.catalog.observatory.visitors
+          const fee = action === 'invite' ? this.catalog.telephone.fee : this.catalog.observatory.fee
           const archetype = this.entity.genome.family
           args = {
             archetype,
-            seed: this.catalog.telephone.guests[archetype].seed,
-            ingredients: { ...this.catalog.telephone.fee },
+            seed: registry[archetype].seed,
+            ingredients: { ...fee },
             glyphs: ['origin', 'form', 'stability'],
             path: [],
           }
