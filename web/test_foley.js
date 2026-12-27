@@ -232,3 +232,17 @@ test('Rose dial, grains, pen, frost, fire and release have bounded, interruptibl
   mixer.sound('rose-cool', [0, 0, 0])
   assert.equal(sources.length, 20)
 })
+
+test('Bell strokes obey effects mute even in the middle of a delayed squall', () => {
+  const { mixer, sources, active } = fixture()
+  mixer.levels(75, 84, 0)
+  mixer.bellImpact(7, 2, 3, true, 1, true)
+  const n = sources.length
+  assert.ok(n >= 10 && n <= 16)
+  assert.ok(sources.some((p) => p.startTime > 0.5))
+  assert.equal(active().length, n)
+  mixer.levels(75, 0, 80)
+  assert.equal(active().length, 0)
+  mixer.bellImpact(3, 0, 2, false, 0, false)
+  assert.equal(sources.length, n)
+})

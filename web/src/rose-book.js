@@ -85,6 +85,7 @@ function placing(d, geo) {
     selection(d) +
     heading(stones[i], help[i]) +
     note(hints[i]) +
+    (i === 5 ? crystal(p) : '') +
     group(
       btn('rose-spin:-1', icon('RotateCcw'), '', '', 'Tourner à gauche') +
         `<b>${directions[a]}</b>` +
@@ -96,6 +97,17 @@ function placing(d, geo) {
       'Glissez une pierre ou utilisez les flèches. Maj affine le déplacement. Le pochoir replace les six pierres et efface les traits.',
     )
   )
+}
+function crystal(plan, angle = plan.nodes[5][2] % 4) {
+  if (plan.bowls[5]?.[0] !== 'MIN-002' || angle == null) return ''
+  const { studies, schoolsById } = g.catalog.carillon
+  const prefix =
+    plan.mode === 'target' && g.active.includes(g.byId[plan.target]?.pack) ? schoolsById[plan.target] : null
+  const [a, p] = studies[angle]
+  const names = prefix
+    ? [a, p].map((n) => cap(g.byId[`ABL-${prefix}-${n}`].name)).join(' · ')
+    : `Don actif ${a === 1 ? 'I' : 'II'} · Passif ${p === 3 ? 'I' : 'II'}`
+  return heading('Cristal abyssal', 'Facette ' + marks[angle]) + note(names)
 }
 function supply(d) {
   const { slot, plan: p } = d
@@ -122,6 +134,12 @@ function supply(d) {
           : 'Il restera ' + remaining + ' en réserve.'
         : 'Choisissez une matière dans la réserve.',
     ) +
+    (slot === 5
+      ? crystal(p) +
+        note(
+          'Déposez un cristal abyssal dans le Sceau. Orientez sa pointe pour choisir les deux dons. La résistance dépend de la famille.',
+        )
+      : '') +
     heading('Composition') +
     (measures(p) || note('Une seule mesure suffit.')) +
     note(
@@ -182,6 +200,7 @@ function choosing(p, geo) {
             : 'Le secteur fixe le corps. La dimension et les ingrédients favorisent certaines familles.',
         )) +
     `<label class="rose-field">Graine<input maxlength="21" inputmode="numeric" data-rose="seed" value="${escape(p.seed)}"></label>` +
+    crystal(p) +
     row('Dimension', affinity[p.nodes[0][2]]) +
     row('Précision', geo.accuracy === null ? 'Inachevé' : geo.accuracy + ' %') +
     heading('À réserver') +
@@ -227,6 +246,7 @@ function ledger(record, source) {
   const hour = (record.cycle + 18) % 24
   const blocked = g.state.blockedRose
   return (
+    (blocked ? '' : crystal(p, record.facet ?? null)) +
     heading(family || 'Battements', count + ' / 2') +
     `<div class="rose-beats">${[0, 1].map((i) => `<div class="${i < count ? 'filled' : ''}"><b>${marks[i]}</b> ${calls[record.beats[i]] || 'En attente'}</div>`).join('')}</div>` +
     (blocked

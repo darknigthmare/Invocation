@@ -28,7 +28,7 @@ export function bindRose({ scene, dispatch, finish, notify, source }) {
     page = $('.rose-leaf')
   const message = $('#rose-line'),
     cursor = $('.rose-cursor')
-  const table = scene.rose(crown)
+  const table = scene.instrument(crown)
   const archive = g.state.rose?.source || source
   const fresh = () => newRose(g.state, g.form, rules, g.rig)
   let d = validRose(g.form.rosette, g.catalog) ? g.form.rosette : fresh()
@@ -332,7 +332,7 @@ export function bindRose({ scene, dispatch, finish, notify, source }) {
       resize.disconnect()
       window.removeEventListener('blur', pause)
       document.removeEventListener('keydown', keyboard, true)
-      scene.rose(null)
+      scene.instrument(null)
     },
   }
 }

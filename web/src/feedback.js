@@ -68,6 +68,7 @@ const specific = new Set([
   'ward-tap',
   'mark',
   'power',
+  'chime-play',
   'rose-beat',
   'rose-cancel',
   'rose-spin',

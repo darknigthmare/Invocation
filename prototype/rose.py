@@ -15,6 +15,7 @@ from estate import RELICS, clock
 from ingredient_profiles import profiles
 from knotwork import N, RIGS, ROSE, geometry, integer, require
 from packs import ROOT, active_families, manifest
+from power_profiles import STUDIES, profile
 from simulation import Genome
 
 
@@ -99,7 +100,8 @@ def mixture(amounts):
 
 
 def check_record(r, cycle):
-    require(type(r) is dict and r.keys() == {"plan", "cycle", "packs", "relic", "beats"})
+    fields = {"plan", "cycle", "packs", "relic", "beats"}
+    require(type(r) is dict and r.keys() in (fields, fields | {"facet"}))
     require(integer(r["cycle"], 0, cycle))
     require(r["relic"] is None or type(r["relic"]) is str and r["relic"] in RELICS)
     packs = r["packs"]
@@ -111,6 +113,8 @@ def check_record(r, cycle):
         and all(integer(x, 0, 1) for x in r["beats"])
     )
     geom, stock = read_plan(r["plan"])
+    if "facet" in r:
+        require(integer(r["facet"], 0, 3) and r["facet"] == facet(r["plan"]), "Crystal angle")
     target = r["plan"]["target"]
     require(target is None or roster()[target][1] in packs, "Unavailable archetype")
     return geom, stock
@@ -144,6 +148,23 @@ def choose(plan, geom, packs, essence, seed):
         if ticket < 0:
             return key
     raise ValueError("Empty plane")
+
+
+def facet(plan):
+    cup = plan["bowls"][5]
+    return plan["nodes"][5][2] % 4 if cup and cup[0] == "MIN-002" else None
+
+
+def focused_seed(family, seed, angle):
+    # Keep the school and the ordinary genome-to-power mapping. Deterministic
+    # subdraws leave 64-bit saves, echoes and older profiles interoperable.
+    basis = STUDIES[angle]
+    target = profile(family, basis)
+    for _ in range(256):
+        if profile(family, seed) == target:
+            return seed
+        seed = (seed + 0x9E3779B97F4A7C15) % 2**64
+    return basis
 
 
 def canonical(record):
@@ -184,6 +205,8 @@ def resolve(text):
     # Two equal quantities on the same dial give equal results even after
     # changing save slots or enabling another theme after activation.
     seed = int.from_bytes(digest[8:16], "big")
+    if "facet" in r:
+        seed = focused_seed(family, seed, r["facet"])
     purity, volatility = well["purity"], well["volatility"]
     bonus = {"mirror": 35, "ring": 20, "hourglass": 25}.get(relic, 0)
     harmony = 20 if (hour // 3) == anchor[2] else 0
@@ -257,6 +280,10 @@ def arm(world, plan=None, source=None):
             "beats": [],
         }
     _, amounts = check_record(record, world.cycles)
+    # Archived figures without a facet (including an old crystal) always
+    # replay with their original interpretation, even after an update.
+    if source is None and (angle := facet(record["plan"])) is not None:
+        record["facet"] = angle
     require(all(world.inventory.get(k, 0) >= n for k, n in amounts.items()), "Insufficient stock")
     token = str(uuid4())
     world.rose = {"token": token, "record": record, "source": source}

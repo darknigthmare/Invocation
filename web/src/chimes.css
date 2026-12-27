@@ -1,0 +1,659 @@
+#veil:has(#panel[data-page='carillon']) {
+  background: linear-gradient(180deg, #04070ea8, transparent 11%, transparent 84%, #04070ed9);
+  backdrop-filter: none;
+}
+#panel[data-page='carillon'] {
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  animation: none;
+}
+#panel[data-page='carillon']::before,
+#panel[data-page='carillon']::after,
+#panel[data-page='carillon'] > header small {
+  display: none;
+}
+#panel[data-page='carillon'] > header {
+  padding: 6px clamp(13px, 2.4vw, 36px);
+  margin: 0;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, #090e1bed, #141321f7);
+}
+#panel[data-page='carillon'] #heading {
+  font-size: clamp(17px, 2.13vw, 26px);
+  margin: 0;
+}
+#panel[data-page='carillon'] .body {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+.chime-grid {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(375px, 32vw, 455px);
+  --luster: #f3ce88;
+  --pale: #f8ecd5;
+  --rim: #d7b17150;
+  --tide: #84f1de;
+  --coral: #ffa480;
+  color: var(--pale);
+  font:
+    500 calc(14px * var(--reading, 1)) / 1.5 Manrope,
+    sans-serif;
+}
+.chime-grid.veiled {
+  background: #121322;
+}
+.chime-grid.veiled .chime-view {
+  visibility: hidden;
+}
+.chime-view {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: stretch;
+  min-width: 0;
+}
+#chime-frame {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+.chime-tool,
+.chime-subject,
+#chime-label {
+  position: absolute;
+  background: #060812e8;
+  color: var(--pale);
+  z-index: 1;
+}
+.chime-tool {
+  right: 12px;
+  top: 11px;
+  border-radius: 100%;
+}
+.chime-subject,
+#chime-label {
+  border: 1px solid var(--rim);
+  padding: 7px 13px;
+  border-radius: 3px;
+  max-width: 70%;
+  text-align: center;
+  pointer-events: none;
+}
+.chime-subject {
+  top: 12px;
+  left: 12px;
+  font:
+    600 1em Cinzel,
+    serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#chime-label {
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  white-space: normal;
+  width: max-content;
+  max-width: 94%;
+  font-size: 0.91em;
+}
+#chime-label:empty,
+.chime-subject:empty {
+  display: none;
+}
+.chime-hits button,
+.chime-hits button:enabled:hover {
+  position: absolute;
+  aspect-ratio: 1/1;
+  transform: translate(-50%, -73%);
+  background: transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  outline-offset: -10px;
+}
+.chime-hits button:enabled:hover {
+  box-shadow: inset 0 0 40px #dcefff57;
+}
+.chime-hits .marked::after {
+  content: '';
+  position: absolute;
+  bottom: 2%;
+  left: 50%;
+  width: 11px;
+  height: 11px;
+  border: 2px solid #fff5cd;
+  background: #0b0c19;
+  box-shadow: 0 0 12px #fff3a7;
+  transform: translate(-50%, 50%) rotate(45deg);
+}
+.chime-bars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--rim);
+  background: #070c16f7;
+  padding: 0 max(0px, calc((100% - 810px) / 2));
+}
+.chime-bars[hidden] {
+  display: none;
+}
+.chime-bars button,
+.chime-pick button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 3px;
+  color: var(--pale);
+  min-width: 0;
+  border: none;
+  border-radius: 0;
+  background: #101322;
+  text-align: center;
+  min-height: 44px;
+}
+.chime-bars button {
+  background: transparent;
+  font-size: 1em;
+  min-height: 74px;
+  padding: 12px 3px;
+}
+.chime-bars button:not(:last-child) {
+  border-right: 1px solid var(--rim);
+}
+.chime-bars button[aria-pressed='true'] {
+  background: linear-gradient(#413024, #211c24);
+  box-shadow: 0 2px var(--luster) inset;
+}
+.chime-bars button:disabled {
+  opacity: 1;
+}
+.chime-id {
+  border: 1px solid var(--rim);
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font:
+    600 1.13em Cinzel,
+    serif;
+  color: var(--luster);
+}
+.chime-title {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font:
+    600 1.08em Cinzel,
+    serif;
+}
+.chime-title svg {
+  color: var(--tide);
+  width: 16px;
+  height: 16px;
+}
+.chime-stats,
+.chime-unit {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.chime-unit {
+  gap: 2px;
+  font-weight: 600;
+}
+.chime-unit svg {
+  width: 16px;
+  height: 16px;
+  color: #ffb262;
+}
+.chime-unit:nth-child(2) svg {
+  color: #86d3ff;
+}
+.chime-unit b {
+  font-size: 0.9em;
+}
+.chime-unit .more {
+  color: var(--tide);
+}
+.chime-unit .less {
+  color: var(--coral);
+}
+#chime-book {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at right top, #272036df, transparent 71%),
+    linear-gradient(178deg, #10121ff7, #0b0e18fa);
+  border-left: 1px solid var(--rim);
+  box-shadow: -12px 0 54px #05081855;
+}
+#chime-sheet {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  padding: clamp(14px, 1.9vw, 28px);
+  overscroll-behavior: contain;
+}
+#chime-book h3 {
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--pale);
+  font:
+    500 1.44em/1.26 Cinzel,
+    serif;
+}
+#chime-book h4 {
+  margin: 0 0 5px;
+  color: var(--pale);
+  font:
+    550 1.12em/1.34 Cinzel,
+    serif;
+}
+#chime-book p {
+  margin: 0 0 12px;
+  color: #d4d7e4;
+  font: inherit;
+}
+#chime-book small,
+.chime-head,
+.chime-select,
+.chime-breath {
+  font:
+    650 0.886em/1.42 Manrope,
+    sans-serif;
+  color: var(--luster);
+  letter-spacing: 0.025em;
+}
+#chime-book small {
+  display: block;
+  margin: 0 0 4px;
+}
+.chime-select {
+  display: block;
+  margin: 12px 0;
+}
+.chime-select select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 6px 0 0;
+  padding: 6px 11px;
+  color: var(--pale);
+  font:
+    500 calc(14px * var(--reading, 1)) Manrope,
+    sans-serif;
+  background: #0a0c17;
+  border: 1px solid var(--rim);
+  text-overflow: ellipsis;
+}
+.chime-head,
+.chime-breath {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+.chime-breath strong {
+  color: var(--tide);
+}
+.chime-pick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 8px 0 16px;
+}
+#chime-book .chime-pick button {
+  border: 1px solid var(--rim);
+  border-radius: 3px;
+  gap: 6px;
+  font-size: 0.971em;
+  flex-wrap: wrap;
+}
+.chime-pick button svg {
+  width: 16px;
+  height: 16px;
+}
+#chime-book .chime-pick [aria-pressed='true'] {
+  color: var(--luster);
+  border-color: #e1b06a;
+  background: #342638;
+  box-shadow: inset 0 -2px #deac68;
+}
+#chime-book .chime-pick button:enabled:hover,
+.chime-bars button:enabled:hover {
+  background: #2f2c3c;
+  color: white;
+}
+#chime-book .chime-cost {
+  font-size: 0.94em;
+}
+.chime-help {
+  border-block: 1px solid var(--rim);
+  padding: 0 2px;
+  margin: 10px 0;
+}
+.chime-help summary {
+  color: var(--luster);
+  padding: 12px 2px;
+  cursor: pointer;
+}
+.chime-help summary:focus-visible {
+  outline: 2px solid var(--luster);
+}
+.chime-powers article {
+  display: flex;
+  gap: 13px;
+  border-inline-start: 2px solid transparent;
+  padding: 8px 0 8px 8px;
+  margin: 12px 0;
+}
+.chime-powers article.fired {
+  border-color: var(--tide);
+  background: #17334070;
+}
+.chime-powers article span {
+  margin: 0.16em 0;
+  color: var(--luster);
+}
+.chime-powers article.fired span {
+  color: var(--tide);
+}
+#chime-book .chime-powers p {
+  margin: 0;
+}
+.chime-time {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  margin: 16px 0 20px;
+  padding: 0;
+  background: #090e1aaa;
+  border-block: 1px solid var(--rim);
+}
+.chime-time li {
+  padding: 9px 0;
+  text-align: center;
+  min-width: 0;
+  line-height: 1.2;
+}
+.chime-time b {
+  font:
+    0.99em Cinzel,
+    serif;
+}
+.chime-time span {
+  font-size: 0.92em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--coral);
+}
+.chime-time li:not(:last-child) {
+  border-right: 1px solid #d5bb7933;
+}
+.chime-time li.current {
+  background: #62372b73;
+  box-shadow: inset 0 -2px var(--coral);
+}
+.chime-time li.past {
+  opacity: 0.52;
+}
+.chime-time svg {
+  width: 13px;
+  height: 13px;
+}
+.chime-next {
+  border-left: 2px solid var(--tide);
+  padding: 11px 15px;
+  background: #2332496b;
+  margin: 4px 0 15px;
+}
+.chime-next strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #e0fff8;
+}
+#chime-book .chime-next p:last-child {
+  margin-bottom: 0;
+}
+.chime-taken {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.chime-taken b {
+  font-family: Cinzel, serif;
+  color: var(--luster);
+}
+#chime-end {
+  display: flex;
+  gap: 10px;
+  border-top: 1px solid var(--rim);
+  padding: 15px clamp(14px, 1.8vw, 28px);
+  background: #0b0d17;
+}
+#chime-end button {
+  margin: 0;
+  flex: 1;
+  justify-content: center;
+  min-height: 47px;
+  font:
+    650 1em Manrope,
+    sans-serif;
+}
+#panel[data-page='carillon'] #chime-end .primary {
+  background: linear-gradient(110deg, #c9945d, #f4d999 67%, #eac58b);
+  color: #140f10;
+  border: 1px solid #edd09c;
+}
+#panel[data-page='carillon'] #chime-end .primary:enabled:hover {
+  background: #ffe5ba;
+}
+.chime-grid button:focus-visible,
+.chime-grid select:focus-visible {
+  outline: 2px solid var(--pale);
+  outline-offset: -4px;
+}
+#chime-end .primary:focus-visible {
+  outline-color: #151218;
+}
+.contrast #chime-book {
+  background: #07090c;
+}
+.contrast .chime-grid {
+  --pale: #fff;
+  --luster: #ffdd79;
+  --rim: #edce9f88;
+}
+@media (max-width: 1000px) {
+  .chime-id {
+    display: none;
+  }
+  .chime-stats {
+    gap: 5px;
+  }
+  .chime-stats svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (max-width: 765px) and (min-height: 501px) {
+  .chime-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 44% minmax(0, 1fr);
+  }
+  .chime-subject {
+    font-size: 0.85em;
+    left: 6px;
+    top: 6px;
+    padding: 4px 8px;
+  }
+  .chime-tool {
+    top: 6px;
+    right: 6px;
+  }
+  #chime-label {
+    display: none;
+  }
+  .chime-bars button {
+    padding: 6px 1px;
+    min-height: 56px;
+    font-size: 0.89em;
+  }
+  #chime-book {
+    border-left: 0;
+    border-top: 1px solid var(--rim);
+  }
+  #chime-book h3 {
+    font-size: 1.14em;
+  }
+  #chime-sheet {
+    padding: 12px 14px;
+  }
+  #chime-end {
+    padding: 9px 13px;
+  }
+  .chime-time {
+    margin: 8px 0 11px;
+  }
+  .chime-time li {
+    padding: 6px 0;
+  }
+  .chime-pick {
+    margin: 6px 0 12px;
+  }
+  #chime-book .chime-pick button {
+    gap: 3px;
+    font-size: 0.87em;
+    padding: 6px 2px;
+  }
+  .chime-grid .chime-stats {
+    font-size: 0.93em;
+    gap: 3px;
+  }
+  .chime-unit svg {
+    width: 12px;
+    height: 13px;
+  }
+  .chime-taken {
+    grid-template-columns: 1fr;
+  }
+  .chime-grid.veiled {
+    grid-template-rows: 0 1fr;
+  }
+}
+@media (max-height: 500px) {
+  #panel[data-page='carillon'] > header {
+    padding: 1px 9px;
+  }
+  .chime-grid {
+    grid-template-columns: minmax(0, 1fr) min(51vw, 392px);
+  }
+  #chime-end {
+    padding: 6px;
+  }
+  #chime-sheet {
+    padding: 10px;
+  }
+  .chime-bars button {
+    padding: 5px 0;
+    font-size: 0.846em;
+    min-height: 50px;
+  }
+  #chime-label,
+  .chime-subject {
+    display: none;
+  }
+  .chime-tool {
+    top: 3px;
+    right: 4px;
+  }
+  .chime-time {
+    margin: 6px 0 12px;
+  }
+  .chime-time li {
+    padding: 5px 0;
+  }
+  #chime-book h3 {
+    font-size: 1.08em;
+  }
+  #chime-book .chime-pick button {
+    gap: 4px;
+    padding: 6px 2px;
+    font-size: 0.91em;
+  }
+  #chime-book #chime-end button {
+    min-height: 42px;
+  }
+}
+@media (max-width: 500px) {
+  .chime-grid .chime-unit {
+    gap: 0;
+  }
+  .chime-grid .chime-unit b {
+    font-size: 0.87em;
+  }
+  .chime-grid .chime-bars button {
+    font-size: calc(12px * var(--reading, 1));
+  }
+  .chime-grid #chime-end button {
+    padding-inline: 6px;
+    font-size: 0.885em;
+  }
+}
+@media (max-width: 500px) and (max-height: 500px) {
+  .chime-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: 55px 1fr;
+  }
+  .chime-view {
+    justify-content: end;
+  }
+  #chime-frame {
+    visibility: hidden;
+  }
+  #chime-book {
+    border: 0;
+  }
+}
+
+.contrast #panel[data-page='carillon'] .chime-hits button:enabled {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+.large-text #panel[data-page='carillon'] :is(button, input, select, p, label):not(.square) {
+  font-size: inherit;
+}
+.large-text #panel[data-page='carillon'] .chime-pick button {
+  font-size: 0.89em;
+}
+@media (max-width: 760px) {
+  .large-text #panel[data-page='carillon'] .chime-bars button {
+    font-size: calc(12px * var(--reading, 1));
+  }
+  .large-text #panel[data-page='carillon'] #chime-end button {
+    font-size: 0.89em;
+    padding-inline: 5px;
+  }
+}

@@ -11,6 +11,7 @@ from knotwork import RIGS, geometry, hits, bearing
 from packs import manifest
 from rose import arm, read_plan, step, suspended, roster, supplies, PLANES
 from world import World
+from power_profiles import STUDIES, profile
 
 
 def trace(sector=0, target=None, order=(1, 2, 3, 4)):
@@ -67,6 +68,40 @@ class RoseTests(unittest.TestCase):
             plan["bowls"] = [None, None, [k, 2], None, None, None]
             finish(w, plan)
             self.assertEqual(w.inventory[k], 0)
+
+    def test_crystal_sets_all_four_profiles_for_358_births_and_old_figures_stay_exact(self):
+        for key, (rig, _, _) in roster().items():
+            w = game()
+            w.enabled_packs = sorted(manifest())
+            seen = set()
+            for angle in range(4):
+                p = trace(RIGS.index(rig), key)
+                p["nodes"][5][2] = angle + 4
+                p["bowls"][5] = ["MIN-002", 1]
+                uid = finish(w, p)
+                self.assertEqual(w.figures[uid]["facet"], angle)
+                self.assertEqual(w.power_profile(uid), profile(key, STUDIES[angle]))
+                seen.add(tuple(w.power_profile(uid)))
+            self.assertEqual(len(seen), 4)
+            self.assertEqual(w.inventory["MIN-002"], 0)
+            self.assertEqual(World.load(w.dump()).entities, w.entities)
+        w = game()
+        p = trace(0, "INF-3")
+        p["bowls"][5] = ["MIN-002", 1]
+        token = arm(w, p)
+        row = w.rose["record"]
+        angle = row["facet"]
+        row["facet"] = (angle + 1) % 4
+        with self.assertRaises(ValueError):
+            World.load(w.dump())
+        del row["facet"]
+        w = World.load(w.dump())
+        step(w, token, 0, "cool")
+        step(w, token, 1, "flare")
+        uid = step(w, token, 2, "finish")
+        twin = finish(w, source=uid)
+        self.assertNotIn("facet", w.figures[twin])
+        self.assertEqual(w.entities[uid], w.entities[twin])
 
     def test_orders_sector_angles_and_geometry_are_measured(self):
         for sector, order in product(range(8), permutations(range(1, 5))):

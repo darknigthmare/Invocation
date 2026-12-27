@@ -168,6 +168,17 @@ function causeway() {
   return geo
 }
 
+// Separate belfry view of the same flooded district, above the rooftops.
+export function distantRoofs(count, uniforms) {
+  const towers = new T.InstancedMesh(
+    profile(false),
+    new T.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: stone }),
+    count,
+  )
+  towers.frustumCulled = false
+  return towers
+}
+
 export function spires(scene, rand, uniforms) {
   const full = profile(false),
     low = profile(true)

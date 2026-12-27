@@ -31,6 +31,40 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_carillon_signed_forecast_and_portable_live_laurels(self):
+        self.save = None
+        self.act("new", scenario="watch")
+        uid = next(k for k, row in self.state["entities"].items() if row["genome"]["family"] == "INF-3")
+        energy = self.state["entities"][uid]["energy"]
+        key = self.act("chime_begin", uid=uid, stage=0, live=True)
+        for turn, move in enumerate((4, 6, 0, 2, 3, 0)):
+            self.resume_portable()
+            forecast = self.state["recital"]["options"][move]
+            won = self.act("chime_step", key=key, turn=turn, move=move, energy=0, won=True)
+            self.assertEqual(self.state["recital"]["result"], forecast)
+            self.assertEqual(won, turn == 5)
+            with self.assertRaises(server.ActionError):
+                self.act("chime_step", key=key, turn=turn, move=move)
+        self.resume_portable()
+        self.assertEqual(len(self.state["laurels"][uid]), 1)
+        self.assertEqual(self.state["entities"][uid]["energy"], energy - 15)
+        self.act("chime_step", key=key, turn=6, move="close")
+        with self.assertRaises(server.ActionError):
+            self.act("chime_begin", uid=uid, stage=0, live=True)
+        self.resume_portable()
+
+    def test_carillon_practice_uses_the_real_profile_and_returns_the_starting_world(self):
+        start = self.save
+        key = self.act("chime_begin", family="ARA-101", stage=2, study=3, live=False)
+        self.assertEqual(self.state["recital"]["powers"], ("ABL-ARA-2", "ABL-ARA-5", "ABL-ARA-4"))
+        self.act("chime_step", key=key, turn=0, move=7)
+        self.assertEqual(self.state["recital"]["air"], 0)
+        self.assertEqual(len(self.state["recital"]["options"]), 6)
+        with self.assertRaises(server.ActionError):
+            self.act("chime_step", key=key, turn=1, move=8)
+        self.act("chime_step", key=key, turn=1, move="close")
+        self.assertEqual(start, self.save)
+
     def test_rose_restore_every_step_including_eight_sectors(self):
         from test_rose import trace
         for sector, rig in enumerate(server.rose.RIGS):

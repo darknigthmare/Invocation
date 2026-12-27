@@ -1,4 +1,5 @@
 // Original sound effects. No audio files or external requests.
+import { castMetal } from './chime-sound.js'
 import { voiceBank } from './resident-voice.js'
 import { acceptsImpact, strike } from './impacts.js'
 export { residentCaption } from './resident-voice.js'
@@ -330,6 +331,10 @@ export function createMixer(ctx) {
     ambience,
     playCue,
     sound,
+    bellImpact(...args) {
+      if (!audible) return
+      castMetal(...voiceMaker(ctx.currentTime, 0), ...args)
+    },
     heartbeat,
     stopCues,
     acousticFrame,
@@ -386,6 +391,9 @@ export function stopCues() {
 
 export function residentVoice(entity, reaction, origin) {
   return mixer?.residentVoice(entity, reaction, origin) ?? false
+}
+export function bellImpact(...args) {
+  mixer?.bellImpact(...args)
 }
 export function impact(material, strength, origin) {
   return mixer?.impact(material, strength, origin) ?? false

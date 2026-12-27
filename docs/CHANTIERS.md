@@ -40,6 +40,8 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 ## Les voix de verre
 
+- **J03 et G03.** Le [Carillon des dons](systems/CARILLON.md) met en jeu 42 actifs, 42 passifs et 21 résistances. Les [1 512 variantes](../tools/carillon.py) ont une solution vérifiée. Le cristal abyssal de la Rose choisit une des quatre combinaisons par fiche.
+
 - **J02 et J03.** La [Rose des liens](systems/RITUAL_ENGINE.md) relie les six pierres, le dosage, le ciel et les deux battements à la naissance. Les [essais](../prototype/test_rose.py) couvrent les 358 cibles et les 384 pigments. La [reprise dans le navigateur](../web/rose_smoke.py) conserve un demi-trait, la réserve et la figure reproductible.
 
 - **J03 et J12.** Le [banc des huit morphologies](systems/EVOLUTION_ENGINE.md) croise 128 lignées issues des 358 archétypes, soit 896 naissances, 896 mutations et 384 transferts autonomes. Les relevés des 4 592 caractères restent identiques après reprise.

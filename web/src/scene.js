@@ -984,11 +984,30 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     Object.assign(measuredPasses, optics.passes)
     return frame
   }
+  function renderStage(world, lens, q, options, source) {
+    const shadow = renderer.shadowMap
+    const { enabled, type } = shadow
+    shadow.enabled = settings.shadows && settings.cinema && q >= 0.75
+    shadow.type = T.PCFSoftShadowMap
+    try {
+      return optics.render(world, lens, 0.104, q, options, source)
+    } finally {
+      shadow.enabled = enabled
+      shadow.type = type
+    }
+  }
   function renderPasses(photo = false) {
     const current =
       rift?.scene || (inGarden() ? garden.scene : inCrypt() ? cryptScene : inDepot() ? depotScene : scene)
     if (current !== scene) camera.updateMatrixWorld()
     const q = quality()
+    if (dial?.scene) {
+      const lens = photo ? dial.picture : dial.camera
+      const reset = () => detailCreatures(dial.scene, dial.camera, q, !settings.meshLOD)
+      if (photo) restoreDetail = reset
+      detailCreatures(dial.scene, lens, q, photo || !settings.meshLOD)
+      return renderStage(dial.scene, lens, q, { ...settings, freeze: true })
+    }
     if (dial) {
       // The board lives in the hall. Preserve the walking camera and keep
       // any item in the player's hand outside the overhead shot.
@@ -1063,24 +1082,14 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       (inMirror() && mirror.flight) ||
       (inGallery() && gallery.walking)
     ) {
-      const shadow = renderer.shadowMap
-      const { enabled, type } = shadow
-      shadow.enabled = settings.shadows && settings.cinema && q >= 0.75
-      shadow.type = T.PCFSoftShadowMap
-      try {
-        const stage = onBridges() ? gantry : atDesk() ? desk : inMill() ? mill : inMirror() ? mirror : gallery
-        return optics.render(
-          stage.scene,
-          stage.camera,
-          0.104,
-          q,
-          opticsOptions,
-          inGallery() ? sources.confluence : undefined,
-        )
-      } finally {
-        shadow.enabled = enabled
-        shadow.type = type
-      }
+      const stage = onBridges() ? gantry : atDesk() ? desk : inMill() ? mill : inMirror() ? mirror : gallery
+      return renderStage(
+        stage.scene,
+        stage.camera,
+        q,
+        opticsOptions,
+        inGallery() ? sources.confluence : undefined,
+      )
     }
     if (inTide()) return optics.render(tide.scene, tide.camera, 0.096, q, opticsOptions, sources.tide)
     if (inMirror()) return optics.render(mirror.scene, mirror.camera, 0.103, q, opticsOptions, sources.mirror)
@@ -1127,7 +1136,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${dial ? 'Rose-des-liens' : studio ? 'duo' : relicId || (rift ? game.theme : inDream() ? 'Songes' : atDesk() ? 'Lucioles' : inMill() ? 'Mortier' : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : onBridges() ? 'Passerelles' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? (gallery.walking ? 'Confluence' : 'galerie') : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${dial ? (dial.title ?? 'Rose-des-liens') : studio ? 'duo' : relicId || (rift ? game.theme : inDream() ? 'Songes' : atDesk() ? 'Lucioles' : inMill() ? 'Mortier' : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : onBridges() ? 'Passerelles' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? (gallery.walking ? 'Confluence' : 'galerie') : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -1178,8 +1187,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     t += dt
     const instant = settings.motion ? t : 0
     if (dial) {
-      dial.update(instant, quality())
-      hall.update(instant, dt, 0, game.state.clock.daylight)
+      dial.update(instant, quality(), settings.motion ? dt : 0)
+      if (!dial.scene) hall.update(instant, dt, 0, game.state.clock.daylight)
       renderWorld()
       return
     }
@@ -1445,7 +1454,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     offering,
     magnify,
     displayRelic,
-    rose(create) {
+    instrument(create) {
       dial?.dispose()
       dial = null
       dirty = true

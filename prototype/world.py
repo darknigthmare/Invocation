@@ -20,6 +20,7 @@ import fireflies
 import gantry
 import loom
 import rose
+import recital
 import mirror as doubles
 from packs import active_families, effective_packs, filter_change, valid_filters
 from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_spark, new_wing, patrol_step, relocate, valid_wing, yield_quantity
@@ -239,6 +240,8 @@ class World:
     content_filters: list = field(default_factory=list)
     rose: dict | None = None
     figures: dict = field(default_factory=dict)
+    recital: dict | None = None
+    laurels: dict = field(default_factory=dict)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -1672,6 +1675,10 @@ class World:
         # conveys unknown origin, including for previously born hybrids.
         if not self.content_filters:
             del data["content_filters"]
+        if self.recital is None:
+            del data["recital"]
+        if not self.laurels:
+            del data["laurels"]
         if self.rose is None:
             del data["rose"]
         if not self.figures:
@@ -1735,6 +1742,7 @@ class World:
         dreams.validate(world)
         brewing.validate(world)
         rose.validate(world)
+        recital.validate(world)
         doubles.validate(world)
         reliquary.validate(world)
         witnesses.validate(world)

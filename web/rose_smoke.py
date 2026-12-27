@@ -83,6 +83,9 @@ def journey(page):
     page.locator("select[data-rose=cup]").select_option("LIQ-003")
     act("dose:1")
     assert file()["rosette"]["plan"]["bowls"][2] == ["LIQ-003", 2]
+    act("stone:5")
+    page.locator("select[data-rose=cup]").select_option("MIN-002")
+    assert "Facette" in page.locator(".rose-leaf").text_content()
     act("tool:trace")
     drag(nodes[0], [348, 230])
     partial = file()
@@ -111,7 +114,11 @@ def journey(page):
     act("mode:target")
     page.locator("select[data-rose=target]").select_option("INF-3")
     page.locator("input[data-rose=seed]").fill("18446744073709551615")
+    angle = file()["rosette"]["plan"]["nodes"][5][2] % 4
+    active = ("Braise purificatrice", "Aura thermique")[angle // 2]
+    assert active in page.locator(".rose-leaf").text_content()
     first = act("arm", "rose_arm")["state"]
+    assert first["rose"]["record"]["facet"] == angle and first["inventory"]["MIN-002"] == 2
     assert first["inventory"]["MIN-001"] == 4 and first["inventory"]["LIQ-003"] == 3
     refund = act("cancel", "rose_step")["state"]
     assert refund["inventory"] == loaded["inventory"]
@@ -146,6 +153,11 @@ def journey(page):
     uid = first["result"]
     result = first["state"]
     a = result["entities"][uid]
+    assert a["powers"] == [
+        f"ABL-INF-{1 + angle // 2}",
+        f"ABL-INF-{3 + 2 * (angle % 2)}",
+        "ABL-INF-4",
+    ]
     assert a["genome"]["version"] == 10 and a["genome"]["family"] == "INF-3"
     assert result["figures"][uid]["plan"]["seed"] == "18446744073709551615"
     assert result["inventory"] == mid["inventory"] and "rose" not in result

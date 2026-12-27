@@ -42,6 +42,7 @@ import companions
 import fireflies
 import gantry
 import rose
+import recital
 from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -72,6 +73,7 @@ def catalog():
         "filters": FILTERS,
         "basket": fireflies.RULES,
         "rose": rose.RULES,
+        "carillon": recital.rules(),
         "gantry": gantry.METRICS,
         "market": market_offers(),
         "delivery": DELIVERY,
@@ -151,6 +153,8 @@ def snapshot(key, world, result):
             notice["message"] = "Dossier masqué · Le résident est conservé."
     state["contracts"] = world.contracts()
     state["walkers"] = companions.paths(world)
+    if world.recital:
+        state["recital"] = recital.view(world)
     if world.rose:
         state["blockedRose"] = rose.suspended(world)
     trail = fireflies.panel(world)
@@ -182,10 +186,17 @@ def snapshot(key, world, result):
         entity["genome"]["seed"] = str(entity["genome"]["seed"])
         entity["powers"] = powers(world.entities[uid].genome)
         entity["ability"] = world.ability(uid)
+        entity["rehearsal"] = recital.blocked(world, uid)
     return {"save": payload + "." + signature(key, payload), "state": state, "result": result}
 
 
 ERRORS = {
+    "Invalid carillon": "Vérifiez la cloche, le geste et la réserve de souffle.",
+    "Occupied carillon": "Terminez ou rangez la partition en cours.",
+    "Laurel earned": "Ce laurier est déjà acquis. Choisissez la répétition.",
+    "Closed carillon": "Il faut un résident libre dans un habitat compatible, alimenté et sans faille.",
+    "Tired ringer": "Attendez la fin du repos. Surveillez aussi la faim, la tension et l’énergie.",
+    "Stale recital": "La partition a avancé. Vérifiez le numéro du prochain temps.",
     "Invalid trail": "Choisissez un objet libre sur le bureau.",
     "Stale trail": "La piste a changé. Regardez le panier avant de rejouer.",
     "Basket resting": "Laissez les lucioles se reposer entre deux sorties.",
@@ -396,6 +407,11 @@ def perform(world, action, args):
         return count
     if world.expedition is not None and action not in ("ability", "power_profile", "crossing"):
         raise ActionError("Revenez à la demeure pour effectuer cette action.")
+    if action == "chime_begin":
+        return recital.open_score(world, args.get("uid"), args.get("family"), args.get("study"),
+                                  args["stage"], args["live"])
+    if action == "chime_step":
+        return recital.act(world, args["key"], args["turn"], args["move"])
     if action == "rose_arm":
         return rose.arm(world, args.get("plan"), args.get("source"))
     if action == "rose_step":

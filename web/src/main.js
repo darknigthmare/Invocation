@@ -65,6 +65,8 @@ const title = $('#title'),
   veil = $('#veil'),
   hud = $('#hud')
 let call,
+  chimeModule,
+  bells,
   roseModule,
   rosette,
   loomModule,
@@ -348,6 +350,7 @@ function draw(keep = false) {
     blueprint,
     myr: sentry,
     brief: briefing,
+    carillon: () => chimeModule.shell(),
     rose: () => roseModule.slab(),
     loom: () => loomModule.pattern(),
     cabinet: () => portraitModule.cabinetTemplate(settings.performanceHUD),
@@ -383,6 +386,8 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function leavePortraits() {
+  bells?.dispose()
+  bells = null
   rosette?.dispose()
   rosette = null
   loom?.dispose()
@@ -887,6 +892,20 @@ async function endExercise(keep) {
 }
 async function handle(command) {
   const [key, id] = command.split(':')
+  if (playing && key === 'chime-open' && (page === 'grimoire' || page === 'habitat')) {
+    if (g.state.expedition) return open('return')
+    chimeModule ??= await import('./chimes.js')
+    const origin = [page, tab, command]
+    open('carillon')
+    try {
+      bells = chimeModule.conduct({ scene, dispatch, notify, request: id, origin })
+    } catch (error) {
+      open(origin[0], origin[1])
+      throw error
+    }
+    return
+  }
+  if (page === 'carillon' && key.startsWith('chime-')) return bells?.action(key, id)
   if (
     playing &&
     ((key === 'rose-open' && page === 'ritual') || (key === 'rose-copy' && page === 'grimoire'))
@@ -911,7 +930,7 @@ async function handle(command) {
         finish: (args) => manifest('rose_step', args),
       })
     } catch (error) {
-      scene.rose(null)
+      scene.instrument(null)
       open('ritual')
       throw error
     }
@@ -1036,6 +1055,13 @@ async function handle(command) {
       draw(true)
       break
     case 'close':
+      if (page === 'carillon') {
+        const [from, section, command] = bells.origin
+        open(from, section)
+        const button = [...panel.querySelectorAll('button')].find((b) => b.dataset.act === command)
+        button?.focus()
+        return
+      }
       if (page === 'rose') {
         open('ritual')
         $('[data-act="rose-open"]')?.focus()

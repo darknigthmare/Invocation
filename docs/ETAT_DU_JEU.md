@@ -69,7 +69,7 @@ Les seize repères du plan sont des accès rapides. Les stations du sanctuaire p
 | Contenus et confort | Onze packs optionnels activables, désactivation réversible, réduction de mouvement, commandes tactiles, remappage, navigation à la manette standard, texte agrandi, contraste, résolution et particules adaptatives. | Fournir les variantes artistiques propres aux packs et les filtres par ressource. Tester manette, remappage et lisibilité avec des joueurs. |
 | P3 · Coopération facultative | Dialogue partagé sur un écran. J1 choisit un talisman et J2 interprète le besoin. Une paire compatible déclenche une seule opération. | Tester une ressource épuisable et une déconnexion entre les deux choix sur des appareils distincts. |
 
-Les 358 archétypes du catalogue, dont 212 du noyau, partagent huit modèles de base. Les 105 capacités répertoriées ne disposent pas chacune d’une animation et d’une action distinctes. Le [catalogue](systems/CATALOGS.md) décrit les données de conception.
+Les 358 archétypes du catalogue, dont 212 du noyau, partagent huit modèles de base. Les 105 capacités ont un effet dans le [Carillon des dons](systems/CARILLON.md). Les résidents utilisent huit pouvoirs de soin en habitat. Le [catalogue](systems/CATALOGS.md) décrit les données de conception.
 
 ## Périmètre du bilan
 

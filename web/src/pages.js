@@ -479,6 +479,13 @@ function specimen(e) {
           tool('harvest', 'Récolter × ' + e.products, 'Gem', !e.products),
         )
       : '') +
+    tool(
+      'chime-open:' + g.uid,
+      s.recital
+        ? 'Reprendre le carillon'
+        : 'Carillon des dons · ' + (s.laurels?.[g.uid]?.length || 0) + ' / 3',
+      'Bell',
+    ) +
     duo(tool('tick:10', '+10 cycles', 'Hourglass'), tool('inspect', 'Observer', 'Eye')) +
     note(
       'Une récolte tous les 10 cycles avec au moins 50 % d’énergie, moins de 40 % de stress et de 60 % de contamination, sous tension.',
@@ -884,22 +891,30 @@ export function grimoire(tab, playing) {
   if (tab === 'studies')
     return out + tool('open:contracts', 'Contrats et primes', 'ScrollText') + careerPanel(g, entry, list)
   if (tab === 'packs') return out + packShelf(g, playing)
-  if (tab === 'powers')
+  if (tab === 'powers') {
+    const rules = c.carillon
+    const active = new Set(
+      c.creatures.filter((r) => g.active.includes(r.pack)).map((r) => rules.schoolsById[r.id]),
+    )
     return (
       out +
+      (playing
+        ? tool('chime-open', g.state.recital ? 'Reprendre le carillon' : 'Carillon des dons', 'Bell')
+        : '') +
       searchable(
         c.abilities.map((r) =>
           entry(
-            '',
+            'chime-open:' + r.id,
             cap(r.name),
-            r.family + ' · ' + r.id,
-            { active: 'Actif', passive: 'Passif', resistance: 'Résistance', weakness: 'Faiblesse' }[r.type],
-            true,
+            r.family + ' · ' + r.id + small(rules.effects[r.id]),
+            { active: 'Actif', passive: 'Passif', resistance: 'Résistance' }[r.type],
+            !playing || !!g.state.recital || !active.has(r.id.split('-')[1]),
           ),
         ),
         'Nom ou famille',
       )
     )
+  }
   if (tab === 'journal')
     return (
       out +
@@ -1220,6 +1235,7 @@ export const titles = {
   duplex: 'Accord de verre',
   lab: 'Carnet d’essais',
   cabinet: 'Atelier des portraits',
+  carillon: 'Le carillon des dons',
   rose: 'Rose des liens',
   loom: 'Métier des lignées',
   bag: 'Butin',
