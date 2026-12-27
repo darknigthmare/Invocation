@@ -96,6 +96,7 @@ export function orchid({
     })
   }
   if (anatomy.tail === 'tendril') {
+    joint(body, 0, 1.26, -0.32).name = 'Tail mount'
     sweep(
       body,
       leaf,
@@ -166,6 +167,7 @@ export function orchid({
     }
     for (let j = 0; j < (anatomy.arms ?? 2) / 2; j++) {
       const stem = joint(body, s * 0.23, 1.07 - j * 0.13, 0.097)
+      stem.name = 'Arm:' + s + ':' + j
       const tip = [s * (1.09 - 0.13 * j), 0.135 - 0.39 * j, 0.39 + 0.28 * j]
       sweep(
         stem,

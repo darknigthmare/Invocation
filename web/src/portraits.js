@@ -3,6 +3,7 @@ import * as T from 'three'
 import { createOptics } from './optics.js'
 import { lamps } from './portrait-light.js'
 import { portraitStage, expressions } from './portrait-stage.js'
+import { pinMap, pinTemplate } from './portrait-pins.js'
 import { steps, take } from './portrait-trial.js'
 import { createRenderProbe } from './render-profile.js'
 import { residentCaption } from './resident-voice.js'
@@ -39,6 +40,7 @@ export function cabinetTemplate(performanceHUD) {
       ${ib('cab-closeup', 'Eye', 'Alterner vue entière et gros plan')}
       ${ib('cab-photo', 'Camera', 'Photographie sans interface · F8')}
     </div>
+    ${pinTemplate()}
     <output id="salon-notice"></output>
   </div>
   <div class="salon-controls">
@@ -105,6 +107,19 @@ export function cabinet({ select, settings, voice, notify }) {
   let trial = null,
     results = null,
     probe = null
+  const pins = pinMap(view, (group) => {
+    if (group) {
+      // A dorsal insertion is hidden on a face-on portrait.
+      pose.yaw =
+        group === 'wings' || group === 'tail'
+          ? Math.PI - 0.42
+          : group === 'legs' || group === 'arms'
+            ? 0.82
+            : 0
+      pose.tilt = group === 'crest' ? 0.28 : 0
+    }
+    dirty = true
+  })
   let timer
   function say(text) {
     clearTimeout(timer)
@@ -120,6 +135,7 @@ export function cabinet({ select, settings, voice, notify }) {
     current = select(step)
     const { row, sample, rows, index, live, rig } = current
     view.set(sample)
+    pins.change()
     $('#salon-count').textContent = index + 1 + ' / ' + rows.length
     $('#salon-family').textContent = row.id + ' · ' + species[rig]
     $('#salon-title').innerHTML = cap(row.name)
@@ -134,10 +150,11 @@ export function cabinet({ select, settings, voice, notify }) {
     say('')
   }
   function draw(values) {
-    const level = view.pose(values)
+    const level = view.pose({ ...values, focus: pins.focus() })
     renderer.shadowMap.enabled = settings.cinema && settings.shadows && values.quality >= 0.75
     renderer.shadowMap.type = T.PCFSoftShadowMap
     optics.render(scene, camera, 0.113, values.quality, settings, view.field)
+    pins.draw(camera)
     return level
   }
   function run(ms) {
@@ -190,7 +207,7 @@ export function cabinet({ select, settings, voice, notify }) {
     }
   }
   function lock(active) {
-    for (const element of document.querySelectorAll('.salon-controls,.salon-page,.salon-tools')) {
+    for (const element of document.querySelectorAll('.salon-controls,.salon-page,.salon-tools,.salon-map')) {
       element.inert = active
     }
     $('[data-act="cab-start"]').textContent = active
@@ -208,6 +225,7 @@ export function cabinet({ select, settings, voice, notify }) {
     dirty = true
   }
   function beginTrial() {
+    pins.hide()
     results = null
     probe ??= createRenderProbe(renderer)
     trial = { passes: [], index: 0 }
@@ -272,8 +290,10 @@ export function cabinet({ select, settings, voice, notify }) {
         new Blob([JSON.stringify(results, null, 2)], { type: 'application/json' }),
         current.row.id + '-details.json',
       )
+    if (['cab-map', 'cab-back', 'cab-forward'].includes(key)) return pins.action(key)
     if (key === 'cab-photo') photo()
     if (key === 'cab-reset') {
+      pins.hide()
       pose.yaw = pose.tilt = 0
       pose.look = [0, 0]
       setZoom(0)
@@ -295,7 +315,11 @@ export function cabinet({ select, settings, voice, notify }) {
   const light = $('#salon-light'),
     mood = $('#salon-pose')
   function keydown(e) {
-    if (trial || lost || e.target.matches('input,select')) return
+    if (trial || lost || (e.target.matches('input,select') && e.code !== 'F8')) return
+    if (e.code === 'KeyI' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault()
+      return action('cab-map')
+    }
     if (
       ['F8', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Digit1', 'Digit2', 'Digit3'].includes(e.code)
     ) {

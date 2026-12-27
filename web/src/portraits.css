@@ -273,3 +273,120 @@
     width: 35px;
   }
 }
+.salon-map {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 2%;
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 6px;
+}
+.salon-map button,
+.salon-map select {
+  color: #eed9ae;
+  border: 1px solid #d5ac6d57;
+  background: #08101aea;
+  font: 600 13px Manrope;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 6px 12px;
+}
+.salon-map [aria-pressed='true'] {
+  border-color: #ecc580;
+  box-shadow: inset 0 0 14px #f4bb591c;
+}
+#salon-joints {
+  max-width: min(40vw, 162px);
+  padding: 6px;
+  background: #09101af2;
+  border: 1px solid #dfb98561;
+}
+#salon-joints select {
+  width: 100%;
+  padding: 5px;
+  font-size: 12px;
+}
+#salon-joints > div {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#salon-joints button {
+  padding: 2px;
+  width: 38px;
+  justify-content: center;
+}
+#salon-joints output {
+  font: 600 12px Manrope;
+  color: #f8e9c5;
+}
+#salon-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#salon-pins span {
+  border-radius: 50%;
+  border: 1px solid #a6eeff;
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 1px #081626,
+    0 0 8px #48d6ffad;
+  background: #65e8ff40;
+}
+#salon-pins span.chosen {
+  z-index: 1;
+  width: 33px;
+  height: 33px;
+  border: 1.5px solid #ffdc80;
+  background: radial-gradient(circle, #fff 6%, #6a3616 7%, transparent 14%);
+  box-shadow:
+    0 0 0 1px #38180780,
+    0 0 20px #ffa53b73,
+    inset 0 0 7px #c2892c91;
+}
+#salon-pins span.chosen::before {
+  content: '';
+  display: block;
+  position: absolute;
+  inset: -5px;
+  border: 1px dashed #ffe0ad;
+  border-radius: 50%;
+}
+@media (max-width: 670px) {
+  .salon-map {
+    top: 7px;
+  }
+  .salon-map button {
+    width: 39px;
+    padding: 5px;
+    justify-content: center;
+  }
+  .salon-map span {
+    display: none;
+  }
+  .salon-stage .salon-heading {
+    max-width: 74%;
+  }
+  .salon-stage.pins-visible .salon-heading {
+    max-width: 51%;
+  }
+  .salon-stage.pins-visible #salon-title {
+    font-size: 18px;
+  }
+  #salon-joints {
+    padding: 3px;
+    max-width: min(44vw, 147px);
+  }
+  #salon-joints button {
+    width: 32px;
+  }
+}

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { articulation, avoidFrame, expression, comb } from './creature-fold.js'
+import { attachmentList } from './sockets.js'
 import { habitat } from './creature-habitat.js'
 import { growCrest, bendCrest } from './creature-anatomy.js'
 import { speciesMark, speciesForm } from './heraldry.js'
@@ -305,7 +306,17 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     fatigue = 0,
     chew = 0,
     focus = 0
-  let observer, feedingAnchor, journey
+  let observer, feedingAnchor, journey, attachments
+  const heads =
+    family == null ||
+    hound ||
+    family === 'CYB-3' ||
+    family === 'CHI-1' ||
+    anatomy.head === 'triple' ||
+    family === 'REP-109' ||
+    family === 'DLC08-A2'
+      ? 3
+      : 1
 
   function joint(parent, x = 0, y = 0, z = 0) {
     const g = new T.Group()
@@ -449,9 +460,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     bake(g, align(glass), fire, true)
     glint(g, x, y, z + size * 0.52, size * 3.8)
   }
-  function face(g, canine = false) {
+  function face(g, canine = false, eyes = anatomy.eyes ?? 2) {
     faces.set(g, canine)
-    const count = anatomy.eyes ?? 2
+    const count = eyes
     const masked = anatomy.head === 'masked' || anatomy.head === 'mask'
     orb(g, plate, 0, 0, 0, 0.165, 0.183, 0.175)
     orb(g, black, 0, -0.076, 0.109, 0.114, 0.105, 0.083)
@@ -580,7 +591,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
           )
         }
       }
-      const pairs = canine ? 1 : Math.floor(count / 2)
+      const pairs = Math.floor(count / 2)
+      if (!pairs) {
+        // A two-eyed tricephalic mutation retains its lateral jaws. The
+        // shields cover their sockets without adding four active corneas.
+        orb(g, plate, s * 0.078, 0.004, 0.178, 0.072, 0.036, 0.027, s * 0.32)
+        jewel(g, brass, s * 0.078, 0.004, 0.204, 0.039, 0.037, s * 0.32)
+      }
       for (let i = 0; i < pairs; i++)
         eye(g, s * (0.078 + i * 0.019), 0.004 + i * 0.047, 0.178 - i * 0.006, i ? 0.027 : 0.054, s * 0.32)
       for (let i = 0; i < 4; i++) {
@@ -831,6 +848,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   }
   function arm(chest, s, y, scale = 1) {
     const g = joint(chest, s * 0.29, y, 0)
+    g.name = 'Arm:' + s + ':' + y
     g.scale.set(s * scale, scale, scale)
     orb(g, hide, 0.043, -0.025, 0, 0.155, 0.16, 0.147)
     // Scalloped shoulder guard bound to the humerus, clear of the elbow.
@@ -949,6 +967,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   }
   function foot(parent, x, z, back) {
     const hip = joint(parent, x, 0.96, z)
+    hip.name = 'Leg:' + x + ':' + z
     const g = joint(hip, -x, -0.96, -z)
     const diagonal = Math.sign(x) * (back ? -1 : 1)
     if (avian)
@@ -1310,7 +1329,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         )
       }
     }
-    for (const i of [-1, 0, 1]) {
+    for (const i of heads === 3 ? [-1, 0, 1] : [0]) {
       const x = 0.53 * i,
         y = i ? 0.351 : 0.591,
         z = i ? 0.719 : 0.916
@@ -1326,7 +1345,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       )
       const head = joint(trunk, x, y, z)
       head.scale.setScalar(i ? 1.24 : 1.44)
-      face(head, true)
+      const count = anatomy.eyes ?? (heads === 3 ? 6 : 2)
+      face(head, true, heads === 1 ? count : !i || count === 6 ? 2 : 0)
       gaze(head, i * 0.513)
       ring(head, brass, 0, -0.08, -0.103, 0.18, 0.018, 0.517)
     }
@@ -1559,6 +1579,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         const foot = [x, 0.013, z * 2.78],
           knee = [x * 0.732, 1.985 - i * 0.121, z * 1.68]
         const leg = joint(body)
+        joint(leg, s * 0.27, 0.916, z - (i === 0 ? 0.254 : 0)).name = 'Leg:' + s + ':' + i
         const legPhase = i * PI * 0.72 + (s < 0 ? PI : 0)
         moves.push(() => {
           leg.position.y = 0.075 * pace * Math.max(0, sin(stride + legPhase))
@@ -1632,6 +1653,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       for (const s of sides) arm(body, s, 1.103, 0.664)
     }
     if (anatomy.tail === 'stinger') {
+      joint(body, 0, 1.3, -0.74).name = 'Tail mount'
       sweep(
         body,
         hide,
@@ -1663,6 +1685,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     coils.push([-0.331, 0.89, 0.217], [0.214, 1.391, -0.144], [0, 1.722, 0.186])
     radii.push(0.166, 0.184, 0.131)
     sweep(body, hide, coils, radii)
+    joint(body, ...coils[32]).name = 'Tail mount'
     const hood = joint(body, 0, 1.722, 0.186)
     gaze(hood)
     hood.scale.setScalar(1.295)
@@ -1679,6 +1702,14 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         )
     }
     face(hood)
+    if (heads === 3)
+      for (const s of sides) {
+        const centre = [s * 0.602, 1.542, -0.084]
+        sweep(body, hide, [[0, 1.04, -0.071], [s * 0.337, 1.315, -0.102], centre], [0.166, 0.126, 0.103])
+        const branch = joint(body, ...centre)
+        face(branch, false, 0)
+        gaze(branch, s * 0.33)
+      }
     if (anatomy.arms === 2) {
       for (const s of sides) arm(hood, s, -0.221, 0.524)
     }
@@ -1690,15 +1721,43 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     const iris = joint(body, 0, 1.28, 0)
     iris.name = 'Head'
     feedingAnchor = joint(iris, 0, 0, 0.573)
-    orb(iris, fire, 0, 0, 0.444, 0.229, 0.229, 0.139, 0, true)
-    orb(iris, black, 0, 0, 0.569, 0.041, 0.181, 0.036, 0, true)
-    glint(iris, 0, 0, 0.612, 0.936)
-    ring(iris, brass, 0, 0, 0.465, 0.235, 0.021)
+    const eyes = anatomy.eyes ?? 2
+    orb(iris, black, 0, 0, 0.481, 0.296, 0.302, 0.093)
+    if (eyes === 0) {
+      brooch(iris, 0, 0, 0.568, 0.13)
+    } else {
+      for (const s of sides)
+        for (let j = 0; j < eyes / 2; j++) {
+          const x = s * (0.11 + 0.029 * j),
+            y = (eyes > 2 ? j - 1 : 0) * 0.092
+          const z = 0.481 + 0.093 * Math.sqrt(1 - (x / 0.296) ** 2 - (y / 0.302) ** 2)
+          eye(iris, x, y, z, eyes === 2 ? 0.083 : 0.064, 0.173 * s)
+        }
+    }
+    ring(iris, brass, 0, 0, 0.477, 0.302, 0.021)
+    if (mechanical && anatomy.head === 'mask') {
+      for (const s of sides)
+        for (let i = 0; i < 5; i++)
+          jewel(
+            iris,
+            i % 2 ? bone : brass,
+            s * (0.092 + 0.048 * i),
+            0.256 - 0.061 * i,
+            0.482,
+            0.065,
+            0.143,
+            -s * 0.62,
+          )
+    }
+    for (const s of sides)
+      for (let j = 0; j < (anatomy.arms ?? 0) / 2; j++) {
+        const shoulder = joint(body, s * 0.188, 0, 0.109)
+        arm(shoulder, s, 1.27 - j * 0.31, j ? 0.71 : 0.96)
+      }
     moves.push((t) => {
       iris.rotation.y = eyeYaw + 0.062 * sin(t * 2.5) + shake
       iris.rotation.x = eyePitch + 0.092 * chew + nod - 0.16 * recoil
-      const blink = Math.max(0, 1 - Math.abs((t % 5.8) - 0.14) / 0.14)
-      iris.scale.y = 1 - 0.93 * Math.max(blink, pose.sleeping)
+      iris.rotation.z = 0.074 * sin(t * 1.41) + 0.31 * pose.sleeping
     })
     for (let i = 0; i < 12; i++) {
       const a = (i * PI) / 6
@@ -1706,7 +1765,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       limb.rotation.y = a
       if (mechanical) {
         spine(limb, brass, [0.371, 1.639, 0], [0.548, 1.873, 0], [0.725, 2.191, 0], 0.077)
-        if (legs && i % (12 / legs) === 1)
+        if (legs && i % (12 / legs) === 1) {
+          joint(limb, 0.411, 1, 0).name = 'Leg:' + i
           sweep(
             limb,
             brass,
@@ -1718,6 +1778,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
             ],
             [0.087, 0.049, 0.08, 0],
           )
+          orb(limb, plate, 0.725, 0.052, 0, 0.091, 0.053, 0.079)
+          moves.push((t) => {
+            const step = sin(4.62 * t + Math.floor((i * legs) / 12) * PI)
+            limb.rotation.y = a + 0.17 * step * pace
+            limb.position.y = 0.095 * pace * Math.max(0, step)
+          })
+        }
       } else {
         const len = random() * 0.271
         sweep(
@@ -1846,6 +1913,27 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     })
   } else build[rig]()
 
+  if (!puppet && !flower && ['cable', 'mist', 'tendril'].includes(anatomy.tail)) {
+    const stalk = joint(body, 0, 1.207, -0.294)
+    stalk.name = 'Tail mount'
+    const cable = anatomy.tail === 'cable'
+    sweep(
+      stalk,
+      cable ? plate : hide,
+      [
+        [0, 0, 0],
+        [0.159, -0.13, -0.39],
+        [-0.18, -0.34, -0.726],
+        [-0.41, -0.49, -0.81],
+        [-0.51, -0.39, -0.967],
+      ],
+      [0.109, 0.071, 0.061, 0.042, 0.024],
+    )
+    jewel(stalk, brass, -0.51, -0.39, -0.967, 0.046, 0.09)
+    moves.push((t) => {
+      stalk.rotation.y = 0.31 * sin(1.23 * t) + 0.18 * pose.playing * sin(t * 3)
+    })
+  }
   let mount
   if (form) {
     const head = group.getObjectByName('Head')
@@ -2169,6 +2257,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   }
   return {
     portraitFocus,
+    get sockets() {
+      return (attachments ??= attachmentList(group, feedingAnchor, pupils, rig, mount, form))
+    },
     reflectLamp(direction, tint) {
       eyeLamp.value.copy(direction).normalize()
       eyeTint.value.copy(tint)

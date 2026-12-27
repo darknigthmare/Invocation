@@ -204,6 +204,7 @@ export function porcelain({
     orb(shoulder, brass, 0, 0, 0, 0.101)
     fixtures.push([joint(shoulder, 0, 0.067, 0), joint(control, s * 0.362, 0, 0)])
     if (anatomy.arms !== 0) {
+      shoulder.name = 'Arm:' + s
       const elbow = joint(shoulder, s * 0.317, -0.257, 0)
       elbow.name = 'Porcelain elbow:' + s
       const wrist = joint(elbow, s * 0.279, -0.128, 0.175)
@@ -256,6 +257,7 @@ export function porcelain({
     for (let i = 0; i < pairs; i++) {
       const z = pairs === 1 ? 0 : 0.18 - i * 0.36
       const knee = joint(body, s * 0.157, 0.388, z)
+      knee.name = 'Leg:' + s + ':' + i
       sweep(
         body,
         plate,
@@ -288,6 +290,7 @@ export function porcelain({
     }
   }
   if (anatomy.tail === 'cable') {
+    joint(body, 0, 0.921, -0.099).name = 'Tail mount'
     sweep(
       body,
       kohl,

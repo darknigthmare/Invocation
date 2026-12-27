@@ -510,7 +510,7 @@ function branch(ctx, root, s) {
   orb(head, dark, 0, -0.023, 0.137, 0.097, 0.032, 0.105)
   brooch(head, 0, 0.089, 0.111, 0.03)
   for (const sign of sides) {
-    eye(head, sign * 0.074, 0.027, 0.132, 0.045, sign * 0.28)
+    jewel(head, gold, sign * 0.074, 0.027, 0.132, 0.034, 0.058, sign * 0.28)
     sweep(
       head,
       gold,

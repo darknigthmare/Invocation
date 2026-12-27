@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { attachmentPosition } from './sockets.js'
 import { createCreature } from './creatures.js'
 import { orbitDistance, orbitProfile } from './portrait-framing.js'
 import { portraitLight } from './portrait-light.js'
@@ -44,7 +45,7 @@ export function portraitStage(rich = true) {
   function set(entity) {
     actor?.dispose()
     const { genome, anatomy } = entity
-    actor = createCreature(genome.rig, genome.seed, anatomy, genome.family)
+    actor = createCreature(genome.rig, Number(BigInt(genome.seed) % 4294967296n), anatomy, genome.family)
     subject.rotation.y = 0
     subject.add(actor.group)
     actor.group.traverse((o) => {
@@ -74,6 +75,7 @@ export function portraitStage(rich = true) {
     h,
     quality = 1,
     full = true,
+    focus = null,
     travel = 1,
   }) {
     const active = expressions[mood]
@@ -91,7 +93,8 @@ export function portraitStage(rich = true) {
       elevation = 0.067 + tilt
     const distance = orbitDistance(profile, aim, f, aspect, elevation) * travel
     // Follow the true eye cluster on the close-up, even when the head bows.
-    actor.portraitFocus(gaze)
+    if (focus) attachmentPosition(focus, gaze)
+    else actor.portraitFocus(gaze)
     const weight = 1 - (1 - zoom) ** 2
     target.set(0, aim, 0).lerp(gaze, weight)
     const close = ((1.03 * size) / Math.min(aspect, 1)) * travel

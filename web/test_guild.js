@@ -165,3 +165,53 @@ test('The orbit fits extremities through a full turn at all three inclinations a
     }
   rig.dispose()
 })
+
+test('Long seeds give identical geometry in the Atelier and the Gallery, including each mutation and live sockets', async () => {
+  const { portraitStage } = await import('./src/portrait-stage.js')
+  const view = portraitStage(false)
+  const seed = '18394203000000005957'
+  for (const [family, rig, eyes, arms, legs, head, tail, wings] of [
+    ['INF-4', 'quadruped', 2, 0, 4, 'canine', 'spined'],
+    ['REP-106', 'quadruped', 6, 0, 4, 'reptilian', 'whip'],
+    ['AQU-105', 'serpentine', 4, 2, 0, 'triple', 'long'],
+    ['SPE-1', 'floating', 1, 0, 0, 'veil', 'mist'],
+    ['INS-103', 'flying', 4, 0, 2, 'smooth', 'spined', 4],
+    ['VEG-102', 'amorphous', 6, 4, 0, 'cluster', 'tendril'],
+    ['MUT-4', 'amorphous', 0, 2, 0, 'none', 'none'],
+    ['ART-101', 'articulated_object', 0, 0, 4, 'none', 'cable'],
+    ['BIO-1', 'articulated_object', 2, 2, 2, 'mask', 'cable'],
+    ['ARA-101', 'arachnid', 8, 2, 8, 'masked', 'stinger'],
+    ['INF-1', 'biped', 4, 4, 2, 'smooth', 'none'],
+  ]) {
+    const anatomy = { eyes, arms, legs, head, tail, wings, scale_percent: 150 }
+    const actor = view.set({ genome: { rig, family, seed }, anatomy })
+    const standard = createCreature(rig, Number(BigInt(seed) % 4294967296n), anatomy, family)
+    standard.update(0.42, 0.2, 'idle')
+    for (const [kind, count] of Object.entries({
+      eyes,
+      arms,
+      legs,
+      mouth: 1,
+      head: head === 'triple' || family === 'INF-4' ? 3 : 1,
+      tail: Number(tail !== 'none'),
+    }))
+      assert.equal(actor.sockets[kind].length, count, family + ' ' + kind)
+    assert.ok(actor.sockets.mouth[0].joint.children.some((o) => o.isPoints))
+    const shape = (a) => {
+      a.group.updateMatrixWorld(true)
+      const g = []
+      a.group.traverseVisible((o) => {
+        if (o.isMesh && o.material.depthWrite)
+          g.push(
+            o.matrixWorld.toArray(),
+            o.geometry.attributes.position.count,
+            o.geometry.attributes.color?.array.slice(0, 30),
+          )
+      })
+      return g
+    }
+    assert.deepEqual(shape(actor), shape(standard), family)
+    standard.dispose()
+  }
+  view.dispose()
+})

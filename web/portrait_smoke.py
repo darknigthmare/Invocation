@@ -45,7 +45,18 @@ def exercise(page, benchmark=False):
     page.select_option("#salon-pose", "2")
     assert shot()[0] > 640
     capture("atelier-portrait")
+    stage.press("i")
+    page.select_option("#salon-bones", "wings")
+    assert page.locator("#salon-pins span").count() == 2
+    click("cab-forward")
+    assert page.locator("#salon-n").inner_text() == "2 / 2"
+    page.wait_for_function("""() => {
+       const node=document.querySelector('#salon-pins .chosen')
+       return Math.abs(parseFloat(node.style.left)-50)<.01 && Math.abs(parseFloat(node.style.top)-50)<.01
+    }""")
+    capture("atelier-reperes")
     click("cab-reset")
+    assert page.locator("#salon-joints").is_hidden()
     click("cab-next")
     assert "INF-4" in page.locator("#salon-family").inner_text()
     click("cab-prev")
@@ -63,6 +74,13 @@ def exercise(page, benchmark=False):
     capture("atelier-mobile")
     page.set_viewport_size({"width": 320, "height": 660})
     fit()
+    click("cab-map")
+    page.select_option("#salon-bones", "legs")
+    click("cab-back")
+    assert page.locator("#salon-n").inner_text() == "2 / 2"
+    fit()
+    capture("atelier-pattes")
+    click("cab-map")
     if benchmark:
         click("cab-start")
         page.locator('[data-act="cab-data"]:enabled').wait_for(timeout=900000)
@@ -107,6 +125,11 @@ def exercise(page, benchmark=False):
     fit()
     assert "Résident" in page.locator("#salon-variant").inner_text()
     page.select_option("#salon-light", "2")
+    click("cab-map")
+    page.select_option("#salon-bones", "eyes")
+    assert page.locator("#salon-pins span").count() == 6
+    click("cab-closeup")
+    capture("atelier-gueules")
     # The notice lasts 2.6 s. Observe it even when a software draw takes longer.
     page.evaluate("""() => {
         const node = document.querySelector('#salon-notice')

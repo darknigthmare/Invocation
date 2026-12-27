@@ -208,3 +208,15 @@ Référence `32d0059` et version 0.18.0, même réglage Haute, mouvement coupé,
 | Volière 390 × 844 | 312 289 | 329 160 |
 
 Sur un second passage en 0.18, les deux menus sont identiques aux références. Les deux prises mobiles de la 0.18 diffèrent entre elles sur les mêmes 12 334 pixels, avec au plus deux niveaux sur 255 par canal. Ces contrôles ne permettent pas d’affirmer une fidélité générale au pixel près.
+
+## Les voix de verre · 0.19.0
+
+### QA-003 · Compatibilité des attaches
+
+Depuis `web/`, lancer `node rig-audit.mjs` pour produire le bilan JSON. L’option `--sample` limite le contrôle à 20 fiches. Le [jeu de cas](../../web/cast.mjs) utilise directement `resolve_extended`. Pour chaque identifiant du catalogue, il recherche une graine à 75 % et une à 150 %. Les membres et les yeux demandés par la simulation sont comparés aux [attaches du modèle](../../web/src/sockets.js). Chez le Cerbère à deux yeux, les gueules latérales gardent leur mâchoire et portent une protection oculaire. Les têtes secondaires de la raie ont des cabochons. Les organes de préhension et les racines décoratives de l’orchidée sont comptés séparément.
+
+Les 716 sujets couvrent les huit morphologies. Sur 4 296 poses, 71 412 vérifications ont retrouvé chaque point sur la hiérarchie active, dans une position finie à portée du corps. Le contrôle a aussi mesuré la distance au sommet visible le plus proche à deux niveaux de détail, soit 23 804 mesures. Ces distances incluent la profondeur de l’articulation à l’intérieur du corps et l’écart d’échantillonnage des sommets. Les tolérances, en unités de scène à taille normale, sont inscrites dans le [programme de contrôle](../../web/rig-audit.mjs). Le plus grand écart pour les yeux est de 0,046 unité et celui des ornements de 0,044 unité, arrondis par excès.
+
+À graine 42, les empreintes des dimensions des pièces, les extraits de mouvement et les échantillons des cris de bienvenue ont chacun fourni 358 signatures distinctes. Seule une revue visuelle et sonore peut établir leur lisibilité en jeu. La proximité d’un sommet et la conformité à un nombre de membres ne garantissent pas la qualité de la sculpture.
+
+Dans **Grimoire → Blasons → Portrait en 3D**, presser **I** ou **Repères** pour choisir un groupe d’attaches. Les flèches du cartouche font défiler les points. L’anneau doré marque le point choisi, les cercles bleus situent les autres. Le gros plan reste centré sur l’articulation pendant l’animation. Ces repères montrent aussi les articulations internes, y compris derrière une surface. Une prise **F8** garde le cadrage et retire l’interface.
