@@ -40,6 +40,8 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 ## Les voix de verre
 
+- **J03 et J12.** Le [banc des huit morphologies](systems/EVOLUTION_ENGINE.md) croise 128 lignées issues des 358 archétypes, soit 896 naissances, 896 mutations et 384 transferts autonomes. Les relevés des 4 592 caractères restent identiques après reprise.
+
 - **J10.** Les [passerelles à pied](systems/DELIVERY.md) suivent les 124 plans. La caisse peut être posée, orientée et lancée. Ses deux ou trois lots restent liés jusqu’au déballage. Le [transfert entre profils](../web/rooms_smoke.py) reprend sur le pont, avec les quantités intactes.
 
 - **G03 et contenus.** Quinze compagnons de poche possèdent une silhouette, des accessoires, des mouvements et des appels dédiés. Le [Panier des lucioles](systems/FIREFLIES.md) les fait intervenir dans la recherche d’objets, les semis, la collecte et l’entretien des cellules. Le [contrôle de trajectoire](../web/basket-audit.mjs) couvre leurs 1 080 sauts aux deux tailles.
