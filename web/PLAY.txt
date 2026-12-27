@@ -1,10 +1,10 @@
-ABYSSARIUM — Édition web 0.17.0
+ABYSSARIUM — Édition web 0.18.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
 la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
 avec WebGL 2. Aucun paquet Python supplémentaire à installer.
 
-Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0 ou 0.16.0
+Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0 ou 0.17.0
 
   Gardez une copie de votre partie dans un emplacement manuel libre
   de l’ancien jeu, puis arrêtez l’ancien serveur avec Ctrl+C.
@@ -21,7 +21,9 @@ Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 
   privée et conservez les données du site. Au lancement, choisissez
   Continuer ou Charger une partie. La clé seule ne contient aucune partie.
 
-La relève des Veilleurs · 0.17.0
+Les eaux du Trèfle. Ouvrez les Marées de verre avec F. Versez l’ichor, tracez trois boucles dans le même sens autour du centre ou choisissez le modèle 3. Une raie à quatre yeux révèle le cinquième feuillet. Avec U → Aménager → Verrière, ajoutez un accès aux Marées. Dans la Volière (Maj + N), observez la lune à la surface du bassin. Les options graphiques permettent de régler séparément les reflets plans, l’occlusion ambiante et le halo lumineux.
+
+La relève des Veilleurs
 
   Première garde → Personnaliser une relève. Avec U, rejoignez Myr.
   Lancez sa ronde et activez Éclat. Avancez d’une heure pour deux

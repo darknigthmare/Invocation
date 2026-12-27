@@ -11,6 +11,26 @@ const marks = ['I', 'II', 'III']
 const residentName = ({ resident: e, occupied }) =>
   e ? cap(e.name || g.byId[e.genome.family].name) : occupied ? 'Pack désactivé' : 'Cellule libre'
 const action = (id, glyph, label) => btn(id, icon(glyph) + label, 'tool')
+function responder(room) {
+  const { wing, patrolQueue, patrolAssist } = g.state
+  if (!wing.power || !wing.scout.enabled) return ''
+  const index = patrolQueue.indexOf(room)
+  return index === 0 ? 'Myr' : index === 1 && patrolAssist ? 'Éclat' : ''
+}
+
+// The same saved symbol restores the glass and its supporting material.
+// A tick and a numeral distinguish completed stages without relying on colour.
+function repairTrack(b) {
+  if (!b.aggravated) return ''
+  const parts = ['Socle', 'Bois', 'Arche']
+  return `<div class="repair-track" aria-label="Restauration du châssis">${parts
+    .map(
+      (name, i) =>
+        `<div class="${i < b.progress ? 'ready' : i === b.progress ? 'next' : ''}"><b>${i < b.progress ? icon('Check') : i + 1}</b>${name}</div>`,
+    )
+    .join('')}</div>`
+}
+
 const status = (slot) =>
   slot.breach
     ? breachLabel(slot.breach)
@@ -28,9 +48,10 @@ export function galleryHud() {
         return i === slots.findIndex((s) => !s)
           ? btn('expand', icon('Plus') + '<span>Bâtir<small>Nouvelle cellule</small></span>', 'ward-add')
           : ''
+      const helper = responder(slot.room)
       return btn(
         'ward:' + slot.index,
-        `<b>${marks[i]}</b><span>${residentName(slot)}<small>${status(slot)}</small></span>`,
+        `<b>${marks[i]}</b><span>${residentName(slot)}<small>${helper ? helper + ' · ' + slot.breach.remaining + ' h' : status(slot)}</small></span>`,
         (current === slot ? 'chosen ' : '') + (slot.phase || (!slot.power ? 'open' : '')),
       )
     })
@@ -61,18 +82,20 @@ function consolePanel(slot) {
       ${btn('breach', icon('Aperture') + 'Provoquer une faille', 'primary')}
       <small>${g.state.sealed ? 'Failles scellées · ' + g.state.sealed : 'Première fermeture · 40 crédits à réclamer avec C'}</small></section>`
   }
+  const helper = responder(slot.room)
   const header = `<section class="veil-test ${b.phase}" data-phase="${b.phase}" data-progress="${b.progress}">
-    <h3 role="status">${icon(b.phase === 'isolated' ? 'Shield' : 'Aperture')}${breachLabel(b)}</h3>`
+    <h3 role="status">${icon(b.phase === 'isolated' ? 'Shield' : 'Aperture')}${breachLabel(b)}</h3>${repairTrack(b)}`
   if (b.phase !== 'isolated')
     return (
       header +
       `<p>${
         b.phase === 'open'
-          ? 'La vitre a cédé. Isolez la faille pour pouvoir la sceller. Le nettoyage reste possible après la fermeture.'
+          ? 'La vitre a cédé. Le bois a éclaté et la pierre est tombée. Isolez la faille, puis réparez le châssis avant de nettoyer.'
           : 'Une fois le délai écoulé, l’occupant gagnera ' +
             contamination +
             ' points de contamination. L’isolement immédiat le protège.'
       }</p>
+      ${helper ? `<div class="ward-plan">${icon('Shield')}<span>${helper} interviendra au prochain passage de l’heure${helper === 'Éclat' ? ' pour un cristal abyssal' : ''}. Une isolation manuelle modifie cet ordre.</span></div>` : ''}
       ${btn('isolate', icon('Shield') + 'Isoler la faille', 'primary')}
       ${b.phase === 'warning' ? action('tick:1', 'Hourglass', 'Laisser passer 1 h') : ''}
       <small>Isolement manuel gratuit, même sans courant.</small></section>`
@@ -93,7 +116,7 @@ function consolePanel(slot) {
     .join('')
   return (
     header +
-    `<p>Reproduisez les trois signes de gauche à droite. Une erreur ramène au premier signe.</p>
+    `<p>${b.aggravated ? 'Chaque signe répare une section du verre et du châssis.' : 'Reproduisez les trois signes de gauche à droite.'} Une erreur ramène au premier signe.</p>
     <div class="sequence">${target}</div><div class="mark-pad">${keys}</div>
     <small>${b.aggravated ? `Vitre brisée · ${b.progress} / 3 sections restaurées.` : 'Isolement à temps. Le résident est protégé.'} La progression est sauvegardée.</small></section>`
   )

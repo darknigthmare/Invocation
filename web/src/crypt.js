@@ -76,7 +76,21 @@ export function createCrypt(scene) {
       const xx = x + r * Math.sin(a),
         zz = z + r * Math.cos(a)
       const h = 0.126 + rand() * 0.28
-      column(xx, y + h / 2, zz, 0.049, h, 0xc9a478, 0.041, 8, 5)
+      const wax = new T.CylinderGeometry(0.046, 0.049, h, 14, 3)
+      const points = wax.attributes.position
+      for (let j = 0; j < points.count; j++) {
+        const a = Math.atan2(points.getX(j), points.getZ(j))
+        const waxDrip = (0.5 + 0.5 * Math.cos(a * 4 + xx * 3 + zz)) ** 3
+        if (points.getY(j) > 0 && points.getY(j) < h * 0.49) {
+          points.setY(j, h * (0.394 - 0.42 * waxDrip))
+          points.setX(j, points.getX(j) * (1 + 0.133 * waxDrip))
+          points.setZ(j, points.getZ(j) * (1 + 0.133 * waxDrip))
+        } else if (points.getY(j) > 0) points.setY(j, h * 0.5 - 0.013 * waxDrip)
+      }
+      wax.computeVertexNormals()
+      put(wax, xx, y + h * 0.5, zz, 0xc9a478, 5)
+      column(xx, y + h + 0.004, zz, 0.005, 0.023, coal, 0.003, 5)
+      column(xx, y + 0.003, zz, 0.063, 0.008, 0xb18758, 0.052, 9)
       billboard(xx, y + h + 0.051, zz, 0.076, 0.143, 0xffe6ac, 1.77, 4)
       billboard(xx, y + h + 0.05, zz, 0.8, 0.86, 0xff8a30, 0.22, 1)
     }
@@ -146,6 +160,34 @@ export function createCrypt(scene) {
         box(5.551 * s, 1.02, dz, 0.026, 0.173, 0.173, brass)
         crystal(5.531 * s, 1.02, dz, 0.059, 0.103, gold)
       }
+      // Hanging trefoils and linked brass inlays follow the water-side
+      // face of the tomb. Their silhouettes continue in the reflection.
+      for (let i = -2; i <= 2; i++) {
+        const dz = z + i * 0.49
+        for (const y of [0.76, 1.28]) {
+          put(new T.TorusGeometry(0.098, 0.011, 4, 12).rotateY(pi * 0.5), 5.518 * s, y, dz, brass, 1)
+        }
+        for (const d of sides) {
+          beam([5.51 * s, 1.02, dz + d * 0.209], [5.51 * s, 0.837, dz], 0.017, 0.017, gold)
+          beam([5.51 * s, 1.02, dz + d * 0.209], [5.51 * s, 1.203, dz], 0.017, 0.017, gold)
+        }
+        // Three arched lobes around a sapphire.
+        for (let l = 0; l < 3; l++) {
+          const a = (pi * 2 * l) / 3
+          put(
+            new T.TorusGeometry(0.087, 0.012, 5, 16).rotateY(pi * 0.5),
+            5.197 * s,
+            0.288 + 0.1 * Math.cos(a),
+            dz + 0.1 * Math.sin(a),
+            brass,
+            1,
+          )
+        }
+        crystal(5.185 * s, 0.288, dz, 0.035, 0.067, frost, true)
+      }
+      for (const y of [0.044, 0.497, 0.534]) {
+        box(5.191 * s, y, z, 0.04, 0.021, 3.09, y > 0.52 ? gold : brass)
+      }
       light(6.76 * s, 2.44, z, frost, 7, 5)
       billboard(6.74 * s, 2.16, z, 3.62, 6.12, frost, 0.24)
       box(6.22 * s, 0.25, z, 2.02, 0.76, 3.11, basalt)
@@ -195,6 +237,23 @@ export function createCrypt(scene) {
         [3.51, 0.804, 0.25, basalt],
       ]) {
         column(x, h, z, r, w, c, r, 8)
+      }
+      for (const [h, r] of [
+        [0.147, 0.795],
+        [0.211, 0.81],
+        [0.522, 0.639],
+        [2.857, 0.587],
+        [3.073, 0.667],
+      ]) {
+        rim(x, h, z, r, 0.016, brass)
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = (i + 0.5) * pi * 0.25
+        const dx = Math.cos(a),
+          dz = Math.sin(a)
+        column(x + 0.552 * dx, 1.72, z + 0.552 * dz, 0.022, 2.38, brass, 0.012, 5)
+        crystal(x + 0.582 * dx, 1.71, z + 0.582 * dz, 0.047, 0.19, gold)
+        crystal(x + 0.619 * dx, 1.71, z + 0.619 * dz, 0.021, 0.093, frost, true)
       }
       light(3.66 * s, 0.44, z, frost, 1.6, 3)
       billboard(3.73 * s, 0.12, z, 3.43, 0.97, frost, 0.33)
@@ -347,6 +406,28 @@ export function createCrypt(scene) {
       column(x, 0.746, z, 0.244, 0.326, slate, 0.134, 8)
       column(x, 1.034, z, 0.141, 0.341, brass, 0.428)
       rim(x, 1.197, z, 0.425, 0.026, gold)
+      for (const [h, r] of [
+        [0.07, 0.343],
+        [0.469, 0.28],
+        [0.62, 0.24],
+        [0.833, 0.179],
+        [0.914, 0.196],
+        [1.113, 0.35],
+      ]) {
+        rim(x, h, z, r, 0.016, h > 0.6 ? gold : brass)
+      }
+      for (let i = 0; i < 12; i++) {
+        const angle = (i * pi) / 6,
+          dx = Math.sin(angle),
+          dz = Math.cos(angle)
+        const pt = (r, y) => [x + r * dx, y, z + r * dz]
+        sleeve(pt(0.157, 0.873), pt(0.439, 1.18), 0.019, 0.029, brass)
+        sleeve(pt(0.263, 0.62), pt(0.153, 0.852), 0.017, 0.015, gold)
+        sleeve(pt(0.389, -0.05), pt(0.291, 0.48), 0.019, 0.015, brass)
+        crystal(...pt(0.349, 0.247), 0.04, 0.102, brass)
+        crystal(...pt(0.372, 0.247), 0.023, 0.053, frost, true)
+        put(new T.SphereGeometry(0.027, 7, 5), ...pt(0.438, 1.194), gold, 1)
+      }
       for (let i = 0; i < 8; i++) {
         const a = i * pi * 0.25
         crystal(x + 0.39 * Math.cos(a), 1.232, z + 0.39 * Math.sin(a), 0.05, 0.132, basalt)

@@ -4,11 +4,13 @@ Dans cette simulation solo à la première personne, vous dirigez une demeure d�
 
 ## Jouer dans le navigateur
 
-La [version 0.17.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
+La [version 0.18.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
 
 **Pour publier sur Vercel**, importer ce dépôt depuis la racine avec la branche `main`. Le fichier [vercel.json](vercel.json) configure la compilation et le répertoire public. Suivre le [guide Vercel](web/README.md#déploiement-sur-vercel) pour les vérifications. Aucune clé de jeu à configurer.
 
-**Pour retrouver une partie locale 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0 ou 0.16.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
+**Pour retrouver une partie locale 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0, 0.15.0, 0.16.0 ou 0.17.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
+
+**Les eaux du Trèfle.** Ouvrez les Marées de verre avec **F**. Versez l’ichor, tracez trois boucles dans le même sens autour du centre ou choisissez le modèle **3**. Une raie à quatre yeux révèle le cinquième feuillet. Avec **U → Aménager → Verrière**, ajoutez un accès aux Marées. Dans la Volière (**Maj + N**), observez la lune à la surface du bassin. Les options graphiques permettent de régler séparément les reflets plans, l’occlusion ambiante et le halo lumineux.
 
 **La relève des Veilleurs.** Ouvrez **La première garde → Personnaliser une relève**. Choisissez deux ou trois failles, une panne éventuelle et le stock de cristaux. Dans l’aile de verre (**U**), lancez la ronde de Myr, activez Éclat et avancez d’une heure. Si trois failles menacent, laissez passer une deuxième heure. Revenez en galerie, rétablissez le courant si nécessaire, terminez chaque sceau et réclamez la prime de 40 crédits. Consultez les [vingt objectifs de jeu et six priorités techniques](docs/CHANTIERS.md) et le [protocole Unreal](unreal/CONTROLE.md).
 

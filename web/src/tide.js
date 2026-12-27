@@ -1,3 +1,4 @@
+import { flaskControls, apparatus, pourGesture } from './flask.js'
 import { cue } from './feedback.js'
 import './tide.css'
 import { game as g, keyHint } from './game.js'
@@ -33,15 +34,22 @@ function room(uid) {
 const stockLink = () =>
   '<span class="t-stock">' + ib('go:market', 'Warehouse', 'Ouvrir la réserve') + '</span>'
 function blend(a) {
+  if (g.state.flask) return flaskControls(g.state.flask)
   const current = shortage(g.state, a)
   const fluid = (id, amount, label) =>
-    '<span class="t-mix"><b>' +
+    '<button data-act="tide-take:' +
+    id +
+    '" class="t-mix"' +
+    (g.state.inventory[id] ? '' : ' disabled') +
+    '><b>' +
     label +
     ' <strong>' +
     amount +
     ' ml</strong></b><small>' +
     available(id) +
-    ' ml en réserve</small></span>'
+    ' ml · ' +
+    (g.state.inventory[id] ? 'Saisir' : 'Fond') +
+    '</small></button>'
   return (
     row(
       fluid('LIQ-001', a.ichor, 'Ichor'),
@@ -73,6 +81,7 @@ function tracing() {
       button('tide-blend', 'Mélange', 'ArrowLeft'),
       button('tide-guide:ring', 'Anneau', 'Orbit'),
       button('tide-guide:eight', 'Huit', 'Waves'),
+      button('tide-guide:trefoil', 'Trèfle', 'Sparkles'),
       ib('tide-clear', 'RotateCcw', 'Effacer le trait'),
     ) +
     row(
@@ -148,6 +157,7 @@ function refresh(root, a) {
   label.textContent =
     coat + ' · ' + (spines ? 'Queue épineuse' : 'Queue lisse') + ' · Pollution ' + pollution + ' %'
   label.classList.toggle('pure', !pollution)
+  if (g.state.flask && a.stage === 'blend') return
   const cost = shortage(g.state, a)
   root.querySelector('.t-stock').hidden = !cost
   if (a.stage === 'blend') {
@@ -164,9 +174,10 @@ function refresh(root, a) {
   const invalid = !validSeed(seed.value)
   seed.setAttribute('aria-invalid', String(invalid))
   const text = motif
-    ? motifName(motif) + (motif === 'ring' ? ' · 2 yeux · 100 %' : ' · 4 yeux · 125 %')
+    ? motifName(motif) +
+      (motif === 'ring' ? ' · 2 yeux · 100 %' : motif === 'eight' ? ' · 4 yeux · 125 %' : ' · 4 yeux · 150 %')
     : !a.path.length
-      ? 'Dessinez un anneau ou un huit sur la lentille, ou choisissez un modèle.'
+      ? 'Tracez un anneau, un huit ou trois boucles de même sens pour le trèfle.'
       : a.path.length === 256
         ? 'Trait trop long. Effacez pour recommencer.'
         : 'Rejoignez le début du trait ou effacez pour recommencer.'
@@ -179,7 +190,7 @@ let cancel
 export function endTide() {
   cancel?.()
 }
-export function mountTide(hud, scene) {
+export function mountTide(hud, scene, dispatch) {
   endTide()
   const a = g.form.tide
   const stage = a.stage,
@@ -255,6 +266,13 @@ export function mountTide(hud, scene) {
     next?.focus({ preventScroll: true })
   }
   const zone = root.querySelector('.t-zone')
+  if (stage === 'blend' && g.state.flask) {
+    zone.classList.add('t-apparatus')
+    zone.innerHTML = apparatus(g.state.flask)
+    return pourGesture(zone, g.state.flask, dispatch, (fn) => {
+      cancel = fn
+    })
+  }
   zone.onpointerdown = (e) => {
     if (cancel || g.pending || e.button !== 0) return
     zone.setPointerCapture(e.pointerId)
@@ -309,6 +327,20 @@ export async function tideAction(key, id, { scene, act, go, updateHUD }) {
   endTide()
   const f = g.form,
     a = f.tide
+  if (['tide-take', 'tide-pour', 'tide-drop', 'tide-pick', 'tide-return'].includes(key)) {
+    const move = key.slice(5)
+    const args =
+      move === 'take' ? { move, liquid: id } : move === 'pour' ? { move, ml: Number(id) } : { move }
+    const result = await act('handle_flask', args)
+    sound(move === 'pour' || move === 'drop' ? 'splash' : 'latch')
+    if (move === 'return' && result.poured >= 20 && result.poured <= 80) {
+      a.ichor = result.liquid === 'LIQ-001' ? result.poured : 100 - result.poured
+      scene.showCreature()
+      g.record('auto')
+      updateHUD()
+    }
+    return
+  }
   switch (key) {
     case 'tide-notes':
       return go('grimoire', 'atlas')

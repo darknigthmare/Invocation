@@ -664,12 +664,17 @@ function tideAtlas() {
       'Réunir les robes Lagune, Corail et Améthyste.',
       'Les trois raies sont passées sous la voûte, aile contre aile. Les taches de leur dos dessinent ensemble un escalier. Sa première marche est sous ma chaise.',
     ],
+    [
+      'Les trois sillages',
+      'Dessiner trois boucles de même sens et invoquer une raie avec le trèfle.',
+      'Le troisième sillage a effacé les deux autres. Une seule aile a suffi pour couvrir les trois marches du bassin.',
+    ],
   ]
   const residents = g.ids.filter((id) => g.state.entities[id].tide)
   const count = marks.filter(Boolean).length
   return (
     heading('Atlas des marées') +
-    meter('Observations · ' + count + ' / 4', count * 25) +
+    meter('Observations · ' + count + ' / ' + marks.length, (count * 100) / marks.length) +
     note(
       'Le cahier de la veilleuse porte encore des grains de sel. Pour varier les robes, essayez 30, 50 puis 70 ml d’ichor.',
     ) +
@@ -903,7 +908,8 @@ export function grimoire(tab, playing) {
 export function preferences(lightingAvailable) {
   const performanceMode = Number(settings.quality) === 0.55
   const suspended = performanceMode || !settings.cinema || lightingAvailable === false
-  let hint = 'Les lueurs, les ombres et les rayons varient selon la scène et l’appareil.'
+  let hint =
+    'Les reflets plans s’activent en qualité Haute ou Très haute et en mode Adaptative lorsque la résolution le permet.'
   if (performanceMode) hint = 'Le mode Performance suspend l’éclairage cinématique et conserve vos réglages.'
   else if (!settings.cinema) hint = 'Activez l’éclairage cinématique pour régler les ombres et les rayons.'
   else if (suspended) hint = 'Éclairage réduit pour cette configuration. Vos choix restent en mémoire.'
@@ -939,6 +945,9 @@ export function preferences(lightingAvailable) {
       ${toggle('cinema', 'Éclairage cinématique', 'Aperture')}
       ${toggle('shadows', 'Ombres portées', 'Moon', suspended)}
       ${toggle('atmosphere', 'Diffusion et rayons', 'Sunrise', suspended)}
+      ${toggle('ao', 'Occlusion ambiante', 'CircleDashed', suspended)}
+      ${toggle('reflections', 'Reflets plans', 'Waves', suspended || Number(settings.quality) < 1)}
+      ${toggle('bloom', 'Halo des sources lumineuses', 'Sparkles', suspended)}
       <small>${hint}</small>
     </div>` +
     toggle('performanceHUD', 'Mesure des temps d’image', 'Hourglass') +
@@ -1070,7 +1079,10 @@ export function other(page, playing) {
           'Dans la demeure, ouvrez les Marées avec F. Glissez le curseur pour doser l’ichor de 20 à 80 ml. L’ectoplasme complète les 100 ml. Tournez la roue dans le sens horaire ou utilisez ↑ et ↓. Quatre tours donnent un mélange sans pollution. Chaque tour de plus ou de moins ajoute dix points au premier transfert.',
         ) +
         note(
-          `Avec ${keyHint('KeyE')}, passez au tracé. Dessinez un anneau ou un huit sur la lentille, ou utilisez 1 et 2. Le huit produit une grande raie à quatre yeux. ${keyHint('KeyE')} confirme l’invocation et prélève le mélange et une obsidienne. La touche ${keyHint('F8')} garde un portrait sans interface. Le livre ouvre l’atlas et les recettes de chaque raie.`,
+          `Avec ${keyHint('KeyE')}, passez au tracé. Dessinez un anneau, un huit ou trois boucles de même sens pour le trèfle. Les touches 1, 2 et 3 proposent ces modèles. Le trèfle donne une raie à quatre yeux de taille 150 %. ${keyHint('KeyE')} confirme l’invocation et prélève le mélange et une obsidienne. La touche ${keyHint('F8')} garde un portrait sans interface. Le livre ouvre l’atlas et les recettes de chaque raie.`,
+        ) +
+        note(
+          'Pour mesurer à la main, choisissez Saisir sur une fiole fermée. Glissez vers le bas et relâchez pour verser. Lâcher renverse jusqu’à 3 ml. Ramassez la fiole et choisissez Doser entre 20 et 80 ml. Le liquide propre rejoint la réserve avant le paiement du rituel.',
         ) +
         heading('Sas des doubles') +
         note(
@@ -1095,7 +1107,7 @@ export function other(page, playing) {
         ) +
         heading('Aile de verre') +
         note(
-          `Avec U, rejoignez le sas. Les flèches suivent les ponts. ${keyHint('KeyE')} guide la culture de l’orchidée. Déplacez le vivarium sur les cristaux violets pour gagner une obsidienne de plus. Avec ${keyHint('KeyR')}, choisissez la pièce avec les flèches gauche et droite puis sa destination avec les touches 1 à 9, en partant du fond à gauche.`,
+          `Avec U, rejoignez le sas. Les flèches suivent les ponts. ${keyHint('KeyE')} guide la culture de l’orchidée. Déplacez le vivarium sur les cristaux violets pour gagner une obsidienne de plus. Avec ${keyHint('KeyR')}, choisissez la pièce avec les flèches gauche et droite puis sa destination avec les touches 1 à 9, en partant du fond à gauche. Installez la Verrière sur un socle libre pour rejoindre les Marées. Avant son retrait, faites sortir Myr et vérifiez les ponts.`,
         ) +
         heading('Comparateur') +
         note(
@@ -1107,7 +1119,7 @@ export function other(page, playing) {
         ) +
         heading('Comptoir des Brumes') +
         note(
-          `Avec 9 puis ${keyHint('KeyE')}, commandez à prix réduit. Les colis arrivent en quatre à dix heures de jeu. Annulez avant l’arrivée pour être remboursé. Une fois le lot livré, touchez le coffre pour l’ouvrir, puis son contenu pour le ranger. Le menu Colis permet de choisir le lot à manipuler.`,
+          `Avec 9 puis ${keyHint('KeyE')}, commandez à prix réduit. Les colis arrivent en quatre à dix heures de jeu. Annulez avant l’arrivée pour être remboursé. Une fois le lot livré, touchez le coffre pour l’ouvrir, puis son contenu pour le ranger. Pour deux produits, choisissez Commander les deux. Après les deux livraisons, laissez les lots fermés et choisissez Grouper et porter dans Colis. Suivez les ponts vers la réserve de l’aile pour y déballer la caisse.`,
         ) +
         heading('Crypte des Échos') +
         note(

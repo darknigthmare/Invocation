@@ -351,3 +351,63 @@
     display: inline;
   }
 }
+.tide button.t-mix {
+  border: 1px solid #d5bd8775;
+  background: #041426bc;
+  padding: 5px 8px;
+  min-height: 46px;
+}
+.tide button.t-mix b {
+  font-weight: 600;
+}
+.tide .t-apparatus {
+  width: min(340px, 88vw, 55vh);
+  height: auto;
+  aspect-ratio: auto;
+  top: 46%;
+}
+.t-flask {
+  color: #fee7bf;
+  border: 1px solid #ddb771a6;
+  padding: 12px;
+  background: radial-gradient(ellipse at 42% 60%, #173846f2, #01101cef);
+  box-shadow:
+    inset 0 0 22px #55ccd12b,
+    0 5px 45px #020916aa;
+  font-variant-numeric: tabular-nums;
+}
+.t-flask svg {
+  overflow: visible;
+  display: block;
+  width: 100%;
+  margin: auto;
+}
+.t-flask output {
+  float: none;
+  display: block;
+  color: #ebf9fc;
+  font-size: clamp(11px, 1vw, 14px);
+}
+.t-bottle {
+  transform-origin: 89px 92px;
+}
+.fallen .t-bottle {
+  transform: translate(-5px, 8px) rotate(-80deg);
+}
+@media (max-height: 550px) {
+  .tide .t-apparatus {
+    width: 272px;
+    top: 44%;
+  }
+  .t-flask {
+    padding: 4px;
+  }
+  .t-flask svg {
+    width: 155px;
+  }
+}
+@media (max-width: 410px) {
+  .t-trace .t-row .t-btn {
+    padding-inline: 6px;
+  }
+}

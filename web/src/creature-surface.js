@@ -17,6 +17,13 @@ export function paintMark(shader, mark) {
     .replace(
       'diffuseColor.rgb = saturate(diffuseColor.rgb);',
       `
+      if(lane==6.) {
+        float spine=pow(abs(sin(6.283*st.x)),6.);
+        float vane=.5+.5*cos(62.83*st.y+4.*sin(6.283*st.x));
+        float tip=smoothstep(.21,.98,st.y);
+        diffuseColor.rgb=mix(diffuseColor.rgb*(.61+.28*vane),lineageInk,tip*(.58+.39*spine));
+        diffuseColor.rgb+=vec3(.103,.058,.021)*spine;
+      }
       if ((lane==0. || lane==4.) && webbing<.5 && fur<.5) {
         float shape=lineageShape.x;
         vec2 cell=st*lineageShape.y*vec2(1.,.67/lineageShape.z);
@@ -61,7 +68,7 @@ export function cornea(shader) {
     `,
     )
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\n' + varyings + ' uniform vec4 irisState;')
+    .replace('#include <common>', '#include <common>\n' + varyings + ' uniform vec4 irisState, expression;')
     .replace(
       '#include <opaque_fragment>',
       `
@@ -76,14 +83,18 @@ export function cornea(shader) {
         vec3 glow = outgoingLight * (.45 + aperture * (.73 + fibres * .16) + line);
         glow += vec3(.56, .41, .18) * line;
         glow *= smoothstep(.266, .341, pupil);
-        float lid = 1. - smoothstep(.87, 1., abs(st.y) + irisState.z);
+        float arch=1.-st.x*st.x;
+        float upper=st.y+.31*expression.y*arch-.087*expression.x;
+        float lower=-st.y+.43*expression.x*arch;
+        float lid=1.-smoothstep(.8,1.,max(upper,lower)+1.2*irisState.z);
+        glow*=1.+.27*expression.x-.32*expression.z;
         vec3 view=normalize(eyeView);
         vec3 n=normalize(eyeCurve+vec3(0.,0.,1.e-6));
         vec3 reflected=reflect(-view,n);
         float fresnel=pow(1.-saturate(abs(dot(n,view))),4.);
         float key=pow(saturate(dot(reflected,normalize(vec3(-.32,.52,1.)))),93.);
         float fill=pow(saturate(dot(reflected,normalize(vec3(.47,.27,1.)))),44.);
-        float water=exp(-19.*abs(st.y+.729))*(1.-st.x*st.x);
+        float water=exp(-19.*abs(lower-.729))*arch;
         vec3 wet=vec3(.69,.85,1.)*(.23*fresnel+.33*water+.57*fill);
         outgoingLight = lid * (glow + wet + 2.37 * key);
       }
@@ -133,4 +144,47 @@ export function ruff(chest) {
   geo.setIndex(index)
   geo.computeVertexNormals()
   return geo
+}
+
+// The base pigment, dermal blush and clear film stay on the same shaded
+// surface. Three evaluates the dielectric lobe per light, including its
+// Fresnel attenuation of the layers beneath. Silk and hair use cloth sheen.
+export function stratify(shader, expression) {
+  shader.uniforms.expression = expression
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec4 expression;')
+    .replace(
+      'diffuseColor.rgb = saturate(diffuseColor.rgb);',
+      `
+      float skinMask=(1.-fur)*(1.-webbing)*(1.-step(.5,lane));
+      float oil=smoothstep(.27,.69,grain);
+      if(skinMask>.5 && expression.w>.5) {
+        float veinNoise=texture2D(bumpMap,st*vec2(.082,.043)).r;
+        vec2 tissue=st*vec2(16.,8.);
+        float d=abs(sin(tissue.x+.51*sin(tissue.y*2.7)+veinNoise*.68));
+        float strands=(1.-smoothstep(.0,.11+fwidth(d),d))*(1.-smoothstep(.13,.5,fwidth(d)));
+        float warmth=.19+.42*expression.x+.52*expression.y;
+        vec3 dermis=vec3(.118,.027,.014)*(.24+.44*veinNoise+.32*strands);
+        diffuseColor.rgb=diffuseColor.rgb*(.82+.31*veinNoise)+dermis*warmth;
+      }
+      diffuseColor.rgb = saturate(diffuseColor.rgb);
+    `,
+    )
+    .replace(
+      '#include <lights_fragment_begin>',
+      `
+      #ifdef USE_CLEARCOAT
+        float glaze=skinMask*(.11+.42*oil+.17*expression.y);
+        if(lane==1. || lane==6.) glaze=.41+.28*oil;
+        if(webbing>.5)glaze=.12;
+        material.clearcoat*=glaze;
+        material.clearcoatRoughness=clamp(material.clearcoatRoughness+.12*(1.-oil)-.043*expression.y,.13,1.);
+        clearcoatNormal=normalize(mix(clearcoatNormal,normal,.64));
+      #endif
+      #ifdef USE_SHEEN
+        material.sheenColor*=fur*(.37+.63*st.y)+(lane==4.?.36:0.);
+      #endif
+      #include <lights_fragment_begin>
+    `,
+    )
 }

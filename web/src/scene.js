@@ -441,7 +441,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       salon.drag(cursor(e), dialRay)
       dirty = true
     } else if (inWing()) {
-      if (!pointer.drag && pointer.travel > 9 && ['store', 'dome'].includes(pointer.source)) {
+      if (!pointer.drag && pointer.travel > 9 && ['store', 'dome', 'lab'].includes(pointer.source)) {
         pointer.drag = true
         dispatch('wing-edit:' + pointer.source)
         canvas.style.cursor = 'grabbing'
@@ -823,6 +823,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const housed = e.habitat != null
     beast.group.position.set(housed ? 8 : 0, housed ? 0.1 : 0.05, housed ? -3 : 0)
     beast.group.rotation.y = housed ? -Math.PI / 2 : 0
+    beast.enclose(housed ? 'hall' : null)
   }
   function visit(id) {
     clear()

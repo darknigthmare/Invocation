@@ -30,7 +30,7 @@ def preview(ichor, turns, motif):
         raise ValueError("Invalid tide dose")
     if type(turns) is not int or not 0 <= turns <= TIDE["maxTurns"]:
         raise ValueError("Invalid tide turns")
-    if motif not in ("ring", "eight"):
+    if motif not in ("ring", "eight", "trefoil"):
         raise ValueError("Invalid tide trace")
     pollution = abs(turns - TIDE["optimal"]) * 10
     anatomy = {
@@ -38,7 +38,7 @@ def preview(ichor, turns, motif):
         "palette": "verdigris" if ichor < 45 else "ember" if ichor > 55 else "violet",
         "eyes": 2 if motif == "ring" else 4,
         "tail": "spined" if pollution >= 20 else "long",
-        "scale_percent": 100 if motif == "ring" else 125,
+        "scale_percent": {"ring": 100, "eight": 125, "trefoil": 150}[motif],
     }
     return anatomy, pollution
 

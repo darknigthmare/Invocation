@@ -75,3 +75,23 @@ Dans le hall, le [calcul d’occlusion](../../web/src/acoustics.js) teste le seg
 Depuis `web/`, exécuter `node --test test_foley.js test_acoustics.js` puis `python -B audio_smoke.py --voices Voix-du-hall.wav`. Les 15 tests Node ont réussi, dont la synthèse des 72 couples morphologie et réaction, la reprise d’une graine, les contacts, l’obstruction des points fixes et mobiles et l’arrêt avant la première expiration. Dans le [rendu Chromium](../../web/audio_smoke.py), l’appel d’alerte à six unités de distance a donné un niveau efficace de 0,0290 à gauche, puis 0,0084 derrière une cloison et 0,0290 après retour. Cette mesure concerne le signal numérique d’un appel. Le matériel d’écoute reste à tester.
 
 L’aperçu de 24 s en stéréo à 48 kHz fait entendre les huit salutations jusqu’à 10 s. Suivent le repas, le soin et le jeu d’un diablotin, puis le jeu d’un deuxième individu. À 14,55 s commencent les six contacts. À 19,25 s, le même appel retentit en vue directe, derrière la cloison et de nouveau à découvert. La banque [Unreal](../../unreal/MANIFESTATION.md) conserve les 32 sons originaux des phases du cercle, vérifiés hors moteur. Les voix et impacts de cette section restent propres à la version web.
+
+## La Galerie après la rupture · 0.18.0
+
+Dans **La première garde**, laisser passer trois heures avant d’isoler la faille spectrale. Une rupture fait céder le châssis avec la vitre. Dans la [fiche de la cellule](../../web/src/gallery.js), suivre **Socle**, **Bois** puis **Arche**. Chacun des trois signes du sceau remet en place une partie de la structure. Une erreur répercute sur les trois matières la perte de progression du sceau. Une isolation à temps épargne le châssis.
+
+- Les [trois encadrements](../../web/src/framing.js) partagent un maillage de 3 780 triangles. Chaque baie comporte huit blocs de socle, 32 morceaux de chêne et 23 voussoirs en plus des 96 triangles du vitrage. Le shader calcule la chute, la rotation et un rebond de 160 ms pour la pierre ou de 290 ms pour le bois. Un second dessin réunit les nuages de poussière, avec 90 points par baie durant la rupture. La simulation ne calcule ni les collisions entre les fragments, ni celles avec les résidents.
+- L’[état du vitrage](../../web/src/pane-fall.js) pilote aussi le bois et la pierre. Au chargement, le châssis reprend la progression du sceau sans rejouer le choc. La réduction des mouvements place immédiatement les éléments et supprime la poussière.
+- Trois [bruitages synthétiques](../../web/src/impacts.js) complètent le verre. Le bois craque au niveau des montants, la pierre frappe le sol 440 ms plus tard et chaque réparation verrouille la bande à sa hauteur. Avec les mouvements réduits, la pierre accompagne directement le bois. Ces sons partagent les réglages et le plafond des effets.
+
+### Prévoir l’intervention de Myr
+
+Dans la fiche **Myr** de l’aile, activer la ronde et choisir **Prévision**. La [planification](../../prototype/world.py) relève la première échéance à laquelle le nombre d’alertes atteint le nombre d’heures disponibles. Parmi les cellules à protéger d’ici là, Myr privilégie la plus faible marge. Elle soustrait le stress et la contamination de l’énergie, puis retire 30 points en cas de panne.
+
+Si le renfort est autorisé, Éclat intervient quand une échéance dépasse la capacité de Myr ou quand la relève demande encore une première intervention en duo. Une deuxième isolation réussie dans l’heure consomme un cristal abyssal. La Galerie et la fiche de Myr annoncent les intervenants à partir du même calcul. Tout geste manuel peut modifier le prochain départ. Le joueur reste responsable des symboles.
+
+### Reproduire les essais
+
+Depuis `prototype/`, lancer `python -B -m unittest test_forecast test_relief`. Les douze tests incluent les 27 combinaisons de trois échéances sur trois heures, l’économie des cristaux et la relève. Depuis `web/`, lancer `node --test test_framing.js test_relief.js test_foley.js test_acoustics.js` pour les 23 contrôles de rendu, d’état et de son.
+
+`python -B audio_smoke.py --frames Impact.wav` exporte 14 secondes en stéréo à 48 kHz. Après la chute et les trois réparations, à partir de 6,36 s, chaque bruitage se répète dans le hall, à découvert puis derrière une cloison. L’essai Chromium mesure une atténuation du niveau efficace d’un facteur compris entre 3,6 et 5,0 sur ces trois paires. L’occlusion concerne les obstacles du hall. Le vitrage de la Galerie n’occulte pas le son.

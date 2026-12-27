@@ -1,6 +1,9 @@
 import * as T from 'three'
-import { speciesMark } from './heraldry.js'
-import { paintMark, cornea, ruff } from './creature-surface.js'
+import { articulation, avoidFrame, expression, comb } from './creature-fold.js'
+import { habitat } from './creature-habitat.js'
+import { growCrest, bendCrest } from './creature-anatomy.js'
+import { speciesMark, speciesForm } from './heraldry.js'
+import { paintMark, cornea, ruff, stratify } from './creature-surface.js'
 import { bindLeg, inhale } from './creature-motion.js'
 import { detailRig, registerBatch, registerPanel } from './creature-detail.js'
 import {
@@ -93,10 +96,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const shade = family === 'SPE-1' && spectral
   const guard = impGuard || hound || shade
   const mark = speciesMark(family)
+  const form = speciesForm(family)
   const details = [],
     paws = [],
     legs = new Map(),
-    torsos = new Map()
+    torsos = new Map(),
+    faces = new Map(),
+    wingsAt = new Set()
   const palette =
     (butterfly ? (butterflyColors[anatomy.palette] ?? butterflyColors.verdigris) : null) ??
     (manta ? (mantaColors[anatomy.palette] ?? mantaColors.verdigris) : null) ??
@@ -126,7 +132,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   // restored echo without altering its saved anatomy or palette.
   const resonance = { value: 0 },
     phaseLight = { value: 0 }
-  const surface = new T.MeshStandardMaterial({
+  const expressionState = { value: new T.Vector4() }
+  const Material = guard || mark ? T.MeshPhysicalMaterial : T.MeshStandardMaterial
+  const surface = new Material({
     vertexColors: true,
     side: T.DoubleSide,
     roughness: metallic ? 0.32 : translucent ? 0.24 : scaled ? 0.41 : 0.57,
@@ -134,6 +142,15 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     bumpMap: bump,
     bumpScale: anatomy.surface === 'smooth' ? 0.0004 : 0.0017,
   })
+  if (surface.isMeshPhysicalMaterial) {
+    surface.clearcoat = 1
+    surface.clearcoatRoughness = 0.213
+    if (hound || shade) {
+      surface.sheen = 1
+      surface.sheenColor.setHex(shade ? 0x70dae3 : 0xfbb1a2)
+      surface.sheenRoughness = 0.52
+    }
+  }
   // Preserve the silhouette against dark walls even away from the braziers.
   surface.onBeforeCompile = (shader) => {
     shader.uniforms.resonance = resonance
@@ -188,7 +205,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       #include <opaque_fragment>
     `,
       )
-    if (guard || mark) paintSurface(shader)
+    if (guard || mark) {
+      paintSurface(shader)
+      stratify(shader, expressionState)
+    }
     if (mark) paintMark(shader, mark)
     subsurface(surface, shader, '.24 + .94 * (1.-st.y) + .75 * abs(2.*st.x-1.) + veins', 'webbing')
   }
@@ -200,6 +220,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const irisState = { value: new T.Vector4() }
   lit.onBeforeCompile = (shader) => {
     shader.uniforms.irisState = irisState
+    shader.uniforms.expression = expressionState
     cornea(shader)
   }
   const gradient = falloff()
@@ -213,7 +234,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   })
   const group = new T.Group()
   group.name = 'Creature:' + rig
-  if (mark) group.userData.mark = mark
+  if (mark) {
+    group.userData.mark = mark
+    group.userData.form = form
+  }
   const moves = []
   // Independent channels let a current gesture finish naturally when the
   // simulation switches behaviour (e.g. feeding straight after a patrol).
@@ -396,6 +420,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     glint(g, x, y, z + size * 0.52, size * 3.8)
   }
   function face(g, canine = false) {
+    faces.set(g, canine)
     const count = anatomy.eyes ?? 2
     const masked = anatomy.head === 'masked' || anatomy.head === 'mask'
     orb(g, plate, 0, 0, 0, 0.165, 0.183, 0.175)
@@ -609,7 +634,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         )
       }
       moves.push((t, b) => {
-        jaw.rotation.x = 0.024 * (1 + b) + 0.32 * chew + 0.115 * pose.agitated * (1 + sin(t * 12))
+        jaw.rotation.x =
+          0.024 * (1 + b) +
+          0.32 * chew +
+          0.115 * pose.agitated * (1 + sin(t * 12)) +
+          0.121 * welcome +
+          0.24 * recoil +
+          0.095 * pose.playing * (1 + sin(t * 7.7))
       })
     } else {
       if (avian) {
@@ -663,8 +694,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   function wings(chest, offset, scale) {
     for (const s of sides) {
       const g = joint(chest, s * 0.15, offset, -0.16)
-      g.scale.set(s * scale, scale, scale)
-      if (impGuard) g.name = 'Wing:' + s
+      g.scale.set(s * scale * (form?.radius ?? 1), scale, scale)
+      g.name = 'Wing:' + s
+      wingsAt.add(g)
       const knuckle = [0.89, 0.66, -0.13]
       const tips = [
         [0.01, -0.36, 0],
@@ -996,6 +1028,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   function tail(z) {
     if (anatomy.tail === 'none') return
     const g = joint(body, 0, 0.96, z)
+    g.name = 'Barbed tail'
+    if (form) g.scale.x = form.width
     const curve = sweep(
       g,
       plate,
@@ -1726,6 +1760,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     })
   } else build[rig]()
 
+  let mount
+  if (form) {
+    const head = group.getObjectByName('Head')
+    mount = ['amorphous', 'articulated_object', 'arachnid'].includes(rig) ? body : head
+    if (head) head.scale.x *= form.radius
+    details.push(() => growCrest(mount, rig, form, { panel, bake, hide }))
+  }
   // Distinguish variants sharing an onBeforeCompile callback in Three's
   // program cache. Metallic mutations have no transmitting tissue.
   if (!metallic) {
@@ -1789,6 +1830,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   }
   shadow.position.y = 0.012
   group.add(shadow)
+  const boundary = habitat(group, paws)
   // Only articulated joints need separate draws, irrespective of how many
   // teeth, fingers, spines or other surface details were generated.
   for (const [parent, parts] of batches) {
@@ -1796,13 +1838,66 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       if (!geometries.length) continue
       const geometry = mergeGeometries(geometries)
       registerBatch(geometry, geometries)
-      const wing = impGuard && parent.name.startsWith('Wing:') && !i
+      const wing = wingsAt.has(parent) && !i
+      const tail = parent.name === 'Barbed tail' && !i
+      const face = faces.has(parent) && !i
+      if (face) expression(geometry, faces.get(parent))
       if (wing) foldWing(geometry)
+      if (wing || tail) articulation(geometry, wing)
       const chest = !i && torsos.has(parent)
       if (chest) inhale(geometry, torsos.get(parent))
+      const hair = hound && (face || chest)
+      if (hair) comb(geometry, chest)
+      const crown = parent === mount && !i
+      if (crown) bendCrest(geometry, form)
       const leg = !i && legs.has(parent) ? bindLeg(geometry, surface, legs.get(parent)) : null
       const mesh = leg?.mesh ?? new T.Mesh(geometry, i ? lit : surface)
-      if (leg) moves.push(() => leg.solve(body, stride, pace))
+      if (crown)
+        moves.push((t, b, m) => {
+          const movement =
+            0.49 * sin(2.14 * t + form.delay) + 0.17 * b + 0.26 * pace * sin(stride + form.delay)
+          mesh.morphTargetInfluences[mesh.morphTargetDictionary.Crest] = T.MathUtils.clamp(
+            movement * (1 - fatigue) - 0.58 * fatigue + 0.44 * m + 0.52 * recoil - 0.55 * welcome,
+            -1,
+            1,
+          )
+        })
+      if (leg) moves.push(() => leg.solve(body, stride, pace, boundary))
+      if (face)
+        moves.push((t, b, m) => {
+          mesh.morphTargetInfluences[0] = T.MathUtils.clamp(
+            0.113 * b +
+              0.85 * welcome -
+              0.934 * recoil -
+              0.55 * m -
+              0.21 * fatigue +
+              0.23 * pose.hungry +
+              0.23 * pose.friendly,
+            -1,
+            1,
+          )
+        })
+      if (hair) {
+        const delay = chest ? -0.7 : 0.69 * parent.position.x
+        moves.push((t, b, m) => {
+          const ripple = sin(4.3 * t + delay) + 0.37 * sin(7.7 * t - 0.85 + delay)
+          mesh.morphTargetInfluences[1] = T.MathUtils.clamp(
+            (1 - fatigue) * (0.26 * ripple + 0.177 * b + 0.46 * pace * sin(2 * stride + delay)) +
+              0.18 * m +
+              0.43 * recoil -
+              0.35 * welcome,
+            -1,
+            1,
+          )
+        })
+      }
+      if (tail)
+        moves.push((t) => {
+          const angle = t * 2.18 + 0.53 * pose.playing * sin(stride)
+          const amp = (1 - fatigue) * (0.38 + 0.45 * pace + 0.16 * welcome)
+          mesh.morphTargetInfluences[0] = amp * sin(angle)
+          mesh.morphTargetInfluences[1] = amp * cos(angle)
+        })
       if (chest)
         moves.push((t, breath, mood) => {
           mesh.morphTargetInfluences[0] = T.MathUtils.clamp(0.42 + 0.33 * breath + 0.2 * mood, 0, 1)
@@ -1827,6 +1922,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         })
       }
       parent.add(mesh)
+      if (wing || tail) moves.push(avoidFrame(mesh, group, boundary))
     }
   }
   batches.clear()
@@ -1863,13 +1959,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     for (const name of channels) {
       pose[name] = T.MathUtils.damp(pose[name], Number(name === active), 5, dt)
     }
-    const time = t + phase
+    const time = t * (form?.beat ?? 1) + phase
     fatigue = pose.sleeping + 0.51 * pose.resting + 0.85 * pose.hiding + 0.23 * pose.bored
     focus = pose.friendly + 0.9 * pose.playing + 0.6 * pose.exploring
     const tension = pose.agitated + 0.52 * pose.patrolling + 0.36 * pose.playing
     const breath = (0.97 - 0.52 * fatigue) * sin(time * 2.42) + 0.47 * pose.agitated * sin(7.5 * time)
     pace = pose.patrolling + 0.5 * pose.exploring + 0.85 * pose.playing + 0.44 * pose.agitated
-    stride += dt * (4.4 + 3.2 * pose.playing + 2.6 * pose.agitated)
+    stride += dt * (form?.beat ?? 1) * (4.4 + 3.2 * pose.playing + 2.6 * pose.agitated)
     chew = pose.feeding * (0.5 + 0.5 * sin(9 * time))
     attentionWeight = T.MathUtils.damp(attentionWeight, weight, 15, dt)
     welcome = T.MathUtils.damp(welcome, reaction === 'accept' ? weight : 0, 9, dt)
@@ -1879,6 +1975,12 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     shake = recoil * 0.37 * sin(14 * responseTime)
     trackObserver(dt)
     const blink = Math.max(0, 1 - Math.abs((time % 4.7) - 0.13) / 0.13)
+    expressionState.value.set(
+      Math.min(1, welcome + 0.79 * pose.friendly + 0.53 * pose.playing),
+      Math.min(1, recoil + pose.agitated),
+      fatigue,
+      metallic || spectral ? 0 : 1,
+    )
     irisState.value.set(
       aimX * attentionWeight * 0.33 + 0.045 * sin(time * 2.7),
       aimY * attentionWeight * 0.15,
@@ -1917,10 +2019,11 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     )
     body.rotation.y *= 1 - 0.76 * attentionWeight
     body.position.z += 0.088 * welcome - 0.155 * recoil
+    boundary.place(body)
     shadow.position.x = body.position.x
     shadow.position.z = body.position.z
     if (guard || paws.length) {
-      shadow.scale.setScalar(size)
+      shadow.scale.setScalar(body.scale.x)
       shadow.rotation.y = body.rotation.y
       shadow.material.uniforms.clearance.value = Math.max(0, body.position.y)
     } else shadow.material.opacity = 0.94 - body.position.y
@@ -1935,8 +2038,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     userData: group.userData,
     resonance,
     update,
+    enclose: boundary.enclose,
     detail: resolution.detail,
     dispose() {
+      boundary.enclose(null)
       resolution.dispose()
       group.removeFromParent()
       group.traverse((o) => {

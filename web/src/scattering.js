@@ -33,6 +33,7 @@ export const scatterPass =
   uniform sampler2D stainedGlass;
   uniform int stepCount;
   uniform float beamPower;
+  uniform highp sampler3D vapourField;
   vec3 illumination(vec3 p){
     vec3 uv=lightUV(p);
     float open=coverage(uv);
@@ -104,13 +105,17 @@ export const scatterPass =
     float stride=(reach-start)/float(stepCount);
     float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
     float t=start+(.04+.92*jitter)*stride;
-    float decay=exp(-opacityPerMetre*stride);
-    float weight=exp(-opacityPerMetre*start)*(1.-decay);
+    float transmission=exp(-opacityPerMetre*start);
     vec3 energy=vec3(0.);
     for(int i=0;i<16;++i){
       if(i>=stepCount) break;
-      energy+=illumination(eyePosition+ray*t)*weight;
-      weight*=decay;
+      vec3 point=eyePosition+ray*t;
+      float grain=textureLod(vapourField,point*vec3(.11,.193,.11),0.).r;
+      float low=exp(-max(0.,point.y)*1.31);
+      float density=(.45+1.15*grain)*(.94+.79*low);
+      float decay=exp(-opacityPerMetre*stride*density);
+      energy+=illumination(point)*(transmission*(1.-decay));
+      transmission*=decay;
       t+=stride;
     }
     // Rayleigh angular response and a forward Henyey-Greenstein lobe for dust.
@@ -129,8 +134,11 @@ export const incidentLight =
   uniform bool shade, scatter;
   uniform sampler2D volumeLight;
 
-  // Nine depth comparisons. A sloped polygon offset on the depth pass
-  // covers the footprint of the filter on grazing surfaces.
+  uniform bool useAO;
+  uniform int stepCount;
+  uniform float screenFocal;
+  // A blocker near the receiver leaves a sharp contact. As their light-space
+  // separation grows, spread the disk over a wider penumbra.
   float occlusion(vec3 p) {
     vec3 uv=lightUV(p);
     float amount=coverage(uv);
@@ -138,14 +146,50 @@ export const incidentLight =
     if(amount==0.) return 0.;
     vec2 texel=1./vec2(textureSize(lampDepth,0));
     float z=uv.z-.35*texel.x;
-    float blocked=0.;
-    for(int x=-1;x<=1;x++){
-      for(int y=-1;y<=1;y++){
-        float depth=textureLod(lampDepth,uv.xy+vec2(float(x),float(y))*texel,0.).r;
-        blocked+=step(depth,z);
-      }
+    float sum=0., hits=0.;
+    const vec2 disk[12]=vec2[12](
+      vec2(.15,.16), vec2(-.31,-.02), vec2(.27,-.32), vec2(-.10,.50),
+      vec2(-.35,-.48), vec2(.63,.11), vec2(-.58,.36), vec2(.21,-.75),
+      vec2(.35,.76), vec2(-.86,-.23), vec2(.84,-.43),vec2(-.51,.85));
+    for(int i=0;i<4;i++){
+      float delta=z-textureLod(lampDepth,uv.xy+disk[i]*texel*3.1,0.).r;
+      sum+=max(0.,delta);
+      hits+=step(.00001,delta);
     }
-    return amount*blocked/9.;
+    float radius=1.12+min(3.6,.062*sum/(max(hits,1.)*texel.x));
+    float blocked=0.;
+    int limit=stepCount<12 ? 6 : 12;
+    for(int i=0;i<12;i++){
+      if (i>=limit) break;
+      vec2 offset=disk[i]*radius*texel;
+      float depth=textureLod(lampDepth,uv.xy+offset,0.).r;
+      blocked+=smoothstep(-.17*texel.x,.17*texel.x,z-depth);
+    }
+    return amount*blocked/float(limit);
+  }
+
+  // Horizon contact term in world units. Reconstruct the sampling radius
+  // from the active lens instead of scaling it with the output resolution.
+  float contact(vec3 p, float distanceToSurface) {
+    vec3 crossN=cross(dFdx(p),dFdy(p));
+    if(dot(crossN,crossN)<1.e-16 || distanceToSurface>24.)return 0.;
+    vec3 N=normalize(crossN);
+    vec2 texel=1./vec2(textureSize(eyeDepth,0));
+    float radius=clamp(.24*screenFocal/max(.05,distanceToSurface),2.,36.);
+    vec2 dir=vec2(.92388,.38268);
+    mat2 spin=mat2(-.73737,.67549,-.67549,-.73737);
+    float value=0.;
+    for(int i=0;i<10;i++){
+      vec2 uv=st+texel*dir*(1.3+radius*(.045+.103*float(i)));
+      dir=spin*dir;
+      float z=textureLod(eyeDepth,uv,0.).r;
+      vec4 point=worldFromClip*vec4(vec3(uv,z)*2.-1.,1.);
+      vec3 delta=point.xyz/point.w-p;
+      float length2=dot(delta,delta);
+      float above=max(.0,dot(N,delta)*inversesqrt(length2+.00001)-.14);
+      value+=above*(1.-smoothstep(.002,.144,length2));
+    }
+    return min(.48,.195*value)*(1.-smoothstep(14.,24.,distanceToSurface));
   }
   // Joint bilateral upsampling keeps the far shaft behind a near wing.
   vec3 upsample(float distanceToSurface) {
@@ -165,16 +209,24 @@ export const incidentLight =
     return sum.rgb/max(sum.a,.0001);
   }
   vec3 illuminate(vec3 color){
-    if(!shade && !scatter) return color;
+    if(!shade && !scatter && !useAO) return color;
     vec3 p=surfacePoint();
+    float d=distance(eyePosition,p);
+    if(useAO){
+      float glow=max(color.r,max(color.g,color.b));
+      color*=1.-contact(p,d)*(1.-smoothstep(.35,1.3,glow));
+    }
     if(shade) {
       // Preserve the fill from candles, emissive glints and the sky.
       float highlight=smoothstep(.55,2.1,max(color.r,max(color.g,color.b)));
       color*=1.-occlusion(p)*mix(.38,.05,highlight);
     }
     if(scatter){
-      float d=distance(eyePosition,p);
-      float transmission=exp(-opacityPerMetre*min(d,fieldWidth*1.35));
+      // Integral of an exponential ground layer over the camera ray.
+      float low=max(.0,min(p.y,eyePosition.y));
+      float dy=abs(max(p.y,0.)-max(eyePosition.y,0.))*1.31;
+      float layer=exp(-low*1.31)*(dy<.001?1.:(1.-exp(-dy))/dy);
+      float transmission=exp(-opacityPerMetre*(.94+.79*layer)*min(d,fieldWidth*1.35));
       vec3 ambient=vec3(.029,.059,.096);
       color=mix(ambient,color,transmission)+upsample(d);
     }

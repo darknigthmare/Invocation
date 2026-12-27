@@ -142,7 +142,7 @@ export function fallingPane(geometry, x) {
     mesh.visible = sample.visible
     age.value = sample.elapsed
     damage.value.fromArray(sample.bands)
-    return sample.visible
+    return sample
   }
   return { mesh, update }
 }

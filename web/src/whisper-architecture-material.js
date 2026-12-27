@@ -1,3 +1,4 @@
+import { mineralSurface, weathering } from './mineral.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -19,7 +20,7 @@ export const stone = 0x474559,
 // belongs to the portrait scene. Only the fixed cabinet is baked here.
 export function carvings(root, uniforms) {
   const mat = new T.ShaderMaterial({
-    uniforms,
+    uniforms: { ...uniforms, finishMap: weathering(uniforms.field.value) },
     vertexShader: `
       varying vec3 p,n;
       varying vec4 pigment;
@@ -31,6 +32,7 @@ export function carvings(root, uniforms) {
       }
     `,
     fragmentShader: `
+      ${mineralSurface}
       varying vec4 pigment;
       varying vec3 p,n;
       uniform sampler2D field,glass;
@@ -51,7 +53,8 @@ export function carvings(root, uniforms) {
         vec3 a=texture2D(field,st*grains).rgb;
         vec3 b=texture2D(field,st*grains*4.181).rgb;
         vec3 V=normalize(cameraPosition-p);
-        vec3 N=normalize(n+(vec3(a.r,a.g,b.r)-.5)*(metal?.076:k==3?.097:.26));
+        vec4 orm=texture2D(finishMap,st*grains);
+        vec3 N=stoneNormal(p,n,st,a.rg-.5+.39*(b.rg-.5),metal?.091:k==3?.097:.31);
         vec3 R=reflect(-V,N);
         float fresnel=pow(1.-clamp(dot(N,V),0.,1.),3.);
         float cloud=a.b+.49*b.b-.28;
@@ -66,7 +69,9 @@ export function carvings(root, uniforms) {
         light+=lamp(fire,vec3(s*2.18,2.38,-1.47),N,R,gloss)*1.95;
         light+=lamp(sky,vec3(s*1.14,1.83,-2.16),N,R,gloss)*3.81;
         light+=lamp(violet,vec3(.0,3.54,.18),N,R,gloss)*2.93;
-        vec3 color=albedo*light;
+        vec3 color=albedo*light*orm.r;
+        color+=finishLobe(N,V,normalize(vec3(-2.6,4.7,2.4)-p),albedo,orm,metal)*vec3(.43,.58,.73);
+        if(metal)color*=.46+.54*orm.b;
         if(metal){
           vec3 windowColor=sky*(.54+.43*cos(R.x*23.))*smoothstep(-.4,.74,R.y);
           vec3 env=windowColor+fire*(.065+1.6*exp(-abs(R.y+.17)*14.))+.062;

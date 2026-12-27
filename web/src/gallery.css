@@ -428,3 +428,58 @@
 .brief-steps:has(.relief[open]) > :is(.shift-list, .primary, p:not(.overwrite)) {
   display: none;
 }
+
+.repair-track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin: 12px 0;
+  font: 600 13px Manrope;
+  color: #c8c0b4;
+}
+.repair-track > div {
+  padding: 7px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  border-top: 2px solid var(--rim);
+  background: linear-gradient(#cda45d0d, transparent);
+}
+.repair-track .next {
+  color: var(--gold);
+  border-color: currentColor;
+}
+.repair-track .ready {
+  color: #90efe4;
+  border-color: currentColor;
+}
+.repair-track svg {
+  width: 15px;
+  height: 15px;
+}
+.ward-plan,
+.myr .patrol-plan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #b6e4ef;
+  background: linear-gradient(90deg, #317daa21, transparent);
+  padding: 10px 12px;
+  margin: 8px 0;
+  border-left: 2px solid #78ccd1;
+  font: 500 14px/1.5 Manrope;
+}
+.ward-plan svg {
+  flex: none;
+}
+@media (max-width: 530px) {
+  .myr .tabs[aria-label='Priorité de Myr'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .repair-track > div {
+    flex-direction: column;
+    gap: 3px;
+  }
+}

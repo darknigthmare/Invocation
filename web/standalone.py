@@ -61,7 +61,9 @@ Conservez le même profil, le même hôte et le même port pour retrouver vos pa
 Python sert les fichiers statiques. La simulation tourne dans le navigateur.
 Le jeu fonctionne sans compte et sans connexion après téléchargement.
 
-La relève des Veilleurs · 0.17.0
+Les eaux du Trèfle. Ouvrez les Marées de verre avec F. Versez l’ichor, tracez trois boucles dans le même sens autour du centre ou choisissez le modèle 3. Une raie à quatre yeux révèle le cinquième feuillet. Avec U → Aménager → Verrière, ajoutez un accès aux Marées. Dans la Volière (Maj + N), observez la lune à la surface du bassin. Les options graphiques permettent de régler séparément les reflets plans, l’occlusion ambiante et le halo lumineux.
+
+La relève des Veilleurs
 
   Première garde → Personnaliser une relève. Avec U, rejoignez Myr.
   Lancez sa ronde et activez Éclat. Avancez d’une heure pour deux

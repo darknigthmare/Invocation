@@ -13,10 +13,10 @@ import {
   tideKey,
 } from './src/tide-rules.js'
 
-test('A ring or a figure eight may start anywhere and turn either way', () => {
-  for (const id of ['ring', 'eight']) {
+test('All three seals may start anywhere and turn either way', () => {
+  for (const id of ['ring', 'eight', 'trefoil']) {
     const path = guide(id).slice(0, -1)
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < path.length; i++) {
       const shift = path.slice(i).concat(path.slice(0, i + 1))
       assert.equal(recognise(shift), id)
       assert.equal(recognise(shift.reverse().map(([x, y]) => [120 + Math.floor(y * 0.52), 1000 - x])), id)
@@ -94,6 +94,7 @@ test('The dial crosses its seam continuously and the keyboard can finish both se
   for (const [code, id] of [
     ['Digit1', 'ring'],
     ['Digit2', 'eight'],
+    ['Digit3', 'trefoil'],
   ]) {
     assert.equal(tideKey(code, a), 'tide-guide:' + id)
     a.path = guide(id)
@@ -122,11 +123,11 @@ test('All dose and turn boundaries match the birth chart. Only originals unlock 
   }
   entities.a = { tide: { motif: 'ring', turns: 4, ichor: 50 } }
   entities.echo = { echo_of: 'a', tide: null }
-  assert.deepEqual(tideFinds(entities), [true, false, false, false])
+  assert.deepEqual(tideFinds(entities), [true, false, false, false, false])
   entities.a.tidePlaced = true
   entities.b = { tide: { motif: 'eight', turns: 1, ichor: 70 } }
   entities.c = { tide: { motif: 'eight', turns: 2, ichor: 30 } }
-  assert.deepEqual(tideFinds(entities), [true, true, true, true])
+  assert.deepEqual(tideFinds(entities), [true, true, true, true, false])
 })
 
 test('The wheel needs full revolutions in either direction and ignores separate half-turns', () => {
@@ -141,4 +142,16 @@ test('The wheel needs full revolutions in either direction and ignores separate 
     assert.equal(dialTurns(4, sign * tau * 5), 4 + 4 * sign)
   }
   assert.equal(dialTurns(4, tau - tau), 4)
+})
+
+test('A hand-held flask has independent controls and cannot overfill', () => {
+  const draft = tideDraft()
+  const flask = { left: 3, poured: 94, lost: 3, dropped: true }
+  assert.equal(tideKey('KeyE', draft, flask), 'tide-pick')
+  assert.equal(tideKey('ArrowUp', draft, flask), null)
+  flask.dropped = false
+  assert.equal(tideKey('ArrowUp', draft, flask), 'tide-pour:3')
+  assert.equal(tideKey('ArrowRight', draft, flask), 'tide-pour:1')
+  assert.equal(tideKey('KeyE', draft, flask), 'tide-return')
+  assert.ok(tideFinds({ a: { tide: { motif: 'trefoil' } } }).at(-1))
 })

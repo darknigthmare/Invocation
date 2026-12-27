@@ -1,6 +1,12 @@
 # Bible de jeu — ABYSSARIUM
 La bible décrit la direction du jeu. Le [bilan de l’édition web](ETAT_DU_JEU.md) distingue les systèmes jouables, les limites des prototypes et les fonctionnalités à commencer.
 
+## Les eaux du Trèfle · 0.18.0
+
+Une fiole de 100 ml, trois boucles tracées d’un geste continu et une nouvelle pièce de la demeure relient les [Marées](systems/TIDE.md) à [l’aile de verre](systems/WING.md). L’ichor renversé manque au mélange suivant. Deux commandes peuvent faire le trajet ensemble dans une [caisse](systems/DELIVERY.md). Avant de remanier les ponts, le joueur doit s’assurer que Myr peut encore regagner le sas.
+
+En Galerie, chaque geste de réparation remet en place une partie de la cellule. Le son distingue les trois étages du cadre. Avant le choc, la [prévision de Myr](systems/AUDIO_VFX.md) donne au joueur le temps d’organiser le renfort. À la nuit tombée, le reflet des vitraux marque le chemin du reliquaire dans la crypte.
+
 ## La relève des Veilleurs · 0.17.0
 
 Sélène confie trois résidents au joueur. Deux ou trois cellules sonnent ensemble. Depuis le vitrail de [Myr](systems/WING.md), il faut décider qui protéger en premier et quand dépenser un cristal pour Éclat. L’intervention contient le danger. Le joueur garde la responsabilité de fermer chaque sceau et de [réparer le verre](systems/GALLERY.md). La prime paie cette première garde et la partie se poursuit avec les mêmes pensionnaires.

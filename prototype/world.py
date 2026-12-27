@@ -12,7 +12,7 @@ import dream as dreams
 import bonds
 import mirror as doubles
 from packs import active_families
-from wing import PRIORITIES, ROOMS, WING, adjacent, new_scout, new_wing, patrol_step, relocate, valid_wing, yield_quantity
+from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_wing, patrol_step, relocate, valid_wing, yield_quantity
 from estate import (
     BREACH, CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
     breach_target, egg_schedule, enchant, ingredient_names, market_offers, seal_target, validate_threshold,
@@ -204,6 +204,9 @@ class World:
     dream: dict = field(default_factory=dreams.empty)
     transmissions: dict = field(default_factory=dict)
     relief: dict | None = None
+    cargo: list = field(default_factory=list)
+    flask: dict | None = None
+    spills: dict = field(default_factory=dict)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -263,15 +266,26 @@ class World:
         rooms = wing["rooms"]
         wing["rooms"] = relocate(rooms, room, slot)
         if slot in rooms.values():
-            message = "Réserve et vivarium intervertis."
+            message = "Deux pièces interverties."
         else:
             row, column = divmod(slot, 3)
             message = f"{ROOMS[room]} en case {'ABC'[column]}{row + 1}."
         self._record("wing_move", f"Aile de verre · {message}", room=room, slot=slot)
 
+    def wing_remove_lab(self):
+        wing = self._in_wing()
+        if "lab" not in wing["rooms"] or "lab" in (wing["at"], wing["scout"]["at"]):
+            raise ValueError("Occupied wing lab")
+        target = wing["rooms"].copy()
+        del target["lab"]
+        if not connected(target):
+            raise ValueError("Disconnected wing")
+        wing["rooms"] = target
+        self._record("wing_remove_lab", "Aile de verre · Verrière démontée.")
+
     def wing_walk(self, room):
         wing = self._in_wing()
-        if type(room) is not str or room not in ROOMS:
+        if type(room) is not str or room not in wing["rooms"]:
             raise ValueError("Unknown wing room")
         rooms = wing["rooms"]
         if not adjacent(rooms[wing["at"]], rooms[room]):
@@ -310,8 +324,12 @@ class World:
         self._record("wing_orders", f"Myr · {PRIORITIES[priority]}. {extra}", priority=priority, support=support)
 
     def patrol_queue(self, start):
-        """One queue for the player's preview and the actual start of the hour."""
-        priority = self.wing["scout"].get("priority", "deadline")
+        return self.patrol_plan(start)[0]
+
+    def patrol_plan(self, start):
+        """The preview and the next tick consume exactly the same dispatch plan."""
+        scout = self.wing["scout"]
+        priority = scout.get("priority", "deadline")
         occupants = {e.habitat: e for e in self.entities.values() if not e.escaped}
 
         def rank(room):
@@ -325,8 +343,47 @@ class World:
             # An imminent opening always beats a more distant warning.
             return deadline > start + 1, bias, deadline, room
 
-        return sorted((room for room, b in self.breaches.items()
-                       if b["isolated"] is None and b["deadline"] > start), key=rank)
+        queue = sorted((room for room, b in self.breaches.items()
+                        if b["isolated"] is None and b["deadline"] > start), key=rank)
+        armed = len(queue) > 1 and scout.get("support") and self.inventory.get("MIN-002", 0) > 0
+        if priority != "forecast" or len(queue) < 2:
+            return queue, "enabled" if armed else None
+
+        # Each hour gives Myr one free rescue. The first saturated prefix
+        # of deadlines must include our next target. Spending a crystal is
+        # necessary only if a prefix would overflow, or to fulfil the first
+        # joint intervention of a relief mission.
+        deadlines = [self.breaches[room]["deadline"] - start for room in queue]
+        cutoff = next((d for n, d in enumerate(deadlines, 1) if n >= d), deadlines[-1])
+        pressure = next((d for n, d in enumerate(deadlines, 1) if n > d), None)
+        reason = None
+        if armed:
+            if self.relief and not scout.get("assists"):
+                reason = "mission"
+            elif pressure is not None:
+                reason = "pressure"
+
+        def choose(limit):
+            def risk(room):
+                e = occupants.get(room)
+                margin = e.energy - e.stress - e.contamination if e else 200
+                if not self.power[room]:
+                    margin -= 30
+                return margin, self.breaches[room]["deadline"], room
+
+            target = min((room for room in queue
+                          if self.breaches[room]["deadline"] - start <= limit), key=risk)
+            queue.remove(target)
+            return target
+
+        first = choose(cutoff)
+        # When only one alert is due now, the second responder can reach
+        # the riskiest cell in the next overloaded group. Never bypass
+        # another alert in its final hour.
+        if reason:
+            limit = 1 if deadlines[1] == 1 else pressure or deadlines[-1]
+            return [first, choose(limit), *queue], reason
+        return [first, *queue], None
 
     def _advance_patrol(self):
         scout = self.wing["scout"]
@@ -335,7 +392,7 @@ class World:
         # Respond to the most urgent warning at the start of this hour. Even
         # the last hour before the pulse counts. Report the rescue at tick end.
         start = self.cycles - 1
-        queue = self.patrol_queue(start)
+        queue, assist = self.patrol_plan(start)
         if not queue:
             patrol_step(self.wing)
             return
@@ -343,7 +400,7 @@ class World:
         self.breaches[habitat]["isolated"] = start
         scout["rescues"] += 1
         self._record("wing_rescue", "Myr a isolé la faille à distance. Composez le sceau.", habitat=habitat)
-        if len(queue) > 1 and scout.get("support") and self.inventory.get("MIN-002", 0) >= 1:
+        if assist:
             # One projection, a distinct target, payment only on intervention.
             second = queue[1]
             self.breaches[second]["isolated"] = start
@@ -662,7 +719,7 @@ class World:
         self._record(event_type, f"Comptoir · {name} × {order['quantity']} · {message}",
                      order=order["id"], ingredient=ingredient, quantity=order["quantity"], total=order["total"])
 
-    def order(self, ingredient, quantity):
+    def _quote_order(self, ingredient, quantity):
         if type(quantity) is not int or not 1 <= quantity <= DELIVERY["maxQuantity"]:
             raise ValueError("Invalid order quantity")
         offer = market_offers().get(ingredient) if isinstance(ingredient, str) else None
@@ -676,6 +733,21 @@ class World:
         if self.credits < total or self.market_stock.get(ingredient, 0) < quantity:
             raise ValueError("Insufficient credits or market stock")
 
+        return offer, total
+
+    def order_group(self, items):
+        """Check all rows before making a single reservation."""
+        if type(items) is not dict or not 2 <= len(items) <= DELIVERY["capacity"]:
+            raise ValueError("Invalid group order")
+        if len(self.orders) + len(items) > DELIVERY["capacity"]:
+            raise ValueError("Delivery slots full")
+        prices = [self._quote_order(key, quantity)[1] for key, quantity in items.items()]
+        if sum(prices) > self.credits:
+            raise ValueError("Insufficient credits or market stock")
+        return [self.order(key, quantity) for key, quantity in items.items()]
+
+    def order(self, ingredient, quantity):
+        offer, total = self._quote_order(ingredient, quantity)
         # Reserve the same stock used by immediate purchases. The price and
         # deadline are fixed now, even if a future catalog changes the offer.
         order = {
@@ -705,7 +777,43 @@ class World:
         self._record_order("cancel_order", order, f"Commande annulée. {order['total']} crédits remboursés.")
         return order["total"]
 
+    def _check_cargo(self, ids):
+        if (type(ids) is not list or not 2 <= len(ids) <= DELIVERY["capacity"]
+                or not all(type(key) is str for key in ids) or len(set(ids)) != len(ids)):
+            raise ValueError("Invalid cargo")
+        orders = [self._find_order(key) for key in ids]
+        if (any(row["arrival"] > self.cycles or row["opened"] for row in orders)
+                or len({row["ingredient"] for row in orders}) != len(ids)):
+            raise ValueError("Invalid cargo")
+        return orders
+
+    def carry_orders(self, ids):
+        self._in_wing()
+        if self.cargo:
+            raise ValueError("Already carrying")
+        self._check_cargo(ids)
+        self.cargo = ids.copy()
+        self._record("carry_orders", f"Comptoir · {len(ids)} lots réunis dans une caisse.")
+
+    def unload_orders(self, unpack):
+        if not self.cargo or type(unpack) is not bool:
+            raise ValueError("Invalid cargo")
+        self._in_wing("store" if unpack else None)
+        orders = self._check_cargo(self.cargo)
+        self.cargo = []
+        if not unpack:
+            self._record("return_orders", "Comptoir · La caisse est revenue sans déballage.")
+            return {}
+        delivered = {}
+        for order in orders:
+            self.open_order(order["id"])
+            self.store_order(order["id"])
+            delivered[order["ingredient"]] = order["quantity"]
+        return delivered
+
     def open_order(self, order_id):
+        if order_id in self.cargo:
+            raise ValueError("Already carrying")
         order = self._find_order(order_id)
         if self.cycles < order["arrival"]:
             raise ValueError("Still in transit")
@@ -1427,6 +1535,12 @@ class World:
         data = asdict(self)
         # Old portable saves use exact canonical JSON. Absence of the ledger
         # conveys unknown origin, including for previously born hybrids.
+        if not data["cargo"]:
+            del data["cargo"]
+        if self.flask is None:
+            del data["flask"]
+        if not self.spills:
+            del data["spills"]
         if self.relief is None:
             del data["relief"]
         if not data["transmissions"]:
@@ -1451,6 +1565,8 @@ class World:
         if isinstance(d.get("wing"), dict) and "scout" not in d["wing"]:
             d["wing"]["scout"] = new_scout()
         world = cls(**d)
+        if world.cargo != []:
+            world._check_cargo(world.cargo)
         world._check_transmissions()
         world._check_relief()
         for units in world.devices.values():

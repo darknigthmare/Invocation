@@ -62,6 +62,7 @@ export function createGallery() {
             e.genome.family,
           )
           model.group.position.set(pod.x, 0.21, 0)
+          model.enclose('gallery')
           model.group.scale.setScalar(Math.min(1, 103 / (e.anatomy.scale_percent || 100)))
           if (e.echo_of) model.resonance.value = 0.29
           room.scene.add(model.group)

@@ -9,21 +9,30 @@ const rooms = {
   gate: ['Sas', 'Landmark', 'le sas'],
   store: ['Réserve', 'Warehouse', 'la réserve'],
   dome: ['Vivarium', 'Sprout', 'le vivarium'],
+  lab: ['Verrière', 'FlaskConical', 'la verrière'],
 }
 const coord = (i) => 'ABC'[i % 3] + (1 + Math.floor(i / 3))
 
 export function wingView() {
   const w = g.state.wing
   const moving = g.form.moving
-  return [w, w.rooms[moving || w.at], targets(w.rooms, moving), veinIndex(w, g.catalog.wing)]
+  return [w, w.rooms[moving || w.at], targets(w.rooms, moving), veinIndex(w, g.catalog.wing), !!g.state.cargo]
 }
 
 function objective(w, bonus) {
   const { hours } = g.catalog.wing
-  const destination = !w.power ? 'gate' : w.seed || w.growth !== null ? 'dome' : 'store'
+  const destination = !w.power
+    ? 'gate'
+    : g.state.cargo
+      ? 'store'
+      : w.seed || w.growth !== null
+        ? 'dome'
+        : 'store'
+  if (w.at === 'lab' && w.power && !g.state.cargo) return ['go:tide', 'Entrer dans les Marées']
   const step = nextStep(w, destination)
   if (step) return ['wing-walk:' + step, 'Rejoindre ' + rooms[step][2]]
   if (!w.power) return ['wing-power', 'Rétablir le courant']
+  if (g.state.cargo) return ['wing-unpack', 'Déballer la caisse · ' + g.state.cargo.length + ' lots']
   if (w.seed) return ['wing-plant', 'Planter l’orchidée']
   if (w.growth === null) return ['wing-seed', 'Prendre une graine']
   if (w.growth < hours) return ['open:clock', 'Attendre la floraison · ' + (hours - w.growth) + ' h']
@@ -44,6 +53,7 @@ function heading(w, vein) {
     <div class="wing-day">${timeButton()}<span class="${w.power ? 'lit' : 'unlit'}">${icon('Zap')}${status}</span></div>
     ${btn('open:blueprint', icon('Gem') + 'Veine ' + coord(vein) + ' · ' + (active ? 'Bonus actif' : '+1 obsidienne') + icon('CircleHelp'), 'vein' + (active ? ' active' : ''))}
     ${btn('open:myr', icon('Eye') + 'Myr · ' + patrolStatus(w) + icon('ChevronRight'), 'wing-scout')}
+    ${g.state.cargo ? btn('go:depot', icon('Package') + 'Caisse · ' + g.state.cargo.length + ' lots', 'wing-scout') : ''}
     ${crop ? '<div class="wing-crop">' + icon('Sprout') + crop + '</div>' : ''}
     ${alertButton()}</div>
     <div class="right">${ib('sanctuary', 'House', 'Revenir au sanctuaire')}${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>`
@@ -52,6 +62,7 @@ function itinerary(w, vein) {
   const [action, label] = objective(w, w.rooms.dome === vein)
   const claim = w.harvests && !g.state.claimed.includes('architect')
   const walk = Object.entries(rooms)
+    .filter(([id]) => Object.hasOwn(w.rooms, id))
     .map(([id, [name, glyph]]) => {
       const current = id === w.at
       const step = nextStep(w, id)
@@ -92,9 +103,11 @@ function building(w, moving, legal, vein) {
       icon(rooms[id][1]) + '<span>' + rooms[id][0] + '</span>',
       id === moving ? 'here' : '',
     )
-  return `<div class="wing-place" role="status">Déplacer ${rooms[moving][2]} · ${coord(w.rooms[moving])}</div>
-    <div class="wing-choices">${choices}</div>
-    <div class="wing-route edit">${room('store')}${room('dome')}${btn('wing-cancel', icon('X') + 'Terminer')}</div>`
+  const add = moving === 'lab' && !Object.hasOwn(w.rooms, 'lab')
+  const remove = moving === 'lab' && !add ? btn('wing-remove-lab', 'Démonter') : ''
+  return `<div class="wing-place" role="status">${add ? 'Installer la verrière' : 'Déplacer ' + rooms[moving][2] + ' · ' + coord(w.rooms[moving])}</div>
+    <div class="wing-choices">${choices}${remove}</div>
+    <div class="wing-route edit">${room('store')}${room('dome')}${room('lab')}${btn('wing-cancel', icon('X') + 'Terminer')}</div>`
 }
 export function wingHud() {
   const [w, , legal, vein] = wingView()
@@ -118,7 +131,8 @@ export function blueprint() {
     <div class="wing-grid">${grid}</div>
     <div><h3>L’orchidée de verre</h3>
     <p>Les ponts relient les pièces voisines. Suivez-les avec les flèches ou touchez un bâtiment. Prenez une graine à la réserve et plantez-la au vivarium. La fleur donne deux obsidiennes après ${g.catalog.wing.hours} h sous tension.</p>
-    <p>Glissez le vivarium sur la veine violette en <strong>${coord(vein)}</strong> avant la récolte pour obtenir une troisième obsidienne. La veine se déplace ensuite. Le sas alimente les trois pièces. Les ponts restent praticables dans le noir.</p>
+    <p>Glissez le vivarium sur la veine violette en <strong>${coord(vein)}</strong> avant la récolte pour obtenir une troisième obsidienne. La veine se déplace ensuite. Le sas alimente toutes les pièces. Les ponts restent praticables dans le noir.</p>
+    <p><strong>Verrière</strong> installe un accès aux Marées. Avant son retrait, faites sortir Myr et gardez un chemin entre chaque pièce et le sas.</p>
     <p>Avec <strong>Aménager</strong>, choisissez une pièce puis un socle turquoise. Les colonnes vont de A à C, les rangées de 1 à 3 en partant du fond. Échanger deux pièces conserve leur contenu.</p>
     ${btn('wing-build', 'Aménager le vivarium', 'primary')}${btn('close', 'Reprendre', 'tool')}</div></div>`
 }
@@ -130,7 +144,12 @@ export function wingKey(code) {
   if (moving) {
     if (/^Digit[1-9]$/.test(code)) return 'wing-slot:' + (Number(code.slice(-1)) - 1)
     if (['ArrowLeft', 'ArrowRight'].includes(code))
-      return 'wing-edit:' + (moving === 'store' ? 'dome' : 'store')
+      return (
+        'wing-edit:' +
+        ['store', 'dome', 'lab'][
+          (['store', 'dome', 'lab'].indexOf(moving) + (code === 'ArrowRight' ? 1 : 2)) % 3
+        ]
+      )
   } else {
     const delta = { ArrowUp: -3, ArrowRight: 1, ArrowDown: 3, ArrowLeft: -1 }[code]
     if (delta) return 'wing-slot:' + (w.rooms[w.at] + delta)
@@ -145,6 +164,12 @@ export async function wingAction(key, id, { act, handle, notify, updateHUD }) {
     updateHUD()
   }
   if (key === 'wing-edit') return edit(id)
+  if (key === 'wing-remove-lab') {
+    await act('wing_remove_lab', {}, 'Verrière démontée')
+    edit(null)
+    sound('bridge')
+    return
+  }
   if (key === 'wing-cancel') return edit(null)
   if (key === 'wing-use') return moving ? edit(null) : handle(objective(w, vein === w.rooms.dome)[0])
   if (key === 'wing-slot') {
@@ -177,6 +202,13 @@ export async function wingAction(key, id, { act, handle, notify, updateHUD }) {
       w.power ? 'Croissance suspendue · Les ponts restent ouverts' : 'Courant rétabli',
     )
     sound('latch')
+  } else if (key === 'wing-unpack') {
+    await act('unload_orders', { unpack: true }, (items) =>
+      Object.entries(items)
+        .map(([id, n]) => g.byId[id].name + ' × ' + n)
+        .join(' · '),
+    )
+    sound('success')
   } else if (key === 'wing-seed') {
     await act('wing_seed', {}, 'Graine d’orchidée de verre')
     sound('gem')
@@ -208,15 +240,18 @@ export function sentry() {
     ['deadline', 'Échéance'],
     ['frail', 'Fragilité'],
     ['outage', 'Panne'],
+    ['forecast', 'Prévision'],
   ]
   const help = {
     deadline: 'D’abord la faille qui va s’ouvrir le plus tôt.',
     frail:
       'D’abord le résident qui a le moins d’énergie après déduction de son stress et de sa contamination.',
     outage: 'D’abord les cellules dont le courant est coupé.',
+    forecast:
+      'Myr protège la cellule la plus fragile sans retarder une urgence. Une panne réduit sa marge de 30 points. Éclat intervient si Myr manque de temps ou pour la première intervention en duo de la relève.',
   }
   const duty = queue.length ? 'Isoler une faille · ' + cell(queue[0]) : 'Rejoindre ' + rooms[goal][2]
-  const support = s.support && crystals > 0
+  const support = !!g.state.patrolAssist
   const assignment = (i) =>
     !power || !s.enabled ? 'En attente' : !i ? 'Myr' : i === 1 && support ? 'Éclat' : 'À couvrir'
   const act = s.enabled
@@ -240,6 +275,7 @@ export function sentry() {
     <button class="preference" data-act="support" aria-pressed="${!!s.support}">${icon('Sparkles')} Éclat en renfort<i aria-hidden="true"></i></button>
     <p>Cette projection de Myr dépense un cristal abyssal pour isoler une seconde faille dans la même heure. Stock · ${crystals}. Interventions · ${s.assists || 0}.</p>
     ${s.support && !crystals ? '<p>Renfort suspendu faute de cristal. Myr peut continuer seule.</p>' : ''}
+    ${priority === 'forecast' && s.enabled && power && s.support && crystals > 0 && queue.length > 1 ? '<p class="patrol-plan">' + (g.state.patrolAssist === 'mission' ? 'Renfort prévu pour la mission · 1 cristal.' : support ? 'Ronde trop courte · Éclat interviendra pour 1 cristal.' : 'Myr peut couvrir les alertes à temps. Cristal conservé.') + '</p>' : ''}
     ${queue.length ? '<h3>Ordre prévu à la prochaine heure</h3>' + queue.map((room, i) => `<div class="row"><span>${i + 1} · ${cell(room)} · ${g.state.breaches[room].remaining} h</span><b>${assignment(i)}</b></div>`).join('') : ''}
     ${btn('tick:1', icon('Hourglass') + 'Avancer d’une heure', 'tool')}
     <p>Myr franchit un pont par heure. Sa ronde relie la réserve, le vivarium et le sas. Si une faille menace de s’ouvrir, elle consacre cette heure à l’isoler à distance, même pendant vos expéditions.</p>

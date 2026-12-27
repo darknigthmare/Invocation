@@ -47,7 +47,17 @@ export function validTide(a, state) {
     JSON.stringify(a.path) === JSON.stringify(src.path)
   )
 }
+const probes = Array.from({ length: 24 }, (_, i) => [
+  Math.round(500 + 300 * Math.cos((i * Math.PI) / 12)),
+  Math.round(500 + 300 * Math.sin((i * Math.PI) / 12)),
+])
 export function guide(motif) {
+  if (motif === 'trefoil')
+    return Array.from({ length: 97 }, (_, i) => {
+      const t = (i * Math.PI) / 96
+      const r = 400 * Math.cos(3 * t)
+      return [Math.round(500 + r * Math.cos(t)), Math.round(500 + r * Math.sin(t))]
+    })
   return Array.from({ length: 65 }, (_, i) => [
     Math.round(500 + 400 * Math.cos((i * Math.PI) / 32)),
     Math.round(500 + 350 * Math.sin((i * Math.PI) / (motif === 'eight' ? 16 : 32))),
@@ -109,6 +119,22 @@ export function recognise(path) {
         return 'eight'
     }
   }
+  if (length >= 4500 && length <= 7200 && Math.abs(area) >= 350000 && Math.abs(area) <= 900000) {
+    const hits = probes.map(([x, y]) => Math.sign(area) * winding(pts, x, y))
+    const starts = hits.flatMap((hit, i) => (hit && !hits.at(i - 1) ? [i] : []))
+    const count = hits.filter(Boolean).length
+    if (
+      hits.every((v) => v === 0 || v === 1) &&
+      count >= 5 &&
+      count <= 13 &&
+      starts.length === 3 &&
+      starts.every((start, i) => {
+        const gap = (start - starts.at(i - 1) + 24) % 24
+        return gap >= 5 && gap <= 11
+      })
+    )
+      return 'trefoil'
+  }
   return null
 }
 export function formula({ ichor, turns }) {
@@ -119,7 +145,7 @@ export function formula({ ichor, turns }) {
     spines: pollution >= 20,
   }
 }
-export const motifName = (key) => (key === 'ring' ? 'Anneau' : 'Huit')
+export const motifName = (key) => ({ ring: 'Anneau', eight: 'Huit', trefoil: 'Trèfle' })[key]
 export const desc = (a) =>
   motifName(a.motif) +
   ' · ' +
@@ -139,6 +165,7 @@ export function tideFinds(entities) {
     all.some((e) => e.tide.motif === 'eight'),
     all.some((e) => e.tide.turns === 4 && e.tidePlaced),
     new Set(all.map((e) => formula(e.tide).coat)).size === 3,
+    all.some((e) => e.tide.motif === 'trefoil'),
   ]
 }
 export function shortage(state, a) {
@@ -162,7 +189,14 @@ export function dialTurns(initial, rotation) {
   const count = Math.floor(Math.abs(rotation) / (Math.PI * 2) + 1 / 40)
   return Math.max(0, Math.min(8, initial + Math.sign(rotation) * count))
 }
-export function tideKey(code, a) {
+export function tideKey(code, a, flask) {
+  if (flask && a.stage === 'blend') {
+    if (code === 'KeyE') return flask.dropped ? 'tide-pick' : 'tide-return'
+    if (flask.dropped || !flask.left) return null
+    if (code === 'ArrowUp') return 'tide-pour:' + Math.min(10, flask.left)
+    if (code === 'ArrowRight') return 'tide-pour:1'
+    return null
+  }
   if (a.stage === 'blend') {
     return {
       ArrowLeft: 'tide-dose:-5',
@@ -174,7 +208,12 @@ export function tideKey(code, a) {
   }
   if (a.stage === 'trace') {
     if (code === 'KeyE') return recognise(a.path) ? 'tide-cast' : null
-    return { Digit1: 'tide-guide:ring', Digit2: 'tide-guide:eight', Backspace: 'tide-clear' }[code]
+    return {
+      Digit1: 'tide-guide:ring',
+      Digit2: 'tide-guide:eight',
+      Digit3: 'tide-guide:trefoil',
+      Backspace: 'tide-clear',
+    }[code]
   }
   return { ArrowLeft: 'tide-pan:-1', ArrowRight: 'tide-pan:1', KeyE: 'tide-zoom' }[code]
 }

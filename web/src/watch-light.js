@@ -1,3 +1,5 @@
+import { mineralSurface, weathering } from './mineral.js'
+import { mirrorSurface } from './planar.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -15,7 +17,7 @@ const reflectedLight = `
 // threshold receives light from its own seal, including its reflection.
 export function foundry(root, uniforms) {
   const material = new T.ShaderMaterial({
-    uniforms,
+    uniforms: { ...uniforms, finishMap: weathering(uniforms.stone.value) },
     vertexShader: `
       attribute vec4 finish;
       varying vec4 pigment;
@@ -26,12 +28,14 @@ export function foundry(root, uniforms) {
       }
     `,
     fragmentShader: `
+      ${mineralSurface}
       varying vec4 pigment;
       varying vec3 p,n;
       uniform sampler2D stone;
       uniform vec3 light[3];
       uniform float time;
       uniform vec3 occupied;
+      ${mirrorSurface}
       ${reflectedLight}
       const vec3 fire=vec3(1.,.317,.059), sky=vec3(.135,.475,.88);
       vec3 lamp(vec3 tint,vec3 delta,vec3 N,vec3 R,float polish){
@@ -52,7 +56,8 @@ export function foundry(root, uniforms) {
         vec3 b=texture2D(stone,st*1.93).rgb;
         float cloud=a.b+.55*b.b-.31;
         bool metal=kind==1;
-        vec3 N=normalize(n+(vec3(a.r,a.g,b.r)-.5)*(metal?.076:kind==2?.15:.31));
+        vec4 orm=texture2D(finishMap,st*.35);
+        vec3 N=stoneNormal(p,n,st,a.rg-.5+.39*(b.rg-.5),metal?.091:kind==2?.16:.36);
         vec3 R=reflect(-V,N);
         float fresnel=pow(1.-clamp(dot(N,V),0.,1.),3.);
         vec3 base=pigment.rgb*(.25+.75*cloud);
@@ -64,7 +69,9 @@ export function foundry(root, uniforms) {
         lit+=lamp(sky,vec3(0.,6.38,-2.62)-q,N,R,polish)*17.;
         lit+=lamp(seal,vec3(.0,3.54,.18)-q,N,R,polish)*2.93;
         lit+=lamp(seal,vec3(side*1.53,.39,.45)-q,N,R,polish)*1.17;
-        vec3 color=base*lit;
+        vec3 color=base*lit*orm.r;
+        color+=finishLobe(N,V,normalize(vec3(-2.6,4.7,2.4)-p),base,orm,metal)*vec3(.43,.58,.73);
+        if(metal)color*=.46+.54*orm.b;
         if(metal){
           vec3 arch=sky*(.68+.46*cos(R.x*23.))*smoothstep(-.1,.36,R.y);
           vec3 env=arch+fire*(.058+1.6*exp(-abs(R.y+.17)*14.))+.062;
@@ -85,6 +92,7 @@ export function foundry(root, uniforms) {
           float rim=length(wall-vec2(id*4.5,1.91));
           float wet=.26+.74*smoothstep(.28,.88,cloud);
           color+=wet*(fire*(flame*1.63+fringe*.105)+spill(wall.x)*(.039+.29*exp(-abs(rim-1.42)*6.)));
+          if(n.y>.9) color=specularPlane(color,p,N.xz*.047,2.2-wet*1.6,wet*(.21+.53*fresnel));
           float pedestal=length(vec2(abs(q.x)-2.25,q.z-.54));
           float aisle=abs(q.x)-1.96;
           color*=.16+.84*smoothstep(.22,.72,pedestal);

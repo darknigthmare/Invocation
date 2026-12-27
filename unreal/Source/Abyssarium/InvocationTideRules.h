@@ -15,7 +15,7 @@ struct Point
     std::int32_t Y;
 };
 
-enum class Seal { Invalid, Ring, Eight };
+enum class Seal { Invalid, Ring, Eight, Trefoil };
 
 // Accept both FIntPoint and a plain integer pair on the same 0..1000 grid.
 template <class Sample>
@@ -88,10 +88,41 @@ Seal Recognise(const Sample* Path, std::size_t Count)
                 return Seal::Eight;
             // Transpose the path itself, so points exactly on a probe use the
             // same half-open edge convention in both orientations.
-            if (Axis == 0)
-                for (std::size_t I = 0; I < Count; ++I)
-                    Points[I] = {Points[I].Y, Points[I].X};
+            // Restore the original axes before testing the three-lobed seal.
+            for (std::size_t I = 0; I < Count; ++I)
+                Points[I] = {Points[I].Y, Points[I].X};
         }
+    }
+    if (Length >= 4500 && Length <= 7200 && Abs(Area) >= 350000 && Abs(Area) <= 900000)
+    {
+        // The same 15-degree samples as tide_trace.py, quantised once.
+        constexpr Point Probes[] = {
+            {800, 500}, {790, 578}, {760, 650}, {712, 712}, {650, 760}, {578, 790},
+            {500, 800}, {422, 790}, {350, 760}, {288, 712}, {240, 650}, {210, 578},
+            {200, 500}, {210, 422}, {240, 350}, {288, 288}, {350, 240}, {422, 210},
+            {500, 200}, {578, 210}, {650, 240}, {712, 288}, {760, 350}, {790, 422}
+        };
+        std::array<int, 24> Hits{};
+        int Total = 0;
+        for (std::size_t I = 0; I < Hits.size(); ++I)
+        {
+            const int Hit = Winding(Probes[I].X, Probes[I].Y) * (Area > 0 ? 1 : -1);
+            if (Hit != 0 && Hit != 1) return Seal::Invalid;
+            Hits[I] = Hit;
+            Total += Hit;
+        }
+        int First = -1, Last = -1, Starts = 0;
+        for (std::size_t I = 0; I < Hits.size(); ++I)
+        {
+            if (!Hits[I] || Hits[(I + 23) % 24]) continue;
+            const int Index = static_cast<int>(I);
+            if (First < 0) First = Index;
+            else if (Index - Last < 5 || Index - Last > 11) return Seal::Invalid;
+            Last = Index;
+            ++Starts;
+        }
+        const int Gap = First + 24 - Last;
+        if (Starts == 3 && Total >= 5 && Total <= 13 && Gap >= 5 && Gap <= 11) return Seal::Trefoil;
     }
     return Seal::Invalid;
 }
@@ -122,7 +153,7 @@ inline Preview Evaluate(Seal Motif, int IchorMl, int Turns, const Stock& Before)
 {
     Preview Result;
     Result.After = Before;
-    if (Motif != Seal::Ring && Motif != Seal::Eight) Result.Error = "Invalid tide trace";
+    if (Motif != Seal::Ring && Motif != Seal::Eight && Motif != Seal::Trefoil) Result.Error = "Invalid tide trace";
     else if (IchorMl < 20 || IchorMl > 80) Result.Error = "Invalid tide dose";
     else if (Turns < 0 || Turns > 8) Result.Error = "Invalid tide turns";
     else if (Before.OpenIchorMl < 0 || Before.OpenIchorMl >= 100 ||
@@ -132,13 +163,13 @@ inline Preview Evaluate(Seal Motif, int IchorMl, int Turns, const Stock& Before)
     if (Result.Error) return Result;
 
     const bool Ring = Motif == Seal::Ring;
-    Result.Motif = Ring ? "ring" : "eight";
+    Result.Motif = Ring ? "ring" : Motif == Seal::Trefoil ? "trefoil" : "eight";
     Result.Palette = IchorMl < 45 ? "verdigris" : IchorMl > 55 ? "ember" : "violet";
     Result.Pollution = 10 * (Turns < 4 ? 4 - Turns : Turns - 4);
     Result.StabilityPercent = 100 - Result.Pollution;
     Result.Tail = Result.Pollution >= 20 ? "spined" : "long";
     Result.Eyes = Ring ? 2 : 4;
-    Result.ScalePercent = Ring ? 100 : 125;
+    Result.ScalePercent = Ring ? 100 : Motif == Seal::Trefoil ? 150 : 125;
 
     const int Ichor = Before.OpenIchorMl - IchorMl;
     const int Ectoplasm = Before.OpenEctoplasmMl - (100 - IchorMl);

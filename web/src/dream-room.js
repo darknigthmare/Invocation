@@ -1,3 +1,4 @@
+import { mirrorSurface, underwater, registerPlane } from './planar.js'
 import * as T from 'three'
 import { stonework, pi, tau, sides, gold, brass, iron, slate, ink } from './crucible-art-stone.js'
 import { noiseMap } from './rift-sky.js'
@@ -223,6 +224,8 @@ void main(){
   finish
 
 const surface =
+  mirrorSurface +
+  underwater +
   lightField +
   `
 varying vec3 p,n,local;
@@ -246,6 +249,12 @@ vec3 pool(){
  col*=.24+.76*smoothstep(.33,.9,foot);
  col+=vec3(.037,.135,.17)*smoothstep(.65,.94,noise(st*2.3+rip*.08))*wave;
  col=mix(vec3(.006,.026,.072),col,smoothstep(-7.3,-1.62,p.z));
+ vec3 tide=ripples(p.xz+vec2(.28*rip.y,.13*rip.x),time);
+ vec3 N=normalize(vec3(tide.x*.043,1.,tide.y*.082));
+ float facing=max(.0,dot(N,normalize(cameraPosition-p)));
+ float F=.05+.85*pow(1.-facing,4.);
+ col+=vec3(.026,.26,.33)*tide.z*.18;
+ col=specularPlane(col,p,tide.xy*vec2(.004,.014)+rip*.003,.8,.29+F);
  return col*(1.-.88*smoothstep(2.7,6.5,p.z));
 }
 void main(){
@@ -343,7 +352,12 @@ export function dreamRoom() {
   const root = new T.Group()
   let seed = 47717
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-  const uniforms = { time: { value: 0 }, clouds: { value: noiseMap(rand) }, height: { value: 720 } }
+  const uniforms = {
+    ...registerPlane(root, -0.015),
+    time: { value: 0 },
+    clouds: { value: noiseMap(rand) },
+    height: { value: 720 },
+  }
   // Project the sky onto the plane of the hoop from the principal camera.
   const wall = new T.Mesh(
     new T.PlaneGeometry(128, 128),

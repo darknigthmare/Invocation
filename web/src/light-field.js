@@ -1,3 +1,4 @@
+import { vapour } from './air-density.js'
 import * as T from 'three'
 
 // One local sun per room. Directions point towards the source. Keep light
@@ -76,6 +77,7 @@ export function createLightField() {
   }
   let shadow, volume
   const uniforms = {
+    vapourField: { value: null },
     eyeDepth: { value: null },
     lampDepth: { value: null },
     volumeLight: { value: null },
@@ -94,6 +96,8 @@ export function createLightField() {
     scatter: { value: false },
   }
   function release() {
+    uniforms.vapourField.value?.dispose()
+    uniforms.vapourField.value = null
     shadow?.dispose()
     volume?.dispose()
     cachedGlass = null
@@ -166,10 +170,13 @@ export function createLightField() {
     u.stainedGlass.value = sun.glass ?? null
     u.useRose.value = !!sun.glass
     if (!options.atmosphere) {
+      u.vapourField.value?.dispose()
+      u.vapourField.value = null
       volume?.dispose()
       u.volumeLight.value = volume = null
       return
     }
+    u.vapourField.value ??= vapour()
     volume ??= new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, depthBuffer: false })
     volume.setSize(Math.ceil(full.width / divisor), Math.ceil(full.height / divisor))
     u.volumeLight.value = volume.texture

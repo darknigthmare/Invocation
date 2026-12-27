@@ -479,7 +479,62 @@ function apothecary(b) {
   }
 }
 
-const factories = { gate: sallyPort, store: apothecary, dome: conservatory }
+// Ruby and turquoise alembics connected to the three-petalled tide lens.
+function laboratory({ pillar, ring, gem, rib, finish }) {
+  pillar(0, 0.1, 0, 1.31, 0.2, slate, stone, 1.25, 24)
+  for (const r of [1.23, 1, 0.62]) ring(0, 0.23, 0, r, 0.032, gold, 0)
+  pillar(0, 0.29, 0, 0.6, 0.11, blue, lacquer, 0.55, 24)
+  pillar(0, 0.36, 0, 0.51, 0.04, 0x4df2dd, lamp, 0.51, 32)
+  for (const side of sides) {
+    const x = 0.87 * side
+    const dye = side < 0 ? 0xf7422c : 0x43f9e3
+    pillar(x, 0.39, 0, 0.28, 0.33, bronze, 0, 0.21)
+    pillar(x, 0.86, 0, 0.24, 0.63, dye, elixir, 0.19, 20)
+    for (const y of [0.57, 1.18]) ring(x, y, 0, 0.23, 0.041, gold, 0)
+    pillar(x, 1.28, 0, 0.23, 0.19, bronze, 0, 0.078)
+    rib(
+      [
+        [x, 1.35, 0],
+        [x, 1.86, 0],
+        [side * 0.61, 1.88, 0.11],
+        [side * 0.33, 0.79, 0.22],
+      ],
+      0.045,
+      gold,
+      0,
+    )
+    gem(side * 0.33, 0.62, 0.22, 0.069, 0.118, dye, lamp)
+  }
+  pillar(0, 1.22, -0.63, 0.127, 2.14, bronze, 0, 0.063)
+  for (const r of [0.69, 0.77]) ring(0, 1.68, -0.52, r, 0.032, gold, 0, 0.19, 48)
+  for (let i = 0; i < 24; i++) {
+    const a = (tau * i) / 24
+    gem(
+      0.731 * Math.sin(a),
+      1.68 + 0.72 * Math.cos(a),
+      -0.52 + 0.14 * Math.cos(a),
+      0.039,
+      0.061,
+      i % 3 ? ivory : 0x6eedff,
+      lamp,
+    )
+  }
+  gem(0, 2.62, -0.52, 0.092, 0.17, gold, 0)
+  finish()
+  for (let i = 0; i < 3; i++) {
+    const a = (tau * i) / 3
+    ring(0.32 * Math.sin(a), 0.32 * Math.cos(a), 0, 0.278, 0.043, i === 0 ? amber : 0x34dbc1, lamp, 0)
+  }
+  gem(0, 0, 0.045, 0.112, 0.129, ivory, lamp)
+  const dial = finish()
+  dial.position.set(0, 1.68, -0.48)
+  dial.rotation.x = 0.19
+  return (time, wing) => {
+    dial.rotation.z = wing.power ? time * 0.39 : 0
+  }
+}
+
+const factories = { lab: laboratory, gate: sallyPort, store: apothecary, dome: conservatory }
 
 export function createWingModel(id) {
   const b = bench(id)

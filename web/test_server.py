@@ -343,6 +343,44 @@ class SimulationTests(unittest.TestCase):
         self.act("load")
         self.assertEqual(self.state, previous)
 
+    def test_workshop_portable_flask_spill_and_trefoil(self):
+        self.act("handle_flask", move="take", liquid="LIQ-002")
+        self.act("handle_flask", move="pour", ml=35)
+        self.act("handle_flask", move="drop", lost=0)
+        self.resume_portable()
+        self.assertEqual(self.state["flask"], dict(liquid="LIQ-002", left=62, poured=35, lost=3, dropped=True))
+        self.act("handle_flask", move="pick")
+        self.act("handle_flask", move="pour", ml=5)
+        self.assertEqual(self.act("handle_flask", move="return")["poured"], 40)
+        child = self.act("tide_cast", ichor=60, turns=4, path=sample("trefoil"), seed="42", motif="ring")
+        self.resume_portable()
+        self.assertEqual(self.state["entities"][child]["tide"]["motif"], "trefoil")
+        self.assertEqual(self.state["vials"], {"LIQ-001": 40, "LIQ-002": 57})
+        self.assertEqual(self.state["spills"], {"LIQ-002": 3})
+
+    def test_workshop_cargo_reaches_the_store_via_the_lab(self):
+        ids = self.act("order_group", items={"MIN-001": 2, "LIQ-001": 1})
+        self.act("tick", count=10)
+        before = self.state["inventory"]
+        self.act("carry_orders", ids=ids)
+        self.act("wing_move", room="lab", slot=1)
+        self.act("wing_move", room="lab", slot=4)
+        self.act("wing_walk", room="lab")
+        self.resume_portable()
+        for key, args in (("wing_remove_lab", {}), ("unload_orders", {"unpack": True}),
+                          ("unload_orders", {"unpack": 1}), ("open_order", {"id": ids[0]})):
+            with self.assertRaises(server.ActionError):
+                self.act(key, **args)
+        self.act("wing_walk", room="store")
+        self.resume_portable()
+        self.assertEqual(self.state["inventory"], before)
+        self.assertEqual(self.act("unload_orders", unpack=True), {"MIN-001": 2, "LIQ-001": 1})
+        self.resume_portable()
+        self.assertNotIn("cargo", self.state)
+        self.assertEqual(self.state["deliveries"], 2)
+        for key, quantity in (("MIN-001", 2), ("LIQ-001", 1)):
+            self.assertEqual(self.state["inventory"][key], before[key] + quantity)
+
     def test_all_relief_rules_through_joint_response_seals_reward_and_portable_transfer(self):
         from itertools import product
 

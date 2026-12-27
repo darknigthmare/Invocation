@@ -1,3 +1,4 @@
+import { createPlanar } from './planar.js'
 import * as T from 'three'
 import { createLightField, lightBudget } from './light-field.js'
 import { scatterPass, incidentLight } from './scattering.js'
@@ -43,11 +44,14 @@ export function createOptics(renderer) {
       gl_FragColor=vec4(a,1.);
     }`,
   )
+  const mirror = createPlanar()
   const field = createLightField()
   const air = filter(field.uniforms, scatterPass)
   const display = filter(
     {
       ...field.uniforms,
+      useAO: { value: false },
+      screenFocal: { value: 0 },
       colorImage: { value: null },
       nearGlow: { value: null },
       midGlow: { value: null },
@@ -80,6 +84,7 @@ export function createOptics(renderer) {
   )
   let targets = []
   function release() {
+    mirror.release()
     field.release()
     for (const target of targets) target.dispose()
     targets = []
@@ -110,6 +115,7 @@ export function createOptics(renderer) {
       target.setSize(Math.max(1, size.x >> i), Math.max(1, size.y >> i))
     const [full, , near, medium, far] = targets
     try {
+      mirror.render(renderer, scene, view, size, quality, options.reflections !== false)
       renderer.setRenderTarget(full)
       renderer.render(scene, view)
       const volume = field.prepare(renderer, scene, view, full, sun, options, lightBudget(quality))
@@ -119,7 +125,7 @@ export function createOptics(renderer) {
         renderer.render(draw, camera)
       }
       draw.material = blur
-      for (let i = 1; i < targets.length; i++) {
+      for (let i = 1; options.bloom !== false && i < targets.length; i++) {
         const prev = targets[i - 1]
         blur.uniforms.source.value = prev.texture
         blur.uniforms.stepSize.value.set(1 / prev.width, 1 / prev.height)
@@ -128,14 +134,22 @@ export function createOptics(renderer) {
         renderer.render(draw, camera)
       }
     } finally {
+      mirror.clear()
       renderer.setRenderTarget(null)
     }
     const u = display.uniforms
+    u.useAO.value = !!options.ao
+    if (u.useAO.value) {
+      u.eyeDepth.value = full.depthTexture
+      u.worldFromClip.value.multiplyMatrices(view.matrixWorld, view.projectionMatrixInverse)
+      u.eyePosition.value.setFromMatrixPosition(view.matrixWorld)
+      u.screenFocal.value = full.height * 0.5 * view.projectionMatrix.elements[5]
+    }
     u.colorImage.value = full.texture
-    u.nearGlow.value = near.texture
-    u.midGlow.value = medium.texture
-    u.farGlow.value = far.texture
-    u.strength.value = strength
+    u.nearGlow.value = options.bloom === false ? null : near.texture
+    u.midGlow.value = options.bloom === false ? null : medium.texture
+    u.farGlow.value = options.bloom === false ? null : far.texture
+    u.strength.value = options.bloom === false ? 0 : strength
     u.stepSize.value.set(1 / full.width, 1 / full.height)
     draw.material = display
     renderer.render(draw, camera)

@@ -59,3 +59,56 @@ test('The highlighted mineral follows the cycle defined by the game', () => {
     [8, 1, 6, 8, 1],
   )
 })
+
+test('All four-room placements keep every shortest route and reject cuts', () => {
+  const valid = (rooms) => {
+    const slots = Object.values(rooms)
+    if (new Set(slots).size !== 4) return false
+    const seen = new Set([7])
+    for (const i of seen) for (const j of exits[i]) if (slots.includes(j)) seen.add(j)
+    return seen.size === 4
+  }
+  let plans = 0
+  for (let store = 0; store < 9; store++)
+    for (let dome = 0; dome < 9; dome++)
+      for (let lab = 0; lab < 9; lab++) {
+        const rooms = { gate: 7, store, dome, lab }
+        if (connected([7, store, dome]))
+          assert.equal(targets({ gate: 7, store, dome }, 'lab').includes(lab), valid(rooms))
+        if (!valid(rooms)) continue
+        plans++
+        for (const at of Object.keys(rooms)) {
+          for (const end of Object.keys(rooms)) {
+            let from = at
+            for (let limit = 3; from !== end; limit--) {
+              assert.ok(limit > 0)
+              const to = nextStep({ rooms, at: from }, end)
+              assert.ok(exits[rooms[from]].includes(rooms[to]))
+              from = to
+            }
+          }
+          if (at === 'gate') continue
+          const legal = targets(rooms, at)
+          for (let i = 0; i < 9; i++) {
+            const other = roomAt(rooms, i)
+            const after = { ...rooms, [at]: i }
+            if (other) after[other] = rooms[at]
+            assert.equal(legal.includes(i), other !== 'gate' && other !== at && valid(after))
+          }
+        }
+      }
+  assert.equal(plans, 108)
+})
+
+test('Laboratory model has a separate powered rotor and releases its meshes', async () => {
+  const { createWingModel } = await import('./src/wing-models.js')
+  const model = createWingModel('lab')
+  assert.equal(model.group.children.length, 2)
+  const rotor = model.group.children[1]
+  model.update(1, true, { power: true })
+  assert.notEqual(rotor.rotation.z, 0)
+  model.update(2, false, { power: true })
+  assert.equal(rotor.rotation.z, 0)
+  model.dispose()
+  assert.equal(model.group.children.length, 0)
+})

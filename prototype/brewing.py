@@ -7,6 +7,61 @@ import tide
 import dream
 
 
+def handle_flask(world, move, liquid=None, ml=None):
+    """Keep one physical 100 ml bottle separate from the shared ritual stock."""
+    flask = world.flask
+    if move == "take":
+        if flask is not None or liquid not in tide.TIDE["liquids"] or not world.inventory.get(liquid, 0):
+            raise ValueError("Unavailable flask")
+        world.inventory[liquid] -= 1
+        world.flask = {"liquid": liquid, "poured": 0, "left": 100, "lost": 0, "dropped": False}
+        return
+    if not flask:
+        raise ValueError("Unavailable flask")
+    if move == "pick" and flask["dropped"]:
+        flask["dropped"] = False
+        return
+    if flask["dropped"]:
+        raise ValueError("Pick up flask")
+    if move == "pour" and type(ml) is int and 0 < ml <= flask["left"]:
+        flask["left"] -= ml
+        flask["poured"] += ml
+        return
+    if move == "drop" and flask["left"]:
+        lost = min(3, flask["left"])
+        flask["left"] -= lost
+        flask["lost"] += lost
+        flask["dropped"] = True
+        world._record("spill", f"Verrière · Fiole renversée. {lost} ml perdus.", liquid=flask["liquid"], ml=lost)
+        return
+    if move == "return":
+        liquid = flask["liquid"]
+        # Recombine both clean volumes. Only a spill is irreversible. The
+        # ritual debits the measured dose later, on a successful birth.
+        amount = world.vials[liquid] + flask["left"] + flask["poured"]
+        sealed, world.vials[liquid] = divmod(amount, 100)
+        world.inventory[liquid] = world.inventory.get(liquid, 0) + sealed
+        if flask["lost"]:
+            world.spills[liquid] = world.spills.get(liquid, 0) + flask["lost"]
+        world.flask = None
+        return flask.copy()
+    raise ValueError("Invalid pour")
+
+
+def check_flask(world):
+    flask = world.flask
+    if flask is not None:
+        if (type(flask) is not dict or flask.keys() != {"liquid", "left", "poured", "lost", "dropped"}
+                or flask["liquid"] not in tide.TIDE["liquids"] or type(flask["dropped"]) is not bool
+                or any(type(flask[k]) is not int or flask[k] < 0 for k in ("left", "poured", "lost"))
+                or flask["left"] + flask["poured"] + flask["lost"] != 100
+                or (flask["dropped"] and not flask["lost"]) or (flask["left"] and flask["lost"] % 3)):
+            raise ValueError("Invalid flask")
+    if (type(world.spills) is not dict or any(key not in tide.TIDE["liquids"]
+            or type(ml) is not int or not 0 < ml <= 10**9 for key, ml in world.spills.items())):
+        raise ValueError("Invalid spills")
+
+
 def consume(world, catalyst, amounts):
     """Use the remnants first, then at most one sealed vial per liquid."""
     if world.inventory.get(catalyst, 0) < 1:
@@ -113,5 +168,8 @@ def validate(world):
             raise ValueError("Inconsistent ritual recipe")
         for liquid, ml in amounts.items():
             remaining[liquid] = (remaining[liquid] - ml) % 100
+    check_flask(world)
+    for liquid, ml in world.spills.items():
+        remaining[liquid] = (remaining[liquid] - ml) % 100
     if remaining != world.vials:
         raise ValueError("Inconsistent vials")

@@ -1,6 +1,6 @@
-# La lumière des verrières · Édition web 0.17.0
+# La lumière des verrières · Édition web 0.18.0
 
-Dans **Paramètres**, choisir **Haute** et activer **Éclairage cinématique**. Les deux commandes qui suivent agissent indépendamment. **Ombres portées** règle l’assombrissement des surfaces. **Diffusion et rayons** règle la lumière visible dans l’air ou dans l’eau. Les préférences sont locales au navigateur. Les inventaires, les graines et les sauvegardes restent inchangés.
+Dans **Paramètres**, choisir **Haute** et activer **Éclairage cinématique**. Les cinq commandes qui suivent agissent indépendamment selon la qualité choisie. **Ombres portées** règle l’assombrissement des surfaces. **Diffusion et rayons** règle la lumière visible dans l’air ou dans l’eau. Les préférences sont locales au navigateur. Les inventaires, les graines et les sauvegardes restent inchangés.
 
 ## Quatre scènes pour voir la différence
 
@@ -97,3 +97,23 @@ Depuis `web/`, exécuter `npm test`, `npm run build` puis `python -B lighting_sm
 La [géométrie adaptative](../../web/src/creature-detail.js) maintient trois maillages pour les surfaces paramétrées. Le niveau complet sert de source. Les deux autres conservent les bords, les attributs de sommet et les cibles de déformation. Chaque niveau est produit à sa première utilisation. La taille apparente dans la caméra et la qualité interne fixent le seuil. Deux seuils de retour distincts évitent les bascules à chaque image. Le parcours ignore les groupes masqués. La photo retrouve les surfaces complètes et le jeu reprend le niveau courant après capture.
 
 Les [zones de fourrure et la cornée](../../web/src/creature-surface.js) partagent les lots de dessin du visage et du poitrail. Les reflets de l’œil suivent la normale de la surface. Les [membres](../../web/src/creature-motion.js) conservent les longueurs des deux segments et visent un appui horizontal. Les variations de volume utilisent des normales propres aux cibles musculaires. Le banc couvre les bipèdes et les quadrupèdes sur sol horizontal. Les marches, les pentes et l’évitement entre résidents restent ouverts.
+
+## Les eaux du Trèfle · 0.18.0
+
+Pour examiner la lumière, ouvrir les paramètres et choisir la qualité **Haute**. Dans la crypte (**8**), regarder le vitrail depuis la passerelle. Dans la Volière (**Maj + N**), viser le reflet de la lune. Pour isoler chaque effet, conserver le cadrage, couper les mouvements et changer un seul réglage entre deux photos **F8**.
+
+### Du relief aux reflets
+
+Les deux cartes de 512 × 512 pixels utilisent le même [relief périodique](../../web/src/hall-art.js). La première porte les deux pentes de la normale, les variations de pigment et la hauteur. La seconde compare les hauteurs à trois distances pour dériver l’occlusion des cavités, la rugosité, la fraction de métal intact et la hauteur. Le [calcul de la matière](../../web/src/mineral.js) reconstruit les tangentes locales et combine une distribution GGX et un terme de Fresnel de Schlick. Les programmes du sanctuaire, de la crypte, de la Galerie, de la maquette de l’aile, du comptoir et du Salon des murmures les utilisent. Les teintes et paramètres dépendent du matériau. Les plantes de la serre ont une transmission approchée qui tient compte de l’orientation des feuilles. Les couches de fourrure, de peau et de cornée sont détaillées dans [les gestes des résidents](CREATURE_AI.md).
+
+La [seconde caméra](../../web/src/planar.js) réfléchit le point de vue et son décalage quand une fiche est ouverte. Son plan de coupe élimine la géométrie sous la surface. Les canaux de la crypte partagent une seule image. Le sanctuaire, la Galerie, la serre et la Volière ont chacun leur propre plan. Une seule scène est rendue à la fois. Le reflet reste à demi-résolution au maximum. Son grand côté est limité à 640 pixels en Haute et 960 en Très haute. Les rides perturbent la lecture et des caustiques procédurales éclairent les fonds de la crypte et de la Volière. Ces caustiques approximent la concentration de la lumière par les vagues.
+
+### Budget des effets
+
+- **Reflets plans.** À partir du facteur de qualité 1, une passe supplémentaire est réservée aux pièces concernées. En Équilibrée ou sous le plan, le matériau reprend son reflet simplifié. La texture est détachée avant toute nouvelle passe de réflexion.
+- **Occlusion ambiante.** Dix lectures du tampon de profondeur autour du pixel estiment les contacts proches. L’effet décroît entre 14 et 24 mètres et épargne les hautes lumières. Il ignore les objets hors champ. Le désactiver conserve les creux propres aux cartes de matière.
+- **Ombres portées.** Quatre sondes évaluent l’éloignement du premier obstacle. Le filtre de pénombre utilise ensuite six ou douze comparaisons de profondeur selon la qualité.
+- **Diffusion et rayons.** Le [bruit volumique](../../web/src/air-density.js) rassemble quatre octaves périodiques dans un volume de 32³ octets. La [brume](../../web/src/scattering.js) suit la hauteur du sol et le trajet de la lumière. Une seule diffusion est simulée. La texture est libérée avec le volume et ne dépend pas de la graine des résidents.
+- **Halo des sources lumineuses.** Quatre réductions successives isolent les zones lumineuses avant la courbe ACES Filmic. Le halo peut aussi concerner un reflet intense. Sa désactivation évite les quatre dessins et conserve les tampons communs.
+
+Le mode Performance, l’absence de cible HDR flottante ou une image de plus de 4,5 millions de pixels suspendent le traitement cinématique. Les réglages sont conservés. Depuis `web/`, lancer `node --test test_surfaces.js test_lighting.js`, puis après la compilation HTTP, `python -B surface_smoke.py`. Les essais couvrent les projections asymétriques, les replis, le retour aux réglages initiaux, le changement de définition et la désactivation séparée des effets. Les coûts en temps et en mémoire sur appareil physique restent à mesurer.

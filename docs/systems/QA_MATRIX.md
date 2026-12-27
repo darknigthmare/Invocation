@@ -183,3 +183,28 @@ Deux parcours complètent ce socle. `expedition_smoke.py` suit une traversée et
 - **Fidélité.** Face à la 0.16.0 (`d579d26`), les quatre PNG sont identiques octet pour octet. Comparaison des zones du menu sans pied de page (359 × 337 et 352 × 372) et des photos F8 de la Volière vide (1 280 × 720 et 390 × 844) sous Chromium et SwiftShader, même profil vierge, mouvements désactivés et qualité haute. Aucun pixel différent sur 1 502 687, sans masque ni tolérance. Ce constat est limité à ces vues et à ce passage.
 - **Unreal.** Le [banc des modèles](../../unreal/CONTROLE.md) contrôle 137 402 triangles dans trois GLB et douze lignes de mesure Three.js. Le validateur glTF indique zéro erreur et zéro avertissement. Les 9 072 échantillons des éclats concordent hors moteur. La compilation du projet, le montage de Niagara et les comparaisons dans l’éditeur restent ouverts.
 - **Édition autonome.** Sur profil vierge, export et réimport d’une relève à trois failles avec le courant coupé et un cristal. La priorité Panne et Éclat restent actifs, le premier ordre lance la ronde. Sur le déploiement temporaire Vercel, les trente fichiers correspondent aux octets de l’édition autonome. Une sauvegarde de la 0.15.0 a permis d’invoquer un fantôme et de le transférer en chambre spectrale.
+
+## Résultats de la livraison 0.18.0
+
+| Contrôle | Constat | Portée |
+| --- | --- | --- |
+| Simulation et édition web | 197 tests de simulation, 71 tests Python du client et du serveur, 126 tests Node réussis. Les deux compilations, HTTP et autonome, ont abouti. | Les 394 tests n’incluent ni les parcours Chromium ni les vérifications C++17. |
+| Données et modèles Unreal | 11 tests réussis hors moteur. Les trois GLB sont relus et leurs douze mesures vérifiées. Les 14 098 aperçus C++17 des Marées correspondent à Python. | Projet à compiler dans l’éditeur 5.6. Aucun temps de rendu Unreal déduit de ces contrôles. |
+| QA-002 et QA-005 | La [fiole et la caisse](../../web/workshop_smoke.py) conservent leurs quantités à la reprise. En Chromium, 50 ml versés, perte de 3 ml, ramassage, ajout de 10 ml puis naissance au Trèfle. Deux produits déballés ensemble après reprise. | Le parcours de développement précède la finition de la maquette. Les 108 plans sont éprouvés par la simulation. |
+| QA-004 | Deux tailles, deux morphologies, deux lieux et onze instants. Vérification des pieds sur le relief, des limites d’ailes et de queues, et de la remise à plat en sortie. | Échantillonnage de la patrouille d’un résident par cellule. Les croisements entre résidents restent ouverts. |
+| QA-008 | Rupture du cadre et trois réparations en Chromium. Restauration du socle au rechargement. Comparaison sonore du bois, de la pierre et des fermetures à découvert puis derrière un mur. | Le test d’occlusion sonore utilise les cloisons du hall. Le son reste direct devant les vitrages de la Galerie. |
+| QA-013 | Dans la [Volière](../../web/surface_smoke.py), quatre réglages de qualité et persistance sur fenêtre mobile. À 640 × 360, les trois effets désactivés séparément produisent chacun une photo différente. Le retour aux options initiales reproduit exactement le PNG de départ. | Chromium sous SwiftShader avec WebGL 2, aucune mesure sur GPU physique. |
+| Rendu des lieux | Huit vues comparées à cadrage fixé dans la crypte, le sanctuaire, la Volière, la serre et les Marées. Six autres scènes rendues sous WebGL 2 dont la Verrière sur la maquette, la Galerie et le comptoir. Aucun signal d’erreur WebGL pendant ces prises. | Caméras de contrôle avec une horloge fixe. Les images du comparateur sont en JPEG. Utiliser les PNG pour les mesures. |
+
+### Comparaison visuelle à la 0.17.0
+
+Référence `32d0059` et version 0.18.0, même réglage Haute, mouvement coupé, même navigateur et profils vierges. La boîte du menu exclut le numéro de version. Les photos F8 de la Volière comprennent la nouvelle eau et le nouveau traitement de l’air.
+
+| PNG | Pixels différents au premier passage | Pixels comparés |
+| --- | ---: | ---: |
+| Menu ordinateur | 0 | 120 983 |
+| Menu mobile | 12 334 | 130 944 |
+| Volière 1 280 × 720 | 858 910 | 921 600 |
+| Volière 390 × 844 | 312 289 | 329 160 |
+
+Sur un second passage en 0.18, les deux menus sont identiques aux références. Les deux prises mobiles de la 0.18 diffèrent entre elles sur les mêmes 12 334 pixels, avec au plus deux niveaux sur 255 par canal. Ces contrôles ne permettent pas d’affirmer une fidélité générale au pixel près.

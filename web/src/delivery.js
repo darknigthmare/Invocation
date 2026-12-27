@@ -11,7 +11,9 @@ const houses = {
   technician: ['Cog', 'Les Forges du levant'],
 }
 const money = (n) => `<b>${icon('Coins')} ${n}</b>`
-const stateLabel = (o) => (o.opened ? 'À ranger' : o.ready ? 'Au comptoir' : 'Dans ' + o.remaining + ' h')
+const carrying = (o) => g.state.cargo?.includes(o.id)
+const stateLabel = (o) =>
+  carrying(o) ? 'En caisse' : o.opened ? 'À ranger' : o.ready ? 'Au comptoir' : 'Dans ' + o.remaining + ' h'
 const item = (id) => cap(g.byId[id].name)
 const limit = () => g.catalog.delivery.capacity
 const scheduled = (id) => g.state.orders.find((o) => o.ingredient === id)
@@ -41,13 +43,16 @@ export function orderLink(id) {
 
 export function deliveryHud() {
   const o = selectedParcel()
-  const prompt = o?.opened
-    ? 'Ranger le lot'
-    : o?.ready
-      ? 'Ouvrir le coffre'
-      : o
-        ? 'Suivre le colis'
-        : 'Passer commande'
+  const prompt =
+    o && carrying(o)
+      ? 'Porter la caisse'
+      : o?.opened
+        ? 'Ranger le lot'
+        : o?.ready
+          ? 'Ouvrir le coffre'
+          : o
+            ? 'Suivre le colis'
+            : 'Passer commande'
   const hint = o
     ? `${item(o.ingredient)} × ${o.quantity} · ${stateLabel(o)}`
     : 'Livraisons de cinq maisons marchandes'
@@ -83,6 +88,19 @@ function invoice() {
           ? 'Solde insuffisant pour cette quantité.'
           : ''
   const choices = ingredients.map((r) => [r.id, r.id + ' · ' + r.name])
+  const second = choices.filter(([key]) => key !== id && !scheduled(key) && stock[key] > 0)
+  const mate = second.find(([key]) => key === g.form.parcelMate)?.[0] || second[0]?.[0]
+  const pair = mate ? total + n * market[mate].orderPrice : 0
+  const group =
+    !block && mate && orders.length <= limit() - 2
+      ? `
+    <div class="waybill mixed-order"><h4>Commande groupée · deux lots</h4>
+    ${field('Second produit', 'parcelMate', options(second, mate))}
+    ${line('Chaque produit', '<b>× ' + n + '</b>')}
+    ${line('Groupage possible dans', '<b>' + Math.max(delay, market[mate].delay) + ' h</b>')}
+    ${btn('order-group:' + mate, 'Commander les deux · ' + pair + ' crédits', 'primary', pair > credits || stock[mate] < n)}
+    <small>${pair > credits ? 'Solde insuffisant.' : stock[mate] < n ? 'Stock insuffisant pour le second produit.' : 'À leur arrivée, réunissez les lots fermés dans une caisse à porter en réserve.'}</small></div>`
+      : ''
   return `<div class="waybill">
     <div class="supplier">${icon(stamp)}<div><small>Maison marchande</small><h4>${house}</h4></div></div>
     ${field('Marchandise', 'ingredient', options(choices, id))}
@@ -95,6 +113,7 @@ function invoice() {
     ${btn('order', 'Commander · ' + total + ' crédits', 'primary', !!block)}
     ${block ? '<p>' + block + '</p>' : '<small>Débit immédiat. Annulation et remboursement possibles avant l’arrivée.</small>'}
     </div>
+    ${group}
     ${existing ? action('shipment:' + existing.id, 'Voir le colis', 'Package') : ''}
     ${action('go:market', 'Rechercher au marché', 'Search')}`
 }
@@ -118,22 +137,32 @@ function manifest() {
       ),
     )
     .join('')
-  const control = ready
-    ? btn(
-        (opened ? 'store-order:' : 'open-order:') + id,
-        icon(opened ? 'Warehouse' : 'Lock') + (opened ? 'Ranger dans la réserve' : 'Ouvrir le coffre'),
-        'primary',
-      )
-    : btn('tick:' + remaining, icon('Hourglass') + 'Attendre · ' + remaining + ' h', 'primary') +
-      '<small>Le temps passe aussi pour les résidents et les plantations.</small>' +
-      action('cancel-order:' + id, 'Annuler · Récupérer ' + total + ' crédits', 'RotateCcw')
+  const sealed = orders.filter((o) => o.ready && !o.opened)
+  const grouping = g.state.cargo
+    ? action('go:wing', 'Reprendre la caisse · Réserve de l’aile', 'Package') +
+      action('return-cargo', 'Reposer les lots au comptoir', 'RotateCcw')
+    : sealed.length >= 2
+      ? btn('carry-orders', icon('Package') + 'Grouper et porter · ' + sealed.length + ' lots', 'primary') +
+        '<small>Les lots livrés et fermés voyageront ensemble. Déballez-les dans la réserve de l’aile.</small>'
+      : ''
+  const control = carrying(current)
+    ? ''
+    : ready
+      ? btn(
+          (opened ? 'store-order:' : 'open-order:') + id,
+          icon(opened ? 'Warehouse' : 'Lock') + (opened ? 'Ranger dans la réserve' : 'Ouvrir le coffre'),
+          'primary',
+        )
+      : btn('tick:' + remaining, icon('Hourglass') + 'Attendre · ' + remaining + ' h', 'primary') +
+        '<small>Le temps passe aussi pour les résidents et les plantations.</small>' +
+        action('cancel-order:' + id, 'Annuler · Récupérer ' + total + ' crédits', 'RotateCcw')
   return `<div class="parcel-list">${rows}</div>
     <div class="waybill"><div class="supplier">${icon(stamp)}<div><small>${house}</small>
     <h4>${item(ingredient)} × ${quantity}</h4></div></div>
     <div class="journey"><div class="route-label"><span>Expédié</span><span>Livré</span><span>Ouvert</span></div>
     <div class="route"><i style="width:${opened ? 100 : 50 * (1 - remaining / (arrival - ordered))}%"></i><b></b><b></b><b></b></div></div>
     ${line('Montant réglé', money(total))}${line('En réserve', '<b>× ' + (g.state.inventory[ingredient] || 0) + '</b>')}
-    ${control}</div>${action('close', 'Observer le coffre', 'Eye')}`
+    ${grouping}${control}</div>${action('close', 'Observer le coffre', 'Eye')}`
 }
 
 export function counter(tab) {

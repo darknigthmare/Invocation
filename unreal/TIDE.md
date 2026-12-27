@@ -30,3 +30,7 @@ Depuis la racine du dépôt avec Python et g++ disponibles, lancer `python -B un
 | Limites des paramètres et gestes incomplets ou hors cadre | 19 |
 
 La génération de la graine v7, la création du résident, la première immersion, la persistance et la prime restent gérées par la simulation Python. Aucun résultat de performance Unreal ni de compilation en éditeur ne découle de ces essais.
+
+## Le Trèfle · 0.18.0
+
+Trois boucles autour du même centre donnent le motif `trefoil`, quatre yeux et une taille de 150 %. L’anneau et le huit gardent la priorité pour respecter les parties existantes. La [campagne C++17](Tests/test_tide_parity.py) couvre désormais 14 098 aperçus dont les orientations, départs et sens de rotation du Trèfle. Le contrôle utilise g++ hors moteur. La nouvelle maquette et la fiole manipulable se jouent dans l’édition web.

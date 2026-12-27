@@ -1,3 +1,5 @@
+import { mineralSurface, weathering } from './mineral.js'
+import { mirrorSurface, registerPlane } from './planar.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { marble } from './hall-art.js'
@@ -95,9 +97,19 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
       geo.setAttribute('irradiance', lighting)
       return geo
     }
+    const field = marble(rand)
     const m = new T.ShaderMaterial({
       defines: finishes,
-      uniforms: { stone: { value: marble(rand) }, glass: { value: glass }, time, magic, daylight, slope },
+      uniforms: {
+        ...registerPlane(scene, 0),
+        stone: { value: field },
+        finishMap: weathering(field),
+        glass: { value: glass },
+        time,
+        magic,
+        daylight,
+        slope,
+      },
       vertexShader: `
         attribute vec3 irradiance;
         attribute vec4 tint;
@@ -114,6 +126,8 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
         varying vec3 pos, norm, light;
         varying vec4 base, panel;
         uniform sampler2D stone, glass;
+        ${mirrorSurface}
+        ${mineralSurface}
         uniform float time, magic, daylight;
         uniform vec2 slope;
 
@@ -160,8 +174,10 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
           float bevel=1.-smoothstep(0.,radius,seam);
           float height=mix(.003,.00054,polish)*grain-.45*radius*bevel;
           vec3 normal=relief(n,height);
-          vec3 chips=(vec3(stonework.rg,detail.g)-.5)*.11;
-          normal=normalize(normal+chips);
+          vec4 orm=texture2D(finishMap,uv*.43);
+          vec2 slopeXY=stonework.rg-.5+.39*(detail.rg-.5);
+          normal=stoneNormal(pos,normal,uv,slopeXY,floorTile?.16:block?.48:metal?.08:.23);
+          float cavity=orm.r*(.81+.19*smoothstep(.0,.32,orm.a));
           vec3 moonlight=mix(vec3(.16,.53,1.),vec3(.76,.97,1.),daylight);
           vec3 firelight=vec3(1.,.43,.13);
           vec3 magiclight=vec3(1.,.055,.009);
@@ -204,6 +220,7 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
             albedo*=.6+.4*smoothstep(.0,.015,seam);
           }
 
+          if(metal)albedo=mix(vec3(.041,.122,.115),albedo,.5+.5*orm.b);
           vec3 left=vec3(sign(pos.x),1.,1.);
           vec3 spec=moonlight*gloss(vec3(0.,4.1,-6.),normal,eye,polish)*(1.6+daylight*1.9);
           spec+=firelight*(gloss(left*vec3(2.46,1.25,sign(pos.z)*2.02),normal,eye,polish)
@@ -215,7 +232,12 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
           float fresnel=pow(1.-clamp(dot(normal,eye),0.,1.),4.);
           vec3 shine=mix(vec3(.27),albedo,polish);
           vec3 finalColor=radiant*albedo*(1.-.56*polish);
-          finalColor+=spec*shine*(.4+grain*grain)*(1.+fresnel);
+          finalColor+=spec*shine*(.4+grain*grain)*(1.+fresnel)*(1.36-.61*orm.g);
+          if(block||floorTile||metal||timber||leather){
+            finalColor*=cavity;
+            finalColor+=moonlight*finishLobe(normal,eye,normalize(vec3(0.,4.1,-6.)-pos),albedo,orm,metal)*.59;
+            finalColor+=firelight*finishLobe(normal,eye,normalize(left*vec3(2.46,1.31,sign(pos.z)*2.02)-pos),albedo,orm,metal)*.57;
+          }
           if(metal || vial) {
             // Dark ribs against the cool vault, warm bands at candle level.
             float y=reflected.y;
@@ -234,7 +256,13 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
             vec2 hit=pos.xy-vec2(0.,4.04)+(6.02+pos.z)*reflected.xy/max(.12,-reflected.z);
             vec3 reflection=throughRose(hit,4.7);
             float wet=clamp(grain*grain+.13,.08,.92);
-            finalColor+=reflection*wet*(floorTile ? .44 : .095)*(.45+daylight+fresnel);
+            finalColor+=reflection*(mirrorActive?.23:1.)*wet*(floorTile ? .44 : .095)*(.45+daylight+fresnel);
+            if(floorTile){
+              float glossiness=smoothstep(.18,.75,wet)*(1.23-.63*orm.g);
+              float f=.072+.58*pow(1.-clamp(dot(n,eye),0.,1.),3.);
+              finalColor=specularPlane(finalColor,pos,normal.xz*.029,2.4-1.6*glossiness,
+                                      (.57+.57*glossiness)*(f+.058)*(1.-bevel));
+            }
             finalColor+=moonlight*(.025+daylight*.036)*wet*(fresnel+.13);
           }
           if(kind==CRYSTAL){
@@ -248,6 +276,8 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
             float hot=exp(-19.*distanceToWick);
             finalColor=finalColor*.56+vec3(.17,.089,.043)*panel.y
                       +vec3(1.38,.46,.09)*hot*flicker;
+            float transmission=exp(-distanceToWick*10.4)*(.28+.72*fresnel);
+            finalColor+=vec3(.97,.341,.085)*transmission;
             finalColor*=.38+.62*smoothstep(0.,.24,panel.y);
           }
           float joint=block ? .061 : (floorTile ? .033 : .006);

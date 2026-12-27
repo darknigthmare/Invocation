@@ -40,4 +40,31 @@ Le [lecteur du tracé](../../prototype/tide_trace.py) accepte de 7 à 256 couple
 
 La [simulation Python](../../prototype/tide.py) valide chaque `tide_cast`. Pour la famille `AQU-105`, le génome v7 dépend de la dose, des tours, du signe reconnu et de la graine entière de −2⁶³ à 2⁶⁴ − 1. Le navigateur transmet la graine en texte pour préserver les chiffres. Inverser le sens d’un anneau conserve le génome à recette égale. La première recette du tableau avec la graine 42 produit la graine de génome `4996158004835170179`. Les anciens générateurs restent lisibles.
 
-Le [client web](../../web/src/tide-rules.js) prédit le signe et la robe avant la dépense. L’[aperçu C++17](../../unreal/TIDE.md) a été comparé au calcul Python sur 13 165 cas hors moteur. La compilation du nœud Blueprint dans Unreal Engine 5.6 et la scène jouable Unreal restent à vérifier. La naissance, les transferts, les paiements et la sauvegarde sont assurés par la simulation Python.
+Le [client web](../../web/src/tide-rules.js) prédit le signe et la robe avant la dépense. L’[aperçu C++17](../../unreal/TIDE.md) a été comparé au calcul Python sur 14 098 cas hors moteur en 0.18.0. La compilation du nœud Blueprint dans Unreal Engine 5.6 et la scène jouable Unreal restent à vérifier. La naissance, les transferts, les paiements et la sauvegarde sont assurés par la simulation Python.
+
+## Les trois sillages · 0.18.0
+
+Le troisième signe est le **Trèfle**. Dessiner trois boucles autour d’un même cœur, dans le même sens, sans lever le doigt. Revenir au point de départ. Le modèle guidé se trouve à côté du huit et répond à **3**. Une raie née du trèfle possède **quatre yeux et une taille de 150 %**. Elle révèle le cinquième feuillet de l’atlas, *Les trois sillages*. La dose, les tours, les coûts et le premier transfert suivent les mêmes règles que pour les deux autres signes.
+
+Le lecteur conserve la priorité de l’anneau et du huit pour préserver les recettes existantes. Il cherche ensuite trois groupes distincts autour de 24 points équidistants. Les enroulements doivent avoir le même signe. Une figure trop comprimée ou une boucle trop petite peut être refusée. Pour corriger le dessin, élargir les lobes et espacer leurs axes d’environ un tiers de tour.
+
+Le [corpus synthétique](../../web/test_tide_parity.py) comporte des variations de sens, d’inclinaison, de départ, d’échantillonnage et de tremblement. Python et JavaScript ont donné les mêmes réponses sur les 6 500 essais.
+
+| Intention | Anneau lu | Huit lu | Trèfle lu | Refus |
+| --- | ---: | ---: | ---: | ---: |
+| Anneau | 1 500 | 0 | 0 | 0 |
+| Huit | 0 | 1 481 | 0 | 19 |
+| Trèfle | 0 | 0 | 1 246 | 254 |
+| Tracé aléatoire | 0 | 0 | 0 | 2 000 |
+
+Ces chiffres décrivent les dessins générés pour le test. Pour mesurer la reconnaissance en partie, il reste à recueillir une série de tracés volontaires au clavier assisté, à la souris et au tactile, puis à distinguer les refus des confusions.
+
+## Saisir une fiole · 0.18.0
+
+Dans **Marées**, choisir **Saisir** sur l’ichor ou l’ectoplasme. Une fiole fermée de 100 ml quitte la réserve. L’établi montre séparément le fond de fiole, l’éprouvette et la perte. Glisser vers le bas pour prévisualiser le volume puis relâcher pour le verser. Les boutons **+ 1 ml** et **+ 10 ml** et les touches **→** et **↑** permettent de finir au millilitre près. Une interruption avant relâchement annule la seule prévisualisation.
+
+- **Lâcher** renverse jusqu’à 3 ml du liquide encore dans la fiole. Le liquide de l’éprouvette reste protégé. Revenir dans les Marées après une sauvegarde montre la fiole au sol. Choisir **Ramasser** ou **E**, puis reprendre la mesure.
+- **Doser** reprend la quantité mesurée entre 20 et 80 ml. L’autre liquide complète les 100 ml. En dehors de cet intervalle, **Ranger la fiole** conserve le réglage antérieur. **E** confirme l’action indiquée. Les quantités propres rejoignent le stock commun au Creuset. Les pertes restent au registre. L’invocation prélève la recette une seule fois.
+- Essai de contrôle avec une fiole d’ichor. Après 50 ml versés et un lâcher, vérifier 47 ml restants, 50 ml versés et 3 ml perdus après reprise. Ramasser, ajouter 10 ml et doser. Il reste 97 ml utilisables. Après une naissance à 60 ml, le fond vaut 37 ml.
+
+Le [contrôle de conservation](../../prototype/test_workshop.py) couvre cent volumes, l’épuisement du fond et le partage avec le Creuset. La fiole est un instrument de mesure sur l’établi. La perte correspond à un geste explicite avec un plafond fixe. La chute libre et la simulation physique du liquide dans les pièces restent à développer.

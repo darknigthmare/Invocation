@@ -134,7 +134,7 @@ def snapshot(key, world, result):
     state["breaches"] = {room: breach_status(b, world.cycles) for room, b in world.breaches.items()}
     state["egg"] = world.egg.status(world.cycles) if world.egg else None
     state["hatches"] = world.hatches
-    state["patrolQueue"] = world.patrol_queue(world.cycles)
+    state["patrolQueue"], state["patrolAssist"] = world.patrol_plan(world.cycles)
     if state["crypt"] is not None:
         state["crypt"]["ready"] = world.seal_ready
     if world.mirror is not None:
@@ -200,6 +200,13 @@ ERRORS = {
     "Breach already isolated": "Faille déjà isolée. Activez les trois symboles du sceau.",
     "Isolate breach first": "Isolez la faille avant d’activer les symboles.",
     "Invalid breach symbol": "Choisissez l’un des six symboles du sceau.",
+    "Occupied wing lab": "Quittez la verrière et attendez la sortie de Myr.",
+    "Occupied wing slot": "Choisissez un socle libre pour la verrière.",
+    "Invalid cargo": "Réunissez deux ou trois lots livrés, encore fermés.",
+    "Already carrying": "Votre caisse est en route vers la réserve.",
+    "Unavailable flask": "Il faut une fiole fermée et les mains libres.",
+    "Pick up flask": "Ramassez d’abord la fiole.",
+    "Invalid pour": "Vérifiez le volume restant dans la fiole.",
     "Invalid order quantity": "Commandez entre 1 et 10 unités par lot.",
     "Unknown order ingredient": "Cet ingrédient ne figure pas au marché.",
     "Duplicate order": "Une commande de cet ingrédient est déjà en cours.",
@@ -315,6 +322,8 @@ def perform(world, action, args):
         return world.recall(args["uid"])
     if action == "wing_move":
         return world.wing_move(args["room"], args["slot"])
+    if action == "wing_remove_lab":
+        return world.wing_remove_lab()
     if action == "wing_walk":
         return world.wing_walk(args["room"])
     if action == "wing_power":
@@ -393,6 +402,15 @@ def perform(world, action, args):
             raise ActionError("Vérifiez les ingrédients et les glyphes du cercle.")
         return world.summon(glyphs, ingredients, seed, experimental=True,
                             archetype=args.get("archetype"))
+    if action == "handle_flask":
+        from brewing import handle_flask
+        return handle_flask(world, args["move"], args.get("liquid"), args.get("ml"))
+    if action == "order_group":
+        return world.order_group(args["items"])
+    if action == "carry_orders":
+        return world.carry_orders(args["ids"])
+    if action == "unload_orders":
+        return world.unload_orders(args["unpack"])
     if action == "order":
         return world.order(args["ingredient"], args["quantity"])
     if action == "cancel_order":

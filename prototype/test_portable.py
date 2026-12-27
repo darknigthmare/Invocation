@@ -553,7 +553,12 @@ class PortableTests(unittest.TestCase):
         for _ in range(5):
             w.tick()
         wing = w.wing
-        for rooms in (None, [], {"gate": 7}, {"gate": 7, "store": 4, "dome": 1, "lab": 0},
+        # A connected lab is a legal fourth room since 0.18. Other extensions
+        # and a lab separated from all three rooms must still be rejected.
+        w.wing = {**wing, "rooms": {"gate": 7, "store": 4, "dome": 1, "lab": 0}}
+        self.assertEqual(self.round_trip().wing["rooms"], w.wing["rooms"])
+        for rooms in (None, [], {"gate": 7}, {"gate": 7, "store": 4, "dome": 1, "attic": 0},
+                      {"gate": 7, "store": 4, "dome": 3, "lab": 2},
                       {"gate": 6, "store": 4, "dome": 3}, {"gate": 7, "store": 4, "dome": 4},
                       {"gate": 7, "store": 4, "dome": True}, {"gate": 7, "store": 4, "dome": 3.0},
                       {"gate": 7, "store": 8, "dome": 9}, {"gate": 7, "store": 4, "dome": 0}):

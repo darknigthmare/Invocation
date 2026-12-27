@@ -18,11 +18,11 @@ from world import World
 ICHOR, ECTOPLASM = TIDE["liquids"]
 STONE = TIDE["catalyst"]
 FULL = (0, 0, 1, 1, 1)
-RING, EIGHT = sample("ring"), sample("eight")
+RING, EIGHT, TREFOIL = sample("ring"), sample("eight"), sample("trefoil")
 
 
 def requests():
-    for path, ml, turns in product((RING, EIGHT), range(20, 81), range(9)):
+    for path, ml, turns in product((RING, EIGHT, TREFOIL), range(20, 81), range(9)):
         yield ml, turns, FULL, path
     # Cover all combinations of remnants, including exact exhaustion,
     # zero catalysts and a shortage of either or both sealed liquids.
@@ -35,6 +35,14 @@ def requests():
     for path in ([], RING[:6], RING[:30], [[10, 10]] * 256, RING + [[900, 500]] * 192,
                  RING + [[0, 1001]], [[-1, 0]] + EIGHT, [[0, 0]] * 6 + [[1000, 1000]], EIGHT[::-1]):
         yield 45, 3, FULL, path
+    # Every starting point, winding direction and axis orientation of the trefoil.
+    for i, reverse, transpose in product(range(96), (False, True), (False, True)):
+        path = TREFOIL[i:-1] + TREFOIL[:i+1]
+        if reverse:
+            path.reverse()
+        if transpose:
+            path = [[y, x] for x, y in path]
+        yield 50, 4, FULL, path
     rng = Random(202612)
     for i in range(2048):
         path = (RING if i % 2 else EIGHT)[:-1]

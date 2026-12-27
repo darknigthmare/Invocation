@@ -1,4 +1,6 @@
 import { fallingPane, glassFragments } from './pane-fall.js'
+import { createFrames } from './framing.js'
+import { registerPlane } from './planar.js'
 import * as T from 'three'
 import { glowMap, marble, lancet, banner, sigil } from './hall-art.js'
 import { atmospherics } from './hall-surface.js'
@@ -410,6 +412,7 @@ export function createWatch() {
   const activePane = new T.Vector3()
   const occupied = new T.Vector3()
   const uniforms = {
+    ...registerPlane(root, 0),
     time,
     stone: { value: stone },
     light: { value: light },
@@ -452,6 +455,7 @@ export function createWatch() {
   const fragments = glassFragments()
   const glass = [-4.5, 0, 4.5].map((x) => fallingPane(fragments, x))
   for (const piece of glass) root.add(piece.mesh)
+  const frame = createFrames(root, light)
   addShafts(root, uniforms)
   for (let i = 0; i < 928; i++) {
     const r = 0.023 + 0.096 * rand() ** 3
@@ -479,8 +483,9 @@ export function createWatch() {
       else if (slot.occupied) glow.set(0x66ffef).multiplyScalar(1.41)
       else glow.set(0x69c6ff)
       occupied.setComponent(i, slot?.occupied ? 1 : 0)
-      const broken = glass[i].update(slot, dt, motion)
-      activePane.setComponent(i, !slot || broken ? 0 : 1)
+      const sample = glass[i].update(slot, dt, motion)
+      frame(i, slot, sample, motion)
+      activePane.setComponent(i, !slot || sample.visible ? 0 : 1)
       lamps[i].color.copy(glow)
       lamps[i].intensity = slot?.occupied ? 3.9 : 0
     }

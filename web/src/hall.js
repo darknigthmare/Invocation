@@ -107,6 +107,11 @@ export function createHall(scene) {
     }
     wax.computeVertexNormals()
     put(wax, beeswax, x, y + h / 2, z)
+    // A fluted collar and one cooled trail on the wax.
+    const a = 5 * x + 9 * z
+    const wick = new T.SphereGeometry(1, 7, 6).scale(0.17 * r, 0.206 * h, 0.17 * r)
+    put(wick, 0xe0bb84, x + Math.cos(a) * r * 0.94, y + 0.77 * h, z + Math.sin(a) * r * 0.94)
+    put(new T.TorusGeometry(r * 0.88, r * 0.128, 5, 14).rotateX(pi / 2), 0xe2be8b, x, y + h - 0.009, z)
     column(x, y + h + 0.009, z, 0.004, 0.021, iron, 0.003, 4)
     fire(x, y + h, z)
     shadow(x, z, r * 6, r * 6, y + 0.003)

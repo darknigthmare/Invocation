@@ -1,3 +1,4 @@
+import { mirrorSurface, registerPlane } from './planar.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { noiseMap } from './rift-sky.js'
@@ -62,7 +63,9 @@ function sky(scene, uniforms) {
   scene.add(mesh)
 }
 
-const walls = `
+const walls =
+  mirrorSurface +
+  `
   varying vec3 N,P,C;
   varying float type;
   uniform sampler2D field;
@@ -103,7 +106,13 @@ const walls = `
     vec3 p=stand-P;
     light+=fire*(.23+max(0.,dot(normalize(p),n)))*.44/(.22+dot(p,p));
     if(leaves){
+      // Warm chlorophyll transmission when viewed against the roof.
+      vec3 back=normalize(vec3(-.69,.29,-.88));
+      float thickness=smoothstep(.22,.82,grain.r);
+      float lumen=pow(max(0.,dot(-V,back)),3.)*(1.-max(0.,dot(n,back)));
       light+=skylight*.19+moon*pow(rim,2.)*.26;
+      light+=vec3(.69,1.,.34)*lumen*(1.12-.94*thickness);
+      light+=vec3(.05,.25,.13)*rim*(1.-thickness);
       light*=.45+.65*smoothstep(.06,1.72,P.y);
     }
     float vein=exp(-abs(cloud+.29*grain.r-.65)*106.);
@@ -135,6 +144,8 @@ const walls = `
       vec2 trace=P.xz+reflection.xz*3.84/max(reflection.y,.07);
       float shine=exp(-.91*abs(trace.x)-.09*abs(trace.y+7.95));
       color+=moon*shine*(.04+grain.r*.56);
+      if(N.y>.91)color=specularPlane(color,P,n.xz*.068,2.52-glass*1.72,
+                            (.165+.64*pow(rim,3.))*(.49+.51*glass));
       float nearBed=min(length(p.xz),length(P.xz-vec2(0.,-4.65)));
       float border=smoothstep(0.,2.,6.2-abs(P.x));
       color*=border*mix(.08,1.,smoothstep(.72,1.7,nearBed));
@@ -167,7 +178,7 @@ export function lightGarden(scene, rand) {
   const time = { value: 0 },
     day = { value: 0 },
     field = { value: noiseMap(rand) }
-  const uniforms = { time, day, field }
+  const uniforms = { ...registerPlane(scene, -0.001), time, day, field }
   sky(scene, uniforms)
   const glow = glowMap()
   const { billboard, finish } = atmospherics(scene, glow, rand, time, { value: 0 })

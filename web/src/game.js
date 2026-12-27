@@ -80,6 +80,9 @@ export const settings = {
   hints: true,
   cinema: true,
   shadows: true,
+  ao: true,
+  reflections: true,
+  bloom: true,
   atmosphere: true,
   ...read('settings'),
 }

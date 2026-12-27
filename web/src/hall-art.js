@@ -46,10 +46,16 @@ export function marble(rand) {
   const bytes = new Uint8ClampedArray(n * n * 4)
   for (let i = 0; i < values.length; i++) {
     const v = values[i]
-    bytes[4 * i] = 128 + (values[(i & ~(n - 1)) + ((i + 1) % n)] - v) * 410
-    bytes[4 * i + 1] = 128 + (values[(i + n) % values.length] - v) * 410
+    const x = i & (n - 1),
+      row = i - x
+    // Central differences give equal slopes across both periodic seams.
+    const dx = values[row + ((x + 1) & (n - 1))] - values[row + ((x + n - 1) & (n - 1))]
+    const dy = values[(i + n) % values.length] - values[(i - n + values.length) % values.length]
+    const norm = 127 / Math.sqrt(0.13 + dx * dx + dy * dy)
+    bytes[4 * i] = 128 - dx * norm
+    bytes[4 * i + 1] = 128 - dy * norm
     bytes[4 * i + 2] = 149 + v * 110 + 35 * Math.exp(-Math.abs(v + 0.1) * 60)
-    bytes[4 * i + 3] = 255
+    bytes[4 * i + 3] = 128 + v * 105
   }
   const map = new T.DataTexture(new Uint8Array(bytes.buffer), n, n)
   map.wrapS = map.wrapT = T.RepeatWrapping

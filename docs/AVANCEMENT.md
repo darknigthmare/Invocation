@@ -1,4 +1,4 @@
-# Avancement mesuré · Abyssarium 0.17.0
+# Avancement mesuré · Abyssarium 0.18.0
 
 **La boucle du prototype couvre 7 étapes sur 7. Le jalon M2 dispose de preuves sur 5 critères sur 6.** Les [vingt systèmes jouables](ETAT_DU_JEU.md) restent à des stades différents. Ni la durée de production restante, ni la qualité artistique finale ne se déduisent d’une somme de fonctionnalités.
 
@@ -105,6 +105,23 @@ Ces contrôles portent sur le scénario personnalisé. La difficulté pour les n
 - [x] Rétablir le courant, recharger puis composer les trois sceaux. [Parcours](../web/relief_smoke.py)
 - [x] Vérifier le rapport, les trois objectifs et la prime unique. [Rapport](../web/relief_smoke.py)
 - [x] Conserver un sceau partiel et les ordres dans un transfert autonome. [Transfert](../web/test_server.py)
+
+## Matières, lumière et eau · 12/12
+
+Ce décompte indique la présence des techniques dans au moins une scène WebGL 2. Les fonctions déjà présentes restent comptées. Le [budget par niveau](systems/LIGHTING.md) précise les scènes et les limites.
+
+- [x] Normales dérivées du relief de la pierre et des alliages. [Carte](../web/src/hall-art.js)
+- [x] Occlusion des cavités et des contacts visibles à l’écran. [Éclairage](../web/src/scattering.js)
+- [x] Bruit procédural 3D périodique pour l’air. [Volume](../web/src/air-density.js)
+- [x] Cartes coordonnées de teinte, hauteur, rugosité et oxydation. [Matière](../web/src/mineral.js)
+- [x] Ombres directionnelles à pénombre variable. [Filtrage](../web/src/scattering.js)
+- [x] Diffusion sous la surface approchée pour les créatures et les feuilles. [Serre](../web/src/garden-light.js)
+- [x] Reflet plan par seconde caméra. [Projection](../web/src/planar.js)
+- [x] Caustiques procédurales dans l’eau. [Crypte](../web/src/crypt.js)
+- [x] Brume volumétrique intégrée sur le rayon de vue. [Diffusion](../web/src/scattering.js)
+- [x] Fresnel sur l’eau et sur les alliages. [Reflets](../web/src/mineral.js)
+- [x] Courbe filmique ACES. [Sortie](../web/src/scene.js)
+- [x] Halo calculé à plusieurs résolutions sur les sources lumineuses. [Composition](../web/src/optics.js)
 
 ## Mesure et adaptation · 4/6
 

@@ -1,11 +1,11 @@
 """Plan and save invariants of the glass wing. A room keeps its ID when moved."""
-from itertools import combinations
 
 WING = {"veins": [8, 1, 6], "hours": 3}
-ROOMS = {"gate": "Sas", "store": "Réserve", "dome": "Vivarium"}
+ROOMS = {"gate": "Sas", "store": "Réserve", "dome": "Vivarium", "lab": "Verrière"}
 GATE = 7
 PATROL = ("store", "dome", "gate")
-PRIORITIES = {"deadline": "Échéance", "frail": "Résident fragile", "outage": "Hors tension"}
+PRIORITIES = {"deadline": "Échéance", "frail": "Résident fragile", "outage": "Hors tension",
+              "forecast": "Prévision"}
 
 
 def new_scout():
@@ -30,29 +30,44 @@ def valid_slot(slot):
     return type(slot) is int and 0 <= slot < 9
 
 
+def route(rooms, start, end):
+    """Shortest path over actual bridges, stable even after a sorted JSON save."""
+    paths = [[start]]
+    seen = {start}
+    for path in paths:
+        if path[-1] == end:
+            return path
+        for room in sorted(rooms):
+            if room not in seen and adjacent(rooms[path[-1]], rooms[room]):
+                paths.append(path + [room])
+                seen.add(room)
+    return []
+
+
 def connected(rooms):
-    if type(rooms) is not dict or rooms.keys() != ROOMS.keys() or rooms["gate"] != GATE:
+    if (type(rooms) is not dict or rooms.keys() - {"lab"} != {"gate", "store", "dome"}
+            or rooms["gate"] != GATE or not all(map(valid_slot, rooms.values()))
+            or len(set(rooms.values())) != len(rooms)):
         return False
-    if not all(map(valid_slot, rooms.values())) or len(set(rooms.values())) != len(ROOMS):
-        return False
-    # With exactly three distinct rooms, two shared walls connect all three.
-    return sum(adjacent(a, b) for a, b in combinations(rooms.values(), 2)) >= 2
+    return all(route(rooms, "gate", room) for room in rooms)
 
 
 def relocate(rooms, room, slot):
-    """Propose a complete move or swap. Never mutate the current floor plan."""
+    """Propose a complete move, swap or installation of the optional lab."""
     if type(room) is not str or room not in ROOMS:
         raise ValueError("Unknown wing room")
     if not valid_slot(slot):
         raise ValueError("Invalid wing slot")
     if room == "gate" or slot == GATE:
         raise ValueError("Fixed wing gate")
-    if rooms[room] == slot:
+    if rooms.get(room) == slot:
         raise ValueError("Unchanged wing slot")
     target = rooms.copy()
-    other = "store" if room == "dome" else "dome"
-    if rooms[other] == slot:
-        target[other] = rooms[room]
+    for other, position in rooms.items():
+        if position == slot:
+            if room not in rooms:
+                raise ValueError("Occupied wing slot")
+            target[other] = rooms[room]
     target[room] = slot
     if not connected(target):
         raise ValueError("Disconnected wing")
@@ -69,9 +84,7 @@ def patrol_step(wing):
         if target == "gate":
             scout["rounds"] += 1
     else:
-        # With three connected rooms the only alternative is the third room.
-        # This can be a transit through the gate, not the end of the circuit.
-        scout["at"] = next(room for room in PATROL if room not in (start, target))
+        scout["at"] = route(rooms, start, target)[1]
 
 
 def valid_scout(scout, cycles):
@@ -106,7 +119,7 @@ def valid_wing(wing, cycles):
     """Both local and transferred games must always have a route back to the gate."""
     if type(wing) is not dict or wing.keys() != new_wing().keys():
         return False
-    if not connected(wing["rooms"]) or type(wing["at"]) is not str or wing["at"] not in ROOMS:
+    if not connected(wing["rooms"]) or type(wing["at"]) is not str or wing["at"] not in wing["rooms"]:
         return False
     if type(wing["power"]) is not bool or type(wing["seed"]) is not bool:
         return False
@@ -116,6 +129,7 @@ def valid_wing(wing, cycles):
     # Only one flower can charge at a time. Even with uninterrupted power,
     # its past harvests and current charge cannot exceed the age of the world.
     return (type(harvests) is int and harvests >= 0 and type(cycles) is int and valid_scout(wing["scout"], cycles)
+            and wing["scout"]["at"] in wing["rooms"]
             and WING["hours"] * harvests + (growth or 0) <= cycles)
 
 

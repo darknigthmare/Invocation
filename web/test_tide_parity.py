@@ -18,7 +18,7 @@ def gestures():
     def jitter(value):
         return max(0, min(1000, int(value + rng.uniform(-13, 13))))
 
-    for motif in ("ring", "eight"):
+    for motif in ("ring", "eight", "trefoil"):
         for i in range(1500):
             points = sample(motif)[::rng.choice([1, 2, 4, 8])][:-1]
             seam = rng.randrange(len(points))
@@ -51,19 +51,23 @@ class TideParityTests(unittest.TestCase):
         )
         results = json.loads(run.stdout)
         self.assertEqual(len(results), len(cases))
-        matches = {"ring": 0, "eight": 0, None: 0}
+        matches = {"ring": 0, "eight": 0, "trefoil": 0, None: 0}
+        confusion = {key: dict.fromkeys(matches, 0) for key in matches}
         for i, ((intended, path), client) in enumerate(zip(cases, results)):
             try:
                 accepted = recognise(path)
             except ValueError:
                 accepted = None
             self.assertEqual(client, accepted, f"Gesture {i}")
+            confusion[intended][client] += 1
             if client == intended:
                 matches[intended] += 1
         # A few deformed eights lose a lobe. Agreement alone would also
         # permit both implementations to reject every valid drawing.
         self.assertGreaterEqual(matches["ring"], 1450)
         self.assertGreaterEqual(matches["eight"], 1450)
+        print("Web/Python synthetic gestures", confusion)
+        self.assertGreaterEqual(matches["trefoil"], 1200)
         self.assertEqual(matches[None], 2000)
 
 

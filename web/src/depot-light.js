@@ -1,3 +1,4 @@
+import { mineralSurface, weathering } from './mineral.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { marble } from './hall-art.js'
@@ -15,7 +16,15 @@ export function workshop(rand, time, open, status) {
   const parcelTint = { value: new T.Color(0x43c5ee) },
     quantity = { value: 0 }
   const material = new T.ShaderMaterial({
-    uniforms: { time, open, status, field: { value: field }, parcelTint, quantity },
+    uniforms: {
+      time,
+      open,
+      status,
+      field: { value: field },
+      finishMap: weathering(field),
+      parcelTint,
+      quantity,
+    },
     vertexShader: `
       attribute vec4 paint;
       varying vec4 coat;
@@ -31,6 +40,7 @@ export function workshop(rand, time, open, status) {
       }
     `,
     fragmentShader: `
+      ${mineralSurface}
       varying vec4 coat;
       varying vec3 p,n,local;
       varying vec2 uv0;
@@ -55,7 +65,8 @@ export function workshop(rand, time, open, status) {
         vec4 a=texture2D(field,st*scale);
         vec4 b=texture2D(field,st*scale*3.47);
         float cloud=a.b+.44*b.b-.22;
-        vec3 N=normalize(n+(vec3(a.r,a.g,b.r)-.5)*(glass?.018:metal?.081:.22));
+        vec4 orm=texture2D(finishMap,st*scale);
+        vec3 N=stoneNormal(p,n,st,a.rg-.5+.39*(b.rg-.5),metal?.091:glass?.018:.29);
         vec3 R=reflect(-V,N);
         float fresnel=pow(1.-clamp(dot(N,V),0.,1.),3.);
         vec3 base=coat.rgb*(.26+.73*cloud);
@@ -69,7 +80,9 @@ export function workshop(rand, time, open, status) {
         lit+=light(azure,vec3(s*3.55,2.38,4.87),N,R,gloss)*2.7;
         lit+=light(amethyst,vec3(0.,3.66,-3.84),N,R,gloss)*10.;
         lit+=light(azure,vec3(.22,1.78,1.62),N,R,gloss)*(.74+open);
-        vec3 color=base*lit;
+        vec3 color=base*lit*orm.r;
+        color+=finishLobe(N,V,normalize(vec3(-2.6,4.7,2.4)-p),base,orm,metal)*vec3(.43,.58,.73);
+        if(metal)color*=.46+.54*orm.b;
         if(metal||glass){
           vec3 sky=vec3(.47,.67,1.)*(.44+.48*cos(R.x*23.))*smoothstep(.0,.48,R.y);
           vec3 room=sky+fire*(.074+1.39*exp(-abs(R.y+.17)*14.))+.092;

@@ -4,20 +4,23 @@ const { smoothstep, clamp, lerp } = T.MathUtils
 
 // Absolute targets keep the shader compatible with the wing folds. Rebuild
 // vertex normals once here so specular highlights follow the moving muscles.
-function shape(geometry, offset) {
+export function shape(geometry, offset, name) {
   const flex = geometry.attributes.position.clone()
   const point = new T.Vector3()
   for (let i = 0; i < flex.count; i++) {
     point.fromBufferAttribute(flex, i)
-    offset(point)
+    offset(point, i)
     flex.setXYZ(i, point.x, point.y, point.z)
   }
   const posed = new T.BufferGeometry()
   posed.setAttribute('position', flex)
   posed.setIndex(geometry.index)
   posed.computeVertexNormals()
-  geometry.morphAttributes.position = [flex]
-  geometry.morphAttributes.normal = [posed.attributes.normal]
+  if (name) flex.name = name
+  geometry.morphAttributes.position ??= []
+  geometry.morphAttributes.normal ??= []
+  geometry.morphAttributes.position.push(flex)
+  geometry.morphAttributes.normal.push(posed.attributes.normal)
 }
 
 export function inhale(geometry, quadruped) {
@@ -42,10 +45,12 @@ export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, cont
   upper.normalize()
   lower.normalize()
   const { position } = geometry.attributes
+  const sole = []
   const indices = new T.Uint16BufferAttribute(new Uint16Array(4 * position.count), 4)
   const weights = new T.Float32BufferAttribute(new Float32Array(4 * position.count), 4)
   for (let i = 0; i < position.count; i++) {
     const y = position.getY(i)
+    if (y < 0.09) sole.push(position.getX(i) - heel.x, y - heel.y, position.getZ(i) - heel.z)
     const thigh = smoothstep(y, 0.56, 0.73),
       paw = 1 - smoothstep(y, 0.216, 0.373)
     indices.setXYZW(i, 0, 1, 2, 0)
@@ -86,7 +91,7 @@ export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, cont
     fromZ,
     fromYaw,
     swinging = false
-  function solve(body, stride, pace) {
+  function solve(body, stride, pace, boundary) {
     const c = Math.cos(body.rotation.y),
       s = Math.sin(body.rotation.y)
     const size = body.scale.x
@@ -123,6 +128,16 @@ export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, cont
     dx /= reach
     dz /= reach
     foot.position.set(heel.x + dx, heel.y + lift, heel.z + dz)
+    const yaw = anchorYaw - body.rotation.y
+    foot.rotation.set(0, yaw, 0)
+    const u = px - heel.x,
+      v = pz - heel.z
+    contact.set(
+      foot.position.x + u * Math.cos(yaw) + v * Math.sin(yaw),
+      foot.position.z + v * Math.cos(yaw) - u * Math.sin(yaw),
+      (lift * body.scale.y) / size,
+    )
+    boundary.plant(body, foot, contact, lift, u, v, yaw, sole)
     axis.subVectors(foot.position, origin)
     const distance = axis.length()
     axis.normalize()
@@ -132,15 +147,6 @@ export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, cont
     joint.position.copy(origin).addScaledVector(axis, projected).addScaledVector(pole, height)
     hip.quaternion.setFromUnitVectors(upper, segment.subVectors(joint.position, origin).normalize())
     joint.quaternion.setFromUnitVectors(lower, segment.subVectors(foot.position, joint.position).normalize())
-    const yaw = anchorYaw - body.rotation.y
-    foot.rotation.y = yaw
-    const u = px - heel.x,
-      v = pz - heel.z
-    contact.set(
-      foot.position.x + u * Math.cos(yaw) + v * Math.sin(yaw),
-      foot.position.z + v * Math.cos(yaw) - u * Math.sin(yaw),
-      (lift * body.scale.y) / size,
-    )
     mesh.morphTargetInfluences[0] = clamp(0.17 + lift * 5.2 + 0.67 * (height - 0.18) + 0.16 * pace, 0, 1)
   }
   return { mesh, solve }

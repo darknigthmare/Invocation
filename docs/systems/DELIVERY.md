@@ -36,6 +36,10 @@ Une pesée suspendue est un brouillon. Une validation remplace la quantité du p
 
 Commander deux obsidiennes spectrales avec 500 crédits et un stock initial de cinq unités. Vérifier le solde de 488 crédits. Attendre quatre heures puis ouvrir. Sauvegarder et recharger avant le rangement. Vérifier cinq unités avant rangement et sept après. Encaisser la prime pour atteindre 518 crédits. Fixer la dose à 30 g, puis invoquer le diablotin. Il reste quatre obsidiennes.
 
-## À approfondir
+## La caisse de voyage · 0.18.0
 
-Les lots emploient un coffre de réception commun. Le transport libre jusqu’à la réserve, les commandes mixtes, le dosage continu selon la densité et les pertes par renversement restent à concevoir.
+1. Au comptoir, choisir un ingrédient, une quantité et un second produit sous **Commande groupée**. Le même nombre d’unités est demandé pour les deux lots. Le prix total et l’heure du dernier arrivage sont annoncés. Les deux places, les stocks et les crédits sont vérifiés avant le premier débit. Chaque lot conserve son fournisseur, son heure et sa possibilité d’annulation avant livraison.
+2. Attendre les deux livraisons sans ouvrir les coffres. Sous **Colis**, choisir **Grouper et porter**. Tous les lots livrés et encore fermés voyagent dans la même caisse, de deux à trois produits. Les commandes séparées sont aussi compatibles. Le comptoir ne peut plus les ouvrir pendant le trajet. Pour renoncer, revenir au comptoir et choisir **Reposer les lots**.
+3. Dans [l’aile de verre](WING.md), la caisse suit le pion. Rejoindre la réserve par les ponts. Si le courant manque, le rétablir au sas. Enregistrer et reprendre avant **Déballer la caisse**. Vérifier que les stocks sont inchangés à la reprise puis augmentent de chaque quantité au déballage. Le nombre de livraisons augmente du nombre de lots et la prime de première livraison demeure unique.
+
+Les [essais du comptoir](../../prototype/test_workshop.py) et [du transfert](../../web/test_server.py) contrôlent le refus d’un double rangement, le retour au comptoir et les commandes sans crédit suffisant. La caisse circule sur la maquette de l’aile. Le port libre à la première personne et le pesage par densité restent à développer.

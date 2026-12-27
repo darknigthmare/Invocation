@@ -21,7 +21,7 @@ Les colonnes A, B, C vont de gauche à droite. Les rangées 1, 2, 3 partent du f
 
 Glisser la réserve ou le vivarium sur une case turquoise. Autre possibilité, choisir **Aménager** ou **R**, sélectionner la pièce avec les flèches gauche et droite, puis toucher sa destination ou appuyer sur la touche correspondante. **Échap** quitte ce mode sans déplacement. Le jeu valide le plan complet avant de changer la position des pièces. Pour inverser deux pièces, déposer l’une sur l’autre ou choisir **Échanger**.
 
-Tous les plans conservent une issue praticable vers le sas. Les pièces peuvent se toucher en diagonale mais aucun pont ne les relie en diagonale. Seize dispositions sont possibles. A1 et C1 restent hors de portée avec trois modules et le sas en B3. Le déplacement emporte les occupants, la graine en main, la plante et sa croissance. Les noms des pièces identifient les lieux dans la sauvegarde. Les coordonnées indiquent où ils se trouvent à cet instant.
+Tous les plans conservent une issue praticable vers le sas. Les pièces peuvent se toucher en diagonale mais aucun pont ne les relie en diagonale. Avec les trois pièces initiales, seize dispositions sont possibles. A1 et C1 restent hors de portée avec trois modules et le sas en B3. Le déplacement emporte les occupants, la graine en main, la plante et sa croissance. Les noms des pièces identifient les lieux dans la sauvegarde. Les coordonnées indiquent où ils se trouvent à cet instant.
 
 ## Suivre la veine d’améthyste
 
@@ -35,7 +35,7 @@ Une coupure suspend les interactions de culture, la croissance et la ronde de My
 
 Le bouton **Myr** ouvre la fiche et le portrait de la sentinelle. **F8** permet de conserver son portrait sans le panneau. La ronde est facultative et commence sur ordre. Le joueur peut la suspendre à tout moment. Myr reste alors sur sa dernière pièce et garde sa prochaine étape en mémoire.
 
-Myr quitte le sas, visite la réserve, rejoint le vivarium puis rentre au sas. Elle avance d’un pont par heure alimentée. Une ronde sans intervention dure quatre heures sur un plan fixe. Lors d’un réaménagement, elle recalcule le prochain pont. Traverser le sas en chemin vers le vivarium ne termine pas une ronde.
+Myr quitte le sas, visite la réserve, rejoint le vivarium puis rentre au sas. Elle avance d’un pont par heure alimentée. Une ronde sans intervention dure quatre heures sur un plan fixe à trois pièces. Lors d’un réaménagement, elle recalcule le prochain pont. Traverser le sas en chemin vers le vivarium ne termine pas une ronde.
 
 À chaque heure, une faille encore en avertissement dans la [Galerie des Veilleurs](GALLERY.md) a priorité sur la marche. Par défaut, Myr isole à distance celle dont l’échéance est la plus proche. À échéance égale, l’identifiant interne de la cellule les départage. L’intervention remplace le déplacement de cette heure. Elle est encore possible au début de la dernière heure avant le choc. Le registre indique la cellule protégée. La sentinelle n’utilise ni ration ni ingrédient.
 
@@ -48,7 +48,7 @@ Le joueur doit encore composer le sceau. Myr ne se charge ni des failles déjà 
 
 ## Limites de cette version
 
-La maquette correspond à une aile spécialisée. Déplacer sa réserve ne déplace pas le marché du sanctuaire. Les intérieurs en vue subjective, les extensions au-delà des trois pièces et les priorités configurables des sentinelles restent à produire. Le [duo local](WHISPERS.md) est disponible dans le salon.
+La maquette correspond à une aile spécialisée. Déplacer sa réserve ne déplace pas le marché du sanctuaire. Les intérieurs en vue subjective, les extensions au-delà des quatre pièces et les trajets indépendants du renfort restent à produire. Le [duo local](WHISPERS.md) est disponible dans le salon.
 
 
 ## Ordres de la relève · 0.17.0
@@ -58,3 +58,13 @@ Sous **Myr**, choisir de traiter par échéance, de secourir les résidents les 
 **Éclat** est une projection de Myr. Si son renfort est activé et qu’il reste une deuxième alerte au début de la même heure, la projection la protège contre un cristal abyssal. Le coût est prélevé au moment de la seconde intervention. La simple activation, une alerte isolée ou un cristal manquant n’entraînent aucune dépense. Éclat partage le trajet de Myr. Les deux opérations laissent deux entrées au registre.
 
 Les [tests de ronde](../../prototype/test_relief.py) vérifient les priorités, les stocks et les interruptions. Pour vérifier le résultat à l’écran, choisir trois failles, une panne et un seul cristal. Désigner les pannes comme prioritaires puis avancer d’une heure. La chambre spectrale est protégée, le cristal est consommé et une alerte reste à traiter.
+
+## Quatrième pièce · La Verrière · 0.18.0
+
+Ouvrir **Aménager → Verrière** et choisir un socle libre en turquoise. Le module est fourni avec l’aile. Il n’entraîne aucune dépense. Les anciennes parties gardent leur plan à trois pièces jusqu’à l’installation. Une fois la Verrière sous tension, y entrer et appuyer sur **E** pour rejoindre [les Marées](TIDE.md). Si une [caisse](DELIVERY.md) est en main, le chemin vers la réserve a priorité.
+
+Pour créer un passage obligé, installer d’abord la Verrière en B1 puis échanger sa place avec la réserve en B2. Le sas rejoint la réserve et le vivarium par le laboratoire. Le joueur et Myr tiennent compte de tous les ponts disponibles et franchissent une seule porte à chaque déplacement. Les flèches gauche et droite permettent aussi de choisir la pièce en mode aménagement.
+
+Sous **Aménager → Verrière**, **Démonter** est refusé si Myr ou le joueur se trouve dans cette pièce ou si un bâtiment serait séparé du sas. Déplacer la Verrière pour rétablir un chemin avant le retrait. Le retrait n’affecte ni la fiole en attente sur l’établi ni les recettes.
+
+La [vérification Python](../../prototype/test_workshop.py) recense 108 plans connectés à quatre pièces, dont 66 autorisent un retrait sans occupant et 42 perdraient au moins un passage. Le [contrôle JavaScript](../../web/test_wing.js) vérifie toutes les destinations, les échanges et le modèle animé de la nouvelle pièce.

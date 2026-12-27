@@ -6,7 +6,7 @@ import { board, centers } from './wing-board.js'
 import { sanctuary } from './wing-world.js'
 import { createWingModel } from './wing-models.js'
 
-const ids = ['gate', 'store', 'dome']
+const ids = ['gate', 'store', 'dome', 'lab']
 
 function keeper(tools) {
   const { shaft, put, band, gem } = tools
@@ -66,7 +66,13 @@ function keeper(tools) {
   }
   const sprout = tools.finish()
   player.add(sprout)
-  return { player, mark, sprout }
+  tools.box(0.28, 0.39, 0.32, 0.49, 0.39, 0.44, 0x904321)
+  for (const x of [0.13, 0.43]) tools.box(x, 0.39, 0.32, 0.04, 0.42, 0.46, gold)
+  tools.box(0.28, 0.41, 0.55, 0.49, 0.04, 0.03, brass)
+  gem(0.28, 0.41, 0.59, 0.056, 0.084, 0x72ffff, 3)
+  const crate = tools.finish()
+  player.add(crate)
+  return { player, mark, sprout, crate }
 }
 
 export function createWingView() {
@@ -111,7 +117,7 @@ export function createWingView() {
   const back = new T.DirectionalLight(0x66fffa, 4.2)
   back.position.set(2, 3, -4)
   root.add(key, back)
-  const { player, mark, sprout } = keeper(tools)
+  const { player, mark, sprout, crate } = keeper(tools)
   root.add(player)
   const models = ids.map((id) => {
     const model = createWingModel(id)
@@ -126,12 +132,18 @@ export function createWingView() {
     progress = 1
   const landing = new T.Vector3(1.09, 0.042, 1.263)
   const dest = new T.Vector3()
-  function sync(next, selected, targets = [], vein = -1) {
+  function sync(next, selected, targets = [], vein = -1, cargo = false) {
     wing = next
     sprout.visible = wing.seed
+    crate.visible = cargo
     grid.sync(wing, selected, targets, vein)
     for (const entry of models) {
       const pos = next.rooms[entry.id]
+      entry.model.group.visible = pos !== undefined
+      if (pos === undefined) {
+        entry.slot = null
+        continue
+      }
       if (entry.slot === pos) continue
       entry.from.copy(entry.model.group.position)
       entry.progress = entry.slot === null ? 1 : 0
@@ -182,7 +194,7 @@ export function createWingView() {
     let picked = null,
       distance = Infinity
     for (const entry of models) {
-      if (entry.progress < 1) continue
+      if (entry.slot === null || entry.progress < 1) continue
       const group = entry.model.group
       group.updateWorldMatrix(true, true)
       group.traverseVisible((node) => {
@@ -206,6 +218,7 @@ export function createWingView() {
     grid.animate(time.value)
     for (const entry of models) {
       const { id, model, slot, from } = entry
+      if (slot === null) continue
       entry.progress = motion ? Math.min(1, entry.progress + dt / 0.636) : 1
       const k = T.MathUtils.smoothstep(entry.progress, 0, 1)
       const arc = Math.sin(pi * k)

@@ -1,4 +1,4 @@
-# Bible de production · Relève 0.17.0
+# Bible de production · Les eaux du Trèfle · 0.18.0
 
 Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque ligne décrit **un résultat vérifiable** dans son domaine. « Terminé » vaut pour la scène de réception indiquée. « À commencer » désigne un travail sans première implémentation de cet objectif. « En cours » signifie qu’une partie de ce résultat est testable. Un domaine jouable peut ainsi avoir un objectif à commencer. Les étapes livrées restent dans le [registre des preuves](AVANCEMENT.md).
 
@@ -7,9 +7,9 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 | ID | Objectif | État | Condition de clôture |
 | --- | --- | --- | --- |
 | G01 | [Peaux, pelages et yeux](systems/LIGHTING.md) | En cours | Sur les trois premiers résidents, contrôler en gros plan la fourrure à contre-jour, la cornée humide et le volume musculaire en mouvement. Éprouver les raccords de matière sous trois éclairages. |
-| G02 | [Appuis et collisions](../web/src/creature-motion.js) | En cours | Passer du sol horizontal à une marche et une rampe. Relever les contacts au sol et les intersections avec la porte pour deux tailles de bipèdes et de quadrupèdes. |
+| G02 | [Appuis et collisions](../web/src/creature-motion.js) | Terminé | Passer du sol horizontal à une marche et une rampe. Relever les contacts au sol et les intersections avec la porte pour deux tailles de bipèdes et de quadrupèdes. |
 | G03 | [Identité des 358 fiches](../web/src/heraldry.js) | En cours | Les six motifs dédiés et les 352 variantes identifient les fiches. Produire pour chaque fiche une silhouette, un mouvement et une voix validés par la direction artistique. Commencer par une espèce de chaque morphologie. |
-| G04 | [Réactions et destruction](systems/AUDIO_VFX.md) | En cours | Après la vitre de cellule, faire réagir un deuxième matériau au choc. Vérifier les impacts derrière une cloison, la reprise après sauvegarde et le mode de mouvement réduit. |
+| G04 | [Réactions et destruction](systems/AUDIO_VFX.md) | Terminé | Après la vitre de cellule, faire réagir un deuxième matériau au choc. Vérifier les impacts derrière une cloison, la reprise après sauvegarde et le mode de mouvement réduit. |
 | G05 | [Détail et visibilité](../web/src/creature-detail.js) | En cours | Mesurer les mêmes trajets sur mobile, GPU intégré et GPU dédié. Exporter le temps médian et le 95e centile avec et sans réduction géométrique. Examiner ombres et transitions de distance. |
 | G06 | [Unreal 5.6 et Niagara](../unreal/CONTROLE.md) | En cours | Compiler dans l’éditeur, importer les trois GLB, brancher le graphe Niagara, jouer la séquence et comparer les captures et mesures aux mêmes instants dans Three.js. |
 
@@ -17,8 +17,8 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 | ID | Domaine | État | Scène de réception |
 | --- | --- | --- | --- |
-| J01 | [P0 · Manipulation](systems/INTERACTION_ENGINE.md) | À commencer | Lâcher la fiole à mi-versement, la ramasser et contrôler la somme des volumes versés, perdus et restants après reprise. |
-| J02 | [P0 · Tracé](systems/RITUAL_ENGINE.md) | À commencer | Ajouter un troisième motif libre. Constituer un corpus de dessins de joueurs et compter les confusions par paire. |
+| J01 | [P0 · Manipulation](systems/INTERACTION_ENGINE.md) | Terminé | Lâcher la fiole à mi-versement, la ramasser et contrôler la somme des volumes versés, perdus et restants après reprise. |
+| J02 | [P0 · Tracé](systems/RITUAL_ENGINE.md) | En cours | Ajouter un troisième motif libre. Constituer un corpus de dessins de joueurs et compter les confusions par paire. |
 | J03 | [P0 · Invocation](systems/RITUAL_ENGINE.md) | Terminé | Sur trois générations, modifier un parent et vérifier que les traits hérités à la naissance restent attribués aux bons donneurs. |
 | J04 | [P0 · Créatures](systems/CREATURE_AI.md) | En cours | Faire se croiser deux sujets de taille extrême et un banc. Relever les contacts des pattes et les intersections des ailes image par image. |
 | J05 | [P0 · Confinement](systems/CONTAINMENT_ENGINE.md) | En cours | Faire passer un grand sujet ailé dans les deux sens du sas, interrompre à chaque porte et vérifier position et verrouillage au retour. |
@@ -26,17 +26,26 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 | J07 | [P1 · Incidents surnaturels](systems/MIRROR.md) | À commencer | Déclencher une apparition après deux chocs témoins dans une seule aile. Vérifier que l’aile intacte conserve son historique. |
 | J08 | [Modes et récit](../web/relief_smoke.py) | En cours | Sur les huit départs, relever l’heure du premier ordre, le nombre de vitres brisées et la réussite sans aide lors de premières parties. |
 | J09 | [P1 · Atelier et ressources](systems/ALCHEMY_ENGINE.md) | À commencer | Doter une deuxième machine d’un geste propre. Interrompre le geste à mi-course sans perdre ni doubler les ingrédients. |
-| J10 | [P1 · Commandes et livraison](systems/DELIVERY.md) | À commencer | Grouper deux marchandises dans un colis, le porter en réserve et reprendre la partie avant le déballage. Contrôler chaque quantité. |
+| J10 | [P1 · Commandes et livraison](systems/DELIVERY.md) | Terminé | Grouper deux marchandises dans un colis, le porter en réserve et reprendre la partie avant le déballage. Contrôler chaque quantité. |
 | J11 | [P1 · Incubation et nurserie](systems/DREAM.md) | En cours | Confier le prisme à un joueur ayant deux besoins lumineux opposés. Relever les alternances et les éclosions. |
 | J12 | [P1 · Évolution](systems/EVOLUTION_ENGINE.md) | Terminé | Échantillonner les transmissions sur plusieurs lignées. Séparer correspondances uniques et partagées avant de mesurer les taux. |
 | J13 | [P1 · Crypte](systems/CRYPT.md) | À commencer | Archiver une empreinte, laisser partir son sujet, puis restaurer l’écho après un transfert de partie sans dupliquer les souvenirs. |
 | J14 | [P1 · Progression](systems/ECONOMY_ENGINE.md) | À commencer | Mesurer durée, crédits et ruptures de stock de plusieurs campagnes jusqu’au dernier rang. Examiner chaque blocage avant rééquilibrage. |
-| J15 | [P1 · Architecture modulaire](systems/WING.md) | À commencer | Ajouter une quatrième pièce. Parcourir chaque plan autorisé et refuser un retrait qui couperait un occupant de la sortie. |
+| J15 | [P1 · Architecture modulaire](systems/WING.md) | Terminé | Ajouter une quatrième pièce. Parcourir chaque plan autorisé et refuser un retrait qui couperait un occupant de la sortie. |
 | J16 | [P2 · Assistants et défense](systems/WING.md) | En cours | Donner un trajet indépendant au renfort. Envoyer les deux assistants à la même alerte, puis vérifier une seule intervention et une seule dépense. |
 | J17 | [P2 · Automatisation](systems/WING.md) | Terminé | Alterner les priorités pendant une série de pannes. Vérifier la file, les délais et le registre après rechargement. |
 | J18 | [P2 · Exploration](systems/DIMENSION_ENGINE.md) | À commencer | Créer une bifurcation à énigme. Sauvegarder sur chaque branche et rejoindre le sanctuaire avec un seul butin. |
 | J19 | [Contenus et confort](systems/UI_UX.md) | En cours | Parcourir les blasons à la manette et au tactile. Filtrer par ressource, désactiver son pack et contrôler la sélection et la lisibilité. |
 | J20 | [P3 · Coopération facultative](systems/WHISPERS.md) | À commencer | Relier deux appareils, couper la connexion entre les deux choix et rejouer le second choix. Une paire valide consomme la ressource une seule fois. |
+
+## Résultats des eaux du Trèfle
+
+- **G01 et G03.** Les [matières et formes des résidents](systems/CREATURE_AI.md) évoluent avec leur posture et leur attention. L’examen artistique des raccords sous trois lumières et la validation individuelle des variantes et des voix restent ouverts.
+- **G02.** Les [sondes de mouvement](../web/test_resident_motion.js) relèvent 88 poses sur deux morphologies, deux tailles de génome, deux lieux et onze instants. Les pieds suivent une marche et une rampe en Galerie. Les échantillons des appendices restent à l’intérieur des limites testées. La présentation des grands sujets réduit leur encombrement dans la cellule. Les croisements et le transit dans le sas relèvent de J04 et J05.
+- **G04.** Le [cadre](../web/test_framing.js) se brise et revient en trois gestes. Les morceaux retrouvent leur état après rechargement, y compris en mouvement réduit. Le [contrôle audio](../web/audio_smoke.py) compare le bois, les gravats et la restauration à découvert et derrière un mur du hall.
+- **J01 et J10.** Les [essais de l’atelier](../web/workshop_smoke.py) suivent les 100 ml de départ après chute puis les deux lots de la commande après reprise en réserve.
+- **J02.** Le Trèfle se dessine librement. Le [bilan des 6 500 essais synthétiques](systems/TIDE.md) sépare les refus et les confusions. La collecte auprès de joueurs reste à faire.
+- **J15.** Les [essais de plans](../prototype/test_workshop.py) couvrent les 108 plans connectés à quatre pièces. Avec la Verrière inoccupée, 66 retraits conservent les liaisons et 42 sont refusés.
 
 ## Résultats de la relève
 
@@ -47,4 +56,4 @@ Pour reproduire les contrôles J03, J12 et J17, lancer `python -B tools/validate
 
 ## Ordre conseillé
 
-Poursuivre J08 avec de nouveaux joueurs et étendre les mesures de J12 aux sept autres morphologies. Traiter J04 et J05 ensemble sur le même parcours que G02 et G05. Ouvrir J01 et J10 avec un inventaire de référence avant de tester J20. Les traces d’essai doivent identifier la version, le départ, les réglages, l’appareil et le résultat observé.
+Poursuivre J08 avec de nouveaux joueurs et étendre les mesures de J12 aux sept autres morphologies. Traiter J04 et J05 ensemble sur le même parcours que G02 et G05. Recueillir des dessins pour J02 et ouvrir J09 avec un second geste de machine. Pour J20, conserver un inventaire de référence sur les deux appareils. Les traces d’essai doivent identifier la version, le départ, les réglages, l’appareil et le résultat observé.

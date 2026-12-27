@@ -101,7 +101,7 @@ def journey(page):
     click("tide-shoal")
     button("tide-back").wait_for()
     click("tide-notes")
-    page.locator('#panel:has-text("Observations · 2 / 4")').wait_for()
+    page.locator('#panel:has-text("Observations · 2 / 5")').wait_for()
     click("tide-copy:" + uid)
     assert draft()["path"] == first["tide"]["path"]
     replay = click("tide-cast", "tide_cast")

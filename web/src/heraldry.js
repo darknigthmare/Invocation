@@ -78,3 +78,30 @@ export function speciesMark(family) {
     phase: (((index * 11 + shape) % 17) * Math.PI * 2) / 17,
   }
 }
+
+// A second, species-only stream keeps proportions and rhythm stable when
+// the individual mutates or another pack is disabled. Skip the six authored rigs.
+const ornaments = ['Plumes', 'Pétales', 'Prismes', 'Volutes', 'Harpes', 'Filaments']
+export function speciesForm(family) {
+  const mark = speciesMark(family)
+  if (!mark) return null
+  let value = 5381
+  for (const letter of family) value = (Math.imul(value, 33) ^ letter.charCodeAt(0)) >>> 0
+  function next() {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0
+    return value / 4294967296
+  }
+  const kind = (mark.motif + mark.count + Math.floor(next() * 6)) % 6
+  return {
+    kind,
+    label: ornaments[kind],
+    pairs: 2 + Math.floor(next() * 4),
+    length: 0.78 + 0.54 * next(),
+    width: 0.76 + 0.57 * next(),
+    spread: 0.32 + 0.74 * next(),
+    curve: 0.63 + 0.81 * next(),
+    radius: 0.86 + 0.31 * next(),
+    beat: 0.79 + 0.39 * next(),
+    delay: next() * Math.PI * 2,
+  }
+}

@@ -1,7 +1,7 @@
 import './field-guide.css'
 import { game as g } from './game.js'
 import { btn, cap, cell, escape, field, icon, options, species } from './ui.js'
-import { emblems, speciesMark } from './heraldry.js'
+import { emblems, speciesMark, speciesForm } from './heraldry.js'
 import { residentCaption } from './resident-voice.js'
 import { ritualFamily } from './ritual-clock.js'
 
@@ -70,7 +70,8 @@ function crest(key) {
 export function fieldGuide(playing, available) {
   const { rows, index, row, rig, ids, sample } = folio()
   const key = row.id,
-    mark = speciesMark(key)
+    mark = speciesMark(key),
+    form = speciesForm(key)
   const next = (step) => rows[(index + step + rows.length) % rows.length].id
   const live = playing && ids.length
   const rooms = playing ? available(rig) : []
@@ -93,6 +94,7 @@ export function fieldGuide(playing, available) {
     <small>Signature · ${schools[ritualFamily({ genome: sample.genome })]}</small>
     ${btn('folio:' + next(1), icon('ChevronRight'), 'square', false, 'Fiche suivante')}</div>
     </div>
+    ${form ? `<p>${form.label} · ${form.pairs} paires · ${form.beat > 1.05 ? 'Rythme vif' : form.beat < 0.93 ? 'Rythme lent' : 'Rythme régulier'}</p>` : ''}
     <p>${approach[rig]}</p>
     ${playing ? `<p>${ids.length} dans la demeure · ${rooms.length ? 'Libre · ' + cell(rooms[0]) : 'Prévoir une cellule alimentée'}</p>` : ''}
     ${btn('hear-resident', icon('Volume2') + (live ? 'Écouter le résident' : 'Écouter un exemple'), 'tool')}

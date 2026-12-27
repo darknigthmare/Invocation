@@ -25,7 +25,7 @@ def serve(route):
 RENDER = """async demo => {
   const {createMixer} = await import('/src/sound.js')
   const rate = demo ? 48000 : 24000
-  const seconds = demo === 'voices' ? 24 : demo ? 22 : 32
+  const seconds = demo === 'frames' ? 14 : demo === 'voices' ? 24 : demo ? 22 : 40
   const ctx = new OfflineAudioContext(2, seconds * rate, rate)
   const m = createMixer(ctx)
   const camera = yaw => ({
@@ -53,7 +53,32 @@ RENDER = """async demo => {
     m.acousticFrame(listener,source)
     check(m.residentVoice(imp,'alert',source),'missing alert')
   }
-  if (demo === 'voices') {
+  if (demo === 'frames') {
+    m.levels(100,100,24,true)
+    m.ambience('gallery')
+    const listener = camera(0)
+    listener.position = {x:-.65,y:1.55,z:4.7}
+    m.acousticFrame(listener,[0,1.35,1.12])
+    at(.44,()=>{
+      m.impact('glass',.98,[0,1.35,1.12])
+      m.impact('timber',.88,[0,1.4,1.12])
+    })
+    at(.88,()=>m.impact('rubble',.88,[0,.24,2.38]))
+    for(let i=0;i<3;i++) at(2.42+1.12*i,()=>m.impact('rebuild',.72,[0,.72+i*1.34,1.12]))
+    at(5.96,()=>{
+      m.levels(100,100,0,true)
+      m.ambience('hall')
+    })
+    for (const [j,material] of ['timber','rubble','rebuild'].entries()) {
+      for (const [i,x] of [3,6].entries()) at(6.36+2.44*j+1.22*i,()=>{
+        listener.position={x,y:1.4,z:3}
+        const source = [x,1.4,-3]
+        m.acousticFrame(listener,source)
+        check(m.impact(material,.88,source),'missing '+material)
+      })
+    }
+    at(13.83,()=>m.levels(0))
+  } else if (demo === 'voices') {
     m.levels(97,100,32,true)
     m.ambience('hall')
     m.acousticFrame(camera(0),[0,1.4,-2])
@@ -165,6 +190,18 @@ RENDER = """async demo => {
       m.quietAudio(true)
       check(!m.residentVoice(imp,'feed') && !m.impact('wood'),'hidden voice')
     })
+    // Strike the same number of times, at the same distance and heading,
+    // with an unobstructed ray and then across the chapel divider.
+    for (const [j,material] of ['timber','rubble','rebuild'].entries()) {
+      for (const [i,x] of [3,6].entries()) at(32.2+2.5*j+1.25*i,()=>{
+        m.ambience('hall')
+        const listener=camera(0)
+        listener.position={x,y:1.4,z:3}
+        const source = [x,1.4,-3]
+        m.acousticFrame(listener,source)
+        check(m.impact(material,.88,source),'missing '+material)
+      })
+    }
     at(31.1,()=>{
       m.quietAudio(false)
       m.residentVoice(imp,'play')
@@ -210,7 +247,9 @@ RENDER = """async demo => {
   const impacts = materials.map((_,i)=>rms(25.01+i*0.7,25.17+i*0.7)[0])
   check(impacts.every(v=>v>0.001), 'inaudible material')
   check(rms(29.5,31).every(v=>v===0) && rms(31.15,31.54)[0]>0.001,'pending call on mute')
-  return {rate,peak,left,right,turned,near,far,crypt,garden,flat,fixed,direct,blocked,restored,impacts}
+  const frameImpacts=[32.2,34.7,37.2].map(t=>[rms(t,t+.9)[0],rms(t+1.25,t+2.15)[0]])
+  check(frameImpacts.every(([clear,muffled]) => clear > 2.2 * muffled && muffled>0),'impact behind wall')
+  return {rate,peak,left,right,turned,near,far,crypt,garden,flat,fixed,direct,blocked,restored,impacts,frameImpacts}
 }"""
 
 
@@ -218,6 +257,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wav", type=Path, help="Render a separate 22-second headphone demonstration")
     parser.add_argument("--voices", type=Path, help="Render 24 seconds of anatomies, responses, contacts and occlusion")
+    parser.add_argument("--frames", type=Path, help="Render 14 seconds of collapse, repairs and hall occlusion")
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which("chromium"))
@@ -225,7 +265,7 @@ def main():
         page.route("**/*", serve)
         page.goto("http://127.0.0.1/")
         print(dumps(page.evaluate(RENDER, False)), flush=True)
-        for kind, path in (("rooms", args.wav), ("voices", args.voices)):
+        for kind, path in (("rooms", args.wav), ("voices", args.voices), ("frames", args.frames)):
             if not path:
                 continue
             result = page.evaluate(RENDER, kind)

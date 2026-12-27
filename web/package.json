@@ -1,13 +1,13 @@
 {
   "name": "abyssarium",
   "private": true,
-  "version": "0.17.0",
+  "version": "0.18.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "start": "python -B server.py",
-    "test": "python -B -m unittest -v test_server test_tide_parity && node --test test_bridges.js test_stroke.js test_wards.js test_wing.js test_creatures.js test_concord.js test_astral.js test_dragon.js test_mimic.js test_mirror.js test_manta.js test_tide.js test_butterfly.js test_dream.js test_subsurface.js test_spray.js test_lighting.js test_ritual.js test_foley.js test_manifestation.js test_guard_vfx.js test_access.js test_acoustics.js test_creature_detail.js test_relief.js",
+    "test": "python -B -m unittest -v test_server test_tide_parity && node --test test_bridges.js test_stroke.js test_wards.js test_wing.js test_creatures.js test_concord.js test_astral.js test_dragon.js test_mimic.js test_mirror.js test_manta.js test_tide.js test_butterfly.js test_dream.js test_subsurface.js test_spray.js test_lighting.js test_ritual.js test_foley.js test_manifestation.js test_guard_vfx.js test_access.js test_acoustics.js test_creature_detail.js test_relief.js test_framing.js test_surfaces.js test_resident_motion.js",
     "build:static": "vite build --mode standalone && node build-static.mjs",
     "preview:static": "vite preview --host 127.0.0.1"
   },

@@ -1,3 +1,4 @@
+import { mineralSurface, weathering } from './mineral.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -18,7 +19,7 @@ export const pi = Math.PI,
 // one program. Lighting stays fixed as the pieces cross the board.
 export function forge(uniforms) {
   const material = new T.ShaderMaterial({
-    uniforms,
+    uniforms: { ...uniforms, finishMap: weathering(uniforms.stone.value) },
     vertexShader: `
       varying vec3 p,n,local;
       varying vec4 coat;
@@ -32,6 +33,7 @@ export function forge(uniforms) {
       }
     `,
     fragmentShader: `
+      ${mineralSurface}
       varying vec3 p,n,local;
       varying vec4 coat;
       uniform sampler2D stone;
@@ -56,7 +58,8 @@ export function forge(uniforms) {
         vec3 b=texture2D(stone,st*1.72).rgb;
         float cloud=a.b+.55*b.b-.31;
         bool metal=kind==1;
-        vec3 N=normalize(n+(vec3(a.r,a.g,b.r)-.5)*(metal?.073:.195));
+        vec4 orm=texture2D(finishMap,st*.28);
+        vec3 N=stoneNormal(p,n,st,a.rg-.5+.39*(b.rg-.5),metal?.091:.27);
         vec3 R=reflect(-V,N);
         float fresnel=pow(1.-clamp(dot(N,V),0.,1.),3.);
         vec3 base=coat.rgb*(.18+.86*cloud);
@@ -68,7 +71,9 @@ export function forge(uniforms) {
         lit+=lamp(moon,vec3(-2.,8.,-6.)-p,N,R,polish)*79.;
         lit+=lamp(water,vec3(0.,-4.9,.2)-p,N,R,polish)*65.;
         lit+=lamp(fire,vec3(sign(p.x)*6.7,2.,5.3)-p,N,R,polish)*2.1;
-        vec3 color=base*lit;
+        vec3 color=base*lit*orm.r;
+        color+=finishLobe(N,V,normalize(vec3(-2.6,4.7,2.4)-p),base,orm,metal)*vec3(.43,.58,.73);
+        if(metal)color*=.46+.54*orm.b;
         if(metal){
           vec3 sky=moon*(.66+.48*cos(R.x*21.))*smoothstep(-.4,.74,R.y);
           vec3 env=sky+fire*(.04+1.79*exp(-abs(R.y-.33)*9.))+.065;

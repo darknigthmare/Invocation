@@ -1,3 +1,5 @@
+import { mineralSurface, weathering } from './mineral.js'
+import { mirrorSurface, underwater, registerPlane } from './planar.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { marble } from './hall-art.js'
@@ -53,8 +55,15 @@ export function stonework(root, rand, time, power) {
     return g
   }
   function finish() {
+    const field = marble(rand)
     const material = new T.ShaderMaterial({
-      uniforms: { time, power, stone: { value: marble(rand) } },
+      uniforms: {
+        ...registerPlane(root, -0.13),
+        time,
+        power,
+        stone: { value: field },
+        finishMap: weathering(field),
+      },
       vertexShader: `
         attribute vec4 paint;
         attribute vec3 light;
@@ -71,6 +80,9 @@ export function stonework(root, rand, time, power) {
         varying vec3 p,n,lit;
         varying vec2 st;
         uniform sampler2D stone;
+        ${mirrorSurface}
+        ${underwater}
+        ${mineralSurface}
         uniform float time,power;
         float glint(vec3 lamp,vec3 ray,float focus) {
           vec3 d=lamp-p;
@@ -89,9 +101,13 @@ export function stonework(root, rand, time, power) {
           vec2 border=.5-abs(st-.5);
           float seam=brick?min(border.x,border.y):1.;
           float chipped=smoothstep(.002,.026+.025*grain,seam);
-          vec3 rough=vec3(pattern.r,fine.r,pattern.g)-.5;
-          if(water)rough+=vec3(.17*sin(10.*p.z+time),0.,.21*cos(14.*p.x-time));
-          normal=normalize(normal+rough*(water?.54:.14));
+          vec4 orm=texture2D(finishMap,uv*.47);
+          vec2 pores=pattern.rg-.5+.37*(fine.rg-.5);
+          vec3 rough=vec3(pores.x,0.,pores.y);
+          vec3 swell=ripples(p.xz+vec2(.47,.37)*p.y,time);
+          if(water)rough=vec3(swell.x*.13,0.,swell.y*.11)+rough*.05;
+          normal=stoneNormal(p,normal,uv,pores,gilt?.103:brick?.31:.38);
+          if(water)normal=normalize(n+rough*.54);
           vec3 ray=reflect(-view,normal);
           float edge=pow(1.-clamp(dot(view,normal),0.,1.),4.);
           vec3 ice=vec3(.067,.88,.87);
@@ -128,10 +144,30 @@ export function stonework(root, rand, time, power) {
               float ripple=abs(sin(grain*13.+p.z*1.1));
               finalColor+=ice*(.016+.074*edge+.065*(1.-ripple))+spec*grain*.75;
               finalColor+=ice*glint(vec3(4.2*s,2.52,1.95),ray,8.)*.35;
+              float fresnel=.14+.85*pow(1.-clamp(dot(view,normal),.0,1.),3.);
+              vec3 bottom=finalColor*.42+vec3(.004,.035,.042)+ice*swell.z*.138;
+              finalColor=specularPlane(bottom,p,normal.xz*vec2(.084,.15),.62,.23+fresnel);
+              float shore=abs(abs(p.x)-2.778);
+              float pier=abs(length(vec2(abs(p.x)-4.47,mod(p.z+2.21,4.06)-2.03))-.58);
+              float lace=exp(-17.*min(shore,pier));
+              finalColor+=ice*lace*(.06+.33*grain+.27*swell.z);
+              finalColor+=vec3(.18,.46,.58)*pow(max(.0,ray.y),4.)*.14;
             }
+          }
+          if(!water && kind<3){
+            finalColor*=orm.r;
+            finalColor+=finishLobe(normal,view,normalize(vec3(s*2.88,1.26,1.25)-p),color,orm,gilt)*amber*.58;
+            finalColor+=finishLobe(normal,view,normalize(vec3(0.,3.2,-4.65)-p),color,orm,gilt)*ice*.61;
+            if(gilt)finalColor=mix(vec3(.034,.12,.128),finalColor,.35+.65*orm.b);
+          }
+          if(!water && abs(p.x)>2.58 && p.y<1.6){
+            float wet=exp(-2.3*max(0.,p.y+.13));
+            finalColor*=1.-.32*wet;
+            finalColor+=ice*wet*swell.z*.34;
           }
           if(kind==5){
             finalColor+=vec3(1.,.37,.11)*pow(st.y,4.)*beat;
+            finalColor+=vec3(1.,.34,.08)*exp(-6.*(1.-st.y))*(.14+.7*edge);
             finalColor*=.21+.79*smoothstep(.0,.19,st.y);
           }
           finalColor*=.32+.68*chipped;

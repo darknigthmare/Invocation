@@ -155,7 +155,7 @@ function renderHUD() {
     return
   }
   if (g.place === 'dream') return mountDream(hud, scene, dispatch)
-  if (g.place === 'tide') return mountTide(hud, scene)
+  if (g.place === 'tide') return mountTide(hud, scene, dispatch)
   if (g.place === 'mirror') return mirrorHud(hud, scene, dispatch)
   if (g.place === 'crucible') return mountCrucible(hud, scene)
   if (g.place === 'whisper') {
@@ -495,7 +495,8 @@ function markSettings(k, v) {
   settings[k] = v
   settingsChanged()
   if (k === 'performanceHUD') scene?.resetProfile()
-  if (['quality', 'cinema', 'shadows', 'atmosphere'].includes(k)) scene?.resize()
+  if (['quality', 'cinema', 'shadows', 'atmosphere', 'ao', 'reflections', 'bloom'].includes(k))
+    scene?.resize()
 }
 window.addEventListener('resize', () => {
   // Read the new drawing buffer after the renderer has resized it.
@@ -1142,6 +1143,7 @@ async function handle(command) {
       }
       if (g.place === 'depot') {
         const parcel = selectedParcel()
+        if (s.cargo?.includes(parcel?.id)) return go('wing')
         if (!parcel?.ready) return showDesk(parcel ? 'track' : 'new')
         return handle((parcel.opened ? 'store-order:' : 'open-order:') + parcel.id)
       }
@@ -1232,6 +1234,28 @@ async function handle(command) {
       )
       draw(true)
       break
+    case 'carry-orders':
+      await act('carry_orders', { ids: s.orders.filter((o) => o.ready && !o.opened).map((o) => o.id) })
+      sound('latch')
+      return go('wing')
+    case 'return-cargo':
+      await act('unload_orders', { unpack: false }, 'Caisse reposée au comptoir')
+      sound('latch')
+      break
+    case 'order-group': {
+      const ids = await act(
+        'order_group',
+        { items: { [f.ingredient]: f.quantity, [id]: f.quantity } },
+        'Deux lots expédiés',
+      )
+      f.orderId = ids[0]
+      f.quantity = 1
+      tab = 'track'
+      g.record('auto')
+      sound('latch')
+      draw()
+      break
+    }
     case 'order':
       await act('order', { ingredient: f.ingredient, quantity: f.quantity }, 'Commande expédiée')
       sound('latch')
@@ -1636,7 +1660,7 @@ function shortcut(e, code) {
   if (g.place === 'tide') {
     if (code === 'Tab') return
     if (e.target.matches?.('input[type="range"]') && code.startsWith('Arrow')) return
-    const action = tideKey(code, g.form.tide)
+    const action = tideKey(code, g.form.tide, g.state.flask)
     if (action) {
       e.preventDefault()
       return dispatch(action)

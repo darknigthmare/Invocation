@@ -2,8 +2,19 @@
 import math
 
 
+PROBES = tuple((round(500 + 300 * math.cos(i * math.pi / 12)),
+                round(500 + 300 * math.sin(i * math.pi / 12))) for i in range(24))
+
+
 def sample(motif):
     """An accessible single stroke for each seal, also used in tests."""
+    if motif == "trefoil":
+        points = []
+        for i in range(97):
+            t = i * math.pi / 96
+            r = 400 * math.cos(3 * t)
+            points.append([round(500 + r * math.cos(t)), round(500 + r * math.sin(t))])
+        return points
     if motif not in ("ring", "eight"):
         raise ValueError("Invalid tide trace")
     return [[round(500 + 400 * math.cos(i * math.pi / 32)),
@@ -62,4 +73,13 @@ def recognise(path):
             if (all(_winding(route, 220, y) == left and _winding(route, 780, y) == -left
                     for y in (335, 665)) and any(320 <= x <= 680 and 320 <= y <= 680 for x, y in route)):
                 return "eight"
+    # Keep both previous recognisers first. Three separate lobes wrap in
+    # the same direction. Circular probes allow any seam and orientation.
+    if 4500 <= length <= 7200 and 350000 <= abs(area) <= 900000:
+        direction = 1 if area > 0 else -1
+        hits = [_winding(pts, *p) * direction for p in PROBES]
+        starts = [i for i, hit in enumerate(hits) if hit and not hits[i - 1]]
+        if (all(v in (0, 1) for v in hits) and 5 <= sum(hits) <= 13 and len(starts) == 3
+                and all(5 <= (start - starts[i - 1]) % 24 <= 11 for i, start in enumerate(starts))):
+            return "trefoil"
     raise ValueError("Invalid tide trace")
