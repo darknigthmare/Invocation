@@ -1157,6 +1157,7 @@ export const titles = {
   contracts: 'Contrats',
   lock: 'Le sceau astral',
   crossing: 'Carrefour des feux',
+  duplex: 'Accord de verre',
   bag: 'Butin',
   return: 'Retour au sanctuaire',
   pause: 'Pause',

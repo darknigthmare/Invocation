@@ -179,13 +179,13 @@ def check(page):
     print("WebGL 2, offering, tracing, ritual, transfer, care, identity, claims, harvest, save and load OK")
 
 
-def run(scenario, width=1120, height=720, scale=1):
+def run(scenario, width=1120, height=720, scale=1, *, bundled=False):
     with tempfile.TemporaryDirectory() as tmp, GameServer(
         ("127.0.0.1", 0), key_file=Path(tmp) / "key"
     ) as server, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch(
-            executable_path=shutil.which("chromium"),
+            executable_path=None if bundled else shutil.which("chromium"),
             args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
         )
         try:

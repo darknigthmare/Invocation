@@ -46,6 +46,7 @@ export function briefing() {
       <p>Rejoignez l’aile de verre avec <kbd>${keyHint('KeyU')}</kbd>. Activez la ronde de Myr et son renfort Éclat. Avancez d’une heure, terminez les sceaux et réclamez la prime.</p>
       ${btn('relief', icon('Sparkles') + 'Commencer la relève', 'primary')}
     </details>
+    ${btn('open:duplex', icon('Network') + 'Rejoindre un duo', 'tool')}
     ${btn('close', 'Retour au menu', 'tool')}</div>`
 }
 export function report() {

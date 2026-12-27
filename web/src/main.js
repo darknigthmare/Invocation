@@ -35,6 +35,7 @@ import { briefing, report, milestones } from './garde.js'
 import { mirrorAction, mirrorHud, endScan, suspended } from './mirror.js'
 import { mirrorKey } from './mirror-rules.js'
 import { mountCrucible, stopGesture, crucibleAction } from './crucible.js'
+import { conference } from './duplex.js'
 import { whisperHud, duet } from './whispers.js'
 import { whisperKey } from './concord.js'
 import { wingHud, blueprint, sentry, wingAction, wingKey } from './wing.js'
@@ -58,7 +59,8 @@ const title = $('#title'),
   panel = $('#panel'),
   veil = $('#veil'),
   hud = $('#hud')
-let comparison,
+let call,
+  comparison,
   scene,
   playing = false,
   page = '',
@@ -322,6 +324,7 @@ function draw(keep = false) {
     blueprint,
     myr: sentry,
     brief: briefing,
+    duplex: () => call.html(),
     report,
   }
   const content = special[page]
@@ -351,6 +354,20 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function open(id, section = id) {
+  call?.dispose()
+  call = null
+  if (id === 'duplex') {
+    call = conference(playing && g.place === 'whisper', {
+      refresh: () => draw(true),
+      notify,
+      act,
+      sound,
+      react: (id, result) => {
+        if (result !== 'retry') scene.respond(id, result)
+        sound(['correct', 'bonded'].includes(result) ? 'success' : 'stone')
+      },
+    })
+  }
   stopGesture()
   endDream()
   endTide()
@@ -370,6 +387,8 @@ function open(id, section = id) {
   draw()
 }
 function close() {
+  call?.dispose()
+  call = null
   if (page === 'myr') scene.inspectMyr(false)
   if (page === 'gallery') scene.frameCell(false)
   if (page === 'depot') scene.leaveChest()
@@ -797,6 +816,7 @@ async function handle(command) {
     return mirrorAction(key, id, { scene, act, go, updateHUD })
   if (key.startsWith('astral-') && playing && !page && g.place === 'crucible')
     return crucibleAction(key, id, { act, updateHUD, go, sound, scene })
+  if (key.startsWith('dx-') && page === 'duplex') return call.action(key, id)
   if (key.startsWith('backup-')) return backupAction(key, id, draw, notify)
   if (key === 'wing-build') {
     close()
@@ -1603,6 +1623,7 @@ document.addEventListener('click', (e) => {
   else if (e.target === veil) dispatch('close')
 })
 panel.addEventListener('input', (e) => {
+  if (page === 'duplex') return call.input(e.target)
   const el = e.target,
     { range, key } = el.dataset
   if (range) {

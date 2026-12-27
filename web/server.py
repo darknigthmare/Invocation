@@ -36,6 +36,7 @@ from wing import WING
 import reliquary
 import witnesses
 import crossroads
+import duplex
 from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -189,6 +190,9 @@ ERRORS = {
     "Missing astral crystal": "Il manque un cristal abyssal.",
     "Missing astral vial": "Le fond de fiole ne suffit pas. Procurez-vous un flacon du liquide choisi.",
     "Unknown bond partner": "Choisissez un spécimen de la demeure.",
+    "Duet pending": "Une invitation attend encore une réponse. Terminez-la ou annulez-la.",
+    "Stale duet": "Cette invitation n’est plus valable. Écoutez le résident et recommencez.",
+    "Duet crystal missing": "Un cristal abyssal est nécessaire pour unir les deux voix.",
     "Invalid charm": "Choisissez la lune, la plume ou le soleil.",
     "Stale offering": "Cette demande a changé. Écoutez le nouveau murmure.",
     "Bond already charged": "Le lien est complet. Gardez le rappel pour une évasion.",
@@ -346,6 +350,12 @@ def perform(world, action, args):
         return world.mirror_advance()
     if action == "mirror_cancel":
         return world.mirror_cancel()
+    if action == "duplex_begin":
+        return duplex.begin(world, args["uid"], args["step"], args["charm"])
+    if action == "duplex_cancel":
+        return duplex.cancel(world, args["ticket"])
+    if action == "duplex_answer":
+        return duplex.answer(world, args["ticket"], args["need"])
     if action == "offer":
         return world.offer(args["uid"], args["charm"], args["step"])
     if action == "recall":
@@ -553,6 +563,11 @@ def encode_json(value):
 class GameServer(ThreadingHTTPServer):
     def __init__(self, address, dist=WEB / "dist", key_file=WEB / ".runtime" / "save.key"):
         self.dist = dist.resolve()
+        if __package__:
+            from .duplex_relay import Relay
+        else:
+            from duplex_relay import Relay
+        self.relay = Relay()
         self.catalog = encode_json(catalog())
         self.key = local_key(key_file)
         super().__init__(address, Handler)
@@ -602,7 +617,8 @@ class Handler(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
     def do_POST(self):
-        if self.path != "/api/action":
+        relay = self.path == "/api/duet"
+        if not relay and self.path != "/api/action":
             return self.error(404, "Ressource introuvable.")
         if self.headers.get_content_type() != "application/json":
             return self.error(415, "Envoyez une requête JSON.")
@@ -611,11 +627,16 @@ class Handler(BaseHTTPRequestHandler):
                 or "Transfer-Encoding" in self.headers):
             return self.error(400, "Longueur de requête invalide.")
         size = int(sizes[0])
-        if size > MAX_BODY:
+        if size > (2048 if relay else MAX_BODY):
             return self.error(413, "Requête trop volumineuse.")
         try:
             request = json.loads(self.rfile.read(size).decode("utf-8"))
-            result = apply_action(self.server.key, request)
+            if relay:
+                if self.headers.get("Sec-Fetch-Site") == "cross-site":
+                    return self.error(403, "Utilisez le serveur de votre partie.")
+                result = self.server.relay.exchange(request)
+            else:
+                result = apply_action(self.server.key, request)
         except ActionError as exc:
             return self.error(400, str(exc))
         except (ValueError, RecursionError):

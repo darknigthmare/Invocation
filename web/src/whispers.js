@@ -134,7 +134,7 @@ export function whisperHud() {
     <div class="w-clue" aria-live="polite">${step}<p>${escape(message(e))}</p>
       ${bond.reaction ? '<span class="' + (bond.accepted === false ? 'refused' : '') + '">' + escape(bond.reaction) + '</span>' : ''}
     </div>
-    <div class="w-side">${swap}${e ? btn('portrait', icon('Aperture') + ' Portrait', 'w-mode') : ''}${alertButton()}</div>
+    <div class="w-side">${swap}${btn('open:duplex', icon('Network') + (g.state.duplex?.outcome === null ? 'Duo en attente' : 'Deux écrans'), 'w-mode')}${e ? btn('portrait', icon('Aperture') + ' Portrait', 'w-mode') : ''}${alertButton()}</div>
     <div class="w-foot">${ib('sanctuary', 'House', 'Retour au sanctuaire')}
       <div class="w-actions">${controls(e)}</div>
       ${ib('go:gallery', 'ScanEye', 'Galerie des Veilleurs')}</div>
