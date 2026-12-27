@@ -74,7 +74,7 @@ def journey(page):
     click("invoke", "summon")
     page.wait_for_function("window.phases.length && document.querySelector('#rite').hidden")
     phases = page.evaluate("window.phases")
-    assert phases[0] == "anticipation" and len(set(phases)) == len(phases), phases
+    assert phases == ["anticipation", "apparition", "stabilisation", "residu"], phases
     print("Phases", phases)
     idle("Invocation")
     for room in ["garden", "crypt"]:

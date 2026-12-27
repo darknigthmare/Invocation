@@ -163,5 +163,6 @@ export function manifestationClock() {
       panel.hidden = true
       stopCues()
     },
+    { readable: true },
   )
 }

@@ -54,7 +54,7 @@ export function ritualFrame(seconds, family = 'infernal', softened = false, moti
   }
 }
 
-export function ritualClock(onPhase, onEnd) {
+export function ritualClock(onPhase, onEnd, { readable = false } = {}) {
   let run
   function cancel() {
     if (!run) return
@@ -65,6 +65,16 @@ export function ritualClock(onPhase, onEnd) {
     if (!run) return null
     // A frame timestamp can predate the action or skip whole phases on slow GPUs.
     run.elapsed = Math.max(run.elapsed, (now - run.start) / 1000)
+    // A cold shader can hold the very first frame for several seconds.
+    // In the visible HUD, keep at least 400 ms for each new announcement.
+    // Shift the remaining presentation instead of replaying a burst of cues.
+    if (readable && run.phase >= 0 && run.phase < 3) {
+      const latest = marks[run.phase + 2] - 0.4
+      if (run.elapsed > latest) {
+        run.elapsed = marks[run.phase + 1] + 0.22
+        run.start = now - run.elapsed * 1000
+      }
+    }
     const frame = ritualFrame(run.elapsed, run.family, run.softFlashes, run.motion)
     if (!frame) cancel()
     else if (run.phase !== frame.phase) {

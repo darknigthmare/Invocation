@@ -84,3 +84,30 @@ test('Ten runs do not double-play frames. Suspension, clock reversal and skipped
   clock.sample(7000)
   assert.deepEqual(events, [0, 2, 'end', 0, 'end', 0, 'end'])
 })
+
+test('A readable HUD stretches stalled frames, never bursts or revives an interrupted manifestation', () => {
+  for (const motion of [true, false]) {
+    const events = []
+    const clock = ritualClock(
+      (f) => events.push(f.id),
+      () => events.push('end'),
+      { readable: true },
+    )
+    clock.start(0, 'cosmic', { motion })
+    assert.equal(clock.sample(4250).id, 'apparition')
+    assert.equal(clock.sample(4600).id, 'apparition')
+    assert.equal(clock.sample(9200).id, 'stabilisation')
+    assert.equal(clock.sample(9600).id, 'stabilisation')
+    assert.equal(clock.sample(19200).id, 'residu')
+    assert.equal(clock.sample(19590).id, 'residu')
+    assert.equal(clock.sample(21000), null)
+    assert.deepEqual(events.splice(0), ['anticipation', 'apparition', 'stabilisation', 'residu', 'end'])
+    clock.start(23000, 'spectral', { motion })
+    clock.cancel()
+    assert.equal(clock.sample(25000), null)
+    assert.deepEqual(events, ['anticipation', 'end'])
+    clock.start(30000, 'infernal', { motion })
+    for (const ms of [180, 930, 1910, 2820, 3600]) clock.sample(30000 + ms)
+    assert.deepEqual(events.slice(2), ['anticipation', 'apparition', 'stabilisation', 'residu', 'end'])
+  }
+})

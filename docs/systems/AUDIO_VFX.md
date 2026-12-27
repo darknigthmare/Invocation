@@ -16,7 +16,7 @@ Dans le sanctuaire, le serveur ou le moteur autonome confirme d’abord l’invo
 | 1,45 à 2,40 s | Stabilisation | Le modèle est à taille normale. La troisième pierre s’allume et l’éclairage décroît. |
 | 2,40 à 3,60 s | Résidu | Les dernières particules se dispersent et la lumière de la salle reprend le dessus. |
 
-**Interruption.** Le joueur peut transférer l’individu immédiatement. Changer de pièce, ouvrir un panneau ou perdre le focus coupe les effets. Une image tardive saute directement au temps courant sans empiler les sons manqués. L’[horloge](../../web/src/ritual-clock.js) ne s’enregistre pas dans les sauvegardes. Les naissances du Creuset, des Marées et de la Volière conservent leurs propres séquences.
+**Interruption.** Le joueur peut transférer l’individu immédiatement. Changer de pièce, ouvrir un panneau ou perdre le focus coupe les effets. À l’écran, si une image très tardive devait supprimer une annonce ou la laisser moins de 400 ms, la présentation ralentit pour donner le temps de la lire. L’horloge ne lance jamais plusieurs sons de phase sur la même image. La simulation, le transfert et la sauvegarde restent disponibles immédiatement. L’[horloge](../../web/src/ritual-clock.js) ne s’enregistre pas dans les sauvegardes. Les naissances du Creuset, des Marées et de la Volière conservent leurs propres séquences.
 
 ### Signatures et budgets
 
