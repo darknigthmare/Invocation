@@ -58,8 +58,10 @@ export function flexArm(geometry) {
   )
 }
 
-export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, contact }) {
-  const origin = new T.Vector3(x, 0.96, z)
+export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, contact, length = 1 }) {
+  // The shorter pocket rigs share the stance solver. Scale the skin
+  // transition as well as both segments, leaving the planted pad rigid.
+  const origin = new T.Vector3(x, 0.96 * length, z)
   const bend = new T.Vector3(...knee)
   const heel = new T.Vector3(...ankle)
   const upper = bend.clone().sub(origin),
@@ -77,8 +79,8 @@ export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, cont
     const y = position.getY(i)
     soleHeight = Math.min(soleHeight, y)
     if (y < 0.09) sole.push(position.getX(i) - heel.x, y - heel.y, position.getZ(i) - heel.z)
-    const thigh = smoothstep(y, 0.56, 0.73),
-      paw = 1 - smoothstep(y, 0.216, 0.373)
+    const thigh = smoothstep(y / length, 0.56, 0.73),
+      paw = 1 - smoothstep(y / length, 0.216, 0.373)
     indices.setXYZW(i, 0, 1, 2, 0)
     weights.setXYZW(i, thigh, 1 - thigh - paw, paw, 0)
   }
@@ -86,7 +88,7 @@ export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, cont
   geometry.setAttribute('skinWeight', weights)
   shape(geometry, (p) => {
     const f = smoothstep(p.y, bend.y, origin.y)
-    const t = (p.y - 0.821) / 0.122
+    const t = (p.y / length - 0.821) / 0.122
     const contraction = 0.133 * Math.exp(-t * t)
     p.x += contraction * (p.x - lerp(bend.x, x, f))
     p.z += contraction * (p.z - lerp(bend.z, z, f))

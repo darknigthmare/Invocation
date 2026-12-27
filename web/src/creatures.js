@@ -22,6 +22,8 @@ import {
   silkLane,
 } from './watch-surface.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { patternFor, fabric } from './pocket.js'
+import { pocketCreature } from './mascot.js'
 import { makeButterfly, butterflyColors } from './butterfly.js'
 import { guildFinish } from './guild-surface.js'
 import { orchid } from './orchid.js'
@@ -101,6 +103,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const manta = rig === 'serpentine' && family === 'AQU-105'
   const spinner = family === 'ARA-101' && rig === 'arachnid'
   const flower = family === 'VEG-102' && rig === 'amorphous'
+  const toy = patternFor(family, rig)
   const puppet = family === 'ART-101' && rig === 'articulated_object'
   const impGuard = family === 'INF-3' && rig === 'biped'
   const hound = family === 'INF-4' && rig === 'quadruped'
@@ -117,6 +120,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     arms = new Map(),
     wingsAt = new Set()
   const palette =
+    (toy
+      ? [
+          new T.Color(toy[2]).lerp(new T.Color(palettes[anatomy.palette]?.[0] ?? toy[2]), 0.24).getHex(),
+          toy[3],
+          toy[4],
+        ]
+      : null) ??
     (butterfly ? (butterflyColors[anatomy.palette] ?? butterflyColors.verdigris) : null) ??
     (manta ? (mantaColors[anatomy.palette] ?? mantaColors.verdigris) : null) ??
     (dragon ? (dragonColors[anatomy.palette] ?? dragonColors.ember) : null) ??
@@ -160,9 +170,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   })
   if (surface.isMeshPhysicalMaterial) {
     microSurface(surface)
-    surface.clearcoat = 1
+    surface.clearcoat = toy ? 0.45 : 1
     surface.clearcoatRoughness = 0.213
-    if (hound || shade) {
+    if (hound || shade || (toy && !metallic)) {
       surface.sheen = 1
       surface.sheenColor.setHex(shade ? 0x70dae3 : 0xfbb1a2)
       surface.sheenRoughness = 0.52
@@ -228,11 +238,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       stratify(shader, expressionState)
     }
     if (mark) paintMark(shader, mark)
+    if (toy) fabric(shader)
     if (spinner || flower || puppet) guildFinish(shader)
     polish(shader)
     subsurface(surface, shader, '.24 + .94 * (1.-st.y) + .75 * abs(2.*st.x-1.) + veins', 'webbing')
   }
   if (spinner || flower || puppet) surface.defines.GUILD_FINISH = 1
+  if (toy) surface.defines.WOVEN = 1
   if (guard) surface.defines.WATCH = 1
   if (mark) surface.defines.SPECIES_INK = 1
   const lit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide })
@@ -350,7 +362,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     const p = geo.attributes.position,
       values = []
     for (let i = 0; i < p.count; i++) {
-      const variation = glow ? 1 : guard ? 0.94 + random() * 0.12 : 0.86 + random() * 0.28
+      const variation = glow
+        ? 1
+        : toy
+          ? 0.969 + random() * 0.062
+          : guard
+            ? 0.94 + random() * 0.12
+            : 0.86 + random() * 0.28
       values.push(rgb.r * variation, rgb.g * variation, rgb.b * variation)
     }
     geo.setAttribute('color', new T.Float32BufferAttribute(values, 3))
@@ -1858,7 +1876,41 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     articulated_object: abyss,
   }
   let mantle
-  if (manta || butterfly) {
+  if (toy) {
+    group.name = 'Creature:' + family
+    feedingAnchor = pocketCreature({
+      rig,
+      kind: toy[1],
+      heads,
+      anatomy,
+      body,
+      pose,
+      moves,
+      gaze,
+      joint,
+      bake,
+      panel,
+      orb,
+      jewel,
+      glint,
+      brooch,
+      ring,
+      sweep,
+      pupils,
+      paws,
+      legs,
+      hide,
+      plate,
+      fire,
+      brass,
+      bone,
+      black,
+      eyelids,
+      irisState,
+      expressionState,
+      random,
+    })
+  } else if (manta || butterfly) {
     group.name = 'Creature:' + family
     const make = butterfly ? makeButterfly : makeManta
     const specimen = make({
@@ -1937,7 +1989,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     })
   } else build[rig]()
 
-  if (!puppet && !flower && ['cable', 'mist', 'tendril'].includes(anatomy.tail)) {
+  if (!toy && !puppet && !flower && ['cable', 'mist', 'tendril'].includes(anatomy.tail)) {
     const stalk = joint(body, 0, 1.207, -0.294)
     stalk.name = 'Tail mount'
     const cable = anatomy.tail === 'cable'
@@ -1965,6 +2017,11 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   if (form) {
     const head = group.getObjectByName('Head')
     mount = ['amorphous', 'articulated_object', 'arachnid'].includes(rig) ? body : head
+    if (toy) {
+      // A small live crest peeks out just behind the cap.
+      mount = joint(head, 0, head.userData.bonnet, -0.104)
+      mount.scale.setScalar(0.69)
+    }
     if (puppet) mount = joint(head, 0, -1.47, -0.172)
     if (flower) mount = joint(body, 0, -0.076, -0.333)
     if (head) head.scale.x *= form.radius
@@ -2224,7 +2281,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       aimX * attentionWeight * 0.33 + 0.045 * sin(time * 2.7),
       aimY * attentionWeight * 0.15,
       Math.max(pose.sleeping * (1 - attentionWeight), 0.38 * recoil),
-      butterfly ? 1.17 - welcome * 0.25 + 0.35 * recoil : 2.85 - welcome * 1.25 + 0.7 * recoil,
+      butterfly || toy ? 1.17 - welcome * 0.25 + 0.35 * recoil : 2.85 - welcome * 1.25 + 0.7 * recoil,
     )
     // Short, local paths preserve habitat boundaries. The parent transform
     // remains reserved for placement, manifestation and portrait inspection.
@@ -2281,7 +2338,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const focusPoint = new T.Vector3()
   function portraitFocus(out) {
     const head = group.getObjectByName('Head')
-    const pair = pupils.filter(({ g }) => g === head)
+    const pair = pupils.filter(({ g }) => g === head || (toy && g.parent === head))
     const points = pair.length ? pair : pupils
     if (!points.length) {
       if (head) return head.getWorldPosition(out)

@@ -15,6 +15,21 @@ const throats = {
 // The first portrait for each silhouette has a dedicated throat. Keep the
 // rig guard so that an echo from an older catalogue retains a valid register.
 const organs = {
+  'CHI-1': ['quadruped', 'Jappement en cascade', 221, 836, 2421, 0.34, 24, 0.72, 0.66],
+  'CHI-2': ['flying', 'Éternuement de braise', 439, 1388, 3640, 0.58, 12, 0.87, 0.47],
+  'CHI-3': ['biped', 'Écho céleste', 505, 1158, 2822, 0.43, 4, 0.66, 0.84],
+  'DLC08-A1': ['biped', 'Hoquet spectral', 389, 886, 2374, 0.67, 8, 0.84, 0.64],
+  'DLC08-A2': ['serpentine', 'Chuintement de rosée', 627, 1861, 3710, 0.89, 15, 0.45, 0.72],
+  'DLC08-A3': ['biped', 'Grincement de pierre', 162, 577, 1508, 0.58, 26, 0.95, 0.74],
+  'DLC08-A4': ['biped', 'Babil de mousse', 324, 1221, 2810, 0.12, 11, 0.84, 0.6],
+  'DLC08-A5': ['biped', 'Déclic de serrure', 255, 1878, 4012, 0.81, 19, 1, 0.32],
+  'DLC08-A6': ['biped', 'Sifflet sous cape', 488, 977, 2143, 0.57, 8, 0.56, 0.77],
+  'DLC08-B1': ['biped', 'Bourdonnement de jade', 238, 1104, 3329, 0.36, 34, 0.96, 0.56],
+  'DLC08-B2': ['biped', 'Grondement d’orage', 176, 498, 1724, 0.63, 23, 0.71, 0.88],
+  'DLC08-B3': ['quadruped', 'Gazouillis de cristal', 308, 1622, 3495, 0.31, 6, 0.51, 0.7],
+  'DLC08-B4': ['biped', 'Trille de spores', 569, 1510, 3016, 0.15, 17, 0.64, 0.67],
+  'DLC08-B5': ['flying', 'Frisson de papier', 642, 2085, 4191, 0.73, 29, 0.78, 0.49],
+  'DLC08-B6': ['biped', 'Cliquetis de cuivre', 342, 1473, 3582, 0.69, 23, 0.95, 0.6],
   'INF-3': ['biped', 'Glapissement de braise', 277, 837, 2360, 0.36, 20, 0.36, 0.63],
   'INF-4': ['quadruped', 'Grondement triple', 78, 308, 924, 0.39, 28, 0.79, 0.96],
   'SPE-1': ['floating', 'Souffle de verre', 167, 446, 2027, 0.94, 5, 0.24, 1.02],

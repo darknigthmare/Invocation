@@ -93,9 +93,14 @@ export function cornea(shader) {
           +eyeTint*(.21*gleam+2.7*key)+.21*pow(facet,7.);
       } else if (eyeUV.x > 1.5) {
         float tile=2.*floor(.5*eyeUV.x+.12);
-        float blink=tile==2.?eyelids.x:tile==4.?eyelids.y:eyelids.z;
+        bool bead=tile>=8.;
+        float side=bead?tile-6.:tile;
+        float blink=side==2.?eyelids.x:side==4.?eyelids.y:eyelids.z;
         vec2 st = (eyeUV - vec2(tile+.5, .5)) * 2.;
-        vec2 p = vec2(st.x, st.y * .48) - irisState.xy;
+        // The small familiars use a convex, round eye with no sclera.
+        // Its physical eyelid compresses the entire cornea at the joint.
+        vec2 spot=bead?vec2(st.x,-st.y*sqrt(max(.0,1.-st.x*st.x))):st;
+        vec2 p = bead?spot*.51-irisState.xy*.45:vec2(st.x, st.y * .48) - irisState.xy;
         float radius = length(p);
         float shaft=atan(p.y,p.x+.00001);
         float grove=27.*shaft+1.6*sin(radius*13.);
@@ -129,7 +134,15 @@ export function cornea(shader) {
         vec3 wet=vec3(.69,.85,1.)*(.23*fresnel+.33*water+.57*fill);
         float edgeLight=exp(-26.*abs(upper-.72))*arch;
         vec3 liquid=wet+eyeTint*(3.25*key+.56*window+.33*edgeLight)+vec3(.3,.4,.52)*apertureLight;
-        outgoingLight = lid*(glow+liquid);
+        if (bead) {
+          float glint=1.-smoothstep(.133,.161,length(spot-vec2(-.26,.33)));
+          glint+=1.-smoothstep(.054,.077,length(spot-vec2(.07,.53)));
+          float eyelash=1.-smoothstep(.86,.99,length(spot));
+          float shine=pow(max(0.,-spot.y),2.5);
+          vec3 enamel=.38*glow+.26*outgoingLight*shine+.62*liquid+1.52*eyeTint*glint;
+          float closeEye=max(blink,irisState.z);
+          outgoingLight=vec3(.006,.004,.012)+eyelash*enamel*(1.-smoothstep(.59,.87,closeEye));
+        } else outgoingLight = lid*(glow+liquid);
       }
       #include <opaque_fragment>
     `,

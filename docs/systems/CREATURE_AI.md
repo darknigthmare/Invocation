@@ -71,3 +71,19 @@ Les huit morphologies disposent à présent d’au moins un sujet à la géomét
 La [finition des surfaces](../../web/src/guild-surface.js) distingue les fines craquelures de l’émail, les nervures des pétales translucides et les segments de la chitine. Les fils sont des cylindres instanciés entre attaches mobiles. Le modèle reconstitue la tension visuelle entre ces points, sans calculer de nœuds ou de rupture. La [synthèse des voix](../../web/src/resident-voice.js) garde la graine de l’individu, sa confiance, sa fatigue et son stress. Le Cerbère fait aussi entendre ses deux gueules latérales avec des résonances distinctes.
 
 Depuis `web/`, exécuter `node --test test_guild.js test_acoustics.js test_portraits.js`. Les contrôles suivent les fils sur 540 poses, le mouvement des pétales et de la toile, le cadrage d’une orbite sur douze combinaisons d’angle et d’écran, les extrémités, la crête et l’énergie des 81 réponses sonores. Un contrôle de géométrie ou d’amplitude ne vaut pas validation artistique des 358 archétypes.
+
+### Les quinze familiers de poche · DLC08
+
+Le [patron](../../web/src/pocket.js) se choisit avec l’identifiant **et** la morphologie. Une créature d’une ancienne partie dont le corps diffère conserve son squelette. Les [petites pattes](../../web/src/mascot.js) utilisent le même solveur que la garde, avec un bassin à 55 % de la hauteur habituelle et des poids de peau adaptés. Une tête secondaire sans yeux reçoit des paupières dorées. La taille, le nombre de bras et de pattes, les ailes et la queue proviennent toujours de la fiche du résident.
+
+| Fiches | Signe distinctif à chercher en tournant le portrait |
+| --- | --- |
+| CHI-1 à CHI-3 | Oreilles et museaux des trois chiots, ailes festonnées du dragon, planétaire miniature de l’avatar |
+| DLC08-A1 à A3 | Suaire festonné, trois cous et anneau de l’hydre, poings de pierre du golem |
+| DLC08-A4 à A6 | Lamelles sous le chapeau, couvercle articulé et serrure, capuche et faucille |
+| DLC08-B1 à B3 | Élytres du scarabée, nuée chargée d’éclairs, carapace de cristal |
+| DLC08-B4 à B6 | Tambourin au poignet, plis des membranes de papier, fleur du jardinier |
+
+Les [costumes](../../web/src/mascot-regalia.js) suivent leurs articulations. La trame du tissu et le fil doré du surjet s’estompent à distance. Le clignement déforme le contour des yeux en verre. Chaque voix produit neuf appels brefs avec un sous-titre propre. Les familiers ne participent à aucun contenu adulte.
+
+Depuis `web/`, `node --test test_pocket.js` vérifie les 15 patrons, la fermeture des yeux, les variantes anatomiques, les mouvements des accessoires et le niveau des 135 appels. Les contrôles de placement et d’écoute automatisés ne constituent pas une validation artistique de l’ensemble du catalogue.
