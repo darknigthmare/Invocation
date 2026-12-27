@@ -59,44 +59,77 @@ export function cornea(shader) {
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\n' + varyings)
     .replace(
-      '#include <begin_vertex>',
+      '#include <project_vertex>',
       `
-      #include <begin_vertex>
+      #include <project_vertex>
+      #if !defined(USE_ENVMAP) && !defined(USE_SKINNING)
+        #include <beginnormal_vertex>
+        #include <morphnormal_vertex>
+        #include <defaultnormal_vertex>
+      #endif
       eyeUV=uv;
-      eyeCurve=normalMatrix*normal;
-      eyeView=-(modelViewMatrix*vec4(position,1.)).xyz;
+      eyeCurve=transformedNormal;
+      eyeView=-mvPosition.xyz;
     `,
     )
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', '#include <common>\n' + varyings + ' uniform vec4 irisState, expression;')
+    .replace(
+      '#include <common>',
+      '#include <common>\n' +
+        varyings +
+        ' uniform vec4 irisState, expression; uniform vec3 eyeLamp,eyeTint,eyelids;',
+    )
     .replace(
       '#include <opaque_fragment>',
       `
-      if (eyeUV.x > 1.5) {
-        vec2 st = (eyeUV - vec2(2.5, .5)) * 2.;
+      if (eyeUV.x < -.5) {
+        vec3 n=normalize(eyeCurve+vec3(0.,0.,1.e-6));
+        vec3 view=normalize(eyeView);
+        vec3 ray=reflect(-view,n);
+        float key=pow(saturate(dot(ray,eyeLamp)),24.);
+        float gleam=pow(saturate(1.-abs(n.y-.61)),12.);
+        float facet=abs(dot(ray,normalize(vec3(.4,.8,.25))));
+        outgoingLight=outgoingLight*(.49+.78*facet+.44*gleam)
+          +eyeTint*(.21*gleam+2.7*key)+.21*pow(facet,7.);
+      } else if (eyeUV.x > 1.5) {
+        float tile=2.*floor(.5*eyeUV.x+.12);
+        float blink=tile==2.?eyelids.x:tile==4.?eyelids.y:eyelids.z;
+        vec2 st = (eyeUV - vec2(tile+.5, .5)) * 2.;
         vec2 p = vec2(st.x, st.y * .48) - irisState.xy;
         float radius = length(p);
-        float fibres = sin(27. * atan(p.y, p.x) + 2. * sin(radius*13.));
+        float shaft=atan(p.y,p.x+.00001);
+        float grove=27.*shaft+1.6*sin(radius*13.);
+        float fibres = sin(grove) + .47*sin(44.*shaft+2.7*sin(grove));
+        fibres*=1.-smoothstep(.13,2.4,fwidth(grove));
+        float lace=sin(21.*radius+.7*sin(13.*shaft));
+
         float aperture = 1. - smoothstep(.40, .49, radius);
         float pupil = length(p * vec2(irisState.w, 1.));
         float line = 1. - smoothstep(.0, .057, abs(radius - .383));
-        vec3 glow = outgoingLight * (.45 + aperture * (.73 + fibres * .16) + line);
+        float limbus=1.-smoothstep(.35,.52,radius);
+        vec3 glow=outgoingLight*(.18+.31*limbus+aperture*(.48+.38*fibres+.09*lace)+.72*line);
         glow += vec3(.56, .41, .18) * line;
         glow *= smoothstep(.266, .341, pupil);
         float arch=1.-st.x*st.x;
         float upper=st.y+.31*expression.y*arch-.087*expression.x;
         float lower=-st.y+.43*expression.x*arch;
-        float lid=1.-smoothstep(.8,1.,max(upper,lower)+1.2*irisState.z);
+        float lid=1.-smoothstep(.8,1.,max(upper,lower)+1.2*max(blink,irisState.z));
         glow*=1.+.27*expression.x-.32*expression.z;
         vec3 view=normalize(eyeView);
         vec3 n=normalize(eyeCurve+vec3(0.,0.,1.e-6));
         vec3 reflected=reflect(-view,n);
         float fresnel=pow(1.-saturate(abs(dot(n,view))),4.);
-        float key=pow(saturate(dot(reflected,normalize(vec3(-.32,.52,1.)))),93.);
+        float key=pow(saturate(dot(reflected,eyeLamp)),102.);
+        float apertureLight=exp(-19.*abs(reflected.x-.12))*smoothstep(.21,.57,reflected.y);
+        vec2 join=vec2(reflected.x+.32,reflected.y-.52);
+        float window=1.-smoothstep(.049,.073,abs(join.x));
+        window*=1.-smoothstep(.083,.137,abs(join.y));
         float fill=pow(saturate(dot(reflected,normalize(vec3(.47,.27,1.)))),44.);
         float water=exp(-19.*abs(lower-.729))*arch;
         vec3 wet=vec3(.69,.85,1.)*(.23*fresnel+.33*water+.57*fill);
-        outgoingLight = lid * (glow + wet + 2.37 * key);
+        float edgeLight=exp(-26.*abs(upper-.72))*arch;
+        vec3 liquid=wet+eyeTint*(3.25*key+.56*window+.33*edgeLight)+vec3(.3,.4,.52)*apertureLight;
+        outgoingLight = lid*(glow+liquid);
       }
       #include <opaque_fragment>
     `,
@@ -138,7 +171,47 @@ export function ruff(chest) {
       }
     }
   }
+  // A fringe of separate tapered strands breaks the silhouette of the
+  // guide locks. All roots and tips share their brush's blend weight.
+  const coarseCount = index.length
+  const locks = vertices.length / 27
+  for (let i = 0; i < locks; i++) {
+    const side = Math.sign(vertices[i * 27])
+    const offset = i * 27
+    const strands = chest ? 15 : 11
+    for (let n = 0; n < strands; n++) {
+      const origin = vertices.length / 3
+      const k = ((n + 0.5) / strands) * 2 - 1
+      const wave = Math.sin(n * 17.84 + i * 137.5)
+      const width = (chest ? 0.0027 : 0.00135) * (0.85 + 0.26 * wave)
+      for (let j = 0; j <= 4; j++) {
+        const v = j / 4
+        const flare = (0.003 + 0.011 * v) * wave
+        const radius = width * (1 - 0.98 * v * v)
+        for (let l = 0; l < 2; l++) {
+          const base = offset + 3
+          function point(axis) {
+            const row = (q) =>
+              vertices[base + q * 9 + axis] * (1 - Math.abs(k)) +
+              vertices[base + q * 9 + (k < 0 ? -3 : 3) + axis] * Math.abs(k)
+            return row(0) * (1 - v) ** 2 + v * v * row(2) + 2 * v * (1 - v) * row(1)
+          }
+          vertices.push(
+            point(0) + side * (flare + radius * (l * 2 - 1) + v * (chest ? 0.024 : 0.035) * k),
+            point(1) - v * (chest ? 0.034 : 0.02) * (1 + 0.46 * wave),
+            point(2) + v * (0.042 + 0.025 * Math.cos(n * 23 + i)) + 0.0015 * l,
+          )
+          uv.push(n / strands + l * 0.015, 4 + v)
+          if (j < 4 && l === 0) {
+            const a = origin + 2 * j
+            index.push(a, a + 2, a + 1, a + 2, a + 3, a + 1)
+          }
+        }
+      }
+    }
+  }
   const geo = new T.BufferGeometry()
+  geo.userData.coarseCount = coarseCount
   geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(index)

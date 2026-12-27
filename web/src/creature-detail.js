@@ -35,7 +35,7 @@ export function registerBatch(merged, parts) {
       width = chart.width
       height = chart.height
     }
-    spans.push({ first, start, count, width, height, type })
+    spans.push({ first, start, count: geo.userData.coarseCount ?? count, width, height, type })
     first += geo.attributes.position.count
     start += count
   }

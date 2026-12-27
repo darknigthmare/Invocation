@@ -62,6 +62,8 @@ const title = $('#title'),
   veil = $('#veil'),
   hud = $('#hud')
 let call,
+  portraitModule,
+  portraits,
   comparison,
   scene,
   playing = false,
@@ -333,6 +335,7 @@ function draw(keep = false) {
     blueprint,
     myr: sentry,
     brief: briefing,
+    cabinet: () => portraitModule.cabinetTemplate(settings.performanceHUD),
     lab: () => laboratory(playing),
     duplex: () => call.html(),
     report,
@@ -364,7 +367,12 @@ function draw(keep = false) {
       ?.focus({ preventScroll: true })
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
+function leavePortraits() {
+  portraits?.dispose()
+  portraits = null
+}
 function open(id, section = id) {
+  leavePortraits()
   if (g.exercise) {
     if (['pause', 'saves'].includes(id) || (id === 'report' && g.exercise.done)) id = section = 'lab'
     if (['help', 'report'].includes(id) && !g.exercise.done) g.exercise.help = true
@@ -404,6 +412,7 @@ function open(id, section = id) {
   draw()
 }
 function close() {
+  leavePortraits()
   if (page === 'saves') forgetBackups()
   call?.dispose()
   call = null
@@ -851,6 +860,34 @@ async function endExercise(keep) {
 }
 async function handle(command) {
   const [key, id] = command.split(':')
+  if (key === 'cab-enter' && page === 'grimoire' && tab === 'heraldry') {
+    portraitModule ??= await import('./portraits.js')
+    open('cabinet')
+    try {
+      portraits = portraitModule.cabinet({
+        settings,
+        notify,
+        voice: residentVoice,
+        select(step) {
+          const { rows, index } = folio()
+          if (step) {
+            g.form.folio = rows[(index + step + rows.length) % rows.length].id
+            keepPage(g)
+            if (playing) g.record('auto')
+          }
+          const current = folio()
+          if (!playing)
+            current.sample = { genome: { rig: current.rig, family: current.row.id, seed: '42' }, anatomy: {} }
+          return { ...current, live: playing && current.ids.length > 0 }
+        },
+      })
+    } catch (error) {
+      open('grimoire', 'heraldry')
+      throw error
+    }
+    return
+  }
+  if (page === 'cabinet' && key.startsWith('cab-')) return portraits?.action(key)
   if (page === 'lab' && key.startsWith('lab-'))
     return labAction(key, id, { playing, redraw: draw, play: beginExercise, home: endExercise })
   if (key === 'dream-tip' && g.exercise && !g.exercise.done) g.exercise.help = true
@@ -912,6 +949,11 @@ async function handle(command) {
       draw(true)
       break
     case 'close':
+      if (page === 'cabinet') {
+        open('grimoire', 'heraldry')
+        $('[data-act="cab-enter"]').focus()
+        return
+      }
       if (page === 'bindings') return open('settings')
       close()
       break

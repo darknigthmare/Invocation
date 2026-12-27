@@ -1161,6 +1161,7 @@ export const titles = {
   crossing: 'Carrefour des feux',
   duplex: 'Accord de verre',
   lab: 'Carnet d’essais',
+  cabinet: 'Atelier des portraits',
   bag: 'Butin',
   return: 'Retour au sanctuaire',
   pause: 'Pause',

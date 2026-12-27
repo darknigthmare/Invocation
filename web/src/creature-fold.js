@@ -118,7 +118,7 @@ export function avoidFrame(mesh, group, boundary) {
 
 // A signed expression lifts or draws the eyebrow down and back. The mouth
 // has a separate pivot on the three canine heads. Keep the glass unchanged.
-export function expression(geo, canine) {
+export function expression(geo, canine, channel = 'Brow') {
   shape(
     geo,
     (p) => {
@@ -143,7 +143,7 @@ export function expression(geo, canine) {
         p.y += 0.029 * ear
       }
     },
-    'Brow',
+    channel,
   )
 }
 

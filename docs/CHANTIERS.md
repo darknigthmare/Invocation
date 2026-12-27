@@ -6,7 +6,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 | ID | Objectif | État | Condition de clôture |
 | --- | --- | --- | --- |
-| G01 | [Peaux, pelages et yeux](systems/LIGHTING.md) | En cours | Sur les trois premiers résidents, contrôler en gros plan la fourrure à contre-jour, la cornée humide et le volume musculaire en mouvement. Éprouver les raccords de matière sous trois éclairages. |
+| G01 | [Peaux, pelages et yeux](systems/LIGHTING.md) | Terminé | Sur les trois premiers résidents, contrôler en gros plan la fourrure à contre-jour, la cornée humide et le volume musculaire en mouvement. Éprouver les raccords de matière sous trois éclairages. |
 | G02 | [Appuis et collisions](../web/src/creature-motion.js) | Terminé | Passer du sol horizontal à une marche et une rampe. Relever les contacts au sol et les intersections avec la porte pour deux tailles de bipèdes et de quadrupèdes. |
 | G03 | [Identité des 358 fiches](../web/src/heraldry.js) | En cours | Les six motifs dédiés et les 352 variantes identifient les fiches. Produire pour chaque fiche une silhouette, un mouvement et une voix validés par la direction artistique. Commencer par une espèce de chaque morphologie. |
 | G04 | [Réactions et destruction](systems/AUDIO_VFX.md) | Terminé | Après la vitre de cellule, faire réagir un deuxième matériau au choc. Vérifier les impacts derrière une cloison, la reprise après sauvegarde et le mode de mouvement réduit. |

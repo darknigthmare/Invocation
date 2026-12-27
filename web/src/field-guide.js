@@ -97,6 +97,7 @@ export function fieldGuide(playing, available) {
     ${form ? `<p>${form.label} · ${form.pairs} paires · ${form.beat > 1.05 ? 'Rythme vif' : form.beat < 0.93 ? 'Rythme lent' : 'Rythme régulier'}</p>` : ''}
     <p>${approach[rig]}</p>
     ${playing ? `<p>${ids.length} dans la demeure · ${rooms.length ? 'Libre · ' + cell(rooms[0]) : 'Prévoir une cellule alimentée'}</p>` : ''}
+    ${btn('cab-enter', icon('Camera') + 'Portrait en 3D', 'tool')}
     ${btn('hear-resident', icon('Volume2') + (live ? 'Écouter le résident' : 'Écouter un exemple'), 'tool')}
     <small aria-live="polite" id="call-name">${residentCaption(sample, 'greet')}</small>
     ${playing ? btn('target:' + key, icon('Orbit') + 'Préparer le rituel', 'primary') : ''}

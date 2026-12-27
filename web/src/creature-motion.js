@@ -34,6 +34,30 @@ export function inhale(geometry, quadruped) {
   })
 }
 
+// The muscle belly thickens as the elbow folds. Do not slide the
+// attachment at the shoulder or the tendon that meets the forearm.
+export function flexArm(geometry) {
+  const elbow = new T.Vector3(0.213, -0.343, -0.05)
+  const axis = elbow.clone().normalize(),
+    length = elbow.length()
+  const radial = new T.Vector3()
+  shape(
+    geometry,
+    (p) => {
+      const t = p.dot(axis) / length
+      if (t < 0.26 || t > 0.97) return
+      radial.copy(p).addScaledVector(axis, -t * length)
+      const weight =
+        smoothstep(t, 0.26, 0.54) *
+        (1 - smoothstep(t, 0.58, 0.97)) *
+        (1 - smoothstep(radial.length(), 0.119, 0.17))
+      const strain = 0.08 + 0.21 * smoothstep(radial.z, -0.058, 0.061)
+      p.addScaledVector(radial, weight * strain)
+    },
+    'Biceps',
+  )
+}
+
 export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, contact }) {
   const origin = new T.Vector3(x, 0.96, z)
   const bend = new T.Vector3(...knee)

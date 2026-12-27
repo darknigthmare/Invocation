@@ -117,3 +117,40 @@ La [seconde caméra](../../web/src/planar.js) réfléchit le point de vue et son
 - **Halo des sources lumineuses.** Quatre réductions successives isolent les zones lumineuses avant la courbe ACES Filmic. Le halo peut aussi concerner un reflet intense. Sa désactivation évite les quatre dessins et conserve les tampons communs.
 
 Le mode Performance, l’absence de cible HDR flottante ou une image de plus de 4,5 millions de pixels suspendent le traitement cinématique. Les réglages sont conservés. Depuis `web/`, lancer `node --test test_surfaces.js test_lighting.js`, puis après la compilation HTTP, `python -B surface_smoke.py`. Les essais couvrent les projections asymétriques, les replis, le retour aux réglages initiaux, le changement de définition et la désactivation séparée des effets. Les coûts en temps et en mémoire sur appareil physique restent à mesurer.
+
+## Les voix de verre · 0.19.0
+
+### Atelier des portraits
+
+Depuis le **Grimoire**, ouvrir **Blasons**, choisir un archétype puis **Portrait en 3D**. La sélection respecte le pack et le filtre de ressource du blason. À l’accueil, le modèle est une étude de graine 42. En partie, la première créature présente de cet archétype prend sa place. L’étiquette du portrait les distingue. Un changement d’attitude dans l’atelier ne modifie aucun besoin du résident.
+
+- Tourner le modèle par glissement ou avec les flèches. Approcher du regard avec la molette, le curseur ou le bouton en forme d’œil. Sur une tête sans yeux, le cadre suit le centre de la coiffe.
+- Les touches **1**, **2** et **3** sélectionnent Aube, Clair de lune et Éclipse. Chaque source principale a sa propre direction et sa couleur. Un contre-jour révèle les reliefs du pelage et des ailes. La pièce utilise un environnement HDR synthétique en qualité Équilibrée ou supérieure avec le rendu cinématique.
+- Choisir une des cinq attitudes, écouter sa voix, figer le mouvement et presser **F8**. Le PNG reprend le cadre choisi, sans interface et avec la géométrie complète. Le plafond de la photographie est de quatre millions de pixels. **Échap** revient au blason en cours.
+
+### Gros plan des trois résidents
+
+La [tuile d’épiderme](../../web/src/dermis.js) de 256 × 256 pixels est partagée. Les deux premiers canaux codent les pentes dans le repère tangent. Le troisième atténue les creux des pores et le quatrième modifie la rugosité. Les plaques, la soie, les bijoux et les mèches conservent leurs réponses de surface. Les variations d’épaisseur de la peau et la transmission sont des approximations locales.
+
+Pour reproduire le contrôle, lancer la garde de la Galerie et chercher **INF-3**, **INF-4** et **SPE-1** dans les blasons. Comparer les trois éclairages à chaque fois. En passant d’Accueil à Jeu puis Vigilance, observer les points suivants.
+
+| Sujet | Détail mobile | Contrôle du raccord |
+| --- | --- | --- |
+| Diablotin | La flexion du coude augmente le volume du biceps entre les insertions. | Le sourcil et la cornée suivent la même déformation. Les gemmes du torse accompagnent la respiration. |
+| Cerbère | Les trois têtes inclinent différemment leurs oreilles et clignent indépendamment. | Chaque paire d’yeux partage une horloge. Les quatre touffes comprennent 1 044 brins fins sur 84 mèches principales. Les deux niveaux allégés gardent les mèches. |
+| Spectre | Le voile et le cadran suivent le balancement. | La coiffe sans visage préserve le cadran. Le cadrage reste centré quand le modèle se penche. |
+
+Le [banc de poses](../../web/test_portraits.js) vérifie les cibles de déformation, la conservation de la position des attaches, le partage des cartes, le déphasage des paupières, les trois incidences lumineuses et le cadrage. Les essais dans le navigateur vérifient l’accès au catalogue et à une partie, la voix coupée, l’export PNG et le retour aux blasons.
+
+### Deux prises de mesure
+
+Activer l’affichage des performances et ouvrir **Comparer les détails**. Chaque prise recrée le même sujet, effectue 12 images de préparation puis mesure 120 intervalles complets. La caméra s’éloigne et revient sur le sujet. La première prise impose la géométrie complète, la seconde utilise la distance et la qualité choisie. Le redimensionnement de la zone ou le masquage de l’onglet interrompt la mesure. L’export JSON inclut la définition, le niveau de chaque image, les intervalles en millisecondes et les statistiques du [chronomètre GPU](../../web/src/render-profile.js) si le navigateur l’autorise. Les temps d’envoi, du GPU et de présentation se recouvrent.
+
+Depuis `web/`, exécuter `npm run build` puis `python -B portrait_smoke.py --benchmark`. Le parcours automatisé utilise une petite fenêtre. Pour comparer des appareils physiques, fixer les mêmes dimensions réelles du tampon, le même modèle, le même éclairage et les mêmes options, puis répéter après stabilisation de la température. Chromium avec SwiftShader vérifie le protocole et le nombre de triangles. La comparaison entre téléphone, GPU intégré et carte dédiée reste ouverte.
+
+Relevé de contrôle du 27 décembre 2026 sur **INF-3**, graine 42, dans le parcours automatisé à 0,55 sous Chromium et SwiftShader. Les 120 intervalles complets de chaque prise ont été recalculés depuis le JSON. Les 28 appels de dessin sont identiques, avec 400 points d’encens. Les temps dépendent de la charge du serveur de test.
+
+| Géométrie | Triangles par image | Médiane des intervalles | 95ᵉ centile | Médiane de la requête graphique |
+| --- | ---: | ---: | ---: | ---: |
+| Complète | 94 940 | 666,6 ms | 766,6 ms | 634,39 ms |
+| Allégée | 58 632 | 383,3 ms | 450,0 ms | 361,57 ms |

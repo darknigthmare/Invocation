@@ -4,7 +4,8 @@ import { habitat } from './creature-habitat.js'
 import { growCrest, bendCrest } from './creature-anatomy.js'
 import { speciesMark, speciesForm } from './heraldry.js'
 import { paintMark, cornea, ruff, stratify } from './creature-surface.js'
-import { bindLeg, inhale } from './creature-motion.js'
+import { microSurface, paintDermis } from './dermis.js'
+import { bindLeg, inhale, flexArm } from './creature-motion.js'
 import { detailRig, registerBatch, registerPanel } from './creature-detail.js'
 import {
   contactMaterial,
@@ -102,6 +103,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     legs = new Map(),
     torsos = new Map(),
     faces = new Map(),
+    arms = new Map(),
     wingsAt = new Set()
   const palette =
     (butterfly ? (butterflyColors[anatomy.palette] ?? butterflyColors.verdigris) : null) ??
@@ -143,6 +145,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     bumpScale: anatomy.surface === 'smooth' ? 0.0004 : 0.0017,
   })
   if (surface.isMeshPhysicalMaterial) {
+    microSurface(surface)
     surface.clearcoat = 1
     surface.clearcoatRoughness = 0.213
     if (hound || shade) {
@@ -206,6 +209,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     `,
       )
     if (guard || mark) {
+      paintDermis(shader)
       paintSurface(shader)
       stratify(shader, expressionState)
     }
@@ -215,11 +219,17 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   if (guard) surface.defines.WATCH = 1
   if (mark) surface.defines.SPECIES_INK = 1
   const lit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide })
-  // UV tile 2 of the emissive batch is reserved for corneas. A single
-  // uniform drives the whole eye cluster, even on a six-eyed head.
+  // Emissive tiles separate the corneas of the central and side heads.
+  // Three blink clocks still share the same material and draw per joint.
+  const eyelids = { value: new T.Vector3() }
   const irisState = { value: new T.Vector4() }
+  const eyeLamp = { value: new T.Vector3(-0.32, 0.52, 1).normalize() }
+  const eyeTint = { value: new T.Color(0xffeccd) }
   lit.onBeforeCompile = (shader) => {
+    shader.uniforms.eyelids = eyelids
     shader.uniforms.irisState = irisState
+    shader.uniforms.eyeLamp = eyeLamp
+    shader.uniforms.eyeTint = eyeTint
     shader.uniforms.expression = expressionState
     cornea(shader)
   }
@@ -344,12 +354,17 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       .scale(w, h, w * 0.72)
       .rotateZ(tilt)
       .translate(x, y, z)
+    if (glow) {
+      // Negative UVs distinguish cut gems from soft lights in this batch.
+      const uv = stone.attributes.uv
+      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) - 3)
+    }
     bake(g, stone, color, glow)
   }
   function brooch(g, x, y, z, size) {
     jewel(g, brass, x, y, z, size, size * 1.53)
     jewel(g, plate, x, y, z + size * 0.22, size * 0.81, size * 1.26)
-    jewel(g, fire, x, y, z + size * 0.54, size * 0.48, size * 0.9, 0, true)
+    jewel(g, fire, x, y, z + size * 0.65, size * 0.5, size * 0.93, 0, true)
     for (const s of sides) {
       jewel(g, bone, x + s * size, y, z, size * 0.21, size * 0.21)
       jewel(g, brass, x, y + s * size * 1.8, z, size * 0.18, size * 0.38)
@@ -400,7 +415,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     })
     bake(g, plate, color)
   }
+  const pupils = []
   function eye(g, x, y, z, size, tilt) {
+    pupils.push({ g, point: new T.Vector3(x, y, z), size })
     const align = (geo) =>
       geo
         .scale(size, size, size)
@@ -415,7 +432,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       return [a, b, depth + 0.036]
     })
     const uv = glass.attributes.uv
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + 2)
+    const tile = hound && g.position.x ? (g.position.x < 0 ? 4 : 6) : 2
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + tile)
     bake(g, align(glass), fire, true)
     glint(g, x, y, z + size * 0.52, size * 3.8)
   }
@@ -681,13 +699,14 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         0.16 * pose.hungry +
         0.15 * pose.feeding +
         0.18 * chew +
-        0.095 * pose.playing * sin(t * 7)
+        0.095 * pose.playing * sin(t * 7 + bias) +
+        Math.abs(bias) * 0.12 * sin(t * 2.31 + phase) * alert
       g.rotation.z =
         0.065 * sin(1.32 * t + phase) -
         0.155 * eyeYaw * attentionWeight +
-        welcome * (0.13 + bias * 0.1) +
+        welcome * (0.13 - bias * 0.17) +
         0.16 * pose.sleeping +
-        pose.friendly * (0.18 + 0.095 * cos(2 * t)) +
+        pose.friendly * (0.135 + 0.085 * cos(2 * t + 3 * bias)) +
         0.065 * pose.agitated * sin(t * 10)
     })
   }
@@ -832,6 +851,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     )
     orb(g, plate, 0.213, -0.343, -0.05, 0.081, 0.099, 0.098)
     const elbow = joint(g, 0.213, -0.343, -0.05)
+    arms.set(g, elbow)
     // Keep the forearm geometry in shoulder space, then pivot it at the ulna.
     const forearm = joint(elbow, -0.213, 0.343, 0.05)
     sweep(
@@ -1840,13 +1860,17 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       registerBatch(geometry, geometries)
       const wing = wingsAt.has(parent) && !i
       const tail = parent.name === 'Barbed tail' && !i
-      const face = faces.has(parent) && !i
-      if (face) expression(geometry, faces.get(parent))
+      // Corneas and gemstones are in the emissive batch. Give them
+      // the same skinning as their sockets and mounts, before applying fur.
+      const face = faces.has(parent)
+      if (face) expression(geometry, faces.get(parent), i ? 'Socket' : 'Brow')
+      const elbow = !i && arms.get(parent)
+      if (elbow) flexArm(geometry)
       if (wing) foldWing(geometry)
       if (wing || tail) articulation(geometry, wing)
-      const chest = !i && torsos.has(parent)
+      const chest = torsos.has(parent)
       if (chest) inhale(geometry, torsos.get(parent))
-      const hair = hound && (face || chest)
+      const hair = !i && hound && (face || chest)
       if (hair) comb(geometry, chest)
       const crown = parent === mount && !i
       if (crown) bendCrest(geometry, form)
@@ -1860,6 +1884,15 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
           mesh.morphTargetInfluences[mesh.morphTargetDictionary.Crest] = T.MathUtils.clamp(
             movement * (1 - fatigue) - 0.58 * fatigue + 0.44 * m + 0.52 * recoil - 0.55 * welcome,
             -1,
+            1,
+          )
+        })
+      if (elbow)
+        moves.push(() => {
+          const load = Math.hypot(elbow.rotation.x, elbow.rotation.y)
+          mesh.morphTargetInfluences[mesh.morphTargetDictionary.Biceps] = T.MathUtils.clamp(
+            load * 1.12 + 0.14 * pose.agitated,
+            0,
             1,
           )
         })
@@ -1980,7 +2013,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     nod = welcome * (0.12 - 0.29 * cos(10 * responseTime))
     shake = recoil * 0.37 * sin(14 * responseTime)
     trackObserver(dt)
-    const blink = Math.max(0, 1 - Math.abs((time % 4.7) - 0.13) / 0.13)
+    const blink = (cycle) => Math.max(0, 1 - Math.abs(cycle - 0.13) / 0.13)
+    eyelids.value.set(blink(time % 4.7), blink((time + 0.57) % 4.09), blink((time + 1.22) % 5.37))
     expressionState.value.set(
       Math.min(1, welcome + 0.79 * pose.friendly + 0.53 * pose.playing),
       Math.min(1, recoil + pose.agitated),
@@ -1990,7 +2024,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     irisState.value.set(
       aimX * attentionWeight * 0.33 + 0.045 * sin(time * 2.7),
       aimY * attentionWeight * 0.15,
-      Math.max(blink, pose.sleeping * (1 - attentionWeight), 0.38 * recoil),
+      Math.max(pose.sleeping * (1 - attentionWeight), 0.38 * recoil),
       butterfly ? 1.17 - welcome * 0.25 + 0.35 * recoil : 2.85 - welcome * 1.25 + 0.7 * recoil,
     )
     // Short, local paths preserve habitat boundaries. The parent transform
@@ -2043,7 +2077,30 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     for (const move of moves) move(time, breath, tension - fatigue * 0.67)
   }
   update(0, 0)
+  const focusPoint = new T.Vector3()
+  function portraitFocus(out) {
+    const head = group.getObjectByName('Head')
+    const pair = pupils.filter(({ g }) => g === head)
+    const points = pair.length ? pair : pupils
+    if (!points.length) {
+      if (head) return head.getWorldPosition(out)
+      return group.localToWorld(out.set(0, headHeight * size, 0.08))
+    }
+    out.set(0, 0, 0)
+    let weight = 0
+    for (const eye of points) {
+      const w = eye.size * eye.size
+      out.addScaledVector(eye.g.localToWorld(focusPoint.copy(eye.point)), w)
+      weight += w
+    }
+    return out.multiplyScalar(1 / weight)
+  }
   return {
+    portraitFocus,
+    reflectLamp(direction, tint) {
+      eyeLamp.value.copy(direction).normalize()
+      eyeTint.value.copy(tint)
+    },
     group,
     attention,
     userData: group.userData,

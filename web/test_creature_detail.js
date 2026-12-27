@@ -179,7 +179,8 @@ test('Ink follows the lineage while fur and wet corneas stay inside existing dra
     const body = shader(skin, 'standard')
     const eye = shader(eyes, 'basic')
     assert.match(eye.fragmentShader, /reflect\(-view,n\)/)
-    assert.match(eye.vertexShader, /normalMatrix\*normal/)
+    assert.match(eye.vertexShader, /#include <morphnormal_vertex>[\s\S]*eyeCurve=transformedNormal/)
+    assert.match(eye.vertexShader, /#include <project_vertex>[\s\S]*eyeView=-mvPosition.xyz/)
     const mark = speciesMark(family)
     if (mark) {
       assert.ok(

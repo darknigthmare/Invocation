@@ -1,0 +1,275 @@
+#veil:has(#panel[data-page='cabinet']) {
+  background: #03060af2;
+  backdrop-filter: none;
+}
+#panel[data-page='cabinet'] {
+  width: min(1470px, 96vw);
+  height: min(960px, 94dvh);
+  max-height: 96dvh;
+  background: #090e13;
+}
+#panel[data-page='cabinet'] > header {
+  padding: 8px 18px;
+  min-height: 0;
+  flex-shrink: 0;
+}
+#panel[data-page='cabinet'] > header small {
+  display: none;
+}
+#panel[data-page='cabinet'] #heading {
+  font-size: clamp(17px, 2.1vw, 24px);
+}
+#panel[data-page='cabinet'] .body {
+  padding: 0;
+  flex: 1;
+}
+.pavillon {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font: 500 14px/1.35 Manrope;
+}
+.salon-stage {
+  position: relative;
+  overflow: hidden;
+  flex: 1 0 max(280px, 42dvh);
+  isolation: isolate;
+  background: #081015;
+}
+.salon-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  outline-offset: -3px;
+}
+.salon-stage canvas:active {
+  cursor: grabbing;
+}
+.salon-stage canvas:focus-visible {
+  outline: 1px solid var(--gold);
+}
+.salon-stage::after {
+  position: absolute;
+  content: '';
+  pointer-events: none;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 49%, transparent 42%, #04101951 76%, #03070be0 107%),
+    linear-gradient(90deg, #090b12a6, transparent 26%, transparent 86%, #090b1259);
+}
+.salon-heading,
+.salon-tools,
+.salon-page,
+#salon-notice {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  text-shadow:
+    0 2px 6px #000,
+    0 1px 3px #010102;
+}
+.salon-heading {
+  top: 5%;
+  left: 3%;
+  max-width: 31%;
+}
+.salon-heading small {
+  color: #ffc58c;
+  font: 600 11px/1.4 Manrope;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+.salon-heading h3 {
+  font: 500 clamp(23px, 3.8vw, 48px) / 0.98 Garamond;
+  margin: 7px 0 13px;
+  color: #fdf1db;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+#salon-variant {
+  font-size: 13px;
+  color: #b9c9c8;
+}
+.salon-page,
+.salon-tools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  bottom: 18px;
+  pointer-events: auto;
+}
+.salon-page {
+  left: 3%;
+}
+.salon-tools {
+  right: 3%;
+}
+.salon-page button,
+.salon-tools button {
+  background: #070d14e8;
+  border: 1px solid #dfb98570;
+  color: #f0d7ae;
+  width: 44px;
+  height: 44px;
+}
+.salon-page span {
+  min-width: 78px;
+  text-align: center;
+  font: 600 14px Manrope;
+  font-variant-numeric: tabular-nums;
+}
+#salon-notice {
+  left: 50%;
+  bottom: 21px;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  font-size: 14px;
+  background: #06090ece;
+  border-bottom: 1px solid #d5ab71;
+  text-align: center;
+}
+#salon-notice:empty {
+  display: none;
+}
+.salon-controls {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) repeat(2, auto);
+  padding: 12px 20px;
+  border-top: 1px solid var(--rim);
+}
+.salon-setting > span {
+  font-size: 12px;
+  color: #ccb68f;
+  display: block;
+  margin-bottom: 3px;
+}
+.salon-setting > input,
+.salon-setting > select {
+  width: 100%;
+  margin: 0;
+  min-height: 42px;
+}
+.salon-setting > input {
+  accent-color: #e3ba82;
+}
+.pavillon .tool {
+  margin: 0;
+  padding: 8px 14px;
+  width: auto;
+  min-height: 42px;
+}
+.salon-footer,
+.salon-bench {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  border-top: 1px solid #e6ca9526;
+  padding: 7px 20px;
+}
+.salon-bench {
+  flex-wrap: wrap;
+}
+#salon-status {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 810px) {
+  .salon-controls {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .pavillon .tool {
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  .salon-heading h3 {
+    font-size: 23px;
+  }
+}
+@media (max-width: 670px) {
+  .salon-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px 10px;
+  }
+  .salon-setting:nth-child(3) {
+    grid-column: span 2;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .salon-setting > select {
+    font-size: 13px;
+    padding: 5px;
+  }
+  .salon-footer,
+  .salon-bench {
+    padding: 5px 12px;
+  }
+  .salon-footer small {
+    display: none;
+  }
+  .salon-footer .tool,
+  .salon-bench .tool {
+    width: 100%;
+  }
+  .salon-page,
+  .salon-tools {
+    bottom: 6px;
+    gap: 4px;
+  }
+  .salon-page button,
+  .salon-tools button {
+    width: 38px;
+    height: 42px;
+  }
+  .salon-page span {
+    min-width: 60px;
+    font-size: 12px;
+  }
+  .salon-stage {
+    flex-basis: max(340px, 43dvh);
+  }
+  .salon-heading {
+    max-width: 96%;
+    top: 9px;
+  }
+  .salon-heading h3 {
+    font-size: 21px;
+    line-height: 1.04;
+    margin: 2px 0 0;
+  }
+  .salon-heading small {
+    font-size: 10px;
+  }
+  #salon-variant {
+    font-size: 11px;
+  }
+  #salon-notice {
+    bottom: 55px;
+    min-width: 190px;
+  }
+  #panel[data-page='cabinet'] > header {
+    padding: 4px 10px;
+  }
+  .salon-stage::after {
+    background: linear-gradient(180deg, #03070bc2, transparent 25%, transparent 76%, #03070bae);
+  }
+}
+@media (max-width: 370px) {
+  .salon-tools {
+    right: 4px;
+  }
+  .salon-page {
+    left: 4px;
+  }
+  .salon-tools button,
+  .salon-page button {
+    width: 35px;
+  }
+}
