@@ -1,3 +1,4 @@
+import { turnPage } from './folio.js'
 import { axis, buttons } from './controls.js'
 
 // One driver, edge-triggered actions and bounded typematic on the D-pad only.
@@ -114,7 +115,9 @@ export function connectControls({ settings, playing, modal, blocked, press, back
           navigating = false
         } else back()
       } else if (!world || navigating) {
-        if (n === 0) {
+        if (n >= 4 && n <= 7 && turnPage(rootElement(), n < 6 ? 'folio' : 'yieldId', n % 2 ? 1 : -1)) {
+          rootElement().querySelector('.folio-card')?.scrollIntoView({ block: 'nearest' })
+        } else if (n === 0) {
           const active = document.activeElement
           if (rootElement().contains(active) && active.matches('[data-rune]')) {
             active.dispatchEvent(

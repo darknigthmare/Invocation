@@ -48,6 +48,7 @@ import './access.css'
 import { applyReading, controlsPanel, walkKeys } from './access.js'
 import { connectControls } from './gamepad.js'
 import { logical, normalizeBindings, rebind } from './controls.js'
+import { bindPaging, keepPage } from './folio.js'
 import { folio } from './field-guide.js'
 import { impact, residentVoice, sound, volume, quietAudio } from './sound.js'
 import { pages, titles, other, preferences } from './pages.js'
@@ -1545,6 +1546,8 @@ async function handle(command) {
       break
     case 'folio':
       f.folio = id
+      keepPage(g)
+      if (playing) g.record('auto')
       draw(true)
       break
     case 'hear-resident': {
@@ -1632,6 +1635,7 @@ panel.addEventListener('input', (e) => {
     $('.empty').hidden = rows.some((row) => !row.hidden)
   }
 })
+bindPaging(panel)
 panel.addEventListener('change', (e) => {
   const { field, bind } = e.target.dataset
   if (bind && page === 'bindings') {
@@ -1646,6 +1650,10 @@ panel.addEventListener('change', (e) => {
   if (field === 'quality' || field === 'textSize') markSettings(field, v)
   else if (field === 'uid') selectUid(v)
   else g.form[field] = field === 'value' && /^\d+$/.test(v) ? Number(v) : v
+  if (field === 'folio' || field === 'yieldId') {
+    keepPage(g)
+    if (playing) g.record('auto')
+  }
   if (field === 'ingredient') g.form.quantity = 1
   if (field === 'archetype' || field === 'uid') g.record('auto')
   draw(true)

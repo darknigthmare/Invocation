@@ -22,3 +22,13 @@ Dans **Souris, clavier et manette**, un bouton peut reprendre une action ou se d
 Une manette exposée avec le profil standard de la Gamepad API dispose de dix commandes affectables. Activer la manette par une première pression. La croix fait défiler les commandes visibles. Haut et bas déplacent le focus. Gauche et droite modifient une liste ou un curseur. Dans les menus, **A** valide et **B** revient. En vue libre, le stick gauche marche, le droit tourne le regard et **A** interagit par défaut. La croix permet aussi de sélectionner le HUD. **B** quitte cette navigation. Les commandes de la pièce peuvent avoir priorité. La saisie de texte, les sélecteurs de fichiers et certains gestes précis nécessitent encore un périphérique adapté.
 
 Ces options sont enregistrées par site et profil du navigateur. Les transferts de partie préservent les commandes du destinataire. Une perte de focus ou le passage au menu libère les déplacements. [Le parcours Chromium](../../web/access_smoke.py) simule une manette standard. Restent à contrôler le confort en main, les pilotes réels, la navigation dans les ateliers et la lisibilité des écrans denses avec des joueurs.
+
+## Le marque-page des blasons · J19
+
+Dans **Grimoire → Blasons**, le premier sélecteur indique la récolte et le nombre de fiches compatibles avec les packs actifs. Sa source est la règle de récolte de la simulation. Les flèches changent de fiche dans ce sous-ensemble. Les noms complets de la ressource et de la créature figurent dans la carte, même lorsque le sélecteur est trop étroit pour les contenir.
+
+- Sur écran tactile, balayer le blason horizontalement. Un glissement vertical défile dans le panneau. Le pincement reste disponible.
+- Avec une manette standard, LB et RB feuillettent les fiches. LT et RT changent la ressource. La croix et le clavier permettent également de parcourir les sélecteurs.
+- En partie, la sélection accompagne la sauvegarde et l’export. Désactiver le pack affiché remplace la fiche par la première fiche compatible. Un filtre qui ne donnerait plus de résultat est levé. Ce changement n’efface aucun résident.
+
+Les [tests du catalogue](../../web/test_folio.js) contrôlent les 358 identifiants. Le [parcours Chromium](../../web/heraldry_smoke.py) utilise une manette standard simulée et des événements tactiles Chromium à 390 × 844 avec texte à 130 % et contraste élevé. Il inclut la désactivation de DLC09 et une reprise. La mesure physique du confort reste à faire.

@@ -35,7 +35,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 | J16 | [P2 · Assistants et défense](systems/WING.md) | Terminé | Donner un trajet indépendant au renfort. Envoyer les deux assistants à la même alerte, puis vérifier une seule intervention et une seule dépense. |
 | J17 | [P2 · Automatisation](systems/WING.md) | Terminé | Alterner les priorités pendant une série de pannes. Vérifier la file, les délais et le registre après rechargement. |
 | J18 | [P2 · Exploration](systems/DIMENSION_ENGINE.md) | Terminé | Créer une bifurcation à énigme. Sauvegarder sur chaque branche et rejoindre le sanctuaire avec un seul butin. |
-| J19 | [Contenus et confort](systems/UI_UX.md) | En cours | Parcourir les blasons à la manette et au tactile. Filtrer par ressource, désactiver son pack et contrôler la sélection et la lisibilité. |
+| J19 | [Contenus et confort](systems/UI_UX.md) | Terminé | Parcourir les blasons à la manette et au tactile. Filtrer par ressource, désactiver son pack et contrôler la sélection et la lisibilité. |
 | J20 | [P3 · Coopération facultative](systems/WHISPERS.md) | À commencer | Relier deux appareils, couper la connexion entre les deux choix et rejouer le second choix. Une paire valide consomme la ressource une seule fois. |
 
 ## Les voix de verre
@@ -46,6 +46,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 - **J14.** Les [quatre campagnes](../tools/campagnes.mjs) atteignent Transcendant en 20 à 25 heures de simulation, avec trois reprises chacune. Un passage à zéro crédit et deux types de rupture ont été testés. Le [livre des comptes](../web/career_smoke.py) reste lisible après transfert de profil.
 - **J16.** [Éclat](../prototype/test_spark.py) traverse les 124 plans de trois et quatre pièces en commençant par le vivarium. En [secours conjoint](../web/spark_smoke.py), l’alerte unique consomme un seul cristal. L’isolation gratuite reste disponible.
 - **J18.** Le [carrefour](../web/crossing_smoke.py) lie chaque serment à une seule rive. Les [36 traversées](../prototype/test_crossroads.py) reprennent la sauvegarde après chaque levier, la collecte et le retour.
+- **J19.** Les [358 récoltes](../web/test_folio.js) et le [parcours de commande](../web/heraldry_smoke.py) couvrent huit filtres, la manette standard simulée, les gestes tactiles Chromium et la désactivation du pack affiché. La fiche de remplacement et le filtre survivent au chargement.
 
 ## Résultats des eaux du Trèfle
 

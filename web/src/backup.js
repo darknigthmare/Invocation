@@ -69,6 +69,7 @@ function validate(meta, state) {
     'time',
     'studies',
     'career',
+    'bookmark',
     'uid',
     'dose',
     'held',
@@ -90,6 +91,12 @@ function validate(meta, state) {
   ])
   check(count(meta.time) && meta.time <= 8.64e15 && count(meta.cycles))
   if (meta.career != null) check(validCareer(meta.career, state))
+  if (meta.bookmark !== undefined) {
+    fields(meta.bookmark, ['family', 'resource'])
+    const { family, resource } = meta.bookmark
+    check(typeof family === 'string' && Object.hasOwn(game.rig, family))
+    check(resource === '' || resource === game.catalog.byproducts[game.rig[family]])
+  }
   const exists = (uid) => typeof uid === 'string' && Object.hasOwn(state.entities, uid)
   check(meta.uid == null || exists(meta.uid))
   check(meta.held == null || (typeof meta.held === 'string' && Object.hasOwn(game.props, meta.held)))
@@ -177,6 +184,7 @@ async function download(slot) {
     uid,
     studies = [],
     career,
+    bookmark,
     dose = 1,
     held = null,
     mix = {},
@@ -200,6 +208,7 @@ async function download(slot) {
     uid,
     studies,
     career,
+    bookmark,
     dose,
     held,
     mix,

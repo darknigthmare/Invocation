@@ -27,6 +27,17 @@ import re
 import unicodedata
 
 
+BYPRODUCTS = {
+    "biped": "POU-004",
+    "quadruped": "ORG-002",
+    "floating": "LIQ-002",
+    "arachnid": "ANA-017",
+    "serpentine": "ANA-013",
+    "flying": "ANA-003",
+    "amorphous": "ORG-005",
+    "articulated_object": "BIO-023",
+}
+
 REALMS = {
     "void": ("POU-001", "ANA-002", "COS-004"),
     "inferno": ("POU-004", "ANA-001", "INF-001"),
@@ -1038,7 +1049,7 @@ class World:
         entity = self.entities[uid]
         if entity.escaped or entity.habitat is None or entity.products == 0:
             raise ValueError("No available byproduct")
-        ingredient = {"biped":"POU-004","quadruped":"ORG-002","floating":"LIQ-002","arachnid":"ANA-017","serpentine":"ANA-013","flying":"ANA-003","amorphous":"ORG-005","articulated_object":"BIO-023"}[entity.genome.rig]
+        ingredient = BYPRODUCTS[entity.genome.rig]
         self.inventory[ingredient] = self.inventory.get(ingredient,0)+entity.products
         quantity = entity.products
         entity.products = 0

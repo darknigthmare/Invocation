@@ -53,3 +53,53 @@
   text-align: center;
   margin: 8px;
 }
+.folio-card {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  overflow-wrap: anywhere;
+}
+.folio .field select {
+  max-width: 100%;
+  width: 100%;
+  text-overflow: ellipsis;
+}
+.folio .folio-switch button {
+  min-width: 44px;
+  min-height: 44px;
+}
+#panel .folio-card .house-yield {
+  color: var(--gold);
+  font-family: 'EB Garamond Variable', Georgia, serif;
+  font-size: 1.16em;
+}
+.folio-help {
+  display: block;
+  line-height: 1.45;
+  margin: 10px auto;
+  text-align: center;
+}
+@media (max-width: 520px) {
+  .folio-card {
+    padding: 14px;
+  }
+  .folio .house-emblem {
+    width: min(125px, 48%);
+  }
+}
+
+/* A row of seven equal cells splits "Bestiaire" in half at 130%. */
+.large-text #panel[data-page='grimoire'] .tabs:has([data-act='tab:heraldry']) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  border: 0;
+}
+.large-text #panel[data-page='grimoire'] .tabs button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  min-height: 44px;
+  padding-inline: 10px;
+}
+.large-text #panel .folio .folio-switch button {
+  flex: 0 0 44px;
+}

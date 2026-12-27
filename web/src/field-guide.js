@@ -1,4 +1,5 @@
 import './field-guide.css'
+import { selection } from './folio.js'
 import { game as g } from './game.js'
 import { btn, cap, cell, escape, field, icon, options, species } from './ui.js'
 import { emblems, speciesMark, speciesForm } from './heraldry.js'
@@ -37,19 +38,15 @@ const approach = {
     'Observez les pivots, le métal et les reflets. Vérifiez l’alimentation avant le transfert.',
 }
 export function folio() {
-  const rows = g.catalog.creatures.filter((r) => g.active.includes(r.pack))
-  const index = Math.max(
-    0,
-    rows.findIndex((r) => r.id === (g.form.folio || g.form.archetype)),
-  )
-  const row = rows[index],
-    key = row.id,
+  const current = selection(g.catalog, g.active, g.rig, g.form)
+  const { row } = current
+  const key = row.id,
     rig = g.rig[key]
   const ids = g.visibleIds.filter((uid) => g.state.entities[uid].genome.family === key)
   const sample = ids.length
     ? g.state.entities[ids[0]]
     : { genome: { rig, family: key, seed: '42' }, anatomy: {} }
-  return { rows, index, row, rig, ids, sample }
+  return { ...current, rig, ids, sample }
 }
 function crest(key) {
   const special = [...emblems.keys()].indexOf(key)
@@ -68,7 +65,7 @@ function crest(key) {
     </g></svg>`
 }
 export function fieldGuide(playing, available) {
-  const { rows, index, row, rig, ids, sample } = folio()
+  const { rows, index, row, rig, ids, sample, counts, resource, ingredient, total } = folio()
   const key = row.id,
     mark = speciesMark(key),
     form = speciesForm(key)
@@ -77,6 +74,7 @@ export function fieldGuide(playing, available) {
   const rooms = playing ? available(rig) : []
   const { family } = row
   return `<section class="folio">
+    ${field('Ressource récoltée', 'yieldId', options([['', 'Toutes · ' + total], ...[...counts].map(([id, count]) => [id, g.byId[id].name + ' · ' + count]).sort((a, b) => a[1].localeCompare(b[1], 'fr'))], resource))}
     ${field(
       'Archétypes des packs actifs',
       'folio',
@@ -85,15 +83,17 @@ export function fieldGuide(playing, available) {
         key,
       ),
     )}
-    <div class="folio-card">
+    <div class="folio-card" aria-live="polite" aria-atomic="true">
     <div class="folio-top"><span>${escape(family)} · ${key}</span><span>${index + 1} / ${rows.length}</span></div>
     ${crest(key)}
     <h3>${cap(row.name)}</h3>
     <p>${species[rig]} · ${mark ? mark.label + ' × ' + mark.count : emblems.get(key)}</p>
+    <p class="house-yield">${cap(g.byId[ingredient].name)}</p>
     <div class="folio-switch">${btn('folio:' + next(-1), icon('ChevronLeft'), 'square', false, 'Fiche précédente')}
     <small>Signature · ${schools[ritualFamily({ genome: sample.genome })]}</small>
     ${btn('folio:' + next(1), icon('ChevronRight'), 'square', false, 'Fiche suivante')}</div>
     </div>
+    <small class="folio-help">Balayez le blason · LB / RB pour feuilleter · LT / RT pour filtrer</small>
     ${form ? `<p>${form.label} · ${form.pairs} paires · ${form.beat > 1.05 ? 'Rythme vif' : form.beat < 0.93 ? 'Rythme lent' : 'Rythme régulier'}</p>` : ''}
     <p>${approach[rig]}</p>
     ${playing ? `<p>${ids.length} dans la demeure · ${rooms.length ? 'Libre · ' + cell(rooms[0]) : 'Prévoir une cellule alimentée'}</p>` : ''}

@@ -1,3 +1,4 @@
+import { keepPage } from './folio.js'
 import { keyLabel, normalizeBindings } from './controls.js'
 import { dreamDraft, validDream } from './dream-rules.js'
 import { tideDraft, validTide } from './tide-rules.js'
@@ -157,6 +158,7 @@ export const game = {
       save: this.save,
       studies: this.studies,
       career: this.career,
+      bookmark: this.form.folio ? { family: this.form.folio, resource: this.form.yieldId || '' } : undefined,
       held: this.held,
       weighing: this.weighing,
       dose: this.dose,
@@ -250,6 +252,10 @@ export const game = {
         if (validDream(file?.dream, this.state)) this.form.dream = file.dream
         if (validTide(file?.tide, this.state)) this.form.tide = file.tide
         if (validDraft(file?.astral, this.state, this.catalog.astral)) this.form.astral = file.astral
+        if (typeof file?.bookmark?.family === 'string') {
+          this.form.folio = file.bookmark.family
+          this.form.yieldId = file.bookmark.resource
+        }
         const draft = file?.draft
         if (draft) {
           if (draft.archetype === '' || this.catalog.creatures.some((c) => c.id === draft.archetype))
@@ -369,6 +375,7 @@ export const game = {
       }
       if (this.form.archetype && !this.active.includes(this.byId[this.form.archetype]?.pack))
         this.form.archetype = 'INF-3'
+      if (this.form.folio && (action === 'load' || action === 'set_pack')) keepPage(this)
       // A suspended measure is a draft. Selling or using the stock elsewhere
       // must not let an old measure put more material back in the circle.
       if (this.weighing) {

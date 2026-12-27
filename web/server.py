@@ -36,7 +36,7 @@ from wing import WING
 import reliquary
 import witnesses
 import crossroads
-from world import EXPEDITION_BONUS, REALMS, World
+from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
     "MIN-001": 5, "MIN-002": 3, "LIQ-001": 3, "LIQ-002": 3,
@@ -59,6 +59,7 @@ def catalog():
         "creatures": rows("creatures/index.csv"),
         "abilities": rows("abilities/catalog.csv"),
         "recipes": [dict(row, id=key) for key, row in recipes.items()],
+        "byproducts": BYPRODUCTS,
         "rigs": json.loads((DATA / "creatures/rig_profiles.json").read_text("utf-8")),
         "profiles": json.loads((DATA / "ingredients/profiles.json").read_text("utf-8")),
         "packs": list(manifest().values()),
