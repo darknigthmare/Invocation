@@ -17,7 +17,9 @@ bool AInvocationHabitat::Admit(AInvocationCreature* Creature) {
  if(!Powered||Breach||IsValid(Occupant)||!IsValid(Creature)||Creature->Rig!=AllowedRig||Creature->GetAttachParentActor()) return false;
  if(!Creature->SetActorLocation(GetActorLocation()+FVector(0,0,100),false)) return false;
  if(!Creature->AttachToActor(this,FAttachmentTransformRules::KeepWorldTransform)) return false;
- Occupant=Creature; Outage=0; return true;
+ Occupant=Creature; Outage=0;
+ Creature->CancelManifestation();
+ return true;
 }
 void AInvocationHabitat::AdvanceCycle() {
  if(!IsValid(Occupant)) return;

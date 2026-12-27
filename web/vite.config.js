@@ -9,6 +9,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.endsWith('/src/creatures.js') || id.endsWith('/src/watch-surface.js')) return 'creatures'
           if (id.endsWith('/three.core.js')) return 'three-core'
           if (id.endsWith('/three.module.js')) return 'three-renderer'
         },

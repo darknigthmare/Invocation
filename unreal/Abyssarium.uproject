@@ -3,6 +3,9 @@
   "EngineAssociation": "5.6",
   "Category": "Games",
   "Description": "Abyssarium experimental UE5 foundation",
+  "Plugins": [
+    { "Name": "Niagara", "Enabled": true }
+  ],
   "Modules": [
     {
       "Name": "Abyssarium",

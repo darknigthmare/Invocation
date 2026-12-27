@@ -43,8 +43,8 @@ Four rooms: storage, workshop, ritual chamber and habitat. Start with three orig
 ## Acceptance
 Editor and game targets compile; catalog counts match Python; pack locks enforced; transactions atomic; save round-trip; functional tests of complete loop. No claim of AAA visual readiness before assets and profiling.
 
-## Les quatre temps du cercle
+## Les quatre temps du cercle · 0.16.0
 
-Le nœud proposé `UInvocationRitualLibrary::SampleManifestation` lit les secondes écoulées depuis une naissance confirmée. Sa [fonction C++17](Source/Abyssarium/InvocationRitualClock.h) partage avec le client web la phase, les deux progressions, l’intensité relative et l’échelle visuelle. Depuis la racine, `python -B -m unittest discover -s unreal/Tests` utilise g++ et Node.js pour la comparaison milliseconde par milliseconde. L’enveloppe Blueprint reste à compiler dans UE 5.6.
+Le [guide de la manifestation](MANIFESTATION.md) décrit le composant relié à l’autel après paiement, le maillage indépendant des collisions, le widget UMG natif, les paramètres Niagara et l’import facultatif de 32 sons. Il donne les commandes de compilation pour Windows et Linux ainsi que les critères des deux tests d’automatisation UE.
 
-Dans le futur niveau, alimenter le matériau et Niagara avec la progression de phase, déclencher un son seulement au changement de phase et agir sur le maillage visuel indépendamment des collisions. La phase −1 désigne l’état de repos. Sur interruption, remettre le maillage à son échelle normale et couper les effets transitoires. Une reprise de sauvegarde montre directement le résident. Les particules, les sons et les widgets du navigateur restent à produire pour Unreal.
+Les sept tests hors moteur ont réussi, dont 14 408 échantillons de l’horloge, 8 884 étapes de lecture et 720 classifications comparées à JavaScript. La compilation sous UE 5.6, les tests en éditeur et le rendu des assets restent à valider.

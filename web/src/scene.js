@@ -30,7 +30,9 @@ import { createOptics } from './optics.js'
 import { createHall } from './hall.js'
 import { createCreature } from './creatures.js'
 import { game, settings } from './game.js'
-import { ambience, sound, heartbeat } from './sound.js'
+import { logical, runningMode } from './controls.js'
+import { adaptiveDetail, profile } from './performance.js'
+import { ambience, sound, heartbeat, acousticFrame } from './sound.js'
 
 export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, onWard, dispatch) {
   const renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
@@ -46,7 +48,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   const manifestation = createManifestation(scene)
   const ritual = manifestationClock()
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) ritual.cancel()
+    if (document.hidden) clear()
+    last = performance.now()
+    meter.suspend()
+    auto.suspend()
   })
   let studio, relic, relicId, relicPose
   const stand = new T.Group()
@@ -255,10 +260,50 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     beast,
     signature,
     mode = 'ritual',
-    nextFrame,
-    auto = 1,
-    frames = 0,
-    elapsed = 0
+    nextFrame
+  const auto = adaptiveDetail(),
+    meter = profile(),
+    readout = document.querySelector('#meter')
+  let lastReadout = -Infinity
+  const pad = { x: 0, z: 0, yaw: 0, pitch: 0 },
+    sprint = runningMode()
+  function resetProfile() {
+    meter.reset()
+    readout.hidden = true
+    lastReadout = -Infinity
+  }
+  function exportProfile() {
+    const report = meter.report()
+    if (!report) return false
+    const download = document.createElement('a')
+    download.download = 'Abyssarium-temps-image.json'
+    download.href = URL.createObjectURL(
+      new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }),
+    )
+    download.click()
+    setTimeout(() => URL.revokeObjectURL(download.href), 30000)
+    return true
+  }
+  function measure(ms) {
+    if (!settings.performanceHUD || paused) return
+    const view = studio ? 'duo' : relicId || (studying ? 'portrait' : rift ? game.theme : game.place)
+    meter.record(ms, view, canvas.width, canvas.height, quality())
+    if (ms - lastReadout < 500) return
+    lastReadout = ms
+    const data = meter.report()
+    readout.hidden = false
+    readout.textContent = data
+      ? data.fps.toFixed(1) +
+        ' i/s · ' +
+        data.medianMs.toFixed(1) +
+        ' ms · P99 ' +
+        (data.p99Ms === null ? data.frames + '/100' : data.p99Ms.toFixed(1) + ' ms') +
+        ' · ' +
+        data.width +
+        '×' +
+        data.height
+      : 'Mesure en cours…'
+  }
   const lamp = new T.PointLight(0xff3514, 0, 8)
   lamp.position.set(0, 1.2, 0.9)
   scene.add(lamp)
@@ -269,9 +314,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     drawing = false,
     studying = false,
     zoom = 1
-  const quality = () => (settings.quality === 'auto' ? auto : Number(settings.quality))
+  const quality = () => (settings.quality === 'auto' ? auto.quality : Number(settings.quality))
   const lightingAvailable = () => optics.available(quality(), settings)
   function resize() {
+    meter.suspend()
     dirty = true
     camera.aspect = innerWidth / innerHeight
     studio?.resize(camera.aspect)
@@ -322,6 +368,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function clear() {
     ritual.cancel()
     keys.clear()
+    sprint.clear()
+    pad.x = pad.z = pad.yaw = pad.pitch = 0
+    meter.suspend()
+    auto.suspend()
     stick.x = stick.z = 0
     pointer.id = null
     cancelGift()
@@ -330,9 +380,21 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   }
   window.addEventListener('blur', clear)
   window.addEventListener('keydown', (e) => {
-    if (running && !paused && !e.target.matches?.('select')) keys.add(e.code)
+    if (
+      !running ||
+      paused ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      e.target.matches?.('select,input,textarea')
+    )
+      return
+    const code = logical(settings.bindings, e.code)
+    if (['Tab', 'Space'].includes(e.code) && ['KeyA', 'KeyW', 'KeyS', 'KeyD', 'ShiftLeft'].includes(code))
+      e.preventDefault()
+    keys.add(code)
   })
-  window.addEventListener('keyup', (e) => keys.delete(e.code))
+  window.addEventListener('keyup', (e) => keys.delete(logical(settings.bindings, e.code)))
   function pan(dx, dy) {
     dirty = true
     if (dx || dy) traveller?.cancel()
@@ -439,16 +501,17 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function move(dt, raw = dt) {
     if (inWing() || inSalon() || inCrucible() || inDream() || inTide() || inMirror()) return
     const key = (k) => Number(keys.has(k))
-    const dx = key('KeyD') - key('KeyA') + stick.x,
-      dz = key('KeyS') - key('KeyW') + stick.z
+    const dx = key('KeyD') - key('KeyA') + stick.x + pad.x,
+      dz = key('KeyS') - key('KeyW') + stick.z + pad.z
     if (inGallery()) {
-      if (dx || dz || keys.size)
+      if (dx || dz || keys.size || pad.yaw || pad.pitch)
         gallery.pan(
-          (dx + key('ArrowRight') - key('ArrowLeft')) * dt * 4,
-          (dz + key('ArrowDown') - key('ArrowUp')) * dt * 4,
+          (dx + pad.yaw + key('ArrowRight') - key('ArrowLeft')) * dt * 4,
+          (dz + pad.pitch + key('ArrowDown') - key('ArrowUp')) * dt * 4,
         )
       return
     }
+    if (pad.yaw || pad.pitch) pan(pad.yaw * dt * 550, pad.pitch * dt * 415)
     camera.rotation.y += (key('ArrowLeft') - key('ArrowRight')) * dt * 1.7
     camera.rotation.x = T.MathUtils.clamp(
       camera.rotation.x + (key('ArrowUp') - key('ArrowDown')) * dt * 1.3,
@@ -462,7 +525,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       const theta = camera.rotation.y,
         c = Math.cos(theta),
         s = Math.sin(theta)
-      const velocity = ((key('ShiftLeft') ? 4.7 : 2.9) * dt) / Math.max(1, length)
+      const velocity = ((sprint.active(settings.toggleSprint) ? 4.7 : 2.9) * dt) / Math.max(1, length)
       const p = camera.position,
         x = p.x + (dx * c + dz * s) * velocity,
         z = p.z + (dz * c - dx * s) * velocity
@@ -778,11 +841,43 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   }
   // The held vial belongs to the camera in the hall. When rendering the
   // separate expedition scene Three.js won't update that parent chain.
-  function renderWorld() {
+  const emitter = new T.Vector3()
+  function renderWorld(photo = false) {
     const current =
       rift?.scene || (inGarden() ? garden.scene : inCrypt() ? cryptScene : inDepot() ? depotScene : scene)
     if (current !== scene) camera.updateMatrixWorld()
     const q = quality()
+    const view =
+      studio ||
+      (inDream()
+        ? dream
+        : inTide()
+          ? tide
+          : inMirror()
+            ? mirror
+            : inCrucible()
+              ? crucible
+              : inSalon()
+                ? salon
+                : inWing()
+                  ? myr.detail
+                    ? myr
+                    : wing
+                  : inGallery()
+                    ? gallery
+                    : null)
+    const hallView = current === scene && !view
+    if (hallView) {
+      hall.detail(photo ? 1 : q)
+      const point = stations.find((s) => s.id === focus)
+      if (relic) emitter.copy(stand.position)
+      else if (beast && !drawing && (!point || point.id === (game.entity?.habitat ? 'habitat' : 'ritual'))) {
+        emitter.copy(beast.group.position)
+        emitter.y += 1.2
+      } else if (point) emitter.set(point.x, point.y, point.z)
+      else emitter.set(0, 1.2, 0)
+    }
+    acousticFrame(view?.camera || camera, hallView ? emitter : null, game.state.clock.daylight)
     if (studio) return optics.render(studio.scene, studio.camera, 0.115, q, settings)
     if (inDream()) return optics.render(dream.scene, dream.camera, 0.096, q, settings, sources.dream)
     if (inTide()) return optics.render(tide.scene, tide.camera, 0.096, q, settings, sources.tide)
@@ -803,6 +898,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     optics.render(current, camera, rift || inGarden() ? 0.12 : 0.105, q, settings, sun)
   }
   async function photograph() {
+    meter.suspend()
+    auto.suspend()
     const ratio = renderer.getPixelRatio()
     // Keep fine detail even in Performance mode. Cap the export at 4 MP.
     const exportRatio = Math.min(Math.sqrt(4000000 / (innerWidth * innerHeight)), Math.max(1, ratio))
@@ -811,9 +908,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     try {
       if (portrait) myr.resize(true)
       if (exportRatio !== ratio) renderer.setPixelRatio(exportRatio)
-      renderWorld()
+      renderWorld(true)
       snapshot = new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
     } finally {
+      hall.detail(quality())
       if (portrait) myr.resize()
       if (exportRatio !== ratio) renderer.setPixelRatio(ratio)
       dirty = true
@@ -846,8 +944,14 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
         relicId === 'balance') &&
       !keys.size &&
       !stick.x &&
-      !stick.z
+      !stick.z &&
+      !pad.x &&
+      !pad.z &&
+      !pad.yaw &&
+      !pad.pitch
     ) {
+      meter.suspend()
+      auto.suspend()
       last = ms
       return
     }
@@ -865,17 +969,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (paused && !dirty && raw < 0.045) return
     dirty = false
     last = ms
-    if (settings.quality === 'auto' && auto > 0.55 && !paused) {
-      frames++
-      elapsed += raw
-      if (elapsed > 1.5 || raw > 0.25) {
-        if (frames / elapsed < 24) {
-          auto = raw > 0.25 ? 0.55 : Math.max(0.55, auto - 0.2)
-          resize()
-        }
-        frames = elapsed = 0
-      }
-    }
+    if (settings.quality === 'auto' && !paused && auto.sample(raw)) resize()
+    measure(ms)
     const dt = Math.min(0.09, raw)
     t += dt
     if (studio) {
@@ -965,7 +1060,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (beast) {
       beast.group.visible = scale > 0 && !relic && (!drawing || !!game.entity.habitat)
       beast.group.scale.setScalar(scale || 1)
-      beast.update(t, dt, game.entity.behavior)
+      beast.update(settings.motion ? t : 0, settings.motion ? dt : 0, game.entity.behavior)
     }
     renderWorld()
   }
@@ -1010,6 +1105,18 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     dirty = true
   }
   return {
+    resetProfile,
+    exportProfile,
+    sprint(source, down) {
+      if (!down || (running && !paused)) sprint.change(source, down, settings.toggleSprint)
+    },
+    sticks(x, z, yaw, pitch) {
+      if (!running || paused) return
+      pad.x = x
+      pad.z = z
+      pad.yaw = yaw
+      pad.pitch = pitch
+    },
     visit,
     lightingAvailable,
     photograph,
@@ -1119,6 +1226,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       if (!value) visit('ritual')
     },
     start() {
+      resetProfile()
       resize()
       changeWorld()
       if (!running) {
@@ -1128,6 +1236,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       }
     },
     stop() {
+      resetProfile()
       running = false
       clearProjection()
       rings.length = 0

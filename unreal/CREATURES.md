@@ -1,1 +1,3 @@
 Three CORE archetypes spawn as scaled sphere placeholders in front of the altar. Seed controls eye count and size descriptors via FRandomStream; not Python parity. No skeletal mesh, locomotion, AI or persistent creature registry yet. Verify successful spawn and stock consumption, blocked spawn and insufficient stock leave inventory unchanged, repeated seeds reproduce descriptors. Collision after scaling requires editor validation. UE compilation pending.
+
+The original placeholder remains the collision body. A separate collision-free child mesh handles [manifestation](MANIFESTATION.md). Habitat admission cancels the effect only after a successful transfer.

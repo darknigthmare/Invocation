@@ -1,13 +1,27 @@
 #include "InvocationCreature.h"
+#include "InvocationManifestationComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
 AInvocationCreature::AInvocationCreature() {
- Mesh=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Placeholder"));
- RootComponent=Mesh;
+ // Keep the original placeholder as the collision body. Only its non-colliding child animates.
+ Body=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Placeholder"));
+ RootComponent=Body;
+ Body->SetMobility(EComponentMobility::Movable);
+ Body->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+ Body->SetHiddenInGame(true);
+ Body->SetCastShadow(false);
+ Mesh=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Visual"));
+ Mesh->SetupAttachment(Body);
+ Mesh->SetMobility(EComponentMobility::Movable);
+ Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+ Mesh->SetGenerateOverlapEvents(false);
+ Mesh->SetCanEverAffectNavigation(false);
  static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
- if(Sphere.Succeeded()) Mesh->SetStaticMesh(Sphere.Object);
- Mesh->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+ if(Sphere.Succeeded()) {
+  Body->SetStaticMesh(Sphere.Object);
+  Mesh->SetStaticMesh(Sphere.Object);
+ }
 }
 bool AInvocationCreature::InitializeCreature(const FString& Id,int32 Seed) {
  if(Id==TEXT("INF-3")) { Rig=EInvocationRig::Biped; LimbCount=4; }
@@ -19,10 +33,27 @@ bool AInvocationCreature::InitializeCreature(const FString& Id,int32 Seed) {
  EyeCount=Rig==EInvocationRig::Floating?Random.RandRange(0,2):2*Random.RandRange(1,3);
  SizeFactor=Random.RandRange(3,6)*.25f;
  const FVector Shape=Rig==EInvocationRig::Biped?FVector(.55,.55,1.2):Rig==EInvocationRig::Quadruped?FVector(1.2,.65,.55):FVector(.7,.7,.7);
- Mesh->SetRelativeScale3D(Shape*SizeFactor);
+ Body->SetRelativeScale3D(Shape*SizeFactor);
  return true;
 }
 
+void AInvocationCreature::BeginManifestation(UInvocationManifestationComponent* Presentation) {
+ if(!IsValid(Presentation)) return;
+ CancelManifestation();
+ ActivePresentation=Presentation;
+ Presentation->PlayManifestation(Mesh,UInvocationRitualLibrary::ManifestationSignature(ArchetypeId));
+}
+void AInvocationCreature::CancelManifestation() {
+ // An older resident may leave after the altar has already presented a newer one.
+ if(ActivePresentation.IsValid() && ActivePresentation->IsPresenting(Mesh)) {
+  ActivePresentation->CancelManifestation();
+ }
+ ActivePresentation.Reset();
+}
+void AInvocationCreature::EndPlay(const EEndPlayReason::Type EndPlayReason) {
+ CancelManifestation();
+ Super::EndPlay(EndPlayReason);
+}
 void AInvocationCreature::SimulateCycle(bool Powered,bool Suitable) {
  ++Age;
  Energy=FMath::Max(0,Energy-1);

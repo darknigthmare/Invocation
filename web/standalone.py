@@ -61,6 +61,14 @@ Conservez le même profil, le même hôte et le même port pour retrouver vos pa
 Python sert les fichiers statiques. La simulation tourne dans le navigateur.
 Le jeu fonctionne sans compte et sans connexion après téléchargement.
 
+La résonance des salles · 0.16.0
+Au casque, comparez le son des pas dans le sanctuaire et la crypte.
+Dans Paramètres, changez la taille du texte et le contraste. La rubrique
+Souris, clavier et manette règle aussi la course par maintien ou bascule.
+Les réglages restent sur cet appareil. Les raccourcis indiqués ci-dessous
+sont ceux d’origine. Pour relever les temps d’image, activez la mesure,
+jouez, puis ouvrez Pause → Paramètres → Exporter le relevé JSON.
+
 Pour reprendre une partie exportée depuis le site, ouvrez Importer une partie
 ou Charger une partie, puis Ouvrir un fichier de partie. Choisissez votre
 fichier JSON autonome, vérifiez l’aperçu et sélectionnez un emplacement vide.

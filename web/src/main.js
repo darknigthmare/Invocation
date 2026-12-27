@@ -41,8 +41,12 @@ import { rooms, wards } from './wards.js'
 import { createLock } from './seal.js'
 import { trace } from './tracing.js'
 import { $, btn, cap, cell, ib, icon, stations } from './ui.js'
-import { game as g, read, store, settings, studies } from './game.js'
-import { sound, volume } from './sound.js'
+import { game as g, read, store, settings, studies, keyHint } from './game.js'
+import './access.css'
+import { applyReading, controlsPanel, walkKeys } from './access.js'
+import { connectControls } from './gamepad.js'
+import { logical, normalizeBindings, rebind } from './controls.js'
+import { sound, volume, quietAudio } from './sound.js'
 import { pages, titles, other, preferences } from './pages.js'
 
 const title = $('#title'),
@@ -69,6 +73,7 @@ function notify(text) {
   toastTimer = setTimeout(() => ($('#toast').hidden = true), 3600)
 }
 function utilities() {
+  applyReading(settings)
   document.body.classList.toggle('still', !settings.motion)
   $('#utilities').innerHTML =
     ib(
@@ -123,15 +128,27 @@ for (let i = 0; i < 42; i++) {
 }
 menu()
 document.addEventListener('fullscreenchange', utilities)
+document.addEventListener('visibilitychange', () => quietAudio(document.hidden))
+quietAudio(document.hidden)
 function settingsChanged() {
   if (!settings.captions) clearCaption()
   store('settings', settings)
   utilities()
-  volume(settings.volume, settings.effects, settings.ambienceLevel)
+  volume(settings.volume, settings.effects, settings.ambienceLevel, settings.spatialAudio)
 }
 
 function updateHUD() {
   if (!playing) return
+  const previous = hud.contains(document.activeElement) && document.activeElement.dataset.act
+  renderHUD()
+  if (previous && !hud.contains(document.activeElement)) {
+    const restored = Array.from(hud.querySelectorAll('button:enabled')).find(
+      (b) => b.dataset.act === previous,
+    )
+    restored?.focus({ preventScroll: true })
+  }
+}
+function renderHUD() {
   if (g.state.expedition) {
     hud.innerHTML = expeditionHud(focus)
     return
@@ -225,7 +242,12 @@ function updateHUD() {
     .map(([k, [label, glyph]], i) =>
       btn(
         'go:' + k,
-        icon(glyph) + '<span>' + label + '</span><kbd>' + ((i + 1) % 10) + '</kbd>',
+        icon(glyph) +
+          '<span>' +
+          label +
+          '</span><kbd>' +
+          (i === 2 ? keyHint('Digit3') : (i + 1) % 10) +
+          '</kbd>',
         (k === focus ? 'active ' : '') +
           (k === 'depot' && g.state.orders.some((o) => o.ready) ? 'delivered' : ''),
         false,
@@ -252,7 +274,7 @@ function updateHUD() {
     ? btn('studies', icon('Compass') + intent, 'goal', false, 'Carnet d’études')
     : ''
   const guide = settings.hints
-    ? `<div class="guide"><span>${icon('Footprints')} ZQSD / WASD</span><span>${icon('Mouse')} Glisser pour regarder</span></div>`
+    ? `<div class="guide"><span>${icon('Footprints')} ${walkKeys(settings.bindings)}</span><span>${icon('Mouse')} Glisser pour regarder</span></div>`
     : ''
   hud.innerHTML = `<div class="upper"><div><div class="location">${stations[focus]?.[2] || 'Sanctuaire'}</div>${hints}${timeButton()}${alertButton(settings.diagnostics)}</div>
     <div class="right"><span class="currency">${icon('Coins')} ${g.state.credits}</span>
@@ -260,7 +282,7 @@ function updateHUD() {
     ${ib('open:help', 'CircleHelp', 'Comment jouer')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
     <div class="reticle${prompt ? ' available' : ''}${g.escaping ? ' danger' : ''}"></div>${carried}
     ${e ? btn('go:habitat', icon('Skull') + `<span>${cap(g.name)}<small>${e.escaped ? 'Évasion' : e.habitat ? cell(e.habitat) : 'En attente'} · ${settings.diagnostics ? 'Énergie ' : ''}${e.energy} %</small>${needs}</span>`, 'companion') : ''}
-    <div class="lower">${prompt ? btn('use', '<kbd>E</kbd>' + prompt, 'prompt') : ''}
+    <div class="lower">${prompt ? btn('use', '<kbd>' + keyHint('KeyE') + '</kbd>' + prompt, 'prompt') : ''}
     <nav>${nav}</nav></div>${guide}<div class="cycle">${icon('Hourglass')} Cycle ${g.cycles}</div>`
 }
 function draw(keep = false) {
@@ -277,6 +299,7 @@ function draw(keep = false) {
   const isStation = page === 'myr' || !!stations[page] || page === 'bed' || page === 'devices'
   const special = {
     settings: () => preferences(playing ? scene.lightingAvailable() : undefined),
+    bindings: () => controlsPanel(settings),
     portal: () => atlas(tab, playing),
     contracts,
     bag: () => cargo(false),
@@ -313,7 +336,7 @@ function draw(keep = false) {
           : 'Abyssarium'
   panel.innerHTML = `<header><div><small>${sub}</small><h2 id="heading">${titles[page]}</h2></div>${ib('close', 'X', 'Fermer')}</header><div class="body">${content}</div>`
   $('.body').scrollTop = scroll || 0
-  const keys = page === 'settings' ? ['act', 'field', 'range'] : ['act']
+  const keys = ['act', 'field', 'range', 'bind']
   const key = keys.find((k) => previous?.[k])
   if (key)
     Array.from(panel.querySelectorAll(`[data-${key}]`))
@@ -470,6 +493,7 @@ function selectUid(uid) {
 function markSettings(k, v) {
   settings[k] = v
   settingsChanged()
+  if (k === 'performanceHUD') scene?.resetProfile()
   if (['quality', 'cinema', 'shadows', 'atmosphere'].includes(k)) scene?.resize()
 }
 window.addEventListener('resize', () => {
@@ -533,7 +557,7 @@ async function act(action, args, message) {
   else if (message || readyCount() > claims) {
     const feedback = typeof message === 'function' ? message(result) : message
     notify(
-      [feedback, readyCount() > claims ? 'Contrat rempli · C pour encaisser' : '']
+      [feedback, readyCount() > claims ? 'Contrat rempli · ' + keyHint('KeyC') + ' pour encaisser' : '']
         .filter(Boolean)
         .join(' · '),
     )
@@ -759,11 +783,20 @@ async function handle(command) {
       else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen()
       else notify('Plein écran indisponible dans ce navigateur.')
       break
+    case 'profile-export':
+      if (!scene?.exportProfile()) notify('Activez la mesure et jouez quelques secondes avant l’export.')
+      break
+    case 'reset-bindings':
+      settings.bindings = normalizeBindings()
+      markSettings('toggleSprint', false)
+      draw(true)
+      break
     case 'toggle':
       markSettings(id, !settings[id])
       draw(true)
       break
     case 'close':
+      if (page === 'bindings') return open('settings')
       close()
       break
     case 'home':
@@ -1219,7 +1252,7 @@ async function handle(command) {
     }
     case 'restore':
       await manifest('restore_echo', {})
-      notify('Écho restauré · Transférez-le avec E et consultez sa lignée avec L.')
+      notify('Écho restauré · Transférez-le avec ' + keyHint('KeyE') + ' et consultez sa lignée avec L.')
       break
     case 'nursery':
       go('alchemy', 'nursery')
@@ -1403,7 +1436,7 @@ async function dispatch(key) {
   if (busy || g.pending) return
   busy = true
   try {
-    volume(settings.volume, settings.effects, settings.ambienceLevel)
+    volume(settings.volume, settings.effects, settings.ambienceLevel, settings.spatialAudio)
     if (!hasSpecificSound(key)) sound('choose')
     await handle(key)
   } catch (err) {
@@ -1452,10 +1485,17 @@ panel.addEventListener('input', (e) => {
   }
 })
 panel.addEventListener('change', (e) => {
-  const { field } = e.target.dataset
+  const { field, bind } = e.target.dataset
+  if (bind && page === 'bindings') {
+    const [device, key] = bind.split(':')
+    rebind(settings.bindings, device, key, e.target.value)
+    settingsChanged()
+    draw(true)
+    return
+  }
   if (!field) return
   const v = e.target.value
-  if (field === 'quality') markSettings(field, v)
+  if (field === 'quality' || field === 'textSize') markSettings(field, v)
   else if (field === 'uid') selectUid(v)
   else g.form[field] = field === 'value' && /^\d+$/.test(v) ? Number(v) : v
   if (field === 'ingredient') g.form.quantity = 1
@@ -1464,10 +1504,23 @@ panel.addEventListener('change', (e) => {
 })
 document.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return
-  if (e.target.matches?.('.a-seed input, .t-seed input, .d-seed input') && !['F2', 'F8'].includes(e.code)) {
+  const view = !page || ['myr', 'observe', 'compare', 'admire', 'weigh'].includes(page)
+  const code = playing && view ? logical(settings.bindings, e.code) : e.code
+  if (e.target.matches?.('.a-seed input, .t-seed input, .d-seed input') && !['F2', 'F8'].includes(code)) {
     if (e.key === 'Enter' || e.key === 'Escape') e.target.blur()
     return
   }
+  if (
+    e.target.matches?.('input,textarea,select') &&
+    !page &&
+    playing &&
+    !['Escape', 'F2', 'F8'].includes(code) &&
+    !e.target.matches('input[type=range]')
+  )
+    return
+  return shortcut(e, code)
+})
+function shortcut(e, code) {
   if (e.key === 'Escape') {
     if (!page && playing && g.place === 'dream' && g.form.dreamMode !== 'single')
       return dispatch('dream-back')
@@ -1491,24 +1544,24 @@ document.addEventListener('keydown', (e) => {
       page === 'compare' ||
       page === 'admire' ||
       page === 'weigh') &&
-    e.code === 'F8'
+    code === 'F8'
   ) {
     e.preventDefault()
     return dispatch('photo')
   }
   if (page === 'gallery') {
-    if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+    if (code === 'ArrowLeft' || code === 'ArrowRight') {
       e.preventDefault()
-      return dispatch('ward:' + (wards(g).current.index + (e.code === 'ArrowLeft' ? -1 : 1)))
+      return dispatch('ward:' + (wards(g).current.index + (code === 'ArrowLeft' ? -1 : 1)))
     }
-    if (/^Digit[1-6]$/.test(e.code) && wards(g).current.phase === 'isolated') {
+    if (/^Digit[1-6]$/.test(code) && wards(g).current.phase === 'isolated') {
       e.preventDefault()
-      return dispatch('mark:' + (Number(e.code.slice(5)) - 1))
+      return dispatch('mark:' + (Number(code.slice(5)) - 1))
     }
   }
-  if (page === 'lock' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+  if (page === 'lock' && (code === 'ArrowLeft' || code === 'ArrowRight')) {
     e.preventDefault()
-    return dispatch(e.code === 'ArrowLeft' ? 'turn:-1' : 'turn:1')
+    return dispatch(code === 'ArrowLeft' ? 'turn:-1' : 'turn:1')
   }
   if (page) return
   if (!playing) {
@@ -1524,9 +1577,9 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (g.place === 'dream') {
-    if (e.code === 'Tab') return
+    if (code === 'Tab') return
     const action = dreamKey(
-      e.key.toLowerCase() === 'a' ? 'KeyA' : e.code,
+      e.key.toLowerCase() === 'a' ? 'KeyA' : code,
       g.form.dream,
       g.state,
       g.form.dreamMode,
@@ -1537,44 +1590,48 @@ document.addEventListener('keydown', (e) => {
     }
   }
   if (g.place === 'tide') {
-    if (e.code === 'Tab') return
-    if (e.target.matches?.('input[type="range"]') && e.code.startsWith('Arrow')) return
-    const action = tideKey(e.code, g.form.tide)
+    if (code === 'Tab') return
+    if (e.target.matches?.('input[type="range"]') && code.startsWith('Arrow')) return
+    const action = tideKey(code, g.form.tide)
     if (action) {
       e.preventDefault()
       return dispatch(action)
     }
-    if (e.code === 'KeyE') return
+    if (code === 'KeyE') return
   }
   if (g.place === 'mirror') {
-    if (e.code === 'Tab') return
-    const code = e.key.toLowerCase() === 'q' ? 'KeyQ' : e.code
-    const action = g.form.mirrorZoom < 0 && mirrorKey(code, g.state.mirror, suspended())
+    if (code === 'Tab') return
+    const mirrorCode = e.key.toLowerCase() === 'q' ? 'KeyQ' : code
+    const action = g.form.mirrorZoom < 0 && mirrorKey(mirrorCode, g.state.mirror, suspended())
     if (action) {
       e.preventDefault()
       return dispatch(action)
     }
   }
-  if (g.place === 'crucible' && e.code === 'Tab') return
+  if (g.place === 'crucible' && code === 'Tab') return
   if (g.place === 'whisper') {
-    if (e.code === 'Tab') return
-    if (e.code === 'KeyF') return dispatch('portrait')
-    if (g.form.portrait && !['ArrowLeft', 'ArrowRight'].includes(e.code)) return
-    const action = whisperKey(e.code, duet.team)
+    if (code === 'Tab') return
+    if (code === 'KeyF') return dispatch('portrait')
+    if (g.form.portrait && !['ArrowLeft', 'ArrowRight'].includes(code)) return
+    const action = whisperKey(code, duet.team)
     if (action) {
       e.preventDefault()
       return dispatch(action)
     }
   }
   if (g.place === 'wing') {
-    const action = wingKey(e.code)
+    const action = wingKey(code)
     if (action) {
       e.preventDefault()
       return dispatch(action)
     }
-    if (e.code === 'Tab') return
+    if (code === 'Tab') return
   }
-  const station = e.code.startsWith('Digit') && Object.keys(stations).at(Number(e.code.slice(5)) - 1)
+  if (code === 'ShiftLeft') {
+    scene.sprint('keyboard', true)
+    return
+  }
+  const station = code.startsWith('Digit') && Object.keys(stations).at(Number(code.slice(5)) - 1)
   const cmd = {
     KeyM: g.state.expedition ? 'return' : 'open:estate',
     KeyT: g.state.expedition ? null : 'open:clock',
@@ -1598,11 +1655,28 @@ document.addEventListener('keydown', (e) => {
     KeyI: 'go:market',
     KeyH: 'open:help',
     F2: 'open:saves',
-  }[e.code]
+  }[code]
   if (cmd || station) {
     e.preventDefault()
     dispatch(cmd || 'go:' + station)
   }
+}
+window.addEventListener('keyup', (e) => {
+  if (logical(settings.bindings, e.code) === 'ShiftLeft') scene?.sprint('keyboard', false)
+})
+function virtualKey(code) {
+  const key = code.replace(/^Key/, '')
+  shortcut({ key, target: document.body, preventDefault() {} }, code)
+}
+connectControls({
+  settings,
+  playing: () => playing,
+  modal: () => Boolean(page),
+  blocked: () => busy || g.pending || !$('#loading').hidden,
+  press: virtualKey,
+  back: () => virtualKey('Escape'),
+  sprint: (source, down) => scene?.sprint(source, down),
+  sticks: (...values) => scene?.sticks(...values),
 })
 setInterval(async () => {
   if (

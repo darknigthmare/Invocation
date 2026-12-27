@@ -1,5 +1,5 @@
 import './wing.css'
-import { game as g } from './game.js'
+import { game as g, keyHint } from './game.js'
 import { alertButton, mapButton, timeButton } from './estate.js'
 import { btn, ib, icon } from './ui.js'
 import { adjacent, roomAt, targets, nextStep, veinIndex } from './wing-plan.js'
@@ -66,7 +66,7 @@ function itinerary(w, vein) {
     .join('')
   return `<div class="wing-commands">
       ${w.at === 'gate' && w.power ? btn('wing-power', icon('Zap') + 'Couper le courant', 'breaker') : ''}
-      ${btn(action, '<kbd>E</kbd>' + label, 'wing-do')}
+      ${btn(action, '<kbd>' + keyHint('KeyE') + '</kbd>' + label, 'wing-do')}
       ${claim ? btn('open:contracts', icon('Coins') + 'Prime · 45', 'wing-claim') : ''}
     </div>
     <div class="wing-route">${walk}

@@ -4,12 +4,16 @@
 #include "InvocationTypes.h"
 #include "InvocationCreature.generated.h"
 class UStaticMeshComponent;
+class UInvocationManifestationComponent;
 UCLASS()
 class ABYSSARIUM_API AInvocationCreature : public AActor {
  GENERATED_BODY()
 public:
  AInvocationCreature();
  bool InitializeCreature(const FString& Id,int32 Seed);
+ void BeginManifestation(UInvocationManifestationComponent* Presentation);
+ UFUNCTION(BlueprintCallable, Category="Invocation|Ritual") void CancelManifestation();
+ virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) FString ArchetypeId;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) int32 GenomeSeed=0;
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) EInvocationRig Rig=EInvocationRig::Biped;
@@ -25,5 +29,7 @@ public:
  UFUNCTION(BlueprintCallable) void ReceiveCare();
 private:
  int32 Age=0;
+ UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Body;
  UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Mesh;
+ TWeakObjectPtr<UInvocationManifestationComponent> ActivePresentation;
 };

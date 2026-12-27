@@ -1,3 +1,4 @@
+import { sizes, walkKeys } from './access.js'
 import { lights, roman, sign, dreamFinds } from './dream-rules.js'
 import { tideFinds, desc as tideDescription } from './tide-rules.js'
 import { discoveries as mirrorDiscoveries } from './mirror-rules.js'
@@ -8,7 +9,7 @@ import { lineage } from './lineage.js'
 import { nursery } from './nursery.js'
 import { standalone } from './transport.js'
 import { realms } from './expeditions.js'
-import { game as g, read, settings, studies } from './game.js'
+import { game as g, read, settings, studies, keyHint } from './game.js'
 import { btn, cap, cell, escape, field, ib, icon, meter, options, range, species, stations } from './ui.js'
 
 const phase = { origin: 'Origine', form: 'Forme', stability: 'Stabilité' }
@@ -912,6 +913,11 @@ export function preferences(lightingAvailable) {
       range('volume', 'Volume', settings.volume),
       range('sensitivity', 'Sensibilité', settings.sensitivity, 10, 100),
     ) +
+    '<h3 class="pref-group">Lecture et commandes</h3>' +
+    field('Taille du texte', 'textSize', options(sizes, settings.textSize)) +
+    toggle('contrast', 'Contraste renforcé', 'Eye') +
+    tool('open:bindings', 'Souris, clavier et manette', 'Mouse') +
+    '<h3 class="pref-group">Affichage</h3>' +
     field(
       'Qualité graphique',
       'quality',
@@ -932,10 +938,17 @@ export function preferences(lightingAvailable) {
       ${toggle('atmosphere', 'Diffusion et rayons', 'Sunrise', suspended)}
       <small>${hint}</small>
     </div>` +
+    toggle('performanceHUD', 'Mesure des temps d’image', 'Hourglass') +
+    (settings.performanceHUD
+      ? '<p class="perf-note">Les 600 dernières images de jeu servent au calcul. Le 99ᵉ centile apparaît dès 100 mesures. Une nouvelle salle ou résolution relance le relevé.</p>' +
+        tool('profile-export', 'Exporter le relevé JSON', 'Save', lightingAvailable === undefined)
+      : '') +
     toggle('motion', 'Effets de mouvement', 'Waves') +
     toggle('softFlashes', 'Atténuer les éclats du cercle', 'Sun') +
     toggle('hints', 'Indications de jeu', 'Compass') +
     toggle('diagnostics', 'Besoins et urgences du hall', 'Eye') +
+    '<h3 class="pref-group">Environnement sonore</h3>' +
+    toggle('spatialAudio', 'Son 3D et réverbération', 'Volume2') +
     duo(
       range('effects', 'Effets sonores', settings.effects),
       range('ambienceLevel', 'Ambiance', settings.ambienceLevel),
@@ -1000,28 +1013,33 @@ export function other(page, playing) {
         ) +
         heading('Explorer la demeure') +
         list([
-          dataRow('Marcher', 'ZQSD / WASD'),
+          dataRow('Marcher', walkKeys(settings.bindings)),
           dataRow('Regarder', 'Glisser / Flèches'),
-          dataRow('Courir', 'Maj'),
-          dataRow('Interagir / Verser', 'E'),
-          dataRow('Tourner / Ranger la fiole', 'R / G'),
-          dataRow('Accès aux salles', '1 – 9 puis 0'),
+          dataRow('Courir', keyHint('ShiftLeft')),
+          dataRow('Interagir / Verser', keyHint('KeyE')),
+          dataRow('Tourner / Ranger la fiole', keyHint('KeyR') + ' / ' + keyHint('KeyG')),
+          dataRow(
+            'Accès aux salles',
+            settings.bindings.key.Digit3 === 'Digit3'
+              ? '1 – 9 puis 0'
+              : '1 · 2 · ' + keyHint('Digit3') + ' · 4 – 9 · 0',
+          ),
           dataRow('Galerie des Veilleurs', '0'),
           dataRow('Balance / Comptoir', 'V / 9'),
           dataRow('Crypte / Lignées', '8 / L'),
-          dataRow('Plan / Temps / Automates', 'M / T / B'),
+          dataRow('Plan / Temps / Automates', keyHint('KeyM') + ' / T / ' + keyHint('KeyB')),
           dataRow('Volière des songes', 'Maj + N'),
           dataRow('Les Marées de verre', 'F hors du salon'),
           dataRow('Sas des doubles', 'X'),
           dataRow('Creuset astral', 'Y'),
           dataRow('Salon des murmures / Duo / Portrait', 'O / D / F'),
-          dataRow('Aile de verre / Aménager', 'U / R'),
+          dataRow('Aile de verre / Aménager', 'U / ' + keyHint('KeyR')),
           dataRow('Nurserie', 'N'),
-          dataRow('Réserve', 'Tab'),
-          dataRow('Portail / Contrats', 'P / C'),
-          dataRow('Grimoire / Études', 'J / K'),
-          dataRow('Sauvegardes', 'F2'),
-          dataRow('Photo sans interface', 'F8'),
+          dataRow('Réserve', keyHint('Tab')),
+          dataRow('Portail / Contrats', 'P / ' + keyHint('KeyC')),
+          dataRow('Grimoire / Études', keyHint('KeyJ') + ' / K'),
+          dataRow('Sauvegardes', keyHint('F2')),
+          dataRow('Photo sans interface', keyHint('F8')),
           dataRow('Pause / Retour', 'Échap'),
         ]) +
         note(
@@ -1032,27 +1050,27 @@ export function other(page, playing) {
         ) +
         heading('La Volière des songes') +
         note(
-          'Maj + N rejoint les trois nids. Sélectionnez-en un avec 1, 2 ou 3, choisissez une robe avec ↑ ou ↓ et tissez avec E. Chaque nid coûte une chitine évolutive et un gel morphogène.',
+          `Maj + N rejoint les trois nids. Sélectionnez-en un avec 1, 2 ou ${keyHint('Digit3')}, choisissez une robe avec ↑ ou ↓ et tissez avec ${keyHint('KeyE')}. Chaque nid coûte une chitine évolutive et un gel morphogène.`,
         ) +
         note(
-          'Chaque nid reçoit une lumière. Glissez sur les chrysalides ou utilisez ← et → pour tourner le prisme. Alignez la lumière du nid sur son signe souligné. E fait passer une heure dans toute la demeure. Le bouton à étincelles propose le trajet le plus court.',
+          `Chaque nid reçoit une lumière. Glissez sur les chrysalides ou utilisez ← et → pour tourner le prisme. Alignez la lumière du nid sur son signe souligné. ${keyHint('KeyE')} fait passer une heure dans toute la demeure. Le bouton à étincelles propose le trajet le plus court.`,
         ) +
         note(
-          'Trois signes cochés permettent de faire éclore un papillon avec E. Le livre conserve la recette. Après deux naissances, choisissez Ballet pour les réunir.',
+          `Trois signes cochés permettent de faire éclore un papillon avec ${keyHint('KeyE')}. Le livre conserve la recette. Après deux naissances, choisissez Ballet pour les réunir.`,
         ) +
         heading('Les Marées de verre') +
         note(
           'Dans la demeure, ouvrez les Marées avec F. Glissez le curseur pour doser l’ichor de 20 à 80 ml. L’ectoplasme complète les 100 ml. Tournez la roue dans le sens horaire ou utilisez ↑ et ↓. Quatre tours donnent un mélange sans pollution. Chaque tour de plus ou de moins ajoute dix points au premier transfert.',
         ) +
         note(
-          'Avec E, passez au tracé. Dessinez un anneau ou un huit sur la lentille, ou utilisez 1 et 2. Le huit produit une grande raie à quatre yeux. E confirme l’invocation et prélève le mélange et une obsidienne. La touche F8 garde un portrait sans interface. Le livre ouvre l’atlas et les recettes de chaque raie.',
+          `Avec ${keyHint('KeyE')}, passez au tracé. Dessinez un anneau ou un huit sur la lentille, ou utilisez 1 et 2. Le huit produit une grande raie à quatre yeux. ${keyHint('KeyE')} confirme l’invocation et prélève le mélange et une obsidienne. La touche ${keyHint('F8')} garde un portrait sans interface. Le livre ouvre l’atlas et les recettes de chaque raie.`,
         ) +
         heading('Sas des doubles') +
         note(
-          'Avec X, choisissez le résident et la destination. Glissez sur les deux silhouettes ou activez le prisme avec Q. Avec E, écoutez le pouls. Les mesures sont aussi écrites. Suivez le symbole et le rythme de référence pour identifier le vrai résident avec ← ou →.',
+          `Avec X, choisissez le résident et la destination. Glissez sur les deux silhouettes ou activez le prisme avec Q. Avec ${keyHint('KeyE')}, écoutez le pouls. Les mesures sont aussi écrites. Suivez le symbole et le rythme de référence pour identifier le vrai résident avec ← ou →.`,
         ) +
         note(
-          'Avancez avec E en quatre étapes. La dernière confirme le transfert. Vous pouvez sauvegarder avec F2, quitter le sas ou annuler la réservation avec la croix. En cas de panne, rétablissez le courant pour reprendre. Retrouvez les trois billets de la veilleuse dans le Registre du sas, sous Grimoire → Journal.',
+          `Avancez avec ${keyHint('KeyE')} en quatre étapes. La dernière confirme le transfert. Vous pouvez sauvegarder avec ${keyHint('F2')}, quitter le sas ou annuler la réservation avec la croix. En cas de panne, rétablissez le courant pour reprendre. Retrouvez les trois billets de la veilleuse dans le Registre du sas, sous Grimoire → Journal.`,
         ) +
         heading('Creuset astral') +
         note(
@@ -1070,7 +1088,7 @@ export function other(page, playing) {
         ) +
         heading('Aile de verre') +
         note(
-          'Avec U, rejoignez le sas. Les flèches suivent les ponts. E guide la culture de l’orchidée. Déplacez le vivarium sur les cristaux violets pour gagner une obsidienne de plus. Avec R, choisissez la pièce avec les flèches gauche et droite puis sa destination avec les touches 1 à 9, en partant du fond à gauche.',
+          `Avec U, rejoignez le sas. Les flèches suivent les ponts. ${keyHint('KeyE')} guide la culture de l’orchidée. Déplacez le vivarium sur les cristaux violets pour gagner une obsidienne de plus. Avec ${keyHint('KeyR')}, choisissez la pièce avec les flèches gauche et droite puis sa destination avec les touches 1 à 9, en partant du fond à gauche.`,
         ) +
         heading('Comparateur') +
         note(
@@ -1082,11 +1100,11 @@ export function other(page, playing) {
         ) +
         heading('Comptoir des Brumes') +
         note(
-          'Avec 9 puis E, commandez à prix réduit. Les colis arrivent en quatre à dix heures de jeu. Annulez avant l’arrivée pour être remboursé. Une fois le lot livré, touchez le coffre pour l’ouvrir, puis son contenu pour le ranger. Le menu Colis permet de choisir le lot à manipuler.',
+          `Avec 9 puis ${keyHint('KeyE')}, commandez à prix réduit. Les colis arrivent en quatre à dix heures de jeu. Annulez avant l’arrivée pour être remboursé. Une fois le lot livré, touchez le coffre pour l’ouvrir, puis son contenu pour le ranger. Le menu Colis permet de choisir le lot à manipuler.`,
         ) +
         heading('Crypte des Échos') +
         note(
-          'Après un transfert, appuyez sur 8 puis E. Choisissez un résident, alignez les trois anneaux sur son empreinte et restaurez son écho. L’original garde ses acquis. Une seule restauration par résident. Avec L, suivez les échos et les descendants dans les lignées du grimoire.',
+          `Après un transfert, appuyez sur 8 puis ${keyHint('KeyE')}. Choisissez un résident, alignez les trois anneaux sur son empreinte et restaurez son écho. L’original garde ses acquis. Une seule restauration par résident. Avec L, suivez les échos et les descendants dans les lignées du grimoire.`,
         ) +
         heading('Nurserie') +
         note(
@@ -1094,11 +1112,11 @@ export function other(page, playing) {
         ) +
         heading('Serre et automates') +
         note(
-          'La touche 7 ouvre la serre. Choisissez une vasque ou approchez-vous et appuyez sur E. Chaque essence prospère à certaines heures. Avancez le temps avec T. Les habitants continuent à évoluer pendant l’attente. Dans Cellules, installez un automate pour leur entretien en votre absence.',
+          `La touche 7 ouvre la serre. Choisissez une vasque ou approchez-vous et appuyez sur ${keyHint('KeyE')}. Chaque essence prospère à certaines heures. Avancez le temps avec T. Les habitants continuent à évoluer pendant l’attente. Dans Cellules, installez un automate pour leur entretien en votre absence.`,
         ) +
         heading('Expéditions') +
         note(
-          'Depuis le portail, choisissez une destination et franchissez le seuil. Marchez vers les éclats ou appuyez sur E pour suivre la piste. Appuyez sur E à portée pour récolter. Le dernier éclat est protégé par un astrolabe. Les trois anneaux doivent pointer vers le haut.',
+          `Depuis le portail, choisissez une destination et franchissez le seuil. Marchez vers les éclats ou appuyez sur ${keyHint('KeyE')} pour suivre la piste. Appuyez sur ${keyHint('KeyE')} à portée pour récolter. Le dernier éclat est protégé par un astrolabe. Les trois anneaux doivent pointer vers le haut.`,
         ) +
         heading('Première invocation') +
         note(
@@ -1132,6 +1150,7 @@ export const titles = {
   saves: 'Sauvegardes',
   credits: 'Crédits',
   settings: 'Paramètres',
+  bindings: 'Commandes',
   help: 'Comment jouer',
   brief: 'La première garde',
   report: 'La première garde',

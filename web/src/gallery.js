@@ -1,5 +1,5 @@
 import './gallery.css'
-import { game as g, settings } from './game.js'
+import { game as g, settings, keyHint } from './game.js'
 import { behavior } from './pages.js'
 import { btn, ib, cap, cell, icon, meter, species } from './ui.js'
 import { alertButton, mapButton, timeButton } from './estate.js'
@@ -48,7 +48,7 @@ export function galleryHud() {
     ${shiftButton()}
     ${settings.hints && g.state.scenario !== 'watch' ? '<div class="garden-tip">Touchez une cellule pour l’examiner</div>' : ''}
     ${page}</div><div class="right">${ib('sanctuary', 'House', 'Revenir au sanctuaire')}${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
-    <div class="ward-nav">${btn('use', '<kbd>E</kbd>' + (current.breach ? 'Intervenir' : 'Examiner') + ' · ' + marks[current.index % 3], 'prompt')}
+    <div class="ward-nav">${btn('use', '<kbd>' + keyHint('KeyE') + '</kbd>' + (current.breach ? 'Intervenir' : 'Examiner') + ' · ' + marks[current.index % 3], 'prompt')}
     <div class="ward-rail">${controls}</div></div>`
 }
 function consolePanel(slot) {

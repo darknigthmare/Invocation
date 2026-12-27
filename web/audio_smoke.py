@@ -1,0 +1,189 @@
+"""Measure the real browser mix without a device. Optionally export original stereo SFX."""
+import argparse
+from base64 import b64decode
+from json import dumps
+from pathlib import Path
+from shutil import which
+from urllib.parse import urlparse
+import wave
+
+from playwright.sync_api import sync_playwright
+
+
+ROOT = Path(__file__).resolve().parent
+
+# Only these production modules are served. No test tones, assets or network.
+def serve(route):
+    path = urlparse(route.request.url).path
+    if path == "/":
+        return route.fulfill(body="<title>Audio</title>", content_type="text/html")
+    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js"):
+        return route.fulfill(path=ROOT / path[1:], content_type="application/javascript")
+    return route.abort()
+
+
+RENDER = """async demo => {
+  const {createMixer} = await import('/src/sound.js')
+  const rate = demo ? 48000 : 24000
+  const ctx = new OfflineAudioContext(2, 22 * rate, rate)
+  const m = createMixer(ctx)
+  const camera = yaw => ({
+    position: {x: 0, y: 1.4, z: 0},
+    quaternion: {x: 0, y: Math.sin(yaw/2), z: 0, w: Math.cos(yaw/2)}
+  })
+  const tasks = []
+  const at = (time, fn) => {
+    if (time === 0) return fn()
+    tasks.push(ctx.suspend(time).then(async () => { fn(); await ctx.resume() }))
+  }
+  function check(condition, message) {
+    if (!condition) throw Error(message)
+  }
+  if (demo) {
+    // All motion is an actual listener or emitter update. A 3.6 s
+    // invocation starts at 1.2 s, and a second one at 12.2 s.
+    m.levels(93,100,80,true)
+    const phases = ['anticipation','apparition','stabilisation','residu']
+    const scenes = ['hall','garden','crypt','tide']
+    for (let i=0; i<220; i++) at(i/10, () => {
+      const room = Math.floor(i/55)
+      const t = (i%55)/55
+      if (i%55===0) m.ambience(scenes[room])
+      const angle = (room%2 ? -1 : 1) * (t-0.5) * 2.45
+      const pose = camera(room===2 ? angle : 0)
+      const distance = room===1 ? 6.2-5*t : 2.5
+      const source = room===2 ? [0,1.7,-2.5] :
+        [distance*Math.sin(angle), 1.3+0.6*Math.sin(t*7), -distance*Math.cos(angle)]
+      m.acousticFrame(pose,source, room===2 ? 0 : t)
+      if(i===2 || i===7) m.sound('step')
+      if(i===56 || i===63 || i===72) m.playCue('pour')
+      if(i===81) m.playCue('clean')
+      if(i===92 || i===99) m.playCue('harvest')
+      if(i===111) m.sound('gem')
+      if(i===166 || i===177 || i===188) m.sound('splash')
+      if(i===170 || i===181) m.playCue('turn')
+      if(i===194) m.playCue('seal')
+      if(i>=212) m.levels((219-i)**2,100,80)
+    })
+    for (const [t,family] of [[1.23,'infernal'],[12.23,'spectral']])
+      phases.forEach((phase,i) => at(t + [0,.55,1.45,2.4][i], () => m.playCue(phase,family)))
+  } else {
+    m.levels(100,100,0)
+    // Camera yaw and source coordinates must independently change the image.
+    const probes = [
+      [-2,-1,0,'hall'], [2,-1,0,'hall'], [2,-1,Math.PI,'hall'],
+      [0,-2,0,'crypt'], [0,-18,0,'crypt'], [0,-2,0,'garden'],
+      [2,-1,0,'hall'], [2,-1,0,'crypt'], [2,-1,0,'crypt']
+    ]
+    probes.forEach(([x,z,yaw,room],i) => at(i+0.25,()=>{
+      m.ambience(room)
+      m.levels(100,100,0,i!==6)
+      m.acousticFrame(camera(yaw),[x,1.4,z])
+      m.playCue(i<3 ? 'clean' : 'turn')
+    }))
+    at(7.31, () => m.stopCues())
+    at(8.31, () => m.quietAudio(true))
+    at(8.75, () => {
+      m.levels(100,100,100)
+      check(!m.playCue('turn'), 'hidden page played an action')
+    })
+    at(9.25, () => {
+      m.quietAudio(false)
+      m.levels(100,0,100)
+      check(!m.playCue('powerOn'), 'muted SFX started')
+      m.ambience('tide')
+      m.acousticFrame(camera(0),null,0)
+    })
+    at(10.6, () => m.acousticFrame(camera(0),null,1))
+    at(12.25, () => m.levels(0))
+    at(13.25, () => {
+      m.levels(100,100,0)
+      m.ambience('mirror')
+      m.acousticFrame(camera(Math.PI),[4,1,-1])
+      m.heartbeat([2,2])
+    })
+    at(16.6, () => {
+      m.ambience('hall')
+      m.acousticFrame(camera(0),[-2,1.4,-1])
+      m.sound('gem',[2,1.4,-1])
+    })
+    at(17.7, () => {
+      for (let i=0; i<60; i++) m.sound('ritual',[i%5,1.4,-1])
+    })
+    at(18.9, () => m.levels(100,0,0))
+    at(20.1, () => {
+      m.levels(100,100,0)
+      m.acousticFrame(camera(0),[0,1.4,-1])
+      m.playCue('seal')
+    })
+  }
+  const [mix] = await Promise.all([ctx.startRendering(),...tasks])
+  const channels = [mix.getChannelData(0),mix.getChannelData(1)]
+  const rms = (a,b) => channels.map(c=>{
+    let n=0
+    for(let i=Math.round(a*rate); i<Math.round(b*rate); ++i) n+=c[i]*c[i]
+    return Math.sqrt(n/((b-a)*rate))
+  })
+  let peak=0
+  for(const c of channels) for(const v of c) peak=Math.max(peak,Math.abs(v))
+  check(peak>0.01 && peak<0.85,'missing audio, nonfinite sample or clipping')
+  if(demo){
+    const pcm = new Int16Array(2*mix.length)
+    for(let i=0;i<mix.length;i++){
+      pcm[2*i]=Math.round(32767*channels[0][i])
+      pcm[2*i+1]=Math.round(32767*channels[1][i])
+    }
+    window.pcm = new Uint8Array(pcm.buffer)
+    return {rate,peak,bytes:window.pcm.byteLength}
+  }
+  const left = rms(.32,.68), right = rms(1.32,1.68), turned = rms(2.32,2.68)
+  const near = rms(3.26,3.37)[0], far = rms(4.26,4.37)[0]
+  const crypt = rms(3.43,4)[0], garden = rms(5.43,6)[0]
+  const flat = rms(6.26,6.37), fixed = rms(16.61,16.98)
+  check(left[0]>left[1]*1.08 && right[1]>right[0]*1.08 && turned[0]>turned[1]*1.08,'rotation')
+  check(fixed[1]>fixed[0],'fixed source ignored')
+  check(near>far*2.5 && far>0,'distance')
+  check(crypt>garden*6 && garden>0,'room decay')
+  check(Math.abs(flat[1]-flat[0])<0.000001 && flat[0]>0,'2D mix')
+  for(const [a,b] of [[7.36,8.2],[8.36,9.2],[12.35,13.2],[19.1,20]])
+    check(rms(a,b).every(v=>v===0),'tail after stop or mute at '+a)
+  check(rms(9.5,12).every(v=>v>0.0002),'wind muted with effects')
+  check(rms(13.26,13.98)[0]>rms(13.26,13.98)[1]*3,'left pulse')
+  check(rms(15.31,16.03)[1]>rms(15.31,16.03)[0]*3,'right pulse')
+  check(rms(20.11,20.45).every(v=>v>0.001),'failed to restore')
+  return {rate,peak,left,right,turned,near,far,crypt,garden,flat,fixed}
+}"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wav", type=Path, help="Render a separate 22-second headphone demonstration")
+    args = parser.parse_args()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=which("chromium"))
+        page = browser.new_page()
+        page.route("**/*", serve)
+        page.goto("http://127.0.0.1/")
+        print(dumps(page.evaluate(RENDER, False)), flush=True)
+        if args.wav:
+            result = page.evaluate(RENDER, True)
+            with wave.open(str(args.wav), "wb") as target:
+                target.setnchannels(2)
+                target.setsampwidth(2)
+                target.setframerate(result["rate"])
+                step = 131072
+                for i in range(0, result["bytes"], step):
+                    part = page.evaluate("""([i,n])=>{
+                      const bytes=window.pcm.subarray(i,i+n)
+                      let text=''
+                      for(let j=0;j<bytes.length;j+=8192)
+                        text+=String.fromCharCode(...bytes.subarray(j,j+8192))
+                      return btoa(text)
+                    }""", [i, step])
+                    target.writeframesraw(b64decode(part))
+            print(dumps(result))
+        browser.close()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,10 +1,10 @@
-ABYSSARIUM — Édition web 0.15.0
+ABYSSARIUM — Édition web 0.16.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
 la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
 avec WebGL 2. Aucun paquet Python supplémentaire à installer.
 
-Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0 ou 0.14.0
+Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0 ou 0.15.0
 
   Gardez une copie de votre partie dans un emplacement manuel libre
   de l’ancien jeu, puis arrêtez l’ancien serveur avec Ctrl+C.
@@ -20,6 +20,15 @@ Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 
   Le navigateur distingue localhost de 127.0.0.1. Évitez la navigation
   privée et conservez les données du site. Au lancement, choisissez
   Continuer ou Charger une partie. La clé seule ne contient aucune partie.
+
+Nouveautés de la version 0.16.0
+
+  Dans Paramètres, réglez la taille du texte, le contraste et les commandes.
+  La course accepte le maintien ou la bascule. Les raccourcis du guide sont
+  ceux d’origine. La croix de la manette parcourt les menus, A valide et
+  B revient en arrière. Essayez le son 3D au casque dans la crypte.
+  L’option Mesure des temps d’image affiche les résultats dans le jeu.
+  Ouvrez ensuite Pause → Paramètres pour exporter le relevé.
 
 Lancement sous Windows
 

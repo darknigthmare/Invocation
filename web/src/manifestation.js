@@ -1,8 +1,10 @@
 import * as T from 'three'
+import { inlaidSeal, scatter } from './seal-shards.js'
 
 // The body plan sets the original hue. An independent family signature
 // changes the motion and the accent colour without recolouring the creature.
 const families = ['infernal', 'spectral', 'cosmic', 'organic', 'mechanical', 'kawaii', 'chibi', 'joke']
+const watch = ['INF-3', 'INF-4', 'SPE-1']
 const hues = {
   biped: 0xff5322,
   quadruped: 0xffaa35,
@@ -70,6 +72,8 @@ export function createManifestation(scene) {
     age: { value: 0 },
     cue: { value: -1 },
     family: { value: 0 },
+    species: { value: 0 },
+    stature: { value: 1 },
     strength: { value: 1 },
     time: { value: 0 },
     hue: { value: new T.Color() },
@@ -77,11 +81,15 @@ export function createManifestation(scene) {
   }
   const shared = `
     uniform float age, time, cue, strength;
-    uniform int family;
+    uniform int family, species;
+    uniform float stature;
+    const int IMP=1, HOUND=2, GHOST=3;
     const int FIRE=0, VEIL=1, STAR=2, BLOOM=3, GEAR=4, GLINT=5, BOUNCE=6, CONFETTI=7;
     uniform vec3 hue;
     const float tau=6.28318530718;
     vec3 accent() {
+      if(species==HOUND) return vec3(1.,.28,.19);
+      if(species==GHOST) return vec3(.19,.85,1.);
       if(family==VEIL) return vec3(.44,.94,1.);
       if(family==STAR) return vec3(.49,.29,1.);
       if(family==BLOOM) return vec3(.54,1.,.32);
@@ -127,18 +135,14 @@ export function createManifestation(scene) {
 
   // A pair of pressure fronts spreads from the eye of the seal. Filter by
   // projected width to keep the far side continuous at a grazing angle.
+  const seal = inlaidSeal()
   pass(
-    new T.PlaneGeometry(6.6, 6.6),
+    seal,
+    scatter,
     `
     varying vec2 floorPos;
-    void main(){
-      floorPos=position.xy;
-      vec3 p=vec3(position.x,.077,position.y);
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-    }`,
-    `
-    varying vec2 floorPos;
-    void main(){
+    varying vec4 chip;
+    vec4 ground(){
       float r=length(floorPos);
       float a=atan(floorPos.y,floorPos.x);
       float w=max(.012,fwidth(r));
@@ -171,7 +175,14 @@ export function createManifestation(scene) {
         if(family==BLOOM) light+=accent()*sockets*exp(-abs(r-.95-.21*finial)*8.);
         if(family==GEAR) light*=.66+.78*smoothstep(.28,.64,finial);
       }
-      gl_FragColor=vec4(light,.87*envelope());
+      return vec4(light,.87*envelope());
+    }
+    void main(){
+      if(chip.w>.5){
+        float edge=smoothstep(.86,.99,chip.x);
+        vec3 enamel=mix(hue,accent(),chip.y)*(.24+.87*chip.y);
+        gl_FragColor=vec4(enamel+edge*accent()*1.23,chip.z*envelope());
+      }else gl_FragColor=ground();
     `,
   )
 
@@ -221,7 +232,24 @@ export function createManifestation(scene) {
           height*=1.-.52*smoothstep(1.69,2.24,cue);
           radius+=.45*v*sin(v*23.);
         }
-        return vec3(sin(a)*radius,height,-cos(a)*radius);
+        vec3 line=vec3(sin(a)*radius,height,-cos(a)*radius);
+        float thread=smoothstep(.04,.64,v)*rise;
+        if(species==IMP){
+          // Two fans follow the sweep of the wings and open to the sides.
+          float side=sin(seed)<0. ? -1. : 1.;
+          float fan=.84+.55*v+.28*sin(seed+v*5.-age*7.);
+          line.xz=mix(line.xz,vec2(side*fan*stature,-.68+.46*cos(seed)),thread);
+        } else if(species==HOUND){
+          // One helix for each muzzle, the central one slightly taller.
+          float neck=mod(floor(7.*seed/tau+.5),3.)-1.;
+          float spiral=a+v*2.;
+          vec3 curl=vec3(.86*neck+.36*sin(spiral),.08+v*(2.78-.38*abs(neck)),.42*cos(spiral));
+          line=mix(line,curl*stature,thread);
+        } else if(species==GHOST){
+          line.y*=mix(1.,stature,rise);
+          line.xz*=1.+.21*thread*cos(seed-6.*age);
+        }
+        return line;
       }
       float a=seed+v*(3.35+age*2.6)+.28*sin(v*9.-age*7.+seed)*v;
       float radius=1.354-.57*sin(3.14*v)+.28*sin(8.*v+seed-age*6.)*v;
@@ -242,11 +270,18 @@ export function createManifestation(scene) {
         float swing=.18+.31*(1.-lock);
         if(family==STAR) swing+=.67;
         vec3 p=vec3(r*sin(a),.08+lock*(.24+.38*hoop+side*swing*sin(a+age*tau)),-r*cos(a));
+        if(species==GHOST){
+          // Align two counter-rotating dials behind the hood's own compass.
+          float ringRadius=(.75+.16*hoop)*stature;
+          vec3 dial=vec3(ringRadius*sin(a),(1.96+.07*sin(age*tau))*stature+ringRadius*cos(a),-.57*stature);
+          p=mix(p,dial,smoothstep(1.46,2.15,cue));
+        }
         float front=dot(cameraPosition.xz,p.xz)/max(.01,length(cameraPosition.xz));
         power=smoothstep(1.46,1.93,cue)*(1.-smoothstep(2.62,3.37,cue));
         power*=1.-.84*smoothstep(.3,1.27,front);
         ribbon=vec3(position.x,v,side);
-        p.y+=position.x*.072;
+        if(species==GHOST) p.xy+=position.x*.069*vec2(sin(a),cos(a));
+        else p.y+=position.x*.072;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
         return;
       }
@@ -351,10 +386,24 @@ export function createManifestation(scene) {
             a+=.21*sin(age*12.+seed*tau)*lift;
             radius-=.58*lift*(1.-seed);
             y+=.38*lift-.76*tail*tail;
+            if(species==IMP){
+              radius+=.32*lift;
+              size.y*=1.+1.47*lift;
+            }
+            if(species==HOUND){
+              float neck=mod(i,3.)-1.;
+              a=mix(a,neck*2.08+.31*sin(seed*tau),release);
+              y*=.76+.18*(1.-abs(neck));
+            }
           }else if(family==VEIL){
             radius+=.26*sin(seed*tau+age*6.);
             size*=vec2(1.5,2.6);
             y+=lift*.37*sin(a+age*tau);
+            if(species==GHOST){
+              a-=4.2*age;
+              y+=.42*lift;
+              size.y*=1.68;
+            }
           }else if(family==STAR){
             a+=age*3.6;
             y=1.54+1.38*sin(a+seed*2.);
@@ -448,6 +497,12 @@ export function createManifestation(scene) {
     uniforms.age.value = frame ? frame.age : 1 - magic
     uniforms.cue.value = frame ? frame.phase + frame.progress : -1
     uniforms.family.value = frame ? Math.max(0, families.indexOf(frame.family)) : 0
+    // Restored echoes retain the spectral family treatment. Skip the
+    // extra triangles entirely outside the three watch manifestations.
+    const species = frame && !entity?.echo_of ? watch.indexOf(entity?.genome?.family) + 1 : 0
+    uniforms.species.value = species
+    uniforms.stature.value = T.MathUtils.clamp((entity?.anatomy?.scale_percent ?? 100) / 100, 0.75, 1.5)
+    seal.setDrawRange(0, species ? seal.index.count : 6)
     uniforms.strength.value = frame?.softened ? 0.26 : 1
     uniforms.time.value = frame ? 3.6 * frame.age : t
     uniforms.hue.value.setHex(hues[entity?.genome?.rig] ?? hues.biped)

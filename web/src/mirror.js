@@ -1,5 +1,5 @@
 import './mirror.css'
-import { game as g } from './game.js'
+import { game as g, keyHint } from './game.js'
 import { btn, ib, cap, cell, escape, icon } from './ui.js'
 import { mapButton } from './estate.js'
 import { sound, heartbeat } from './sound.js'
@@ -145,7 +145,7 @@ export function mirrorHud(hud, scene, dispatch) {
       ? '<span class="m-reference">Empreinte ' + reading(m.target) + '</span>'
       : ''
   const body = near
-    ? line('Glissez pour tourner · F8 pour photographier') +
+    ? line('Glissez pour tourner · ' + keyHint('F8') + ' pour photographier') +
       row(
         action('zoom-out', 'Reculer', 'ArrowLeft'),
         ib('mirror-focus:' + (1 - zoom), 'Eye', 'Voir l’autre côté'),

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { airDetail } from './performance.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { banner, glowMap, lancet, rose, sigil, manuscript } from './hall-art.js'
 import { atmospherics, lightShafts, surfaces } from './hall-surface.js'
@@ -633,18 +634,20 @@ export function createHall(scene) {
   stone.finish(glass)
   const ribbons = lightShafts(scene, daylight, slope)
 
-  for (let i = 0; i < 670; i++) {
+  const dustCount = 670,
+    sparkCount = 192
+  for (let i = 0; i < dustCount; i++) {
     const s = 0.008 + rand() * 0.038
     billboard(rand() * 15 - 7.5, rand() * 5, rand() * 11 - 5.5, s, s, i % 3 ? 0xffbe78 : 0x98d6ff, 1.28, 2)
   }
-  for (let i = 0; i < 192; i++) {
+  for (let i = 0; i < sparkCount; i++) {
     const a = rand() * 2 * pi,
       r = 0.57 + 1.45 * rand(),
       s = 0.014 + rand() * 0.038
     billboard(r * Math.cos(a), rand(), r * Math.sin(a), s, s * 1.74, 0xff9638, 1.47, 3)
   }
   billboard(0, 0.32, 0, 5.7, 1.39, 0xfb3d1c, 0.195)
-  air.finish()
+  const detail = airDetail(air.finish(), dustCount, sparkCount)
 
   // Dynamic actors use regular Three.js lighting.
   scene.add(new T.HemisphereLight(0xbde2ff, 0xd66f50, 1.4))
@@ -672,5 +675,5 @@ export function createHall(scene) {
     aura.material.opacity = 0.22 + strength * 0.41 + shimmer
   }
   update(0, 0)
-  return { update, canWalk, stations, glass, ribbons, slope: slope.value }
+  return { update, detail, canWalk, stations, glass, ribbons, slope: slope.value }
 }

@@ -4,13 +4,17 @@ Dans cette simulation solo à la première personne, vous dirigez une demeure d�
 
 ## Jouer dans le navigateur
 
-La [version 0.15.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
+La [version 0.16.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
 
 **Pour publier sur Vercel**, importer ce dépôt depuis la racine avec la branche `main`. Le fichier [vercel.json](vercel.json) configure la compilation et le répertoire public. Suivre le [guide Vercel](web/README.md#déploiement-sur-vercel) pour les vérifications. Aucune clé de jeu à configurer.
 
-**Pour retrouver une partie locale 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0 ou 0.14.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
+**Pour retrouver une partie locale 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0 ou 0.15.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
 
-**Nouveau · Les quatre temps du cercle.** Activez les sous-titres des effets dans **Paramètres**, puis invoquez un diablotin. Les quatre losanges suivent le son et les signes au sol. Avec **E**, transférez le résident dès que vous le souhaitez. Avec **B**, réglez les trois automates de sa cellule. [Guide du cercle](docs/systems/AUDIO_VFX.md) · [Avancement et priorités](docs/AVANCEMENT.md).
+**Nouveau · La résonance des salles.** Au casque, tournez le dos au cercle puis revenez vers lui. Essayez la [première garde](web/README.md) et comparez la réception des pas dans la crypte et la serre. Le diablotin, le cerbère et le fantôme ont chacun un effet d’apparition. Le sceau se brise et le souffle dévie les flammes proches. Les [commandes et le contraste](docs/systems/UI_UX.md) se règlent depuis l’accueil. Les [temps d’image](docs/TECHNICAL_DESIGN.md) peuvent s’exporter dans la partie.
+
+**Unreal Engine 5.6.** Le [guide de la manifestation](unreal/MANIFESTATION.md) décrit le composant d’autel, le branchement Niagara et UMG, la banque de 32 sons et les tests à exécuter dans l’éditeur. Les sources nécessitent encore une compilation dans le moteur.
+
+**Les quatre temps du cercle.** Activez les sous-titres des effets dans **Paramètres**, puis invoquez un diablotin. Les quatre losanges suivent le son et les signes au sol. Avec **E**, transférez le résident dès que vous le souhaitez. Avec **B**, réglez les trois automates de sa cellule. [Guide du cercle](docs/systems/AUDIO_VFX.md) · [Avancement et priorités](docs/AVANCEMENT.md).
 
 **La lumière des verrières.** Dans **Paramètres**, choisir **Haute** et activer **Éclairage cinématique**. Dans le sanctuaire, la lumière traverse la rosace et ses rayons s’interrompent au passage des silhouettes. Dans la serre, les arches projettent leurs ombres sur les dalles. Observer les membranes à contre-jour dans la volière et les gouttes projetées par la roue des Marées. [Guide des effets et des réglages](docs/systems/LIGHTING.md).
 

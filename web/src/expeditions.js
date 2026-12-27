@@ -1,5 +1,5 @@
 import { islands, paths } from './bridges.js'
-import { game, settings, read } from './game.js'
+import { game, settings, read, keyHint } from './game.js'
 import { btn, cap, icon, ib, escape } from './ui.js'
 
 export const realms = {
@@ -87,7 +87,7 @@ export function expeditionHud(focus) {
         : ''
     }
     <div class="lower"><div class="trail"></div>
-    ${btn('use', '<kbd>E</kbd><span id="trail-label">' + action + '</span>', 'prompt')}
+    ${btn('use', '<kbd>' + keyHint('KeyE') + '</kbd><span id="trail-label">' + action + '</span>', 'prompt')}
     <div class="exp-actions">${btn('return', icon('House') + ' Sanctuaire', 'tool')}${btn('bag', icon('Package') + ' Butin', 'tool')}</div></div>
     </div>`
 }

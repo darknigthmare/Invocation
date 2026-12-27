@@ -1,5 +1,6 @@
 #include "InvocationAltar.h"
 #include "InvocationCreature.h"
+#include "InvocationManifestationComponent.h"
 #include "InvocationInventory.h"
 #include "InvocationCatalogSubsystem.h"
 #include "Components/StaticMeshComponent.h"
@@ -10,6 +11,7 @@
 AInvocationAltar::AInvocationAltar() {
  Mesh=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("AltarMesh"));
  RootComponent=Mesh;
+ Manifestation=CreateDefaultSubobject<UInvocationManifestationComponent>(TEXT("Manifestation"));
  Inventory=CreateDefaultSubobject<UInvocationInventory>(TEXT("AltarInventory"));
  static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
  if(Cube.Succeeded()) Mesh->SetStaticMesh(Cube.Object);
@@ -34,6 +36,8 @@ bool AInvocationAltar::Invoke(const FString& ArchetypeId,const TArray<FString>& 
  Result.ArchetypeId=ArchetypeId;
  Result.Seed=Seed;
  Result.Version=1;
+ // Effects never participate in validation, stock consumption or creature creation.
+ Creature->BeginManifestation(Manifestation);
  InvocationCompleted(Result);
  return true;
 }

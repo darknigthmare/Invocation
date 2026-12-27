@@ -1,14 +1,18 @@
 """QA-009. Close Chromium at both boundaries of each native autosave write.
 
 Run with python -B web/interruption_smoke.py after npm ci in web. The game
-client talks to GameServer without the 3D scene. Each case keeps its browser
-profile while replacing the tab. This does not simulate loss of disk power.
+client talks to GameServer without the 3D scene. Add --standalone after
+npm run build:static for the bundled WebAssembly engine. Each case uses
+a disposable profile. A full localStorage quota is not a full physical disk.
 """
+import argparse
 import shutil
 import subprocess
 import tempfile
 import threading
 import time
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -18,19 +22,24 @@ WEB = Path(__file__).resolve().parent
 SEED = "18446744073709551615"
 
 
-def client(root):
-    # Bundle only the actual client entry, with the HTTP edition's Vite constant.
+def client(root, standalone):
+    # Bundle only the actual client entry, with the selected edition's Vite constant.
     # No test copy of the slot rotation logic, no files in dist or the repo.
     root.mkdir()
+    if standalone:
+        dist = WEB / "dist"
+        shutil.copytree(dist / "engine", root / "engine")
+        worker, = (dist / "assets").glob("runtime.worker-*.js")
+        shutil.copyfile(worker, root / "runtime.worker.js")
     (root / "index.html").write_text('<meta charset="utf-8"><link rel="icon" href="data:,">', "utf-8")
     subprocess.run([
         "node", "--input-type=module", "-e", """
         import {build} from 'esbuild'
         await build({
           entryPoints: ['src/game.js'], bundle: true, format: 'esm', outfile: process.argv[1],
-          define: {'import.meta.env.MODE': JSON.stringify('production')}
+          define: {'import.meta.env.MODE': JSON.stringify(process.argv[2])}
         })
-        """, str(root / "client.js"),
+        """, str(root / "client.js"), "standalone" if standalone else "production",
     ], cwd=WEB, check=True)
 
 
@@ -53,24 +62,28 @@ def interrupt(page, slot, phase):
     debug.send("Debugger.enable")
     paused = []
     debug.on("Debugger.paused", lambda event: paused.append(event))
-    with page.expect_response(lambda response: response.url.endswith("/api/action")) as response:
-        page.evaluate("""([slot, phase]) => {
-            const write = Storage.prototype.setItem
-            Storage.prototype.setItem = function stopWrite(key, value) {
-                if (this !== localStorage || key !== 'abyssarium.1.' + slot)
-                    return write.call(this, key, value)
-                if (phase === 'before') debugger
-                write.call(this, key, value)
-                if (phase === 'after') debugger
-            }
-            void game.act('summon', {archetype: 'INF-3', seed: '43', ingredients: {'MIN-001': 1}})
-        }""", [slot, phase])
-    candidate = response.value.json()
-    assert "state" in candidate, candidate.get("error")
-    deadline = time.monotonic() + 15
+    page.evaluate("""([slot, phase]) => {
+        const write = Storage.prototype.setItem
+        Storage.prototype.setItem = function stopWrite(key, value) {
+            if (this !== localStorage || key !== 'abyssarium.1.' + slot)
+                return write.call(this, key, value)
+            if (phase === 'before') debugger
+            write.call(this, key, value)
+            if (phase === 'after') debugger
+        }
+        void game.act('summon', {archetype: 'INF-3', seed: '43', ingredients: {'MIN-001': 1}})
+    }""", [slot, phase])
+    deadline = time.monotonic() + 90
     while not paused and time.monotonic() < deadline:
         page.wait_for_timeout(20)  # Pump protocol events, never resume the renderer.
     assert paused and paused[0]["callFrames"][0]["functionName"] == "stopWrite", (slot, phase)
+    # Both transports have applied the new state but storage is stopped at
+    # precisely this write. Inspect the in-memory candidate without resuming.
+    candidate = debug.send("Debugger.evaluateOnCallFrame", {
+        "callFrameId": paused[0]["callFrames"][0]["callFrameId"],
+        "expression": "({state: game.state, save: game.save, result: game.uid})",
+        "returnByValue": True,
+    })["result"]["value"]
     page.close()
     assert page.is_closed()
     return candidate
@@ -125,11 +138,74 @@ def check(context, origin, slot, phase):
     print(f"{slot} / {phase} OK, {len(loaded['journal'])} resident(s)")
 
 
+def check_quota(pw, origin, folder):
+    """Fill the actual browser quota in a new profile, retry, then restart Chromium."""
+    def launch():
+        return pw.chromium.launch_persistent_context(folder, executable_path=shutil.which("chromium"))
+
+    with launch() as context:
+        page = open_tab(context, origin)
+        # Observe delivery in an independent document. Quota recovery tests a
+        # clean browser restart after the browser has propagated the retry.
+        # The four abrupt-close cases above intentionally have no such wait.
+        observer = context.new_page()
+        observer.goto(origin)
+        observer.evaluate("""() => {
+            window.committed = null
+            window.addEventListener('storage', event => {
+                if (event.key === 'abyssarium.1.auto' && event.newValue)
+                    window.committed = JSON.parse(event.newValue).uid
+            })
+        }""")
+        checks = page.evaluate("""async () => {
+            await game.act('new')
+            const saved = slots().auto
+            // Write at most one chunk of each size. Replacing a single
+            // five-megabyte string repeatedly would flood the storage queue.
+            const chunks = []
+            for(let n = 2 ** 22; n >= 1; n /= 2) {
+                try {
+                    localStorage.setItem('filler.' + n, 'x'.repeat(n))
+                    chunks.push('filler.' + n)
+                } catch(error) {
+                    if(error.name !== 'QuotaExceededError') throw error
+                }
+            }
+            const uid = await game.act('summon', {archetype: 'INF-3', seed: '43', ingredients: {'MIN-001': 1}})
+            const refused = game.unsaved && slots().auto.save === saved.save
+            for(const key of chunks) localStorage.removeItem(key)
+            const restored = game.record('auto') && !game.unsaved && slots().previous.save === saved.save
+                && slots().auto.uid === uid
+            return {refused, restored, uid, state: game.state}
+        }""")
+        assert checks["refused"] and checks["restored"]
+        observer.wait_for_function("uid => window.committed === uid", arg=checks["uid"], timeout=60000)
+        page.close()
+        observer.close()
+    with launch() as context:
+        page = open_tab(context, origin)
+        resumed = page.evaluate("""async () => {
+            await game.act('load', {}, 'auto')
+            return {state: game.state, uid: game.uid, count: game.journal.length}
+        }""")
+        assert resumed == {"state": checks["state"], "uid": checks["uid"], "count": 1}
+    print("Browser quota, retry and full browser restart OK")
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--standalone", action="store_true")
+    standalone = parser.parse_args().standalone
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "client"
-        client(root)
-        with GameServer(("127.0.0.1", 0), dist=root, key_file=Path(tmp) / "key") as server:
+        client(root, standalone)
+        address = ("127.0.0.1", 0)
+        if standalone:
+            server = ThreadingHTTPServer(address, partial(SimpleHTTPRequestHandler, directory=root))
+        else:
+            server = GameServer(address, dist=root, key_file=Path(tmp) / "key")
+        with server:
+            origin = f"http://127.0.0.1:{server.server_port}"
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
                 with sync_playwright() as pw:
@@ -137,8 +213,9 @@ def main():
                     for slot in ("previous", "auto"):
                         for phase in ("before", "after"):
                             with browser.new_context() as context:
-                                check(context, f"http://127.0.0.1:{server.server_port}", slot, phase)
+                                check(context, origin, slot, phase)
                     browser.close()
+                    check_quota(pw, origin, Path(tmp) / "quota-profile")
             finally:
                 server.shutdown()
 

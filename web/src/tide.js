@@ -1,6 +1,6 @@
 import { cue } from './feedback.js'
 import './tide.css'
-import { game as g } from './game.js'
+import { game as g, keyHint } from './game.js'
 import { btn, cell, escape, ib, icon } from './ui.js'
 import { sample, validSeed } from './astral.js'
 import { destinations } from './mirror-rules.js'
@@ -93,7 +93,7 @@ function arrival(a) {
     return (
       hint(
         mode === 'portrait'
-          ? 'Glissez pour tourner · F8 pour photographier'
+          ? 'Glissez pour tourner · ' + keyHint('F8') + ' pour photographier'
           : 'Les raies de la demeure · ' + Math.min(3, shoal().length) + ' spécimens',
       ) +
       row(

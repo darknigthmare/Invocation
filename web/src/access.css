@@ -1,0 +1,207 @@
+/* Keep the default typography and the 3D viewport independent of reading options. */
+#panel .mapping {
+  min-width: 0;
+  margin: 20px 0;
+  border: 1px solid var(--rim);
+  padding: 3px 14px 12px;
+}
+#panel .mapping legend,
+.pref-group {
+  font:
+    600 15px/1.5 Cinzel,
+    serif;
+  color: var(--gold);
+  letter-spacing: 0.06em;
+}
+.pref-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 8px;
+}
+.pref-group::after {
+  content: '';
+  flex: 1;
+  background: linear-gradient(to right, #ce995470, transparent);
+  height: 1px;
+}
+.mapping legend {
+  padding: 0 6px;
+}
+#panel .mapping label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  padding: 5px 0;
+  border-top: 1px solid var(--rim);
+}
+.mapping select {
+  min-width: 0;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px;
+  background: #0b141b;
+  border: 1px solid var(--rim);
+  border-radius: 3px;
+}
+#panel .bindings p,
+#panel .perf-note {
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 4px 0 10px;
+  font-size: 13px;
+}
+#panel .bindings > .tool,
+#panel .bindings > .primary {
+  width: 100%;
+  margin-top: 8px;
+}
+#meter {
+  position: fixed;
+  bottom: max(5px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  color: #fff1d2;
+  font: 600 12px/1.6 Manrope;
+  font-variant-numeric: tabular-nums;
+  background: #050b10f7;
+  border: 1px solid #deb67488;
+  border-radius: 3px;
+  padding: 1px 9px;
+  max-width: 99vw;
+  text-align: center;
+  pointer-events: none;
+}
+body:has(#veil:not([hidden])) #meter {
+  display: none;
+}
+.pad-nav :is(button, input, select):focus,
+.pad-nav #menu button:focus,
+.contrast :focus-visible {
+  outline: 3px solid #ffdc87 !important;
+  outline-offset: -2px;
+}
+.contrast {
+  --gold: #ffdd89;
+  --paper: #fff;
+  --muted: #f5f2e9;
+  --rim: #fbd58b99;
+  --red: #ffaa9b;
+  color: #fff;
+}
+.contrast #panel,
+.contrast
+  :is(#audio-caption, #toast, #rite, .companion, .upper > div, .lower nav, .guide, .cycle, .prompt, .carried),
+.contrast #menu {
+  background: #030609;
+  text-shadow: none;
+}
+.contrast #panel :is(p, label, small, output, li, .field, .note),
+.contrast #hud :is(small, span, kbd) {
+  color: #fff;
+}
+.contrast :is(#panel, #hud, #title) :is(input, select, button:enabled) {
+  box-shadow: inset 0 0 0 1px #ffdb9459;
+  color: #ffebbb;
+  background-color: #090d11;
+}
+.contrast
+  :is(#panel, #hud, #title)
+  :is(button.active, button:hover, button[aria-pressed='true'], button.selected) {
+  box-shadow: inset 0 0 0 2px #ffdc87;
+  background-color: #562117;
+  color: #fff;
+}
+.contrast .reticle {
+  filter: drop-shadow(0 0 2px black);
+  outline: 1px solid white;
+}
+.contrast #hud .alarm {
+  color: #fff;
+  background: #711f17;
+}
+.large-text #panel {
+  font-size: calc(15px * var(--reading));
+  overflow-wrap: anywhere;
+}
+.large-text
+  #panel
+  :is(label, .field, small, .note, .perf-note, .bindings p, .stat, .row, .list, .mapping label),
+.large-text :is(#hud, #rite) :is(small, kbd, .currency, .guide, .cycle, .location, .goal, .quick-needs) {
+  font-size: calc(13px * var(--reading));
+}
+.large-text #panel :is(button, input, select, textarea, p, .preference, .tool, .primary):not(.square),
+.large-text :is(#audio-caption, #toast, #rite em, #hud .companion, #hud .prompt) {
+  font-size: calc(15px * var(--reading));
+  line-height: 1.4;
+}
+.large-text #panel :is(h3, .mapping legend, .pref-group),
+.large-text #rite strong {
+  font-size: calc(17px * var(--reading));
+}
+.large-text #panel :is(h2, #heading) {
+  font-size: calc(21px * var(--reading));
+}
+.large-text #panel :is(button, select, input) {
+  min-width: 0;
+  max-width: 100%;
+}
+.large-text #panel .field {
+  min-width: 0;
+}
+.large-text #panel .preference {
+  min-height: 50px;
+}
+.large-text #menu button {
+  font-size: calc(clamp(16px, 1.45vw, 30px) * var(--reading));
+  letter-spacing: 0.035em;
+}
+.large-text #menu {
+  max-height: 56dvh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  margin-top: min(4vh, 2.5em);
+}
+.large-text #menu button span {
+  max-width: 75%;
+}
+.large-text #hud .prompt {
+  max-width: 96vw;
+}
+@media (max-width: 600px) {
+  .large-text #panel .body {
+    padding: 12px;
+  }
+  .large-text #panel .duo {
+    grid-template-columns: 1fr;
+  }
+  .large-text #panel .mapping label {
+    grid-template-columns: 1fr;
+  }
+  .large-text #hud .upper .location {
+    max-width: 32vw;
+    white-space: normal;
+    line-height: 1.2;
+  }
+  .large-text #hud .quick-needs {
+    flex-wrap: wrap;
+  }
+  .large-text #hud .upper .right {
+    gap: 4px;
+  }
+  .large-text #hud .upper .right .currency {
+    font-size: 13px;
+  }
+  .large-text #menu button {
+    height: auto;
+    min-height: 40px;
+  }
+  #meter {
+    font-size: 11px;
+    white-space: nowrap;
+    padding-inline: 4px;
+  }
+}

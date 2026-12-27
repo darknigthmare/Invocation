@@ -4,6 +4,7 @@
 #include "InvocationInteractable.h"
 #include "InvocationAltar.generated.h"
 class UInvocationInventory;
+class UInvocationManifestationComponent;
 class UStaticMeshComponent;
 USTRUCT(BlueprintType)
 struct FInvocationResult {
@@ -22,6 +23,8 @@ public:
  UFUNCTION(BlueprintImplementableEvent) void OpenAltar(AActor* Player);
  UFUNCTION(BlueprintImplementableEvent) void InvocationCompleted(const FInvocationResult& Result);
  UPROPERTY(VisibleAnywhere,BlueprintReadOnly) TObjectPtr<UInvocationInventory> Inventory;
+ UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Invocation|Ritual")
+ TObjectPtr<UInvocationManifestationComponent> Manifestation;
 private:
  UPROPERTY(VisibleAnywhere) TObjectPtr<UStaticMeshComponent> Mesh;
 };

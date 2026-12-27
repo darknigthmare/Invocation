@@ -326,6 +326,16 @@ export function atmospherics(scene, map, rand, time, magic) {
             s.y*=1.+.11*flicker;
             power+=.12*flicker;
             p.x+=.009*flame*flicker*uv.y*uv.y;
+            // The pressure wave bends each flame away from the seal. Keep
+            // its wick fixed and carry the two soft haloes with the tip.
+            if(magic>0.){
+              float dist=length(position.xz);
+              float gust=magic*(1.-smoothstep(2.4,4.55,dist));
+              float lever=mix(.41,uv.y*uv.y,flame);
+              p.xz+=position.xz/max(.01,dist)*gust*.125*lever;
+              p.y-=.036*gust*lever;
+              power*=1.-.33*gust;
+            }
           }
           if(mode.x==2.){
             p.y=mod(p.y+time*(.05+.025*phase),5.);
@@ -364,6 +374,7 @@ export function atmospherics(scene, map, rand, time, magic) {
     sprites.frustumCulled = false
     sprites.renderOrder = 5
     scene.add(sprites)
+    return geo
   }
   return { billboard, finish }
 }

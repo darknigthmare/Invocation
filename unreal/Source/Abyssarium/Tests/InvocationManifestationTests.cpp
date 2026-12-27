@@ -1,0 +1,98 @@
+#include "Misc/AutomationTest.h"
+
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "InvocationAltar.h"
+#include "InvocationCreature.h"
+#include "InvocationHabitat.h"
+#include "InvocationManifestationComponent.h"
+#include "InvocationManifestationWidget.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "Misc/ScopeExit.h"
+#include "Sound/SoundWave.h"
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FInvocationManifestationDefaults,
+    "Abyssarium.Manifestation.Defaults", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FInvocationManifestationDefaults::RunTest(const FString& Parameters)
+{
+    const auto* Defaults = GetDefault<UInvocationManifestationComponent>();
+    TestEqual(TEXT("Eight cosmetic families"), Defaults->Styles.Num(), 8);
+    TestNotNull(TEXT("Native readout"), Defaults->WidgetClass.Get());
+    for (const auto& Pair : Defaults->Styles)
+    {
+        TestEqual(*Pair.Key.ToString(), Pair.Value.Cues.Num(), 4);
+        for (const auto& Cue : Pair.Value.Cues) TestFalse(TEXT("Caption provided"), Cue.Caption.IsEmpty());
+    }
+    TestEqual(TEXT("Echo overrides rig"), UInvocationRitualLibrary::ManifestationSignature(TEXT("INF-3"), true),
+        FName(TEXT("spectral")));
+    TestEqual(TEXT("Half-open boundary"), UInvocationRitualLibrary::SampleManifestation(.55, false, true).Phase, 1);
+    TestEqual(TEXT("End is idle"), UInvocationRitualLibrary::SampleManifestation(3.6, false, true).Phase, -1);
+
+    UInvocationManifestationAudioBank* Bank = NewObject<UInvocationManifestationAudioBank>();
+    USoundWave* Wave = NewObject<USoundWave>();
+    Bank->Sounds.Add(FName(TEXT("SW_Ritual_spectral_apparition")), Wave);
+    const FName Spectral(TEXT("spectral"));
+    TestTrue(TEXT("Exact sound slot"), Bank->FindCue(Spectral, 1) == Wave);
+    TestNull(TEXT("Missing clip"), Bank->FindCue(Spectral, 0));
+    TestNull(TEXT("Idle"), Bank->FindCue(Spectral, -1));
+    TestNull(TEXT("Past end"), Bank->FindCue(Spectral, 4));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FInvocationManifestationTransfer,
+    "Abyssarium.Manifestation.Transfer", EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FInvocationManifestationTransfer::RunTest(const FString& Parameters)
+{
+    UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+    if (!TestNotNull(TEXT("Transient test world"), World)) return false;
+    ON_SCOPE_EXIT { World->DestroyWorld(false); };
+
+    auto* Altar = World->SpawnActor<AInvocationAltar>();
+    auto* Resident = World->SpawnActor<AInvocationCreature>(FVector(300, 0, 100), FRotator::ZeroRotator);
+    auto* Cell = World->SpawnActor<AInvocationHabitat>(FVector(600, 0, 0), FRotator::ZeroRotator);
+    if (!TestNotNull(TEXT("Altar"), Altar) || !TestNotNull(TEXT("Resident"), Resident) ||
+        !TestNotNull(TEXT("Cell"), Cell)) return false;
+    if (!Resident->InitializeCreature(TEXT("INF-3"), 42)) return false;
+
+    UInvocationManifestationComponent* Presenter = Altar->Manifestation.Get();
+    auto* Body = Cast<UStaticMeshComponent>(Resident->GetRootComponent());
+    TInlineComponentArray<UStaticMeshComponent*> Meshes;
+    Resident->GetComponents(Meshes);
+    UStaticMeshComponent* Visual = nullptr;
+    for (auto* Mesh : Meshes) if (Mesh->GetAttachParent() == Body) Visual = Mesh;
+    if (!TestNotNull(TEXT("Presentation component"), Presenter) || !TestNotNull(TEXT("Collision body"), Body) ||
+        !TestNotNull(TEXT("Visual child"), Visual)) return false;
+    const FVector BodyScale = Body->GetRelativeScale3D();
+    const FVector VisualScale(.8, 1.2, 1.4);
+    Visual->SetRelativeScale3D(VisualScale);
+    TestFalse(TEXT("Reject root"), Presenter->PlayManifestation(Body, FName(TEXT("infernal"))));
+    TestFalse(TEXT("Reject unknown signature"), Presenter->PlayManifestation(Visual, NAME_None));
+    Resident->BeginManifestation(Presenter);
+    TestTrue(TEXT("Playing"), Presenter->IsPlayingManifestation());
+    TestEqual(TEXT("First phase"), Presenter->CurrentFrame.Phase, 0);
+    TestTrue(TEXT("Visual hidden at start"), Visual->GetRelativeScale3D().IsNearlyZero());
+    TestTrue(TEXT("Body unchanged"), Body->GetRelativeScale3D().Equals(BodyScale));
+    Cell->Powered = false;
+    TestFalse(TEXT("Unpowered transfer refused"), Cell->Admit(Resident));
+    TestTrue(TEXT("Failed transfer retains effects"), Presenter->IsPlayingManifestation());
+    Cell->Powered = true;
+    TestTrue(TEXT("Immediate transfer"), Cell->Admit(Resident));
+    TestFalse(TEXT("Transfer stops playback"), Presenter->IsPlayingManifestation());
+    TestTrue(TEXT("Exact visual scale restored"), Visual->GetRelativeScale3D().Equals(VisualScale));
+    TestEqual(TEXT("No new seed"), Resident->GenomeSeed, 42);
+
+    Presenter->bMotion = false;
+    Presenter->Volume = 0.f;
+    Resident->BeginManifestation(Presenter);
+    TestTrue(TEXT("Reduced motion preserves scale"), Visual->GetRelativeScale3D().Equals(VisualScale));
+    TestTrue(TEXT("Muted still has phases"), Presenter->IsPlayingManifestation());
+    Presenter->CancelManifestation();
+    Presenter->CancelManifestation();
+    TestEqual(TEXT("Idle after repeated cancellation"), Presenter->CurrentFrame.Phase, -1);
+    return true;
+}
+
+#endif

@@ -1,5 +1,5 @@
 import './dream.css'
-import { game as g } from './game.js'
+import { game as g, keyHint } from './game.js'
 import { btn, cell, escape, ib, icon } from './ui.js'
 import { validSeed } from './astral.js'
 import { destinations } from './mirror-rules.js'
@@ -153,7 +153,7 @@ function arrival(d) {
     return (
       hint(
         mode === 'portrait'
-          ? 'Faites glisser pour tourner · F8 pour photographier'
+          ? 'Faites glisser pour tourner · ' + keyHint('F8') + ' pour photographier'
           : 'Le ballet des songes · ' + Math.min(3, butterflies().length) + ' papillons',
       ) +
       row(

@@ -1,5 +1,5 @@
 import './echo.css'
-import { game as g, settings } from './game.js'
+import { game as g, settings, keyHint } from './game.js'
 import { btn, ib, cap, cell, icon } from './ui.js'
 import { mapButton, alertButton, timeButton } from './estate.js'
 
@@ -35,7 +35,7 @@ export function echoHud() {
     ${pattern ? '<div class="echo-targets">' + pattern + '</div>' : ''}</div>
     <div class="right">${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
     <div class="reticle"></div><div class="lower garden-nav echo-nav">
-    ${btn('use', '<kbd>E</kbd>' + prompt, 'prompt')}
+    ${btn('use', '<kbd>' + keyHint('KeyE') + '</kbd>' + prompt, 'prompt')}
     <nav>${btn('sanctuary', icon('House') + '<span>Sanctuaire</span>')}
     ${btn('go:habitat', icon('Castle') + '<span>Habitats</span>')}
     ${btn('family', icon('Network') + '<span>Lignées</span>')}

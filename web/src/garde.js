@@ -1,4 +1,4 @@
-import { game as g, read } from './game.js'
+import { game as g, read, keyHint } from './game.js'
 import { rooms } from './wards.js'
 import { btn, icon } from './ui.js'
 
@@ -26,7 +26,7 @@ export function briefing() {
     <p>« La cloche de la deuxième cellule sonne sans battant. La dernière fois, il a fallu trois heures pour que le verre cède. Commencez par le fantôme. »</p>
     <div class="signature">Sélène, veilleuse de jour</div>
     </div><div class="brief-steps">${checklist([])}
-    <p>Trois résidents, 430 crédits et deux obsidiennes en réserve. Touchez la cellule II ou appuyez sur <kbd>E</kbd>, puis choisissez « Isoler la faille ». Avec <kbd>O</kbd>, écoutez le fantôme au Salon des murmures. La partie continue après la garde.</p>
+    <p>Trois résidents, 430 crédits et deux obsidiennes en réserve. Touchez la cellule II ou appuyez sur <kbd>${keyHint('KeyE')}</kbd>, puis choisissez « Isoler la faille ». Avec <kbd>O</kbd>, écoutez le fantôme au Salon des murmures. La partie continue après la garde.</p>
     ${read('auto') ? '<p class="overwrite">Commencer remplacera la sauvegarde automatique. Les emplacements manuels seront conservés.</p>' : ''}
     ${btn('watch', icon('Shield') + 'Prendre la garde', 'primary')}
     ${btn('close', 'Retour au menu', 'tool')}</div>`

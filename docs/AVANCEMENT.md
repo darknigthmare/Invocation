@@ -1,4 +1,4 @@
-# Avancement mesuré · Abyssarium 0.15.0
+# Avancement mesuré · Abyssarium 0.16.0
 
 **La boucle du prototype couvre 7 étapes sur 7. Le jalon M2 dispose de preuves sur 5 critères sur 6.** Les [vingt systèmes jouables](ETAT_DU_JEU.md) restent à des stades différents. Ni la durée de production restante, ni la qualité artistique finale ne se déduisent d’une somme de fonctionnalités.
 
@@ -53,16 +53,18 @@ Les quatre repères de base et les quatre aides sont ceux de la [fiche interface
 - [x] Besoins du résident
 - [x] Navigation par le plan et les stations
 
-## Accessibilité de l’interface · 2/6
+## Accessibilité de l’interface · 6/6
 
 Les six demandes sont reprises de la [fiche interface](systems/UI_UX.md). Le réglage des éclats et les niveaux sonores sont suivis séparément dans la fiche audio.
 
 - [x] Sous-titres des effets du cercle et des quinze actions sonores intégrées
 - [x] Réduction du mouvement
-- [ ] Remappage souris et manette
-- [ ] Choix entre maintien et bascule
-- [ ] Taille du texte réglable
-- [ ] Mode de contraste renforcé
+- [x] Remappage souris, clavier et manette standard. [Parcours en navigateur](../web/access_smoke.py)
+- [x] Choix entre maintien et bascule pour la course. [Commandes](../web/test_access.js)
+- [x] Taille du texte réglable sur le menu, les panneaux et les indications principales
+- [x] Mode de contraste renforcé
+
+Ces six réglages sont disponibles. La vérification à 360 px et la manette simulée ne qualifient ni tous les appareils ni tous les écrans spécialisés.
 
 ## Techniques graphiques web · 8/8
 
@@ -77,6 +79,41 @@ Chaque technique dispose d’au moins un usage en scène. Les [conditions d’ac
 - [x] Rayons volumétriques
 - [x] Conversion filmique
 
+## Apparitions de la première garde · 3/3
+
+Le [contrôle des trois silhouettes](../web/test_guard_vfx.js) porte sur les variantes de ce chapitre. Les autres entrées du catalogue partagent encore des modèles et des signatures.
+
+- [x] Diablotin, flexion des ailes et effet infernal
+- [x] Cerbère, contacts aux pattes et effet à trois foyers
+- [x] Fantôme, drapé brodé et deux cadrans en rotation opposée
+
+## Son spatial web · 3/3
+
+Les trois propriétés se vérifient par [rendu audio hors temps réel](../web/audio_smoke.py).
+
+- [x] Orientation stéréo et atténuation selon la distance
+- [x] Réverbération selon la pièce
+- [x] Ambiances modulées par le jour et les déplacements
+
+## Mesure et adaptation · 3/5
+
+- [x] Diminution et remontée graduées de la résolution en qualité adaptative
+- [x] Densité variable des particules du hall et restauration pour la photo
+- [x] Relevé et export JSON des intervalles. [Mesure](../web/profile_smoke.py)
+- [ ] Rejouer et profiler dix invocations sur le GPU de référence en 1080p
+- [ ] Faire le même relevé sur un téléphone physique, après chauffe
+
+## Présentation Unreal Engine 5.6 · 3/6
+
+Le [plan de vérification](../unreal/MANIFESTATION.md) décrit les artefacts et les essais en attente. Il concerne exclusivement la manifestation.
+
+- [x] Vérifier l’horloge, les interruptions et les signatures avec les essais C++17 hors moteur
+- [x] Écrire le composant d’autel, les appels Niagara et le HUD UMG
+- [x] Fournir les 32 WAV et vérifier leurs formats avec [l’importeur](../unreal/Tools/import_ritual_audio.py)
+- [ ] Compiler les deux cibles dans Unreal Engine 5.6 et exécuter les deux tests d’éditeur
+- [ ] Importer les sons, créer et raccorder le système Niagara et les maillages dans le projet
+- [ ] Comparer les quatre phases jouées dans les deux moteurs avec la même caméra
+
 ## Matrice qualité · 9/16
 
 La [matrice originale](systems/QA_MATRIX.md) fournit le dénominateur commun. Une coche indique un critère couvert par un contrôle reproductible à l’échelle du prototype. Les cas partiels et ceux qui nécessitent encore une relecture humaine restent ouverts.
@@ -89,7 +126,7 @@ La [matrice originale](systems/QA_MATRIX.md) fournit le dénominateur commun. Un
 - [x] QA-006 · Persistance des besoins et de la mémoire. [Cycle de vie](../prototype/test_welfare.py)
 - [x] QA-007 · Transfert compatible et refus sans mutation partielle. [Habitats](../prototype/test_habitats.py)
 - [x] QA-008 · Récupération après incident. [Failles](../prototype/test_breaches.py)
-- [x] QA-009 · Fermeture de l’onglet aux quatre bornes des écritures de sauvegarde sur l’édition HTTP dans un même profil. [Interruption](../web/interruption_smoke.py)
+- [x] QA-009 · Fermeture de l’onglet aux quatre bornes des écritures de sauvegarde dans les éditions HTTP et WebAssembly. Reprise après saturation du quota et propagation de la nouvelle écriture. [Interruption](../web/interruption_smoke.py)
 - [x] QA-010 · Désactivation d’un pack avec conservation des individus. [Restauration](../prototype/test_crypt.py)
 - [ ] QA-011 · Auditer tous les aperçus et les substitutions après filtrage.
 - [ ] QA-012 · Auditer les combinaisons Chibi et les interactions de tous les packs. Aucune interaction sexualisée admise.
@@ -100,9 +137,9 @@ La [matrice originale](systems/QA_MATRIX.md) fournit le dénominateur commun. Un
 
 ## Prochaines priorités
 
-1. **Sauvegarde**. Reproduire les quatre interruptions de l’édition HTTP dans le moteur autonome, puis tester un disque plein et un redémarrage complet du navigateur.
-2. **Confort**. Proposer la taille du texte et le contraste, puis le remappage et la navigation manette. Faire jouer sans consigne à 360 px et à 1080p.
-3. **Graphismes**. Rejouer dix invocations sur GPU physique et téléphone, vérifier les temps d’image puis les intersections de cornes, ailes et appuis aux quatre tailles.
-4. **Unreal 5.6**. Compiler le nœud de prévisualisation, puis relier le cercle à un maillage, Niagara, au son et à un widget avant comparaison sur les mêmes temps.
+1. Profiler dix invocations sur GPU physique et téléphone. Préparer les niveaux de détail des maillages de la garde à partir des plus gros coûts observés.
+2. Tester les contacts des pieds et le débattement des ailes aux quatre tailles. Étendre ensuite les manifestations aux autres silhouettes.
+3. Vérifier une manette physique et le texte agrandi dans les ateliers. Observer une première invocation sans consigne.
+4. Suivre le guide Unreal, brancher les contenus graphiques et sonores, puis comparer les deux rendus et leur chronologie.
 
 À chaque livraison, joindre les fractions mises à jour, les tests réellement exécutés, le commit publié et les priorités restantes.

@@ -1,4 +1,4 @@
-# La lumière des verrières · Édition web 0.14.0
+# La lumière des verrières · Édition web 0.16.0
 
 Dans **Paramètres**, choisir **Haute** et activer **Éclairage cinématique**. Les deux commandes qui suivent agissent indépendamment. **Ombres portées** règle l’assombrissement des surfaces. **Diffusion et rayons** règle la lumière visible dans l’air ou dans l’eau. Les préférences sont locales au navigateur. Les inventaires, les graines et les sauvegardes restent inchangés.
 
@@ -10,6 +10,35 @@ Dans **Paramètres**, choisir **Haute** et activer **Éclairage cinématique**. 
 4. **Marées.** Avec **F** hors du salon, doser le mélange et faire tourner la roue. Inverser le geste pendant que des gouttes sont en vol. Elles gardent la vitesse et la couleur acquises à leur départ. **Effets de mouvement** coupe ces projections. La réussite du rituel dépend des gestes et des ingrédients.
 
 **F8** exporte une photo sans interface. La désactivation du mouvement permet de retrouver la même pose du papillon d’une capture à l’autre.
+
+## Les trois résidents de la première garde
+
+Commencer **La première garde** pour comparer les silhouettes dans la galerie. Dans le **Salon des murmures**, passer en portrait et guider le regard. Pour voir la brisure du sceau, invoquer ces mêmes espèces au cercle du sanctuaire. Les trois résidents du scénario occupent déjà leurs cellules à l’arrivée du joueur.
+
+| Résident | À observer sur le modèle | Signature au cercle |
+| --- | --- | --- |
+| Diablotin INF-3 | Les doigts de l’aile et la membrane rouge se replient ensemble après le mouvement du poignet. Les nervures épaississent les zones qui transmettent le moins de lumière. | Deux éventails de braises s’ouvrent de part et d’autre des ailes. |
+| Cerbère INF-4 | La collerette accompagne chaque mâchoire. Les quatre empreintes s’allègent tour à tour quand le résident patrouille. | Trois spirales montent vers les gueules. Celle du centre monte plus haut. |
+| Fantôme SPE-1 | Les losanges brodés épousent les plis de la robe. L’ombre diffuse sous l’ourlet s’atténue quand le spectre s’élève. | Deux cadrans tournent en sens opposés derrière la capuche. |
+
+Les [matériaux](../../web/src/watch-surface.js) distinguent peau, plaques, laiton, ivoire et étoffe par des zones de coordonnées UV. Les ornements sont intégrés aux maillages de leurs articulations. Un seul plan transparent par résident porte toutes ses ombres de contact. Ce calcul local reste disponible quand la carte d’ombres est désactivée. Le repli des ailes interpole les positions et les normales d’une seconde pose.
+
+Pour les trois génomes de départ, graine **42**, les [modèles](../../web/src/creatures.js) conservent respectivement **14, 17 et 12 maillages** dans l’ordre du tableau. Les halos et les particules des repas sont comptés séparément. Le détail ajouté porte la géométrie à **49 736, 52 838 et 34 162 triangles** contre **47 048, 47 350 et 31 914** dans la version 0.15.0. Ces mesures décrivent les objets de la scène, sans prédire la cadence sur un appareil donné.
+
+## La brisure du sceau
+
+Les [42 éclats](../../web/src/seal-shards.js) occupent la passe de sol existante. Les rubans et les glyphes gardent chacun leur passe. La [manifestation](../../web/src/manifestation.js) utilise l’horloge commune de 3,6 secondes.
+
+| Temps | État du cercle |
+| --- | --- |
+| Anticipation, de 0 à 0,55 s | Six pierres lumineuses se forment entre deux repères successifs du sceau. |
+| Apparition, de 0,55 à 1,45 s | Le souffle incline les flammes proches sans déplacer les mèches. Les pierres se détachent entre 0,62 et 0,84 s, pivotent et suivent des arcs de hauteurs différentes. |
+| Stabilisation, de 1,45 à 2,40 s | Chaque éclat retombe et effectue un seul rebond avec 24 % de sa vitesse verticale initiale. |
+| Résidu, de 2,40 à 3,60 s | Les éclats se résorbent et les cierges reprennent leur mouvement ordinaire. |
+
+La trajectoire est calculée à partir du temps écoulé et d’une pesanteur de 9,81 m/s². Elle reste identique après un saut d’image. Les éclats ne se heurtent pas entre eux. La disparition du sceau temporaire laisse le sol intact. Aucun dégât, objet à ramasser ou état de sauvegarde ne dépend de cet effet.
+
+Les échos restaurés conservent la signature spectrale commune. Les autres espèces utilisent les motifs de leur famille sans les éclats. **Atténuer les éclats du cercle** réduit le gain des trois passes à 26 % et celui du souffle lumineux à 15 %. Désactiver le mouvement masque la manifestation. Depuis `web/`, exécuter `node --test test_guard_vfx.js test_manifestation.js test_creatures.js test_subsurface.js` pour contrôler les poses, les matériaux, les contacts, les budgets et les temps de chute.
 
 ## Huit techniques, un seul chemin de rendu
 

@@ -1,5 +1,5 @@
 import './delivery.css'
-import { game as g, settings } from './game.js'
+import { game as g, settings, keyHint } from './game.js'
 import { btn, ib, icon, cap, field, options } from './ui.js'
 import { timeButton, mapButton, alertButton } from './estate.js'
 
@@ -56,7 +56,7 @@ export function deliveryHud() {
     ${settings.hints || o ? '<div class="parcel-hint">' + hint + '</div>' : ''}</div>
     <div class="right">${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
     <div class="lower garden-nav echo-nav depot-nav">
-    ${btn('use', '<kbd>E</kbd>' + prompt, 'prompt')}
+    ${btn('use', '<kbd>' + keyHint('KeyE') + '</kbd>' + prompt, 'prompt')}
     <nav>${btn('sanctuary', icon('House') + '<span>Sanctuaire</span>')}
     ${btn('desk:new', icon('ScrollText') + '<span>Commander</span>')}
     ${btn('desk:track', icon('Package') + '<span>Colis · ' + g.state.orders.length + '</span>', ready ? 'ripe' : '')}

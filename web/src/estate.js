@@ -1,6 +1,6 @@
 import { readyDreams } from './dream-rules.js'
 import { rooms, breachLabel } from './wards.js'
-import { game as g, settings, read } from './game.js'
+import { game as g, settings, read, keyHint } from './game.js'
 import { btn, ib, cap, cell, icon, escape, stations, field, options } from './ui.js'
 
 const plots = ['I', 'II', 'III']
@@ -134,7 +134,7 @@ export function gardenHud(focus) {
     : ''
   return `<div class="upper"><div><div class="location">Serre des Veilles</div>${timeButton()}${alertButton()}${hints}</div>
     <div class="right"><span class="currency">${icon('Coins')} ${credits}</span>${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
-    <div class="reticle"></div><div class="lower garden-nav">${btn('use', '<kbd>E</kbd>' + prompt, 'prompt')}
+    <div class="reticle"></div><div class="lower garden-nav">${btn('use', '<kbd>' + keyHint('KeyE') + '</kbd>' + prompt, 'prompt')}
     <nav>${btn('sanctuary', icon('House') + '<span>Sanctuaire</span>')}${buttons}${btn('open:clock', icon('Hourglass') + '<span>Attendre</span>')}</nav></div>`
 }
 export function preferredBed(focus) {

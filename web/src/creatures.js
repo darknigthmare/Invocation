@@ -1,4 +1,15 @@
 import * as T from 'three'
+import {
+  contactMaterial,
+  foldWing,
+  paintSurface,
+  watchAlbedo,
+  watchRim,
+  goldLane,
+  ivoryLane,
+  plateLane,
+  silkLane,
+} from './watch-surface.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { makeButterfly, butterflyColors } from './butterfly.js'
 import { makeManta, mantaColors } from './manta.js'
@@ -70,6 +81,12 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const butterfly = avian && family === 'INS-105'
   const dragon = avian && family === 'REP-110'
   const manta = rig === 'serpentine' && family === 'AQU-105'
+  const impGuard = family === 'INF-3' && rig === 'biped'
+  const hound = family === 'INF-4' && rig === 'quadruped'
+  const shade = family === 'SPE-1' && spectral
+  const guard = impGuard || hound || shade
+  const details = [],
+    paws = []
   const palette =
     (butterfly ? (butterflyColors[anatomy.palette] ?? butterflyColors.verdigris) : null) ??
     (manta ? (mantaColors[anatomy.palette] ?? mantaColors.verdigris) : null) ??
@@ -123,13 +140,19 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         `
       #include <color_fragment>
       vec2 st = vBumpMapUv;
+      #ifdef WATCH
+        float lane = floor((st.x+.35)*.5);
+        st.x -= lane*2.;
+      #else
+        const float lane = 0.;
+      #endif
       float webbing = step(1.5, st.y);
       st.y -= 2. * webbing;
       float grain = texture2D(bumpMap,st).r * .34 + texture2D(bumpMap,st * .36).r * .43
         + texture2D(bumpMap,st * .11).r * .23;
       float veins = (1.0-smoothstep(.26,.39,grain)) * .23;
-      diffuseColor.rgb *= (.36 + grain * .85 - veins);
-      if (webbing < .5 && scaledSkin > .5 && (scaledSkin < 1.5 || st.x > 1.5)) {
+      ${guard ? watchAlbedo : 'diffuseColor.rgb *= (.36 + grain * .85 - veins);'}
+      if (lane < 1.5 && webbing < .5 && scaledSkin > .5 && (scaledSkin < 1.5 || st.x > 1.5)) {
         vec2 scales = st*vec2(24.,14.);
         scales.x += .5*mod(floor(scales.y),2.);
         vec2 uvScale = fract(scales)-.5;
@@ -143,7 +166,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         '#include <opaque_fragment>',
         `
       float edge = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
-      outgoingLight += diffuseColor.rgb * 0.25 + rimTint * edge;
+      ${guard ? watchRim : 'outgoingLight += diffuseColor.rgb * 0.25 + rimTint * edge;'}
       if(resonance>0.){
         float wave=sin(10.*vViewPosition.y+phaseLight*2.+4.*grain);
         float thread=smoothstep(.95,1.,wave);
@@ -154,8 +177,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       #include <opaque_fragment>
     `,
       )
+    if (guard) paintSurface(shader)
     subsurface(surface, shader, '.24 + .94 * (1.-st.y) + .75 * abs(2.*st.x-1.) + veins', 'webbing')
   }
+  if (guard) surface.defines.WATCH = 1
   const lit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide })
   // UV tile 2 of the emissive batch is reserved for corneas. A single
   // uniform drives the whole eye cluster, even on a six-eyed head.
@@ -198,20 +223,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     transparent: true,
     toneMapped: false,
   })
-  const shadow = new T.Mesh(
-    new T.PlaneGeometry(3, 2.3),
-    new T.MeshBasicMaterial({
-      map: gradient,
-      color: 0x000000,
-      depthWrite: false,
-      transparent: true,
-    }),
-  )
-  shadow.rotation.x = -PI / 2
-  shadow.position.y = 0.012
   const group = new T.Group()
   group.name = 'Creature:' + rig
-  group.add(shadow)
   const moves = []
   // Independent channels let a current gesture finish naturally when the
   // simulation switches behaviour (e.g. feeding straight after a patrol).
@@ -265,14 +278,21 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     parent.add(g)
     return g
   }
+  let ornament = false
   const body = joint(group)
   const batches = new Map()
-  function bake(parent, geo, color, glow = false) {
+  function bake(parent, geo, color, glow = false, lane = 0) {
+    if (guard && !glow) {
+      const tile =
+        lane || (color === brass ? goldLane : color === bone ? ivoryLane : color === plate ? plateLane : 0)
+      const uv = geo.attributes.uv
+      if (tile) for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + tile)
+    }
     const rgb = new T.Color(color)
     const p = geo.attributes.position,
       values = []
     for (let i = 0; i < p.count; i++) {
-      const variation = glow ? 1 : 0.86 + random() * 0.28
+      const variation = glow ? 1 : guard ? 0.94 + random() * 0.12 : 0.86 + random() * 0.28
       values.push(rgb.r * variation, rgb.g * variation, rgb.b * variation)
     }
     geo.setAttribute('color', new T.Float32BufferAttribute(values, 3))
@@ -280,7 +300,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     batches.get(parent)[Number(glow)].push(geo)
   }
   function orb(parent, color, x, y, z, w, h = w, d = w, tilt = 0, glow = false) {
-    const geo = new T.SphereGeometry(1, 14, 10)
+    const geo = ornament ? new T.SphereGeometry(1, 9, 7) : new T.SphereGeometry(1, 14, 10)
     geo.scale(w, h, d).rotateZ(tilt).translate(x, y, z)
     bake(parent, geo, color, glow)
   }
@@ -318,8 +338,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   // bases of the horns taper off towards the tips.
   function sweep(parent, color, points, radii, ridged = false, glow = false) {
     const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
-    const steps = ridged ? 42 : points.length * (points.length <= 3 ? 3 : 6)
-    const sides = ridged || radii[0] > 0.1 ? 12 : 7
+    const steps = ridged ? 42 : points.length * (ornament ? 2 : points.length <= 3 ? 3 : 6)
+    const sides = ridged || (!ornament && radii[0] > 0.1) ? 12 : 7
     const geo = new T.TubeGeometry(path, steps, 1, sides, false)
     const pos = geo.attributes.position,
       normal = geo.attributes.normal
@@ -345,6 +365,20 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     return path
   }
   const spine = (g, c, base, mid, end, size) => sweep(g, c, [base, mid, end], [size, size * 0.5, 0])
+  // Broad at the base with a raised keel and a pointed, swept tip.
+  // Local coordinates let the scale follow the joint in a single batch.
+  function scaleBlade(g, color, start, end, width, depth) {
+    const plate = panel(4, 4, (u, v) => {
+      const ridge = 1 - Math.abs(2 * u - 1)
+      const taper = shade ? sin(PI * v ** 0.76) : (1 - v) * (0.78 + 0.46 * sin(PI * v))
+      return [
+        T.MathUtils.lerp(start[0], end[0], v) + (2 * u - 1) * width * taper,
+        T.MathUtils.lerp(start[1], end[1], v),
+        T.MathUtils.lerp(start[2], end[2], v) + depth * ridge * sin(PI * v),
+      ]
+    })
+    bake(g, plate, color)
+  }
   function eye(g, x, y, z, size, tilt) {
     const align = (geo) =>
       geo
@@ -537,6 +571,32 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         }
       }
       orb(g, black, 0, -0.065, 0.34, 0.058, 0.029, 0.034)
+      if (hound)
+        details.push(() => {
+          for (const s of sides) {
+            // A pair of swept cheek ruffs behind each jaw and an inner ear.
+            for (let j = 0; j < 4; j++) {
+              const y = 0.054 - j * 0.051
+              scaleBlade(
+                g,
+                j % 2 ? hide : plate,
+                [s * 0.135, y, 0.104],
+                [s * (0.244 - j * 0.013), y - 0.138, 0.019],
+                0.059,
+                0.028,
+              )
+            }
+            scaleBlade(g, 0x793354, [s * 0.114, 0.116, 0.078], [s * 0.17, 0.26, -0.013], 0.044, 0.013)
+            spine(
+              g,
+              bone,
+              [s * 0.077, -0.093, 0.261],
+              [s * 0.088, -0.138, 0.274],
+              [s * 0.071, -0.18, 0.283],
+              0.016,
+            )
+          }
+        })
       const jaw = joint(g, 0, -0.106, 0.094)
       orb(jaw, plate, 0, -0.046, 0.095, 0.086, 0.041, 0.14)
       orb(jaw, 0x491328, 0, -0.02, 0.141, 0.072, 0.022, 0.08)
@@ -606,6 +666,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     for (const s of sides) {
       const g = joint(chest, s * 0.15, offset, -0.16)
       g.scale.set(s * scale, scale, scale)
+      if (impGuard) g.name = 'Wing:' + s
       const knuckle = [0.89, 0.66, -0.13]
       const tips = [
         [0.01, -0.36, 0],
@@ -675,6 +736,27 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
           y = 0.132 + i * 0.122
         spine(g, hide, [x, y, -0.09], [x - 0.025, y + 0.136, -0.12], [x - 0.086, y + 0.2, -0.132], 0.041)
       }
+      if (impGuard)
+        details.push(() => {
+          // Articulated thumb, metacarpal shield and the leading tendon's fillet.
+          orb(g, plate, 0.88, 0.649, -0.126, 0.115, 0.084, 0.093, -0.54)
+          sweep(
+            g,
+            brass,
+            [
+              [0.28, 0.071, 0.016],
+              [0.46, 0.136, 0.021],
+              [0.717, 0.48, -0.042],
+              [0.89, 0.681, -0.048],
+              [1.33, 0.68, -0.146],
+            ],
+            [0.004, 0.012, 0.008, 0.012, 0],
+          )
+          for (let i = 0; i < 3; i++) {
+            const x = 0.86 + 0.047 * i
+            jewel(g, i === 1 ? bone : brass, x, 0.66 - (i % 2) * 0.037, -0.037, 0.018, 0.041, -0.34)
+          }
+        })
       moves.push((t, b) => {
         const lift =
           0.18 * pose.playing * sin(t * 6) +
@@ -815,6 +897,20 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     })
     const s = Math.sign(x),
       toe = z + (back ? 0.062 : 0.16)
+    if (guard) {
+      const ground = new T.Vector3()
+      paws.push(ground)
+      moves.push(() => {
+        const angle = hip.rotation.z
+        const localX = 0.32 * x
+        // Paw centre after the pivot at the hip. Z stores lift above the sole.
+        ground.set(
+          x + localX * cos(angle) + 0.89 * sin(angle),
+          toe + 0.072 + hip.position.z - z,
+          Math.max(0, hip.position.y - 0.96 + localX * sin(angle) + 0.89 * (1 - cos(angle))),
+        )
+      })
+    }
     const knee = [x * 1.15, 0.632, z + (back ? 0.114 : 0.206)]
     const ankle = [x * 1.28, 0.294, z - (back ? 0.229 : 0.077)]
     orb(g, hide, x, 0.942, z, 0.138, 0.152, 0.147)
@@ -846,6 +942,53 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       0.073,
     )
     spine(g, plate, ankle, [x * 1.28, 0.362, ankle[2] - 0.082], [x * 1.27, 0.438, ankle[2] - 0.128], 0.053)
+    if (guard)
+      details.push(() => {
+        const kx = knee[0],
+          kz = knee[2],
+          ax = ankle[0],
+          az = ankle[2]
+        // Calf and extensor curve around the hock.
+        sweep(
+          g,
+          hide,
+          [
+            [kx, 0.64, kz],
+            [ax + s * 0.036, 0.49, (kz + az) * 0.5 - 0.023],
+            [ax, 0.32, az],
+          ],
+          [0.068, 0.098, 0.054],
+        )
+        sweep(
+          g,
+          plate,
+          [
+            [kx, 0.583, kz + 0.138],
+            [ax, 0.453, (kz + az) * 0.5 + 0.081],
+            [ax, 0.278, az + 0.059],
+            [x * 1.32, 0.132, toe + 0.04],
+          ],
+          [0.036, 0.056, 0.031, 0.023],
+        )
+        for (let j = 0; j < 3; j++) {
+          scaleBlade(
+            g,
+            j === 1 ? hide : plate,
+            [kx, 0.723 - j * 0.066, kz + 0.168],
+            [kx + s * 0.019, 0.59 - j * 0.066, kz + 0.189 - j * 0.041],
+            0.094 - j * 0.014,
+            0.032,
+          )
+        }
+        jewel(g, brass, kx, 0.677, kz + 0.202, 0.016, 0.045)
+        // Broad metatarsal pad and knuckles support the claws at ground level.
+        orb(g, plate, x * 1.32, 0.059, toe + 0.063, 0.129, 0.054, 0.157)
+        for (let i = -1; i <= 1; i++) {
+          const px = x * 1.32 + i * 0.071
+          orb(g, hide, px, 0.067, toe + 0.122, 0.057, 0.061, 0.084)
+          scaleBlade(g, plate, [px, 0.12, toe + 0.123], [px, 0.078, toe + 0.196], 0.041, 0.014)
+        }
+      })
     orb(g, plate, x * 1.32, 0.098, toe, 0.116, 0.095, 0.134)
     for (let i = -1; i <= 1; i++) {
       const px = x * 1.32 + i * 0.063
@@ -853,9 +996,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       spine(
         g,
         bone,
-        [px, 0.074, toe + 0.139],
-        [px, 0.056, toe + 0.188],
-        [px + i * 0.015, 0.005, toe + 0.232],
+        [px, 0.074, toe + (guard ? 0.159 : 0.139)],
+        [px, 0.056, toe + (guard ? 0.211 : 0.188)],
+        [px + i * 0.015, 0.005, toe + (guard ? 0.259 : 0.232)],
         0.03,
       )
     }
@@ -958,6 +1101,34 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       if (anatomy.arms !== 0) arm(chest, s, 0.563)
       if (anatomy.arms === 4) arm(chest, s, 0.296, 0.73)
     }
+    if (impGuard)
+      details.push(() => {
+        for (const s of sides) {
+          for (let i = 0; i < 4; i++) {
+            const x = s * (0.096 + i * 0.067)
+            scaleBlade(
+              chest,
+              plate,
+              [x, 0.581 + i * 0.017, 0.236 - i * 0.017],
+              [x + s * 0.069, 0.498 + i * 0.014, 0.276 - i * 0.019],
+              0.055,
+              0.019,
+            )
+            jewel(chest, brass, x, 0.57 + i * 0.016, 0.254 - i * 0.016, 0.009, 0.021, -s * 0.5)
+          }
+          // Ligaments cover the transition from the breastplate to the pelvis.
+          sweep(
+            chest,
+            hide,
+            [
+              [s * 0.21, 0.418, 0.04],
+              [s * 0.16, 0.257, 0.107],
+              [s * 0.156, 0.046, 0.128],
+            ],
+            [0.056, 0.065, 0.037],
+          )
+        }
+      })
     wings(chest, 0.536, 1)
     if (avian && anatomy.wings === 4) wings(chest, 0.236, 0.74)
     for (const s of sides) {
@@ -1015,6 +1186,41 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
           }
       }
     }
+    if (hound)
+      details.push(() => {
+        for (const s of sides) {
+          for (let j = 0; j < 6; j++) {
+            const k = j * 0.055
+            scaleBlade(
+              trunk,
+              j % 2 ? hide : plate,
+              [s * (0.083 + k), 0.08 + k * 0.5, 0.752 - k * 0.39],
+              [s * (0.092 + k * 1.15), -0.373 + k * 0.61, 0.753 - k * 0.44],
+              0.094,
+              0.055,
+            )
+          }
+          sweep(
+            trunk,
+            hide,
+            [
+              [s * 0.28, 0.212, 0.466],
+              [s * 0.351, 0.016, 0.515],
+              [s * 0.331, -0.269, 0.579],
+            ],
+            [0.169, 0.167, 0.123],
+          )
+        }
+        for (let i = -2; i <= 2; i++)
+          scaleBlade(
+            trunk,
+            plate,
+            [i * 0.069, -0.051, 0.845],
+            [i * 0.085, -0.428 + Math.abs(i) * 0.068, 0.734],
+            0.077,
+            0.032,
+          )
+      })
     brooch(trunk, 0, -0.099, 0.856, 0.112)
     sweep(
       trunk,
@@ -1131,6 +1337,50 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         dial.scale.setScalar(1 + 0.09 * welcome - 0.15 * recoil)
       })
     }
+    if (shade)
+      details.push(() => {
+        // Cover the raw top edge of both garments with one pleated yoke.
+        // The narrow binding follows the same profile at a slight offset.
+        function yoke(u, v, bias = 0) {
+          const a = 2 * PI * u
+          const r = 0.229 + 0.285 * sin(v * 1.86) + 0.008 * cos(14 * a) + bias
+          return [r * sin(a), 1.71 - 0.19 * v + bias, r * cos(a)]
+        }
+        bake(body, panel(84, 6, yoke), hide)
+        bake(
+          body,
+          panel(84, 1, (u, v) => yoke(u, 0.47 + v * 0.044, 0.004)),
+          brass,
+        )
+        for (const s of sides) {
+          // Folded hood and overlapping shoulder feathers frame the dial.
+          for (let i = 0; i < 3; i++) {
+            sweep(
+              cowl,
+              i === 1 ? brass : plate,
+              [
+                [s * 0.025, 0.29, 0.098],
+                [s * (0.196 + 0.017 * i), 0.15, 0.2 - i * 0.032],
+                [s * (0.237 + 0.022 * i), -0.086, 0.151 - i * 0.025],
+                [s * (0.156 + 0.051 * i), -0.353, 0.147 - i * 0.012],
+              ],
+              i === 1 ? [0.005, 0.009, 0.007, 0] : [0.022, 0.031, 0.026, 0],
+            )
+          }
+          for (let j = 0; j < 5; j++) {
+            const x = 0.275 + j * 0.04
+            scaleBlade(
+              body,
+              j % 2 ? hide : plate,
+              [s * x, 1.66 - j * 0.011, 0.271 - j * 0.035],
+              [s * (x + 0.138), 1.485 - j * 0.035, 0.234 - j * 0.016],
+              0.092,
+              0.047,
+            )
+            jewel(body, brass, s * (x + 0.051), 1.572 - j * 0.014, 0.302 - j * 0.028, 0.014, 0.04, -s * 0.46)
+          }
+        }
+      })
     orb(cowl, plate, 0, 0.044, -0.058, 0.257, 0.276, 0.238)
     orb(body, plate, 0, 1.56, 0, 0.42, 0.154, 0.391)
     const halo = joint(body, 0, 1.9, -0.261)
@@ -1180,7 +1430,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
           layer * 0.085
         return [r * sin(a), 1.577 - drop * 1.328 - hem, r * cos(a) - 0.211 * drop ** 2]
       }
-      bake(body, panel(140, 16, robe), layer ? plate : hide)
+      bake(body, panel(140, 16, robe), layer ? plate : hide, false, silkLane)
       // A continuous woven border that follows every fold of the cloth.
       const hem = panel(180, 1, (u, v) => {
         const [x, y, z] = robe(u, 0.034 + v * 0.018)
@@ -1521,17 +1771,63 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     }
     specks.needsUpdate = true
   })
+  // Consume the same seed sequence before adding the optional ornaments.
+  // In particular, head poses and breathing keep their previous offsets.
+  const phase = random() * PI * 2
+  ornament = true
+  for (const detail of details) detail()
+  details.length = 0
+  const shadow = new T.Mesh(
+    new T.PlaneGeometry(3, 2.3),
+    guard
+      ? contactMaterial(paws)
+      : new T.MeshBasicMaterial({
+          map: gradient,
+          color: 0x000000,
+          depthWrite: false,
+          transparent: true,
+        }),
+  )
+  shadow.rotation.x = -PI / 2
+  if (guard) {
+    shadow.name = 'Ground contact'
+    shadow.rotation.order = 'YXZ'
+    shadow.renderOrder = 2
+  }
+  shadow.position.y = 0.012
+  group.add(shadow)
   // Only articulated joints need separate draws, irrespective of how many
   // teeth, fingers, spines or other surface details were generated.
   for (const [parent, parts] of batches) {
     for (const [i, geometries] of parts.entries()) {
       if (!geometries.length) continue
-      const mesh = new T.Mesh(mergeGeometries(geometries), i ? lit : surface)
+      const geometry = mergeGeometries(geometries)
+      const wing = impGuard && parent.name.startsWith('Wing:') && !i
+      if (wing) foldWing(geometry)
+      const mesh = new T.Mesh(geometry, i ? lit : surface)
+      if (wing) {
+        const side = Math.sign(parent.position.x)
+        moves.push((t) => {
+          // The trailing edge lags the wrist, folds in sleep, opens on alert.
+          const follow = 0.18 * sin(2.42 * t - 0.89 + side * 0.17) + 0.053 * sin(4.84 * t - 1.42)
+          const stroke = 0.16 * pose.playing * sin(t * 6 - 0.87)
+          mesh.morphTargetInfluences[0] = T.MathUtils.clamp(
+            0.29 +
+              follow * (1 - fatigue) +
+              0.61 * fatigue +
+              0.18 * recoil -
+              0.18 * welcome -
+              0.14 * pose.agitated +
+              stroke,
+            0,
+            1,
+          )
+        })
+      }
       parent.add(mesh)
     }
   }
   batches.clear()
-  const phase = random() * PI * 2
   const size = T.MathUtils.clamp((anatomy.scale_percent ?? 100) / 100, 0.75, 1.5)
   const hover =
     manta || avian || spectral || rig === 'amorphous' || (rig === 'articulated_object' && !anatomy.legs)
@@ -1620,7 +1916,11 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     body.position.z += 0.088 * welcome - 0.155 * recoil
     shadow.position.x = body.position.x
     shadow.position.z = body.position.z
-    shadow.material.opacity = 0.94 - body.position.y
+    if (guard) {
+      shadow.scale.setScalar(size)
+      shadow.rotation.y = body.rotation.y
+      shadow.material.uniforms.clearance.value = Math.max(0, body.position.y)
+    } else shadow.material.opacity = 0.94 - body.position.y
     aura.opacity = (0.79 + 0.14 * breath) * (1 - 0.9 * pose.sleeping)
     lit.color.setScalar(1 - 0.8 * pose.sleeping + 0.17 * tension)
     for (const move of moves) move(time, breath, tension - fatigue * 0.67)

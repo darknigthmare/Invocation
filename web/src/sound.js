@@ -1,5 +1,6 @@
 // Original sound effects. No audio files or external requests.
 import { cueFor } from './foley.js'
+import { createStage, airMotion } from './acoustics.js'
 
 const acoustics = {
   dream: [720, 0.084, 1.72, 1320],
@@ -21,6 +22,9 @@ const acoustics = {
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x))
 const level = (n) => (Number.isFinite(n) ? clamp(n / 100, 0, 1) : 0)
 const maxSources = 24
+// Alerts and interface feedback must remain clear even behind the listener.
+// Footsteps belong to the listener. The mirror puzzle has its own stereo mix.
+const local = new Set(['hover', 'choose', 'success', 'step', 'escape', 'warning', 'reject'])
 
 // A single loop also supplies short, non-looping grains. Never allocate a
 // new PCM buffer for a footstep, a drop or a click.
@@ -55,6 +59,20 @@ export function createMixer(ctx) {
   room.gain.value = 0.1
   wind.connect(filter).connect(room).connect(background)
   wind.start()
+  const stage = createStage(ctx, effects)
+  const air = airMotion(ctx, wind, filter, background)
+  let theme = 'hall',
+    daylight = 1,
+    spatialAudio = true,
+    hidden = false
+  let preferences = [0, 100, 100]
+  air(theme, daylight)
+  function acousticFrame(camera, origin = null, light = 1) {
+    if (hidden) return
+    daylight = light
+    air(theme, daylight)
+    if (audible) stage.frame(camera, origin)
+  }
 
   // Reserve the puzzle's pulses independently. Rapid UI sounds must never
   // steal a beat or change the clue that identifies the creature.
@@ -63,20 +81,33 @@ export function createMixer(ctx) {
   let audible = false,
     surface = 800,
     offset = 0
-  function discard(pool, node) {
-    pool.delete(node)
+  function discard(node) {
+    node.onended()
     node.onended = null
     node.stop()
     node.disconnect()
   }
   function stop(pool) {
-    for (const src of pool) discard(pool, src)
+    for (const src of pool) discard(src)
   }
   function stopCues() {
     stop(active)
     stop(pulses)
+    stage.flush()
   }
-  function levels(total, fx = 100, bed = 100) {
+  function quietAudio(value) {
+    hidden = !!value
+    levels(...preferences, spatialAudio)
+  }
+  function levels(total, fx = 100, bed = 100, spatial = true) {
+    preferences = [total, fx, bed]
+    if (spatialAudio !== spatial) {
+      stop(active)
+      stage.flush()
+      stage.enable(spatial)
+      spatialAudio = spatial
+    }
+    if (hidden) total = 0
     audible = level(total) > 0 && level(fx) > 0
     if (!audible) stopCues()
     for (const [bus, value] of [
@@ -90,8 +121,11 @@ export function createMixer(ctx) {
       else gain.setTargetAtTime(level(value), ctx.currentTime, 0.018)
     }
   }
-  function ambience(theme = 'hall') {
+  function ambience(name = 'hall') {
     stopCues()
+    theme = name
+    stage.room(theme)
+    air(theme, daylight)
     const [cutoff, amount, resonance, step] = Object.hasOwn(acoustics, theme)
       ? acoustics[theme]
       : acoustics.hall
@@ -100,17 +134,20 @@ export function createMixer(ctx) {
     filter.Q.setTargetAtTime(resonance, ctx.currentTime, 0.4)
     room.gain.setTargetAtTime(amount, ctx.currentTime, 0.68)
   }
-  function voiceMaker(start, pan, pool = active) {
+  function voiceMaker(start, pan, pool = active, destination = effects) {
+    // All layers of the same event use one spatial channel. A cancelled
+    // source releases its share immediately, even before a delayed start.
+    let pending = 0
     const voice =
       (noisy) =>
       (delay, seconds, from, to, peak, attack = 0.006, side = 0, q = 1, sweep = seconds) => {
-        if (pool === active && active.size >= maxSources) discard(active, active.values().next().value)
+        if (pool === active && active.size >= maxSources) discard(active.values().next().value)
         const t = start + delay,
           end = t + seconds
         const gain = ctx.createGain(),
           spatial = ctx.createStereoPanner()
         spatial.pan.value = clamp(side + pan, -1, 1)
-        gain.connect(spatial).connect(effects)
+        gain.connect(spatial).connect(destination)
         const src = noisy ? ctx.createBufferSource() : ctx.createOscillator()
         let emitter = src
         if (noisy) {
@@ -131,17 +168,21 @@ export function createMixer(ctx) {
           gain.gain.linearRampToValueAtTime(0, end)
         } else gain.gain.exponentialRampToValueAtTime(0.0001, end)
         pool.add(src)
-        src.onended = () => pool.delete(src)
+        pending++
+        src.onended = () => {
+          if (pool.delete(src) && --pending === 0) stage.release(destination)
+        }
         if (noisy) src.start(t, offset)
         else src.start(t)
         src.stop(end)
       }
     return [voice(false), voice(true)]
   }
-  function playCue(id, family = 'infernal', pan = 0, start = ctx.currentTime) {
+  function playCue(id, family = 'infernal', pan = 0, start = ctx.currentTime, origin) {
     const cue = cueFor(id, family)
     if (!audible || !cue) return false
-    cue(...voiceMaker(start, Number.isFinite(pan) ? clamp(pan, -1, 1) : 0))
+    const destination = local.has(id) ? effects : stage.route(origin)
+    cue(...voiceMaker(start, Number.isFinite(pan) ? clamp(pan, -1, 1) : 0, active, destination))
     return true
   }
   function heartbeat(beats) {
@@ -156,9 +197,10 @@ export function createMixer(ctx) {
         }
     })
   }
-  function sound(event) {
+  function sound(event, origin) {
     if (!audible) return
-    const [tone, air] = voiceMaker(ctx.currentTime, 0)
+    const destination = local.has(event) ? effects : stage.route(origin)
+    const [tone, air] = voiceMaker(ctx.currentTime, 0, active, destination)
     const noise = (time, freq, amp) => air(0, time, freq, freq, amp, 0.003, 0, 0)
     const [freq, time, amp] = {
       silk: [875, 0.28, 0.036],
@@ -199,18 +241,20 @@ export function createMixer(ctx) {
     if (event === 'step') noise(0.28, surface, 0.15)
     tone(0, time, freq, event === 'portal' ? 38 : event === 'ritual' ? 32 : freq * 0.78, amp, 0.012)
   }
-  return { levels, ambience, playCue, sound, heartbeat, stopCues }
+  return { levels, ambience, playCue, sound, heartbeat, stopCues, acousticFrame, quietAudio }
 }
 
 let ctx,
   mixer,
-  place = 'hall'
-export function volume(level, effects = 100, ambienceLevel = 100) {
+  place = 'hall',
+  quiet = false
+export function volume(level, effects = 100, ambienceLevel = 100, spatialAudio = true) {
   if (!mixer && level && globalThis.AudioContext) {
     try {
       ctx = new AudioContext()
       mixer = createMixer(ctx)
       mixer.ambience(place)
+      mixer.quietAudio(quiet)
     } catch {
       // A browser may disable audio. The player can still use visual cues.
       ctx?.close().catch(() => {})
@@ -218,21 +262,28 @@ export function volume(level, effects = 100, ambienceLevel = 100) {
       return
     }
   }
-  mixer?.levels(level, effects, ambienceLevel)
-  if (level && ctx?.state === 'suspended') ctx.resume().catch(() => {})
+  mixer?.levels(level, effects, ambienceLevel, spatialAudio)
+  if (level && !quiet && ctx?.state === 'suspended') ctx.resume().catch(() => {})
 }
 export function ambience(theme = 'hall') {
   place = theme
   mixer?.ambience(theme)
 }
-export function sound(event) {
-  mixer?.sound(event)
+export function acousticFrame(camera, origin = null, daylight = 1) {
+  mixer?.acousticFrame(camera, origin, daylight)
+}
+export function quietAudio(value) {
+  quiet = !!value
+  mixer?.quietAudio(quiet)
+}
+export function sound(event, origin) {
+  mixer?.sound(event, origin)
 }
 export function heartbeat(beats) {
   mixer?.heartbeat(beats)
 }
-export function playCue(id, family = 'infernal', pan = 0) {
-  return mixer?.playCue(id, family, pan) ?? false
+export function playCue(id, family = 'infernal', pan = 0, origin) {
+  return mixer?.playCue(id, family, pan, undefined, origin) ?? false
 }
 export function stopCues() {
   mixer?.stopCues()

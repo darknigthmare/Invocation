@@ -1,3 +1,4 @@
+import { keyLabel, normalizeBindings } from './controls.js'
 import { dreamDraft, validDream } from './dream-rules.js'
 import { tideDraft, validTide } from './tide-rules.js'
 import { draft, validDraft } from './astral.js'
@@ -66,6 +67,11 @@ export const settings = {
   effects: 100,
   ambienceLevel: 100,
   captions: false,
+  spatialAudio: true,
+  contrast: false,
+  textSize: '100',
+  toggleSprint: false,
+  performanceHUD: false,
   diagnostics: false,
   softFlashes: matchMedia('(prefers-reduced-motion: reduce)').matches,
   quality: 'auto',
@@ -77,6 +83,8 @@ export const settings = {
   atmosphere: true,
   ...read('settings'),
 }
+settings.bindings = normalizeBindings(settings.bindings)
+export const keyHint = (code) => keyLabel(settings.bindings.key[code] ?? code)
 export const game = {
   catalog: null,
   state: null,

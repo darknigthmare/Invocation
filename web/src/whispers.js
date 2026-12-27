@@ -1,5 +1,5 @@
 import './whispers.css'
-import { game as g, settings } from './game.js'
+import { game as g, settings, keyHint } from './game.js'
 import { btn, ib, icon, cap, cell, escape } from './ui.js'
 import { mapButton, alertButton } from './estate.js'
 import { charms, needs, createConcord } from './concord.js'
@@ -10,7 +10,7 @@ export const duet = createConcord()
 
 function row(player) {
   const done = duet.waiting === player
-  const keys = player === 1 ? ['1', '2', '3'] : ['←', '↓', '→']
+  const keys = player === 1 ? ['1', '2', keyHint('Digit3')] : ['←', '↓', '→']
   const objects = player === 1
   const actions = (objects ? charms : needs).map((charm, i) =>
     btn(

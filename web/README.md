@@ -1,10 +1,20 @@
-# Abyssarium · Édition web 0.15.0
+# Abyssarium · Édition web 0.16.0
 
 Prototype solo à la première personne, en français. Le client Three.js utilise WebGL 2 et les modules Python simulent le monde. Le jeu fonctionne hors ligne une fois compilé. Dans l’archive prête à jouer, suivre le fichier `LIRE-MOI.txt` à la racine.
 
-**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0 ou 0.14.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
+**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0, 0.14.0 ou 0.15.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
 
 Pour découvrir cette version, essayer [les quatre temps du cercle](#les-quatre-temps-du-cercle), [la Volière des songes](#la-volière-des-songes), [les Marées de verre](#les-marées-de-verre), [le Sas des doubles](#sas-des-doubles), [le Creuset astral](#creuset-astral), [le Salon des murmures](#salon-des-murmures), [l’Aile de verre](#aile-de-verre), [La première garde](#la-première-garde), le [Comptoir des Brumes](#comptoir-des-brumes), la [balance](#balance-dapothicaire), la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+
+## La résonance des salles
+
+**Au casque.** Activez **Son 3D et réverbération**. Déplacez-vous de part et d’autre du cercle. Les bruits du monde se déplacent avec la caméra. Le retour des murs, le timbre des pas et le souffle de la pièce changent entre le sanctuaire, la serre et la crypte. Les sons des menus restent centrés.
+
+**Au cercle.** Observez les ailes du diablotin, les appuis du cerbère et le bord du voile spectral. La couronne temporaire se fragmente en 42 éclats. Elle se reforme lors de la prochaine invocation. La maçonnerie et les objets de la partie restent en place.
+
+**Dans Paramètres.** Choisissez la taille du texte, le contraste et **Souris, clavier et manette**. Les raccourcis de ce guide sont ceux d’origine. La touche de course peut basculer entre marche et course. La [fiche des commandes](../docs/systems/UI_UX.md) explique la navigation à la manette standard et ses limites.
+
+**Pour mesurer la fluidité.** Activez **Mesure des temps d’image**, reprenez la partie puis ouvrez **Pause → Paramètres → Exporter le relevé JSON**. Le [protocole](../docs/TECHNICAL_DESIGN.md) décrit le calcul et le périmètre des résultats. L’export ne contient ni sauvegarde, ni note, ni identifiant du matériel.
 
 ## Les quatre temps du cercle
 
@@ -20,7 +30,7 @@ L’archive **Abyssarium-Portable** contient le site autonome et un lanceur loca
 
 Le lanceur sert les fichiers du jeu sur la machine. La simulation tourne dans le navigateur, comme sur Vercel. Il est donc possible d’y importer une partie exportée depuis le site. L’archive **Abyssarium-Web** utilise le serveur de simulation Python avec sa propre clé. L’archive **Abyssarium-Autonome** contient uniquement le site à héberger.
 
-Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.15.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
+Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.16.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
 
 ## Déploiement sur Vercel
 
@@ -290,13 +300,13 @@ Les raccourcis des salles fonctionnent dans la demeure quand les panneaux sont f
 
 ## Image et performances
 
-La version 0.15.0 reprend directement les sauvegardes 0.14.0 dans chaque édition. Les options graphiques s’appliquent au navigateur et restent indépendantes de la partie.
+La version 0.16.0 reprend directement les sauvegardes 0.15.0 dans chaque édition. Les options graphiques s’appliquent au navigateur et restent indépendantes de la partie.
 
 **Ombres portées** et **Diffusion et rayons** se règlent séparément dans **Paramètres → Éclairage cinématique**. Pour comparer, essayer la qualité **Haute** dans la serre, puis couper les ombres. Regarder la rosace du sanctuaire en activant et en désactivant la diffusion. La couleur des membranes à contre-jour reste visible même en mode Performance. Avec **F**, rejoindre les Marées de verre et faire tourner la roue pour voir les projections. **Effets de mouvement** permet d’arrêter les gouttes. [Détails du rendu et budgets](../docs/systems/LIGHTING.md).
 
 La lumière du sanctuaire et de la serre suit l’horloge. Pour comparer le jour et la nuit, appuyer sur **T**, choisir **Aube** puis avancer de six heures jusqu’à midi. Fermer le panneau et utiliser **F8** pour enregistrer une photo PNG sans interface, dans la limite de quatre mégapixels. Avancer de douze heures et reprendre la photo à minuit.
 
-Dans **Paramètres**, la qualité **Adaptative** réduit la résolution si le rendu ralentit. Les modes fixes vont de **Performance** à **Très haute**. **Éclairage cinématique** ajoute des halos, du contraste et un grain discret. Le traitement se coupe en mode Performance, à la résolution adaptative minimale, sur un navigateur dépourvu de l’extension WebGL `EXT_color_buffer_float` ou au-delà de 4,5 millions de pixels de rendu. En cas de saccades, essayer **Performance** et désactiver **Effets de mouvement**.
+Dans **Paramètres**, la qualité **Adaptative** réduit la résolution si le rendu ralentit et la rétablit par paliers quand il retrouve sa fluidité. Les modes fixes vont de **Performance** à **Très haute**. **Éclairage cinématique** ajoute des halos, du contraste et un grain discret. Le traitement se coupe en mode Performance, à la résolution adaptative minimale, sur un navigateur dépourvu de l’extension WebGL `EXT_color_buffer_float` ou au-delà de 4,5 millions de pixels de rendu. En cas de saccades, essayer **Performance** et désactiver **Effets de mouvement**.
 
 ## Données et limites
 
@@ -307,7 +317,7 @@ Dans **Paramètres**, la qualité **Adaptative** réduit la résolution si le re
 - La serre comporte trois vasques fixes. Les automates assurent trois tâches précises. Le joueur reste responsable du jeu, du repos, des réglages et des reconfinements. La simulation s’arrête quand le jeu est fermé.
 - Les trois expéditions partagent un réseau de ponts et trois points de collecte. Chaque destination a son décor et ses ingrédients. Le dernier sceau se réinitialise si on le ferme avant de le résoudre. Les comportements des créatures reposent sur des règles et une mémoire limitée aux 32 dernières interactions enregistrées.
 - Le menu, le plan et l’atlas utilisent des illustrations fixes. Le sanctuaire, la serre, la crypte, le comptoir, la galerie, les personnages et les effets en jeu sont créés par code. Les effets audio utilisent Web Audio. Les polices et bibliothèques sont embarquées.
-- Il reste notamment à produire les modèles individuels, les salles extensibles, la physique complète, les animations avancées, la campagne et les contenus artistiques des packs. Les performances sur matériel cible, la prise en charge des manettes et le projet Unreal Engine 5.6 restent à valider.
+- Il reste notamment à produire les modèles individuels, les salles extensibles, la physique complète, les animations avancées, la campagne et les contenus artistiques des packs. Les performances sur matériel cible, les manettes physiques et le projet Unreal Engine 5.6 restent à valider.
 
 ## Sauvegardes
 
@@ -330,6 +340,8 @@ Les parties antérieures à la 0.13.0 conservent leur œuf astral et disposent d
 **Si la partie manque dans le menu**, vérifier le profil et l’adresse du jeu. **Si le serveur refuse la partie**, vérifier la clé d’origine avant de recommencer. La clé seule ne contient aucune partie. Supprimer les données du site ou quitter une session privée peut faire perdre les sauvegardes. Le serveur Python est prévu pour un usage local.
 
 ## Transférer une partie
+
+**Si le stockage est saturé**, gardez le jeu ouvert. Libérez de l’espace sans supprimer les données du jeu, puis refaites une sauvegarde. Vérifiez le nom du résident et exportez une copie avant de fermer le navigateur. Après une saturation, une fermeture immédiate peut faire réapparaître la version précédente.
 
 Depuis la version 0.6.0, ouvrir **F2** en exploration, ou **Charger une partie** dans le menu. Sélectionner la sauvegarde à exporter puis **Exporter**. Garder le fichier JSON avec ses notes de jeu privées. Exporter chaque emplacement séparément avant un changement d’appareil ou de domaine.
 
@@ -370,9 +382,13 @@ En complément, `python -B lineage_smoke.py` contrôle les lignées avec des don
 
 Après `npm run build`, lancer `python -B feedback_smoke.py` pour contrôler les quatre phases, les sous-titres à volume nul et le transfert anticipé. `python -B device_smoke.py` vérifie les seuils dans deux pièces, une panne, la sauvegarde et la reprise.
 
-Le test `python -B interruption_smoke.py` provoque quatre fermetures d’onglet au cours de l’enregistrement automatique. Il utilise le vrai client HTTP sans scène 3D, un profil Chromium temporaire et un serveur local de test. Chaque reprise compare les deux versions de sauvegarde, le journal, les seuils, les résidents et le stock. Il ne simule pas de coupure électrique.
+Pour comparer strictement le menu à une version précédente, compiler séparément les deux éditions HTTP. Depuis le répertoire `web/` actuel, exécuter `python -B menu_smoke.py /chemin/ancien/web/dist /chemin/nouveau-dossier`. Le dossier de sortie doit être neuf. Les PNG montrent le menu hors numéro de version sur deux formats. Toute différence d’octets renvoie un code non nul. Les [observations de la 0.16.0](../docs/systems/QA_MATRIX.md#résultats-de-la-livraison-0160) détaillent la variabilité observée à largeur mobile. En cas d’écart, refaire la mesure à version constante avant de conclure.
 
-Après compilation, `python -B package_game.py ../Abyssarium-Web-0.15.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
+Après `npm run build`, lancer `python -B access_smoke.py` pour tester le remappage et la navigation avec une manette simulée. `python -B audio_smoke.py` contrôle les canaux, les distances et la réverbération. Le [relevé de fluidité](profile_smoke.py) s’utilise avec `python -B profile_smoke.py --output hall.json`. Sur une machine sans GPU, `--software` vérifie uniquement la chaîne de mesure.
+
+Le test `python -B interruption_smoke.py` provoque quatre fermetures d’onglet au cours de l’enregistrement automatique. Les reprises comparent les deux versions de sauvegarde, le journal, les seuils, les résidents et le stock. Un profil Chromium jetable permet de remplir le quota du navigateur, de libérer l’espace et de réessayer la sauvegarde. Un second onglet observe la propagation de la nouvelle écriture avant le redémarrage normal de Chromium. Après `npm run build:static`, ajouter `--standalone` pour utiliser le moteur WebAssembly. Le test ne remplit pas le disque de la machine.
+
+Après compilation, `python -B package_game.py ../Abyssarium-Web-0.16.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
 
 Contrôles du prototype depuis la racine du dépôt.
 
