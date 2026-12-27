@@ -15,6 +15,21 @@ const throats = {
 // The first portrait for each silhouette has a dedicated throat. Keep the
 // rig guard so that an echo from an older catalogue retains a valid register.
 const organs = {
+  'JOK-1': ['articulated_object', 'Cancanement de forge', 201, 880, 1560, 0.38, 26, 0.76, 0.53],
+  'JOK-2': ['articulated_object', 'Sursaut de ressort', 432, 1104, 3738, 0.71, 12, 0.98, 0.44],
+  'JOK-3': ['articulated_object', 'Raclement de gorge', 126, 429, 1226, 0.51, 33, 0.52, 0.76],
+  'DLC10-A1': ['articulated_object', 'Grésillement de four', 352, 1315, 4039, 0.93, 25, 0.45, 0.69],
+  'DLC10-A2': ['articulated_object', 'Grincement de dossier', 523, 905, 2227, 0.39, 29, 0.92, 0.66],
+  'DLC10-A3': ['articulated_object', 'Bouillonnement corsé', 233, 502, 1663, 0.67, 18, 0.73, 0.71],
+  'DLC10-A4': ['articulated_object', 'Gloussement sidéral', 366, 1613, 3214, 0.33, 9, 0.88, 0.84],
+  'DLC10-A5': ['articulated_object', 'Ronflement de turbine', 97, 376, 773, 0.86, 37, 0.62, 1.05],
+  'DLC10-A6': ['articulated_object', 'Entrechoquement d’os', 267, 823, 2881, 0.73, 16, 0.99, 0.47],
+  'DLC10-B1': ['articulated_object', 'Crissement de bobine', 548, 1304, 3822, 0.77, 27, 0.91, 0.56],
+  'DLC10-B2': ['articulated_object', 'Sifflement de vapeur', 680, 2031, 4329, 0.4, 8, 0.29, 0.88],
+  'DLC10-B3': ['articulated_object', 'Soupir de laine', 151, 751, 2172, 0.95, 7, 0.25, 0.83],
+  'DLC10-B4': ['articulated_object', 'Décollage de feuillets', 395, 1582, 3408, 0.89, 19, 0.78, 0.36],
+  'DLC10-B5': ['articulated_object', 'Couac de greffe', 277, 1076, 2228, 0.25, 17, 0.62, 0.48],
+  'DLC10-B6': ['articulated_object', 'Gémissement de verrou', 318, 583, 1778, 0.66, 5, 0.3, 0.92],
   'CHI-1': ['quadruped', 'Jappement en cascade', 221, 836, 2421, 0.34, 24, 0.72, 0.66],
   'CHI-2': ['flying', 'Éternuement de braise', 439, 1388, 3640, 0.58, 12, 0.87, 0.47],
   'CHI-3': ['biped', 'Écho céleste', 505, 1158, 2822, 0.43, 4, 0.66, 0.84],

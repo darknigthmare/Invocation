@@ -4,6 +4,10 @@ import { attachmentPosition } from './src/sockets.js'
 import { voiceBank } from './src/resident-voice.js'
 import * as T from 'three'
 
+const selected = process.argv
+  .find((v) => v.startsWith('--only='))
+  ?.slice(7)
+  ?.split(',')
 const sample = process.argv.includes('--sample')
 const camera = new T.PerspectiveCamera(42, 1, 0.04, 90)
 camera.position.set(0, 1.3, 3)
@@ -182,7 +186,7 @@ function identify({ id, rig }) {
 }
 let n = 0
 for (const row of roster) {
-  if (sample && !priorities.has(row.id)) continue
+  if (selected ? !selected.includes(row.id) : sample && !priorities.has(row.id)) continue
   identify(row)
   for (const specimen of specimens) if (specimen.id === row.id) verify(specimen)
   if (++n % 25 === 0) console.error(n, 'profiles', report.errors.length, 'failures')
@@ -192,6 +196,7 @@ report.motion = actions.size
 report.voice = sounds.size
 console.log(JSON.stringify(report, null, 2))
 if (
+  (selected && new Set(selected).size !== n) ||
   report.errors.length ||
   n !== shapes.size ||
   n !== actions.size ||

@@ -87,3 +87,19 @@ Le [patron](../../web/src/pocket.js) se choisit avec l’identifiant **et** la m
 Les [costumes](../../web/src/mascot-regalia.js) suivent leurs articulations. La trame du tissu et le fil doré du surjet s’estompent à distance. Le clignement déforme le contour des yeux en verre. Chaque voix produit neuf appels brefs avec un sous-titre propre. Les familiers ne participent à aucun contenu adulte.
 
 Depuis `web/`, `node --test test_pocket.js` vérifie les 15 patrons, la fermeture des yeux, les variantes anatomiques, les mouvements des accessoires et le niveau des 135 appels. Les contrôles de placement et d’écoute automatisés ne constituent pas une validation artistique de l’ensemble du catalogue.
+
+## Les automates du cabaret
+
+Les 15 entrées de DLC10 ont chacune une sculpture, une couleur d’émail, un mouvement caractéristique et un timbre. Le [garde-manger](../../web/src/pantry.js) réunit les oiseaux, le grille-pain, la part de pizza, la chaise, la tasse, la bouilloire et l’aspirateur. La [papeterie](../../web/src/office.js) réunit le bureaucrate, le danseur, le ticket, la chaussette, les feuillets et le cadenas sous son drap. Dans la vitrine, tourner le modèle permet de suivre le verso de la bobine et les planètes du poulet.
+
+Le [socle](../../web/src/cabaret.js) reçoit les manivelles déjà employées pour les artefacts. Les genoux lumineux suivent le coude de chaque manivelle. Un modèle à zéro patte flotte. Les deux canards ouvrent le bec et le point d’alimentation de l’aspirateur suit sa brosse. Le masque du fantôme et celui du golem tournent sur un axe avancé de 20,3 cm dans le repère du modèle. La teinte de la lignée reste présente sous la gravure. L’impression des tickets, la laine et l’émail usé ont des réponses différentes à la lumière.
+
+Dans `web/`, `node --test test_cabaret.js` couvre les arêtes biseautées, les dimensions et la normale de chaque face, 45 assemblages, les 15 articulations en mouvement et 135 réactions vocales. Pour limiter les deux audits au pack, employer depuis la racine du dépôt
+
+```sh
+fiches=$(awk -F, '$4=="DLC10"{print $1}' data/creatures/index.csv | paste -sd , -)
+node web/rig-audit.mjs --only="$fiches"
+node web/contact-audit.mjs --dense --only="$fiches"
+```
+
+Deux tailles extrêmes par fiche donnent 2 580 vérifications d’ancrage, dont 860 contrôles sur le maillage actif. Les 25 920 poses dans le hall et la galerie couvrent 421 315 344 positions de sommets et 5 760 contrôles d’appui. Aucune erreur de placement ou de contact relevée sur cet échantillon. Les potentiels 150 archétypes de la bible demeurent une cible du pack.

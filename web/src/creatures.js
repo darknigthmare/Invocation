@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { company, cabaretFinish, castCurio } from './cabaret.js'
 import { polish } from './polish.js'
 import { articulation, avoidFrame, expression, comb } from './creature-fold.js'
 import { attachmentList } from './sockets.js'
@@ -104,6 +105,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const spinner = family === 'ARA-101' && rig === 'arachnid'
   const flower = family === 'VEG-102' && rig === 'amorphous'
   const toy = patternFor(family, rig)
+  const curio = rig === 'articulated_object' && Object.hasOwn(company, family) ? company[family] : null
   const puppet = family === 'ART-101' && rig === 'articulated_object'
   const impGuard = family === 'INF-3' && rig === 'biped'
   const hound = family === 'INF-4' && rig === 'quadruped'
@@ -120,6 +122,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     arms = new Map(),
     wingsAt = new Set()
   const palette =
+    (curio
+      ? [
+          new T.Color(curio[1]).lerp(new T.Color(palettes[anatomy.palette]?.[0] ?? curio[1]), 0.32).getHex(),
+          curio[2],
+          curio[3],
+        ]
+      : null) ??
     (toy
       ? [
           new T.Color(toy[2]).lerp(new T.Color(palettes[anatomy.palette]?.[0] ?? toy[2]), 0.24).getHex(),
@@ -238,12 +247,14 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       stratify(shader, expressionState)
     }
     if (mark) paintMark(shader, mark)
+    if (curio) cabaretFinish(shader)
     if (toy) fabric(shader)
     if (spinner || flower || puppet) guildFinish(shader)
     polish(shader)
     subsurface(surface, shader, '.24 + .94 * (1.-st.y) + .75 * abs(2.*st.x-1.) + veins', 'webbing')
   }
   if (spinner || flower || puppet) surface.defines.GUILD_FINISH = 1
+  if (curio) surface.defines.CABARET = 1
   if (toy) surface.defines.WOVEN = 1
   if (guard) surface.defines.WATCH = 1
   if (mark) surface.defines.SPECIES_INK = 1
@@ -1747,6 +1758,57 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       for (const s of sides) arm(hood, s, -0.221, 0.524)
     }
   }
+  function wind(i, a, legs) {
+    if (legs && i % (12 / legs) === 1) {
+      const crank = joint(body)
+      crank.rotation.y = a
+      joint(crank, 0.411, 1, 0).name = 'Leg:' + i
+      sweep(
+        crank,
+        brass,
+        [
+          [0.411, 1, 0],
+          [0.773, 0.796, 0],
+          [0.526, 0.347, 0],
+          [0.725, 0.038, 0],
+        ],
+        [0.087, 0.049, 0.08, 0],
+      )
+      orb(crank, plate, 0.725, 0.056, 0, 0.091, 0.053, 0.079)
+      if (curio) {
+        orb(crank, plate, 0.465, 0.973, 0, 0.105, 0.093, 0.092)
+        orb(crank, plate, 0.763, 0.785, 0, 0.115, 0.114, 0.091)
+        ring(crank, brass, 0.763, 0.785, 0.058, 0.081, 0.013)
+        ring(crank, brass, 0.763, 0.785, -0.058, 0.081, 0.013)
+        for (const s of sides) {
+          orb(crank, brass, 0.763, 0.785, 0.086 * s, 0.044, 0.044, 0.022)
+          orb(crank, fire, 0.763, 0.785, 0.109 * s, 0.016, 0.016, 0.009, 0, true)
+        }
+        sweep(
+          crank,
+          plate,
+          [
+            [0.561, 0.469, 0],
+            [0.526, 0.347, 0],
+            [0.554, 0.261, 0],
+          ],
+          [0.082, 0.085, 0.064],
+        )
+        orb(crank, brass, 0.538, 0.417, 0, 0.092, 0.03, 0.095, 0.173)
+        orb(crank, brass, 0.54, 0.287, 0, 0.084, 0.029, 0.081, -0.32)
+        orb(crank, brass, 0.708, 0.07, 0, 0.101, 0.027, 0.093)
+        orb(crank, hide, 0.776, 0.079, 0, 0.065, 0.044, 0.078)
+      }
+      stilts.set(crank, {
+        origin: [0.411, 1, 0],
+        knee: [0.773, 0.796, 0],
+        tip: [0.725, 0.056, 0],
+        yaw: a,
+        offset: Math.floor((i * legs) / 12) * PI,
+        mechanical: true,
+      })
+    }
+  }
   function abyss() {
     const mechanical = rig === 'articulated_object'
     const legs = anatomy.legs ?? 4
@@ -1799,31 +1861,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         // need separate transforms, even on the four-legged variant.
         const crown = (r, h) => [r * cos(a), h, -r * sin(a)]
         spine(body, brass, crown(0.371, 1.639), crown(0.548, 1.873), crown(0.725, 2.191), 0.077)
-        if (legs && i % (12 / legs) === 1) {
-          const crank = joint(body)
-          crank.rotation.y = a
-          joint(crank, 0.411, 1, 0).name = 'Leg:' + i
-          sweep(
-            crank,
-            brass,
-            [
-              [0.411, 1, 0],
-              [0.773, 0.796, 0],
-              [0.526, 0.347, 0],
-              [0.725, 0.038, 0],
-            ],
-            [0.087, 0.049, 0.08, 0],
-          )
-          orb(crank, plate, 0.725, 0.056, 0, 0.091, 0.053, 0.079)
-          stilts.set(crank, {
-            origin: [0.411, 1, 0],
-            knee: [0.773, 0.796, 0],
-            tip: [0.725, 0.056, 0],
-            yaw: a,
-            offset: Math.floor((i * legs) / 12) * PI,
-            mechanical: true,
-          })
-        }
+        wind(i, a, legs)
       } else {
         const limb = joint(body)
         limb.rotation.y = a
@@ -1876,7 +1914,31 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     articulated_object: abyss,
   }
   let mantle
-  if (toy) {
+  if (curio) {
+    group.name = 'Creature:' + family
+    feedingAnchor = castCurio({
+      kind: curio[0],
+      anatomy,
+      body,
+      pose,
+      moves,
+      gaze,
+      joint,
+      bake,
+      panel,
+      sweep,
+      orb,
+      brooch,
+      ring,
+      jewel,
+      eye,
+      hide,
+      plate,
+      fire,
+      brass,
+    })
+    for (let i = 0; i < 12; i++) wind(i, (i * PI) / 6, anatomy.legs ?? 4)
+  } else if (toy) {
     group.name = 'Creature:' + family
     feedingAnchor = pocketCreature({
       rig,
@@ -2021,6 +2083,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       // A small live crest peeks out just behind the cap.
       mount = joint(head, 0, head.userData.bonnet, -0.104)
       mount.scale.setScalar(0.69)
+    }
+    if (curio) {
+      mount = joint(head, 0, head.userData.cap - 0.655, head.userData.crestDepth)
+      mount.scale.setScalar(0.43)
     }
     if (puppet) mount = joint(head, 0, -1.47, -0.172)
     if (flower) mount = joint(body, 0, -0.076, -0.333)

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import * as T from 'three'
 import { pocket, patternFor } from './src/pocket.js'
 import { createCreature } from './src/creatures.js'
-import { residentCaption, voiceBank } from './src/resident-voice.js'
+import { checkVoices } from './voice-check.mjs'
 const roster = JSON.parse(readFileSync(new URL('../data/creatures/rig_profiles.json', import.meta.url)))
 const toys = roster.filter((row) => /^(CHI-|DLC08-)/.test(row.id))
 
@@ -85,29 +85,5 @@ test('Breathing, greetings and games drive each accessory through a local joint'
 })
 
 test('135 pocket voice clips have a silent join, bounded amplitude, energy and individual captions', () => {
-  const bank = voiceBank({
-    createBuffer: (channels, n, rate) => {
-      const a = new Float32Array(n)
-      return { getChannelData: () => a, duration: n / rate }
-    },
-  })
-  const captions = new Set()
-  for (const { id: family, rig } of toys) {
-    const e = { genome: { rig, family, seed: '42' } }
-    for (const reaction of 'feed care play transfer alert hatch apparition greet rest'.split(' ')) {
-      const clip = bank(e, reaction)
-      const wave = clip.getChannelData(0)
-      assert.equal(wave[0], 0)
-      assert.equal(wave.at(-1), 0)
-      let power = 0,
-        peak = 0
-      for (const v of wave) {
-        power += v * v
-        peak = Math.max(peak, Math.abs(v))
-      }
-      assert.ok(peak < 0.471 && power / wave.length > 0.000081, family + ' ' + reaction)
-      captions.add(residentCaption(e, reaction))
-    }
-  }
-  assert.equal(captions.size, 135)
+  checkVoices(toys)
 })
