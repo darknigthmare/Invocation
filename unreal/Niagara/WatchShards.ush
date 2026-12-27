@@ -13,11 +13,35 @@ float second = clamp(dt - flight, 0.0f, bounce);
 float height = first * (speed - 4.905f * first) + second * (0.24f * speed - 4.905f * second);
 float drift = 1.0f - exp(-1.48f * dt);
 float radius = 1.68f + travel * drift;
-float azimuth = angle + 0.12f * drift * cos(3.0f * angle);
-OutX = -100.0f * radius * cos(azimuth);
-OutY = -100.0f * radius * sin(azimuth);
+// Keep high-frequency phases small before converting to float.
+float spinAngle = (((ChipIndex * 2 + 1) * 19) % 84) * (3.14159265359f / 42.0f);
+float arc[7] = {
+    3.0f * angle + 1.57079632679f, 3.141593f * second / bounce,
+    3.141593f * first / flight, spinAngle, angle * 7.0f,
+    angle + 1.57079632679f, angle
+};
+// Native trig is device-dependent. Fold to [-pi/2, pi/2] and evaluate
+// the same odd polynomial on both paths. The final two angles include
+// the lateral deflection from the first cosine.
+for (int k = 0; k < 7; ++k)
+{
+    float X = arc[k];
+    if (k >= 5) X += 0.12f * drift * arc[0];
+    float T = X - 6.28318530718f * floor(X * 0.15915494309f + 0.5f);
+    T = min(T, 3.14159265359f - T);
+    T = max(T, -3.14159265359f - T);
+    float Q = T * T;
+    float P = -2.50521084e-8f;
+    P = P * Q + 2.75573192e-6f;
+    P = P * Q - 1.98412698e-4f;
+    P = P * Q + 8.33333333e-3f;
+    P = P * Q - 1.66666667e-1f;
+    arc[k] = T + T * Q * P;
+}
+OutX = -100.0f * radius * arc[5];
+OutY = -100.0f * radius * arc[6];
 OutZ = 100.0f * (0.081f + max(0.0f, height));
-Tumble = 6.28318530718f * first / flight + 0.44f * sin(3.141593f * second / bounce);
-Roll = sin(3.141593f * first / flight) * sin(angle * 19.0f) * 2.0f;
-Crumble = 1.0f - smoothstep(3.0f, 3.85f + 0.11f * sin(angle * 7.0f), Cue);
+Tumble = 6.28318530718f * first / flight + 0.44f * arc[1];
+Roll = arc[2] * arc[3] * 2.0f;
+Crumble = 1.0f - smoothstep(3.0f, 3.85f + 0.11f * arc[4], Cue);
 Impact = 1.0f - smoothstep(0.0f, 0.13f, abs(dt - flight));

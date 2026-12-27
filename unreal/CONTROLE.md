@@ -73,3 +73,15 @@ glslangValidator -V -D -S comp -e main unreal/Tests/ShardProbe.comp.hlsl -o /tmp
 ```
 
 La suite utilise Python, Node avec les dépendances du client et g++ C++17. Elle régénère les maillages deux fois, refuse plusieurs corruptions et éprouve le lecteur de mesures avec un fichier Three.js et une distance délibérément incorrecte. Les expressions scalaires du HLSL sont aussi exécutées comme C++ et comparées à 9 072 échantillons des trajectoires issues du tampon de lancement Web. La seconde commande compile un shader de calcul isolé vers SPIR-V. Aucune de ces opérations ne lance Niagara ou Unreal.
+
+### Mesurer le shader en calcul Vulkan
+
+Ce contrôle facultatif demande un pilote Vulkan, les outils de compilation glslang et les liaisons Python `vulkan` (essai avec la version 1.3.275.1). Depuis la racine du dépôt, après installation des dépendances Web et des liaisons dans un environnement virtuel, lancer par exemple
+
+```bash
+python3 -B unreal/Tools/vulkan_shards.py --device 0 --hz 60
+```
+
+La commande compile le même fichier HLSL en SPIR-V, envoie les âges et les phases de l’horloge du jeu au périphérique puis relit sept canaux et un témoin d’écriture par éclat. Elle échoue dès qu’un calcul manque, produit une valeur non finie ou dépasse 0,001 cm par axe, 0,00003 radian ou 0,00003 d’intensité. Le calcul de référence part des attributs de lancement du sceau WebGL.
+
+Essai du 27 décembre 2026 avec SwiftShader sur processeur, à 1, 24, 30, 59, 60, 90, 120, 144 et 240 Hz. Sur 2 767 images et 116 214 échantillons, les écarts maximaux mesurés sont inférieurs à 0,000170 cm par axe, 0,00000681 radian et 0,00000298 d’intensité. Le sinus est désormais évalué après réduction de l’angle, y compris pour la rotation rapide des éclats. Le rapport indique le nom et le type de périphérique. Les contrôles Niagara en PIE et sur carte graphique restent à exécuter.
