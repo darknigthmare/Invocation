@@ -605,8 +605,30 @@ class SimulationTests(unittest.TestCase):
             if field == "entities":
                 self.assertEqual({e["habitat"]: e for e in self.state[field].values()},
                                  {e["habitat"]: e for e in value.values()})
+            elif field == "walkers":
+                # Both worlds allocate fresh resident IDs. Compare the same
+                # room-indexed advice, just as we do for the entities.
+                def by_room(s):
+                    return {s["entities"][uid]["habitat"]: hint for uid, hint in s["walkers"].items()}
+                self.assertEqual(by_room(self.state), by_room(expected))
+                self.assertEqual(set(by_room(self.state)), {"physical", pen})
             elif field != "scenario":
                 self.assertEqual(self.state[field], value, field)
+
+    def test_watch_confluence_keeps_directed_answers(self):
+        self.save = None
+        self.act("new", scenario="watch")
+        ids = list(self.state["walkers"])
+        gestures = [self.state["walkers"][uid]["first"] for uid in ids]
+        old = self.state
+        self.assertEqual(self.act("meet", members=ids, gestures=gestures, cycle=0), [True, True])
+        self.act("load")
+        self.assertEqual(old["inventory"], self.state["inventory"])
+        for uid in ids:
+            self.assertEqual(self.state["entities"][uid]["trust"], old["entities"][uid]["trust"]+1)
+            self.assertEqual(self.state["walkers"][uid]["rest"], 4)
+        with self.assertRaises(server.ActionError):
+            self.act("meet", members=ids[::-1], gestures=gestures[::-1], cycle=0)
 
     def test_watch_objectives_survive_reload_with_no_extra_bonus(self):
         self.save = None

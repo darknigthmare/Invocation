@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { encounter } from './encounter.js'
+import { createConfluence } from './confluence-view.js'
 import { createWatch } from './watch.js'
 import { createApparition } from './apparition.js'
 import { createBreach } from './breach.js'
@@ -13,6 +15,7 @@ export function createGallery() {
   const camera = new T.PerspectiveCamera(56, 1, 0.06, 80)
   room.scene.add(camera)
   const exhibits = [-4.5, 0, 4.5].map((x) => ({ x }))
+  let court
   let apparition,
     testimony,
     slots,
@@ -49,6 +52,13 @@ export function createGallery() {
     if (slots) aim()
   }
   function sync() {
+    if (game.form.walk) {
+      court ??= createConfluence()
+      court.sync(game.form.walk, encounter(game.state, game.form.walk).rows)
+      return
+    }
+    court?.dispose()
+    court = null
     const row = wards(game)
     slots = row.slots
     selected = row.current.index % 3
@@ -98,6 +108,7 @@ export function createGallery() {
     resize()
   }
   function pan(dx, dz) {
+    if (court) return court.pan(dx, dz)
     offset = T.MathUtils.clamp(offset + dx, -10, 10)
     distance = T.MathUtils.clamp(distance + dz, -7, 7)
     aim()
@@ -105,6 +116,7 @@ export function createGallery() {
   const face = new T.Plane(new T.Vector3(0, 0, 1), 0)
   const point = new T.Vector3()
   function pick(ndc, raycaster) {
+    if (court) return null
     raycaster.setFromCamera(ndc, camera)
     if (!raycaster.ray.intersectPlane(face, point) || point.y < 0.15 || point.y > 3.9) return null
     const i = exhibits.findIndex(({ x }) => Math.abs(point.x - x) < 2.05)
@@ -112,6 +124,7 @@ export function createGallery() {
   }
   function update(t, dt) {
     const motion = settings.motion
+    if (court) return court.update(t, dt, motion, camera.aspect)
     const time = motion ? t : 0
     room.update(time, dt, motion, slots)
     if (apparition?.group.visible) {
@@ -126,6 +139,7 @@ export function createGallery() {
     })
   }
   function dispose() {
+    court?.dispose()
     for (const pod of exhibits) {
       pod.model?.dispose()
       pod.fx?.group.removeFromParent()
@@ -134,5 +148,22 @@ export function createGallery() {
     apparition?.dispose()
     room.dispose()
   }
-  return { scene: room.scene, camera, pan, resize, pick, frameCell, sync, update, dispose }
+  return {
+    get scene() {
+      return court?.scene || room.scene
+    },
+    get camera() {
+      return court?.camera || camera
+    },
+    get walking() {
+      return !!court
+    },
+    pan,
+    resize,
+    pick,
+    frameCell,
+    sync,
+    update,
+    dispose,
+  }
 }

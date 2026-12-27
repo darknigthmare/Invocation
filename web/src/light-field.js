@@ -25,6 +25,7 @@ export function createSources() {
     // In enclosed rooms, favour the key light over the buried rim light.
     chamber: { ...source([-3, 4, 4], 11, 0xffd69f, 0.009, 0.35), reach: 4 },
     mirror: source([-2.2, 4.6, 4], 11, 0xffe1b5, 0.009, 0.35),
+    confluence: source([-0.08, 0.37, -1], 22, 0xace2f4, 0.014, 0.85),
     gallery: source([-4, 5, 4], 17, 0xffceac, 0.01, 0.31),
     crypt: { ...source([-4, 6, 3], 12, 0x9ecfff, 0.012, 0.41), reach: 6 },
   }

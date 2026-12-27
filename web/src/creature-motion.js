@@ -46,10 +46,12 @@ export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, cont
   lower.normalize()
   const { position } = geometry.attributes
   const sole = []
+  let soleHeight = Infinity
   const indices = new T.Uint16BufferAttribute(new Uint16Array(4 * position.count), 4)
   const weights = new T.Float32BufferAttribute(new Float32Array(4 * position.count), 4)
   for (let i = 0; i < position.count; i++) {
     const y = position.getY(i)
+    soleHeight = Math.min(soleHeight, y)
     if (y < 0.09) sole.push(position.getX(i) - heel.x, y - heel.y, position.getZ(i) - heel.z)
     const thigh = smoothstep(y, 0.56, 0.73),
       paw = 1 - smoothstep(y, 0.216, 0.373)
@@ -91,23 +93,45 @@ export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, cont
     fromZ,
     fromYaw,
     swinging = false
-  function solve(body, stride, pace, boundary) {
+  function solve(body, stride, pace, boundary, walk) {
     const c = Math.cos(body.rotation.y),
       s = Math.sin(body.rotation.y)
     const size = body.scale.x
-    const step = (stride + offset) % (2 * Math.PI)
-    const swing = step < Math.PI && pace > 0.01
-    const lift = swing ? 0.122 * pace * Math.sin(step) ** 2 : 0
+    const phase = walk ? walk.phase + offset / (2 * Math.PI) : 0
+    // Derive swing and anchor from the same cycle index, including at a
+    // full turn where modulo on radians can round down by one step.
+    const step = walk ? (phase - Math.floor(phase)) * 2 * Math.PI : (stride + offset) % (2 * Math.PI)
+    const swing = step < Math.PI && (walk != null || pace > 0.01)
+    const lift = swing ? 0.122 * (walk ? 1 : pace) * Math.sin(step) ** 2 : 0
     // Lock the support in habitat space, independent of torso yaw. The
     // opposite diagonal pair eases forward during the airborne half-cycle.
     const goalX = body.position.x + size * (c * heel.x + s * heel.z)
     const goalZ = body.position.z + size * (c * heel.z - s * heel.x)
-    if (anchorX === undefined || pace <= 0.01) {
+    if (walk) {
+      // Plan each stance in world space. A hoof stays at the midpoint of
+      // its support interval through bends, stops and low frame rates.
+      const mid = Math.floor(phase) + 0.75 - offset / (2 * Math.PI)
+      const target = walk.at(mid)
+      const a = Math.cos(target.yaw),
+        b = Math.sin(target.yaw)
+      anchorX = target.x + size * (a * heel.x + b * heel.z)
+      anchorZ = target.z + size * (a * heel.z - b * heel.x)
+      anchorYaw = target.yaw
+      if (swing) {
+        const previous = walk.at(mid - 1)
+        const f = Math.cos(previous.yaw),
+          g = Math.sin(previous.yaw)
+        const u = smoothstep(step, 0.1, Math.PI - 0.1)
+        anchorX = lerp(previous.x + size * (f * heel.x + g * heel.z), anchorX, u)
+        anchorZ = lerp(previous.z + size * (f * heel.z - g * heel.x), anchorZ, u)
+        anchorYaw = lerp(previous.yaw, anchorYaw, u)
+      }
+    } else if (anchorX === undefined || pace <= 0.01) {
       anchorX = goalX
       anchorZ = goalZ
       anchorYaw = body.rotation.y
     }
-    if (swing) {
+    if (!walk && swing) {
       if (!swinging) {
         fromX = anchorX
         fromZ = anchorZ
@@ -124,10 +148,10 @@ export function bindLeg(geometry, material, { x, z, knee, ankle, toe, back, cont
     let dx = c * targetX - s * targetZ - heel.x,
       dz = s * targetX + c * targetZ - heel.z
     // Release a planted paw gradually at the reach limit, e.g. a sudden turn.
-    const reach = Math.max(1, Math.hypot(dx, dz) / 0.21)
+    const reach = walk ? 1 : Math.max(1, Math.hypot(dx, dz) / 0.21)
     dx /= reach
     dz /= reach
-    foot.position.set(heel.x + dx, heel.y + lift, heel.z + dz)
+    foot.position.set(heel.x + dx, heel.y + lift + (walk ? 0.001 - soleHeight : 0), heel.z + dz)
     const yaw = anchorYaw - body.rotation.y
     foot.rotation.set(0, yaw, 0)
     const u = px - heel.x,

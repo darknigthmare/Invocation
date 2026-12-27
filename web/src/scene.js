@@ -910,14 +910,21 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     acousticFrame(view?.camera || camera, hallView ? emitter : null, game.state.clock.daylight)
     if (studio) return optics.render(studio.scene, studio.camera, 0.115, q, settings)
     if (inDream()) return optics.render(dream.scene, dream.camera, 0.096, q, settings, sources.dream)
-    if (inMill() || (inMirror() && mirror.flight)) {
+    if (inMill() || (inMirror() && mirror.flight) || (inGallery() && gallery.walking)) {
       const shadow = renderer.shadowMap
       const { enabled, type } = shadow
       shadow.enabled = settings.shadows && settings.cinema && q >= 0.75
       shadow.type = T.PCFSoftShadowMap
       try {
-        const stage = inMill() ? mill : mirror
-        return optics.render(stage.scene, stage.camera, 0.104, q, settings)
+        const stage = inMill() ? mill : inMirror() ? mirror : gallery
+        return optics.render(
+          stage.scene,
+          stage.camera,
+          0.104,
+          q,
+          settings,
+          inGallery() ? sources.confluence : undefined,
+        )
       } finally {
         shadow.enabled = enabled
         shadow.type = type
@@ -965,7 +972,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inDream() ? 'Songes' : inMill() ? 'Mortier' : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? 'galerie' : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inDream() ? 'Songes' : inMill() ? 'Mortier' : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? (gallery.walking ? 'Confluence' : 'galerie') : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }

@@ -39,6 +39,7 @@ import { conference } from './duplex.js'
 import { whisperHud, duet } from './whispers.js'
 import { whisperKey } from './concord.js'
 import { wingHud, blueprint, sentry, wingAction, wingKey } from './wing.js'
+import { confluenceAction } from './confluence.js'
 import { galleryHud, galleryPanel } from './gallery.js'
 import { rooms, wards } from './wards.js'
 import { createLock } from './seal.js'
@@ -188,7 +189,14 @@ function renderHUD() {
     return
   }
   if (g.place === 'gallery') {
+    const previous = hud.contains(document.activeElement) ? document.activeElement?.dataset.act : null
     hud.innerHTML = galleryHud()
+    if (previous?.startsWith('walk-')) {
+      const keep = [...hud.querySelectorAll('button:enabled')].find((el) => el.dataset.act === previous)
+      ;(keep || hud.querySelector('.walk-rail button:enabled,[data-act=walk-enter]'))?.focus({
+        preventScroll: true,
+      })
+    }
     return
   }
   if (g.place === 'depot') {
@@ -801,6 +809,8 @@ async function handle(command) {
     g.form.dream = dreamDraft(index, recipe, key === 'dream-copy' ? null : id)
     return go('dream')
   }
+  if (key.startsWith('walk-') && playing && !page && g.place === 'gallery')
+    return confluenceAction(key, id, { scene, act, updateHUD })
   if (key.startsWith('dream-') && playing && !page && g.place === 'dream')
     return dreamAction(key, id, { scene, act, go, updateHUD, notify })
   if ((key === 'tide-copy' || key === 'tide-visit') && g.state?.entities[id]?.tide) {
@@ -982,6 +992,7 @@ async function handle(command) {
       const room = row.names[key === 'ward' ? Number(id) : row.start + Number(id) * 3]
       if (!room || s.expedition) break
       f.ward = room
+      f.walk = null
       if (g.place !== 'gallery') go('gallery')
       if (key === 'ward') open('gallery')
       else {
@@ -1240,7 +1251,7 @@ async function handle(command) {
       }
       if (['dream', 'tide', 'mirror', 'crucible', 'whisper'].includes(g.place)) return open('help')
       if (g.place === 'wing') return handle('wing-use')
-      if (g.place === 'gallery') return open('gallery')
+      if (g.place === 'gallery') return f.walk ? handle('walk-next') : open('gallery')
       if (g.place === 'crypt') {
         scene.faceAltar()
         return open('crypt')
@@ -1701,6 +1712,7 @@ document.addEventListener('keydown', (e) => {
 })
 function shortcut(e, code) {
   if (e.key === 'Escape') {
+    if (!page && playing && g.place === 'gallery' && g.form.walk) return dispatch('walk-leave')
     if (!page && playing && g.place === 'dream' && g.form.dreamMode !== 'single')
       return dispatch('dream-back')
     if (!page && playing && g.place === 'tide' && g.form.tideMode !== 'single') return dispatch('tide-back')

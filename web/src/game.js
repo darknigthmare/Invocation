@@ -1,3 +1,4 @@
+import { recall } from './encounter.js'
 import { checkpoint } from './checkpoints.js'
 import { keepPage } from './folio.js'
 import { keyLabel, normalizeBindings } from './controls.js'
@@ -91,6 +92,7 @@ export const game = {
       rig: 'biped',
       room: 'physical',
       ward: 'physical',
+      walk: null,
       bed: 0,
       relic: 'hourglass',
       lineage: '',
@@ -175,6 +177,7 @@ export const game = {
       cryptPose: this.cryptPose,
       depotPose: this.depotPose,
       ward: this.form.ward,
+      walk: this.place === 'gallery' && this.form.walk ? structuredClone(this.form.walk) : undefined,
       orderId: this.form.orderId,
       destination: this.state.expedition?.theme,
       expeditionBonus: this.state.expeditionBonus,
@@ -226,6 +229,7 @@ export const game = {
           ].includes(file?.place)
             ? file.place
             : 'hall'
+        if (this.place === 'gallery') this.form.walk = recall(this.state, file?.walk)
         if (typeof file?.ward === 'string' && Object.hasOwn(this.state.habitats, file.ward))
           this.form.ward = file.ward
         if (action === 'new') this.lastAuto = read('auto')
@@ -328,6 +332,8 @@ export const game = {
         this.pose = null
         this.place = 'hall'
       }
+      if (action === 'meet' && this.form.walk) this.form.walk.stop = 2
+      if (this.form.walk && !recall(this.state, this.form.walk)) this.form.walk = null
       this.cycles = Math.max(this.cycles, this.state.cycles)
       if (action === 'order') this.form.orderId = data.result
       if (this.state.plates) {

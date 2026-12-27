@@ -283,7 +283,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     fatigue = 0,
     chew = 0,
     focus = 0
-  let observer, feedingAnchor
+  let observer, feedingAnchor, journey
 
   function joint(parent, x = 0, y = 0, z = 0) {
     const g = new T.Group()
@@ -1852,6 +1852,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       if (crown) bendCrest(geometry, form)
       const leg = !i && legs.has(parent) ? bindLeg(geometry, surface, legs.get(parent)) : null
       const mesh = leg?.mesh ?? new T.Mesh(geometry, i ? lit : surface)
+      if (!i) mesh.castShadow = mesh.receiveShadow = true
       if (crown)
         moves.push((t, b, m) => {
           const movement =
@@ -1862,7 +1863,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
             1,
           )
         })
-      if (leg) moves.push(() => leg.solve(body, stride, pace, boundary))
+      if (leg) moves.push(() => leg.solve(body, stride, pace, boundary, journey))
       if (face)
         moves.push((t, b, m) => {
           mesh.morphTargetInfluences[0] = T.MathUtils.clamp(
@@ -1953,7 +1954,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     eyeYaw = T.MathUtils.damp(eyeYaw, yaw, rate, dt)
     eyePitch = T.MathUtils.damp(eyePitch, pitch, rate, dt)
   }
-  function update(t, dt, behavior = 'idle') {
+  function update(t, dt, behavior = 'idle', walk = null) {
+    journey = walk
     phaseLight.value = t
     const active = behavior === 'escaped' ? 'agitated' : behavior === 'seeking_energy' ? 'hungry' : behavior
     for (const name of channels) {
@@ -1966,6 +1968,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     const breath = (0.97 - 0.52 * fatigue) * sin(time * 2.42) + 0.47 * pose.agitated * sin(7.5 * time)
     pace = pose.patrolling + 0.5 * pose.exploring + 0.85 * pose.playing + 0.44 * pose.agitated
     stride += dt * (form?.beat ?? 1) * (4.4 + 3.2 * pose.playing + 2.6 * pose.agitated)
+    if (walk) {
+      stride = walk.phase * (2 * PI)
+      pace = walk.pace
+    }
     chew = pose.feeding * (0.5 + 0.5 * sin(9 * time))
     attentionWeight = T.MathUtils.damp(attentionWeight, weight, 15, dt)
     welcome = T.MathUtils.damp(welcome, reaction === 'accept' ? weight : 0, 9, dt)
@@ -2019,6 +2025,11 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     )
     body.rotation.y *= 1 - 0.76 * attentionWeight
     body.position.z += 0.088 * welcome - 0.155 * recoil
+    if (walk) {
+      body.position.set(walk.x, 0, walk.z)
+      body.rotation.y = walk.yaw
+      body.scale.setScalar(size)
+    }
     boundary.place(body)
     shadow.position.x = body.position.x
     shadow.position.z = body.position.z

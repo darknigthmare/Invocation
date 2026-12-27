@@ -15,6 +15,7 @@ import tide
 import dream as dreams
 import bonds
 import duplex
+import companions
 import mirror as doubles
 from packs import active_families
 from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_spark, new_wing, patrol_step, relocate, valid_wing, yield_quantity
@@ -228,6 +229,7 @@ class World:
     mortar: dict | None = None
     passages: dict = field(default_factory=dict)
     duplex: dict | None = None
+    companions: dict = field(default_factory=dict)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -1621,6 +1623,8 @@ class World:
         data = asdict(self)
         # Old portable saves use exact canonical JSON. Absence of the ledger
         # conveys unknown origin, including for previously born hybrids.
+        if not self.companions:
+            del data["companions"]
         if self.duplex is None:
             del data["duplex"]
         if not self.passages:
@@ -1683,4 +1687,5 @@ class World:
                        for uid, record in world.bonds.items())):
             raise ValueError("Invalid bond")
         duplex.validate(world)
+        companions.validate(world)
         return world

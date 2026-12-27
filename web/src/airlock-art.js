@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { casting } from './metalwork.js'
 import { carved } from './engraving.js'
 import { glowMap, lancet, rose } from './hall-art.js'
 import { halfDoor, doorZ } from './airlock-rules.js'
@@ -9,54 +10,6 @@ const sides = [-1, 1]
 const bright = (color, intensity = 1) =>
   new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(intensity) })
 
-// Every station shares the same rails and keystones. Keep the two moving
-// leaves separate from the fixed jambs, the carriage and the hall.
-function casting(root) {
-  const pool = new Map()
-  const dummy = new T.Object3D()
-  const shapes = {
-    box: () => new T.BoxGeometry(),
-    rib: () => new T.CylinderGeometry(0.5, 0.5, 1, 16),
-    pin: () => new T.OctahedronGeometry(0.5),
-    circ: () => new T.TorusGeometry(1, 0.018, 6, 64),
-    baluster: () =>
-      new T.LatheGeometry(
-        [
-          [0.42, 0],
-          [0.44, 0.05],
-          [0.45, 0.08],
-          [0.38, 0.14],
-          [0.33, 0.15],
-          [0.3, 0.24],
-          [0.31, 0.27],
-          [0.21, 0.68],
-          [0.25, 0.78],
-          [0.36, 0.91],
-          [0.44, 0.93],
-          [0.44, 1],
-        ].map(([x, y]) => new T.Vector2(x, y - 0.5)),
-        12,
-      ),
-  }
-  function put(shape, m, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
-    dummy.position.set(x, y, z)
-    dummy.scale.set(w, h, d)
-    dummy.rotation.set(rx, ry, rz)
-    dummy.updateMatrix()
-    const key = shape + m.id
-    if (!pool.has(key)) pool.set(key, { shape, m, matrices: [] })
-    pool.get(key).matrices.push(dummy.matrix.clone())
-  }
-  function finish() {
-    for (const { shape, m, matrices } of pool.values()) {
-      const batch = new T.InstancedMesh(shapes[shape](), m, matrices.length)
-      batch.castShadow = batch.receiveShadow = m.isMeshStandardMaterial === true
-      matrices.forEach((v, i) => batch.setMatrixAt(i, v))
-      root.add(batch)
-    }
-  }
-  return { put, finish }
-}
 function panel(root, mat, x, y, z, w, h, yaw = 0) {
   const mesh = new T.Mesh(new T.PlaneGeometry(w, h), mat)
   mesh.position.set(x, y, z)
@@ -110,6 +63,7 @@ export function foundry(scene) {
   sun.castShadow = true
   sun.shadow.mapSize.set(1536, 1536)
   Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.1, far: 32 })
+  sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias = 0.023
   sun.shadow.bias = -0.0002
   const sky = new T.DirectionalLight(0x8dd8ff, 3.8)

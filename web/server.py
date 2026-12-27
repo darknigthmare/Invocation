@@ -37,6 +37,7 @@ import reliquary
 import witnesses
 import crossroads
 import duplex
+import companions
 from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -132,6 +133,7 @@ def snapshot(key, world, result):
         raise ActionError("Limite de taille de la sauvegarde atteinte.")
     state = json.loads(raw)
     state["contracts"] = world.contracts()
+    state["walkers"] = companions.paths(world)
     if world.expedition and "fork" in world.expedition:
         state["crossing"] = crossroads.panel(world)
     state["expeditionBonus"] = world.expedition_bonus
@@ -160,6 +162,10 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Invalid encounter": "Choisissez deux résidents différents et un geste pour chacun.",
+    "Closed path": "Les deux résidents ont besoin d’une cellule compatible, alimentée et sans faille.",
+    "Old encounter": "L’heure a changé. Vérifiez la posture des deux résidents.",
+    "Resting companions": "Laissez les résidents se reposer entre deux rencontres.",
     "Invalid testimony": "Composez la réponse avec les deux signes des témoins.",
     "No apparition": "Aucune silhouette dans cette travée.",
     "Already engraved": "Une empreinte est déjà gravée pour ce résident.",
@@ -352,6 +358,8 @@ def perform(world, action, args):
         return world.mirror_advance(args.get("expected"))
     if action == "mirror_cancel":
         return world.mirror_cancel()
+    if action == "meet":
+        return companions.meet(world, args["members"], args["gestures"], args["cycle"])
     if action == "duplex_begin":
         return duplex.begin(world, args["uid"], args["step"], args["charm"])
     if action == "duplex_cancel":

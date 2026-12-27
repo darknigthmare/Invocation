@@ -34,3 +34,26 @@ Il s’agit de variantes paramétriques sur huit plans anatomiques. La validatio
 ### Reproduire les contrôles
 
 Depuis `web/`, exécuter `node --test test_resident_motion.js test_creature_detail.js test_guard_vfx.js`. Les [essais de mouvement](../../web/test_resident_motion.js) comparent les profils sur des points de leur géométrie, contrôlent les racines et les pointes des mèches puis vérifient les appuis et les appendices pendant une patrouille. Les deux tailles de génome sont 75 % et 150 %. Les sondes couvrent onze poses sur trois secondes dans chaque lieu. Ces échantillons ne garantissent pas l’absence d’intersection sur toutes les poses, toutes les mutations ou tous les niveaux de détail.
+
+## La Confluence · Deux rives et un banc · 0.19.0
+
+Dans **Première garde**, ouvrir **Confluence** en haut de la Galerie des Veilleurs. Le Diablotin et le Cerbère ont un chemin libre. Appeler le banc, lire les deux postures, puis choisir un geste pour chacun. **Saluer** convient à un sujet qui s’incline. **S’écarter** laisse de l’espace à celui qui se retire. Le soleil et la lune inversent le sens du passage avant le départ. On peut survoler le bassin, glisser pour ajuster le cadre et faire une photo avec **F8**. **Échap** revient aux cellules. Avec le mouvement réduit, chaque commande établit une pose fixe.
+
+Les [relations](../../prototype/companions.py) relient deux identités de la partie. Les bipèdes et les quadrupèdes doivent avoir une cellule compatible, alimentée, sans faille, et être disponibles. À partir de trois candidats, les flèches permettent de changer de partenaire. À défaut de deux sujets disponibles, une répétition réunit deux échos sans affecter la simulation. Les échos reproduisent la silhouette d’un Diablotin à 150 % et d’un Cerbère à 75 %.
+
+- Une réponse comprise rapporte un point de confiance et cinq de stimulation à son destinataire, dans la limite de 100. Un refus est respecté et n’entraîne aucune dépense.
+- Le carnet du duo retient le total de rencontres, les réponses reçues de part et d’autre et le dernier cycle. Un résident solitaire ou territorial commence par réclamer de la distance. Après deux réponses comprises avec le même partenaire, il accepte un salut. Faim, fatigue et stress peuvent refaire passer le repos au premier plan.
+- Chaque résident observe quatre heures de repos après une rencontre. Inverser le duo ou changer un seul partenaire conserve ce délai. Les choix en cours restent dans le marque-page. La rencontre validée appartient à la sauvegarde du monde. Les [tests du registre](../../prototype/test_companions.py) vérifient les changements de partenaires, les dossiers incohérents et les reprises. Le [parcours navigateur](../../web/confluence_smoke.py) recharge après un seul geste puis après la réponse des deux résidents. Il contrôle aussi la répétition gratuite.
+
+### Contrôle des contacts · J04
+
+Depuis `web/`, exécuter `WALK_FRAMES=600 node --test test_confluence.js`. Les [trajectoires](../../web/src/confluence-rules.js) répartissent la correction latérale selon les deux gabarits. Les plus longues foulées atteignent les points d’arrêt sur une demi-foulée complète. Chaque [cheville](../../web/src/creature-motion.js) vise la position au milieu de sa phase d’appui dans l’espace de la scène. Les ailes et la queue adoptent leurs poses de repli quand la distance se réduit.
+
+Les [relevés](../../web/test_confluence.js) examinent les sommets transformés des deux corps articulés à chaque pose. Ils retiennent la plus petite séparation entre les volumes englobants sur les axes du sol. Le banc compte 24 raies de lune, chacune inscrite dans une sphère de rayon 0,38. La géométrie des nageoires est majorée sur l’amplitude complète de la déformation. Le rayon maximal calculé est de 0,364. Aucune des 276 paires du banc ne se touche au cours des 1 202 poses. Le minimum entre les enveloppes des raies est de 0,0319 unité.
+
+| Diablotin et Cerbère | Poses | Corps | Ailes et second corps | Banc et corps | Appuis mesurés |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 150 % et 75 %, graines 1 et 6 | 601 | 0,255 | 0,525 | 0,437 | 1 815 |
+| 75 % et 150 %, graines 0 et 0 | 601 | 0,184 | 0,356 | 0,324 | 1 815 |
+
+Les marges sont en unités de scène. À chaque pose au moins un pied du bipède et deux pattes du quadrupède touchent le sol à la tolérance de pose. Le déplacement maximal d’une cheville entre deux mesures d’un même appui reste inférieur à 0,000004. Les 18 018 configurations du solveur de séparation sont indépendantes de ce relevé. La réception concerne ces deux trajets sur le disque de la Confluence. Elle ne couvre pas les corps arbitraires du catalogue, les arachnides ni un terrain librement édité.
