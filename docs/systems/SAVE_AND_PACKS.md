@@ -38,3 +38,9 @@ Une extension activée peut rester masquée. La rétablir ne réactive jamais un
 Le voile suspend la sélection au cercle, les portraits, les dialogues, les croisements, l’évolution et la restauration des échos concernés. Le signet bascule sur une fiche visible du même rendement si possible. Un spécimen déjà présent continue sa vie. Sa cellule reste occupée et le panneau neutre donne accès aux soins et au reconfinement. Une réservation au sas ou un sceau dans la crypte peuvent attendre une réactivation. Le journal reprend son texte après la levée du voile.
 
 Ce réglage de présentation par partie ne protège pas le contenu d’un fichier de sauvegarde contre la lecture. Les filtres concernent le catalogue de créatures et les actions associées. Les matériaux génériques, les intitulés des thèmes, les ressources et les incidents de la demeure de base restent communs à toutes les parties. Voir les [preuves de contrôle](QA_MATRIX.md).
+
+## Transferts de salle · 0.19
+
+**F2 → Exporter** inclut la position sur les passerelles, les gestes choisis à la Confluence et la piste du Panier des lucioles. La caisse posée et ses lots font partie du monde signé. La vue doit se trouver dans la salle ou sur sa moitié de pont. Chaque geste doit correspondre à un choix admis et les participants doivent être disponibles.
+
+Le [test HTTP](../../web/rooms_smoke.py) passe du premier profil à un second en 390 × 844 sur le même serveur. Il retrouve la caisse, la déballe, suit l’indice du Panier et complète le geste manquant du duo, sur trois fichiers indépendants. Une autre installation HTTP munie d’une clé différente refuse ces fichiers. Dans l’édition autonome, le [test des trois transferts](../../web/rooms_static_smoke.py) importe chaque fichier dans une autre origine et un autre profil. Il compare le monde entier et la position ou les gestes après chargement. Les deux éditions ont des formats distincts.

@@ -17,6 +17,7 @@ import bonds
 import duplex
 import companions
 import fireflies
+import gantry
 import mirror as doubles
 from packs import active_families, effective_packs, filter_change, valid_filters
 from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_spark, new_wing, patrol_step, relocate, valid_wing, yield_quantity
@@ -223,6 +224,7 @@ class World:
     transmissions: dict = field(default_factory=dict)
     relief: dict | None = None
     cargo: list = field(default_factory=list)
+    crate: dict | None = None
     flask: dict | None = None
     spills: dict = field(default_factory=dict)
     plates: dict = field(default_factory=dict)
@@ -289,6 +291,7 @@ class World:
 
     def wing_move(self, room, slot):
         wing = self._in_wing()
+        gantry.fixed(self)
         rooms = wing["rooms"]
         wing["rooms"] = relocate(rooms, room, slot)
         if slot in rooms.values():
@@ -300,6 +303,7 @@ class World:
 
     def wing_remove_lab(self):
         wing = self._in_wing()
+        gantry.fixed(self)
         scout = wing["scout"]
         if "lab" not in wing["rooms"] or "lab" in (wing["at"], scout["at"], scout.get("spark", {}).get("at")):
             raise ValueError("Occupied wing lab")
@@ -866,8 +870,11 @@ class World:
         if not self.cargo or type(unpack) is not bool:
             raise ValueError("Invalid cargo")
         self._in_wing("store" if unpack else None)
+        if unpack:
+            gantry.fixed(self)
         orders = self._check_cargo(self.cargo)
         self.cargo = []
+        self.crate = None
         if not unpack:
             self._record("return_orders", "Comptoir · La caisse est revenue sans déballage.")
             return {}
@@ -1655,6 +1662,8 @@ class World:
             del data["voices"]
         if not self.plates:
             del data["plates"]
+        if self.crate is None:
+            del data["crate"]
         if not data["cargo"]:
             del data["cargo"]
         if self.flask is None:
@@ -1704,6 +1713,8 @@ class World:
         crossroads.validate(world, REALMS)
         if not valid_wing(world.wing, world.cycles):
             raise ValueError("Invalid glass wing")
+        if world.crate is not None and not gantry.valid(world, world.crate):
+            raise ValueError("Invalid landing")
         if (type(world.bonds) is not dict or not world.bonds.keys() <= world.entities.keys()
                 or any(not bonds.valid_record(record, world.entities[uid], world.cycles)
                        for uid, record in world.bonds.items())):

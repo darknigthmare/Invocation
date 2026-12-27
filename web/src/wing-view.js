@@ -119,6 +119,9 @@ export function createWingView() {
   root.add(key, back)
   const { player, mark, sprout, crate } = keeper(tools)
   root.add(player)
+  const resting = crate.clone()
+  resting.visible = false
+  root.add(resting)
   const models = ids.map((id) => {
     const model = createWingModel(id)
     scene.add(model.group)
@@ -132,10 +135,20 @@ export function createWingView() {
     progress = 1
   const landing = new T.Vector3(1.09, 0.042, 1.263)
   const dest = new T.Vector3()
-  function sync(next, selected, targets = [], vein = -1, cargo = false) {
+  function sync(next, selected, targets = [], vein = -1, cargo = false, placed = null) {
     wing = next
     sprout.visible = wing.seed
     crate.visible = cargo
+    resting.visible = !!placed
+    if (placed) {
+      const angle = (placed.turn * Math.PI) / 1800
+      resting.rotation.y = angle
+      resting.position.set(
+        placed.x * 0.0004 - 0.28 * Math.cos(angle) - 0.32 * Math.sin(angle),
+        0.037,
+        placed.z * 0.0004 - 0.32 * Math.cos(angle) + 0.28 * Math.sin(angle),
+      )
+    }
     grid.sync(wing, selected, targets, vein)
     for (const entry of models) {
       const pos = next.rooms[entry.id]

@@ -1,3 +1,5 @@
+import { recall } from './encounter.js'
+import { createDeck } from './gantry-floor.js'
 import { checkpoints } from './checkpoints.js'
 import { validCareer } from './scholarship.js'
 import { validDream } from './dream-rules.js'
@@ -85,6 +87,8 @@ function validate(meta, state) {
     'gardenPose',
     'cryptPose',
     'depotPose',
+    'gantryPose',
+    'walk',
     'ward',
     'orderId',
     'cycles',
@@ -120,6 +124,8 @@ function validate(meta, state) {
       'depot',
       'gallery',
       'wing',
+      'gantry',
+      'basket',
       'whisper',
       'crucible',
       'mirror',
@@ -129,7 +135,16 @@ function validate(meta, state) {
     ].includes(meta.place),
   )
   check(typeof meta.orderId === 'string' && /^([a-f0-9-]{36})?$/.test(meta.orderId))
-  for (const p of [meta.pose, meta.gardenPose, meta.cryptPose, meta.depotPose]) pose(p)
+  for (const p of [meta.pose, meta.gardenPose, meta.cryptPose, meta.depotPose, meta.gantryPose]) pose(p)
+  if (meta.gantryPose != null) {
+    const p = meta.gantryPose
+    const floor = createDeck(state.wing.rooms, game.catalog.gantry)
+    check(meta.place === 'gantry' && Math.abs(p.pitch) <= 1.47 && floor.contains(state.wing.at, p.x, p.z))
+  }
+  if (meta.walk != null) {
+    fields(meta.walk, ['members', 'gestures', 'side', 'overhead', 'stop'])
+    check(meta.place === 'gallery' && typeof meta.walk.overhead === 'boolean' && recall(state, meta.walk))
+  }
   choices(
     meta.studies,
     studies.map((row) => row[0]),
@@ -192,6 +207,8 @@ function metadata(file, state) {
     gardenPose,
     cryptPose,
     depotPose,
+    gantryPose,
+    walk,
     ward,
     orderId = '',
     dream,
@@ -217,6 +234,8 @@ function metadata(file, state) {
     gardenPose,
     cryptPose,
     depotPose,
+    gantryPose,
+    walk,
     ward,
     orderId,
     dream,
@@ -375,6 +394,8 @@ export function backupTools() {
           depot: 'Comptoir',
           gallery: 'Galerie des Veilleurs',
           wing: 'Aile de verre',
+          gantry: 'Passerelles de l’aile',
+          basket: 'Panier des lucioles',
           crucible: 'Creuset astral',
           dream: 'La Volière des songes',
           mortar: 'Mortier de la Forge',

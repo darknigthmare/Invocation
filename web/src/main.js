@@ -2,6 +2,7 @@ import { version } from '../package.json'
 import { mountDream, dreamAction, endDream } from './dream.js'
 import { dreamDraft, dreamKey, readyDreams } from './dream-rules.js'
 import { crossingPanel, toggleHint } from './crossing.js'
+import { gantryAction, gantryKey, gantryHud } from './gantry.js'
 import { mountBasket, endBasket, basketAction, basketShortcut, primaryBasket } from './basket.js'
 import { mountMill, endMill, millAction, primaryMill } from './mortar.js'
 import { mountTide, tideAction, endTide } from './tide.js'
@@ -166,6 +167,10 @@ function renderHUD() {
     return
   }
   if (g.place === 'dream') return mountDream(hud, scene, dispatch)
+  if (g.place === 'gantry') {
+    hud.innerHTML = gantryHud(scene.gantry)
+    return
+  }
   if (g.place === 'basket') return mountBasket(hud, scene)
   if (g.place === 'mortar') return mountMill(hud, scene, dispatch)
   if (g.place === 'tide') return mountTide(hud, scene, dispatch)
@@ -447,6 +452,7 @@ function go(id, section = id) {
       'depot',
       'gallery',
       'wing',
+      'gantry',
       'whisper',
       'crucible',
       'mirror',
@@ -467,6 +473,7 @@ function go(id, section = id) {
       duet.reset()
       scene.enterWhisper()
     } else if (id === 'wing') scene.enterWing()
+    else if (id === 'gantry') scene.enterGantry()
     else if (id === 'gallery') scene.enterGallery()
     else if (id === 'depot') scene.enterDepot()
     else if (id === 'crypt') scene.enterCrypt()
@@ -915,6 +922,8 @@ async function handle(command) {
     g.form.tide = tideDraft(g.state.entities[id].tide, key === 'tide-visit' ? id : null)
     return go('tide')
   }
+  if (key.startsWith('gantry-') && playing && !page && g.place === 'gantry')
+    return gantryAction(key, id, { scene, act, updateHUD, handle, notify, open })
   if (key.startsWith('basket-') && playing && !page && g.place === 'basket')
     return basketAction(key, id, { scene, act, updateHUD, go })
   if (key.startsWith('mill-') && playing && !page && g.place === 'mortar') return millAction(key, id, act)
@@ -1367,6 +1376,11 @@ async function handle(command) {
       await act('rename', { uid, name: $('#nickname').value }, 'Nom enregistré')
       break
     case 'use':
+      if (g.place === 'gantry') {
+        const action = gantryKey('KeyE', scene.gantry)
+        if (action) return handle(action)
+        break
+      }
       if (g.place === 'basket') {
         const command = primaryBasket()
         if (command) return handle(command)
@@ -1480,10 +1494,11 @@ async function handle(command) {
       )
       draw(true)
       break
+    case 'carry-gantry':
     case 'carry-orders':
       await act('carry_orders', { ids: s.orders.filter((o) => o.ready && !o.opened).map((o) => o.id) })
       sound('latch')
-      return go('wing')
+      return go(key === 'carry-gantry' ? 'gantry' : 'wing')
     case 'return-cargo':
       await act('unload_orders', { unpack: false }, 'Caisse reposée au comptoir')
       sound('latch')
@@ -1978,6 +1993,12 @@ function shortcut(e, code) {
       e.preventDefault()
       return dispatch(action)
     }
+  }
+  if (g.place === 'gantry' && ['KeyR', 'KeyG', 'KeyE'].includes(code)) {
+    e.preventDefault()
+    const command = gantryKey(code, scene.gantry)
+    if (command) return dispatch(command)
+    return
   }
   if (g.place === 'wing') {
     const action = wingKey(code)

@@ -42,4 +42,17 @@ Commander deux obsidiennes spectrales avec 500 crédits et un stock initial de c
 2. Attendre les deux livraisons sans ouvrir les coffres. Sous **Colis**, choisir **Grouper et porter**. Tous les lots livrés et encore fermés voyagent dans la même caisse, de deux à trois produits. Les commandes séparées sont aussi compatibles. Le comptoir ne peut plus les ouvrir pendant le trajet. Pour renoncer, revenir au comptoir et choisir **Reposer les lots**.
 3. Dans [l’aile de verre](WING.md), la caisse suit le pion. Rejoindre la réserve par les ponts. Si le courant manque, le rétablir au sas. Enregistrer et reprendre avant **Déballer la caisse**. Vérifier que les stocks sont inchangés à la reprise puis augmentent de chaque quantité au déballage. Le nombre de livraisons augmente du nombre de lots et la prime de première livraison demeure unique.
 
-Les [essais du comptoir](../../prototype/test_workshop.py) et [du transfert](../../web/test_server.py) contrôlent le refus d’un double rangement, le retour au comptoir et les commandes sans crédit suffisant. La caisse circule sur la maquette de l’aile. Le port libre à la première personne et le pesage par densité restent à développer.
+Les [essais du comptoir](../../prototype/test_workshop.py) et [du transfert](../../web/test_server.py) contrôlent le refus d’un double rangement, le retour au comptoir et les commandes sans crédit suffisant. La balance emploie encore des unités de jeu indépendantes de la densité.
+
+## À pied sous les verrières · 0.19
+
+Après deux arrivages, ouvrir **Comptoir → Colis → Grouper et porter à pied**. La caisse porte une boussole sous verre. Son aiguille indique le prochain pont. La distance sous la balise est mesurée à vol d’oiseau jusqu’à la destination finale. En cas de panne, rejoindre le sas pour alimenter la réserve. Le temps de marche ne débite aucune heure.
+
+- Marcher et tourner comme au sanctuaire. **E** suit la balise. Bouger volontairement ou appuyer de nouveau sur **E** interrompt le guidage. Sur écran tactile, les boutons portent les mêmes actions.
+- **G** pose la caisse et **R** la lance. La charge ralentit la marche et réduit la portée. La boîte vide pèse 2,45 kg. Chaque lot ajoute 365 g d’emballage et 85 g par unité dans cette simulation.
+- À moins de 2,1 m de la caisse, **R** la fait pivoter d’un quart de tour et **E** la reprend. La caisse posée est un obstacle. Revenir au comptoir permet de rendre les lots, même si on les a laissés sur un pont.
+- Entrer dans la partie centrale de la réserve avec la caisse et utiliser **Déballer**. Une seule opération vérifie la liste complète avant d’ajouter les quantités. Une commande extérieure au groupe reste au comptoir.
+
+Les [trajectoires](../../web/src/gantry-floor.js) sont intégrées à 120 pas par seconde. La paroi métallique et le parquet produisent des sons différents en fonction de l’impact. Le jeu enregistre le point de repos calculé à la prise de décision, en millimètres et dixièmes de degré. Les rebonds sont sa représentation animée. Une reprise après confirmation retrouve cette position finale même en mode mouvement réduit. La caisse n’est pas destructible.
+
+Les [essais communs au moteur et à la vue](../../web/test_gantry.js) confrontent 21 248 points d’arrivée aux limites des 124 plans de l’aile. Ils suivent 2 192 passages de pièces et 1 868 franchissements assistés. Les sommets de la caisse, des fioles et du couvercle sont contrôlés à 25 ouvertures pour deux puis trois lots. Le [parcours de livraison](../../web/gantry_smoke.py) traverse la Verrière, recharge avant déballage et vérifie les quantités, le compteur et l’horloge. Les commandes restent accessibles en portrait à 320 pixels et en paysage à 667 × 320.

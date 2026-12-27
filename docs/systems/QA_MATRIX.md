@@ -252,3 +252,7 @@ Ces critères concernent les aperçus et les gestes présents dans cette éditio
 ### Régression du salut de REP-104
 
 La queue de REP-104, graine 21721, à 150 %, dépassait la limite arrière du hall sur deux images du salut à 5,93 et 5,97 s. Le repli arrivait à sa butée. La racine de la queue freine maintenant sa rotation vers les barreaux avant que la pointe ne se replie. Le [test du salut](../../web/test_resident_motion.js) repasse les mêmes poses aux trois niveaux de détail. Après correction, le contrôle continu de REP-104, INF-4 et CHI-1 aux deux tailles dans les deux cellules couvre 5 184 poses et 127 892 736 sommets, sans franchissement des limites.
+
+### Contrôle continu des 358 fiches après intégration du Panier
+
+La commande `node contact-audit.mjs --dense` exécutée depuis `web` sur les 716 spécimens a couvert 618 624 poses, dont 309 312 au détail maximal et 154 656 à chacun des deux autres niveaux. Les 10 118 929 968 positions de sommets ont respecté les enveloppes du hall et de la galerie. Aucun des 100 224 contrôles d’appui n’a signalé de flottement. La marge verticale minimale sous la traverse atteint 111,9 mm pour ONI-103, graine 25657 à 150 %. Les bras, les ailes et les cornes issus de mutations manuelles ne sont pas inclus dans cet échantillon. Les sauts sur le bureau sont éprouvés [séparément](FIREFLIES.md).

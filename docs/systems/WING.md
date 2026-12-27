@@ -74,3 +74,9 @@ La [vérification Python](../../prototype/test_workshop.py) recense 108 plans co
 Avec **Éclat en renfort**, la luciole ambrée passe par le vivarium, la réserve puis le sas. La ronde de Myr commence par la réserve. Les deux assistants empruntent un pont par heure libre. Un secours solitaire laisse l’autre assistant avancer. Une coupure suspend les deux trajets. La maquette montre chaque position, y compris au repos. La fiche de Myr indique le prochain pont d’Éclat, les tours accomplis et les soins en duo.
 
 Si une seule alerte menace un occupant, **Secourir en duo** dépense une heure et un cristal. Myr isole la cellule. Éclat réduit la contamination de 20 points au plus et le stress de 15 points au plus, avant la simulation de l’heure. Les deux assistants restent sur place. L’intervention laisse une ligne au registre, compte pour un sauvetage et demande encore la composition du sceau. Une cible différente, une nouvelle échéance ou un paiement impossible annulent tout l’ordre. Le bouton ordinaire **Avancer d’une heure** permet toujours l’isolement gratuit d’une seule alerte par Myr.
+
+## Passerelles à pied · 0.19
+
+Dans la maquette, choisir les empreintes **Parcourir les passerelles à pied**. Les vitraux marquent les portes réellement reliées. Le nom sur le fronton indique l’autre rive. Le plan du dessous, les commandes du courant et les deux assistants partagent le même état. À la jonction des deux moitiés d’un pont, le moteur valide le changement de salle avant de reprendre la marche. Un refus replace le joueur du côté de départ.
+
+Sans [caisse de voyage](DELIVERY.md), la balise conduit à la graine en réserve puis au vivarium. Planter, attendre la floraison et récolter comme dans la maquette. La carte reste accessible par l’icône du plan. Une caisse laissée au sol garde sa position sur le pont ou dans la pièce. La reprendre ou la rendre au comptoir avant de déplacer une salle.

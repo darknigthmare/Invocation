@@ -68,6 +68,7 @@ export const game = {
   gardenPose: null,
   cryptPose: null,
   depotPose: null,
+  gantryPose: null,
   pose: null,
   pending: false,
   unsaved: false,
@@ -192,6 +193,7 @@ export const game = {
       gardenPose: this.gardenPose,
       cryptPose: this.cryptPose,
       depotPose: this.depotPose,
+      gantryPose: this.place === 'gantry' ? this.gantryPose : undefined,
       ward: this.form.ward,
       walk: this.place === 'gallery' && this.form.walk ? structuredClone(this.form.walk) : undefined,
       orderId: this.form.orderId,
@@ -241,6 +243,7 @@ export const game = {
             'garden',
             'crypt',
             'depot',
+            'gantry',
             'gallery',
             'wing',
             'whisper',
@@ -260,6 +263,7 @@ export const game = {
         if (action === 'new' && !this.exercise) this.lastAuto = read('auto')
         this.cryptPose = file?.cryptPose || null
         this.depotPose = file?.depotPose || null
+        this.gantryPose = this.place === 'gantry' ? file?.gantryPose : null
         this.form.orderId = this.state.orders.find((o) => o.id === file?.orderId)?.id || ''
         this.gardenPose = file?.gardenPose || null
         this.pose = this.state.expedition ? file?.pose : null
@@ -361,6 +365,11 @@ export const game = {
       if (this.form.walk && !recall(this.state, this.form.walk)) this.form.walk = null
       this.cycles = Math.max(this.cycles, this.state.cycles)
       if (action === 'order') this.form.orderId = data.result
+      if (
+        ['wing_move', 'wing_remove_lab', 'carry_orders'].includes(action) ||
+        (action === 'wing_walk' && this.place !== 'gantry')
+      )
+        this.gantryPose = null
       if (this.state.plates) {
         const gone = (id) => this.state.plates[id]?.departed != null
         if (gone(this.uid)) this.uid = this.visibleIds[0] || this.ids[0]

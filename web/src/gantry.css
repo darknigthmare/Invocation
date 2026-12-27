@@ -1,0 +1,200 @@
+.gantry {
+  position: absolute;
+  inset: 0;
+  --edge: max(3%, env(safe-area-inset-left));
+  --rail: max(2.6%, env(safe-area-inset-top));
+  font:
+    570 calc(14px * var(--reading, 1)) / 1.28 Manrope,
+    sans-serif;
+  color: #f7efdb;
+  background: linear-gradient(to bottom, #030312c9, transparent 19% 81%, #02060bc9);
+}
+.gantry-mark,
+.gantry > .gantry-tools,
+.gantry-dial,
+.gantry-footer {
+  position: absolute;
+  top: var(--rail);
+}
+.gantry-mark {
+  left: var(--edge);
+}
+.gantry-mark div {
+  font: 540 clamp(21px, 2.1vw, 34px) / 1.12 Cinzel;
+  color: #ffdf9e;
+  margin-bottom: 5px;
+}
+.gantry-mark small {
+  display: block;
+  color: #ff9164;
+}
+.gantry > .gantry-tools {
+  right: var(--edge);
+}
+.gantry-dial,
+.gantry-tools,
+.gantry-footer,
+.gantry-actions,
+.gantry-actions button {
+  display: flex;
+  align-items: center;
+  gap: 0.48em;
+}
+.gantry-dial {
+  left: 50%;
+  transform: translateX(-50%);
+  flex-wrap: nowrap;
+  padding: 0.51em 1.1em;
+  background: linear-gradient(90deg, transparent, #0b1223ec 19% 83%, transparent);
+  border-image: linear-gradient(90deg, transparent, #d9b677, transparent) 1;
+  border-width: 1px 0;
+  border-style: solid;
+  text-align: center;
+  white-space: nowrap;
+  color: #fff0c8;
+}
+.gantry-dial span {
+  font-size: 0.87em;
+  color: #c3e6ee;
+  font-variant-numeric: tabular-nums;
+}
+.gantry-dial i {
+  display: inline-block;
+  padding: 1px;
+  width: 1.75em;
+  height: 1.75em;
+  transform: rotate(var(--course));
+  border-radius: 50%;
+  border: 1px solid #c0a266;
+}
+.gantry-dial i::before {
+  content: '';
+  display: block;
+  background: linear-gradient(#8dfdfb 50%, #b47445 50%);
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(50% 0, 68% 50%, 50% 100%, 32% 50%);
+}
+.gantry-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: #fff4afc4;
+  box-shadow: 0 1px 4px #040314;
+}
+.gantry-footer {
+  top: auto;
+  left: var(--edge);
+  right: var(--edge);
+  bottom: max(3%, env(safe-area-inset-bottom));
+  justify-content: space-between;
+  align-items: flex-end;
+}
+.gantry-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.gantry-actions button,
+.gantry-actions span {
+  min-height: 44px;
+  font: inherit;
+  justify-content: center;
+  color: #ffe7c0;
+  border: 1px solid #b69a5e;
+  padding: 0.64em 0.97em;
+  background: #0b141eed;
+}
+.gantry-actions .gantry-main {
+  color: #bef2e8;
+  background: #123b40eb;
+  border: 1px solid #a1e2d5;
+}
+.gantry button:enabled:is(:hover, :focus-visible) {
+  color: #fff;
+  border-color: #fce7b0;
+  background: #533c2bed;
+}
+.gantry-tools .square {
+  height: 42px;
+  width: 42px;
+  min-height: 42px;
+}
+@media (max-width: 780px), (max-height: 520px) {
+  .gantry {
+    font-size: clamp(13px, calc(13px * var(--reading, 1)), 16px);
+  }
+  .gantry-tools,
+  .gantry-actions {
+    gap: 4px;
+  }
+  .gantry-tools .square {
+    min-width: 36px;
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+  .gantry-actions kbd {
+    display: none;
+  }
+  .gantry-actions button {
+    padding: 7px 10px;
+  }
+  .gantry-dial {
+    font-size: 0.9em;
+  }
+}
+@media (max-width: 580px) {
+  .gantry-mark {
+    font-size: 0.88em;
+  }
+  .gantry-mark div {
+    font-size: 18px;
+  }
+  .gantry-dial {
+    top: calc(var(--rail) + 71px);
+  }
+  .gantry-actions {
+    max-width: 66%;
+  }
+  .gantry-actions button {
+    flex: 1;
+  }
+  .gantry-actions button.gantry-main {
+    flex-basis: 100%;
+  }
+  .gantry-footer {
+    bottom: max(2%, env(safe-area-inset-bottom));
+  }
+  #play:has(.gantry) #joystick {
+    left: 4%;
+    bottom: 21%;
+  }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  .gantry {
+    --rail: 2%;
+    --edge: 2%;
+    font-size: 13px;
+  }
+  .gantry-mark div {
+    font-size: 17px;
+  }
+  .gantry-mark span {
+    font-size: 12px;
+  }
+  .gantry-actions button {
+    min-height: 36px;
+  }
+  .gantry-dial {
+    font-size: 12px;
+  }
+  #play:has(.gantry) #joystick {
+    bottom: 19%;
+    left: 3%;
+    width: 74px;
+    height: 74px;
+  }
+}

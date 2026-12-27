@@ -16,10 +16,18 @@ const coord = (i) => 'ABC'[i % 3] + (1 + Math.floor(i / 3))
 export function wingView() {
   const w = g.state.wing
   const moving = g.form.moving
-  return [w, w.rooms[moving || w.at], targets(w.rooms, moving), veinIndex(w, g.catalog.wing), !!g.state.cargo]
+  return [
+    w,
+    w.rooms[moving || w.at],
+    targets(w.rooms, moving),
+    veinIndex(w, g.catalog.wing),
+    !!g.state.cargo && !g.state.crate,
+    g.state.crate,
+  ]
 }
 
 function objective(w, bonus) {
+  if (g.state.crate) return ['go:gantry', 'Reprendre la caisse au sol']
   const { hours } = g.catalog.wing
   const destination = !w.power
     ? 'gate'
@@ -56,7 +64,7 @@ function heading(w, vein) {
     ${g.state.cargo ? btn('go:depot', icon('Package') + 'Caisse · ' + g.state.cargo.length + ' lots', 'wing-scout') : ''}
     ${crop ? '<div class="wing-crop">' + icon('Sprout') + crop + '</div>' : ''}
     ${alertButton()}</div>
-    <div class="right">${ib('sanctuary', 'House', 'Revenir au sanctuaire')}${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>`
+    <div class="right">${ib('go:gantry', 'Footprints', 'Parcourir les passerelles à pied')}${ib('sanctuary', 'House', 'Revenir au sanctuaire')}${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>`
 }
 function itinerary(w, vein) {
   const [action, label] = objective(w, w.rooms.dome === vein)
@@ -133,6 +141,7 @@ export function blueprint() {
     <p>Les ponts relient les pièces voisines. Suivez-les avec les flèches ou touchez un bâtiment. Prenez une graine à la réserve et plantez-la au vivarium. La fleur donne deux obsidiennes après ${g.catalog.wing.hours} h sous tension.</p>
     <p>Glissez le vivarium sur la veine violette en <strong>${coord(vein)}</strong> avant la récolte pour obtenir une troisième obsidienne. La veine se déplace ensuite. Le sas alimente toutes les pièces. Les ponts restent praticables dans le noir.</p>
     <p><strong>Verrière</strong> installe un accès aux Marées. Avant son retrait, faites sortir Myr et gardez un chemin entre chaque pièce et le sas.</p>
+    <p>Le bouton d’empreintes permet de traverser les ponts à pied. La balise guide vers la caisse, le sas ou la prochaine tâche. Un mouvement manuel rend la main.</p>
     <p>Avec <strong>Aménager</strong>, choisissez une pièce puis un socle turquoise. Les colonnes vont de A à C, les rangées de 1 à 3 en partant du fond. Échanger deux pièces conserve leur contenu.</p>
     ${btn('wing-build', 'Aménager le vivarium', 'primary')}${btn('close', 'Reprendre', 'tool')}</div></div>`
 }
@@ -163,6 +172,8 @@ export async function wingAction(key, id, { act, handle, notify, updateHUD }) {
     g.form.moving = room
     updateHUD()
   }
+  if (g.state.crate && ['wing-edit', 'wing-remove-lab'].includes(key))
+    return notify('Reprenez la caisse ou reposez les lots au comptoir avant de déplacer une pièce.')
   if (key === 'wing-edit') return edit(id)
   if (key === 'wing-remove-lab') {
     await act('wing_remove_lab', {}, 'Verrière démontée')

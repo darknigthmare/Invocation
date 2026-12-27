@@ -8,6 +8,7 @@ import { createMirrorView } from './mirror-view.js'
 import { selectMirror, endScan } from './mirror.js'
 import { createCrucible } from './crucible-view.js'
 import { createWhisperView } from './whisper-view.js'
+import { createGantry } from './gantry-view.js'
 import { createWingView } from './wing-view.js'
 import { wingView } from './wing.js'
 import { roomAt } from './wing-plan.js'
@@ -233,6 +234,29 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   }
   let salon
   const inSalon = () => game.place === 'whisper'
+  let gantry
+  const onBridges = () => game.place === 'gantry'
+  function enterGantry() {
+    clearProjection()
+    clear()
+    gantry?.dispose()
+    game.form.moving = null
+    gantry = createGantry(
+      game,
+      settings,
+      () => {
+        if (onBridges()) onFocus('gantry')
+      },
+      dispatch,
+    )
+    game.place = mode = focus = 'gantry'
+    offering.drop()
+    ambience('wing')
+    gantry.resize(camera.aspect)
+    gantry.update(0, quality())
+    dirty = true
+    onFocus(focus)
+  }
   let wing, myr
   const inWing = () => game.place === 'wing'
   let gallery
@@ -408,6 +432,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     tide?.resize(camera.aspect)
     mirror?.resize(camera.aspect)
     wing?.resize(camera.aspect)
+    gantry?.resize(camera.aspect)
     myr?.resize()
     camera.fov = Math.min(86, 62 / Math.min(1, camera.aspect ** 0.55))
     if (studying) camera.fov /= zoom
@@ -479,6 +504,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     dirty = true
     if (dx || dy) traveller?.cancel()
     const gain = 0.000065 * settings.sensitivity
+    if (onBridges() && !studio && !relic) return gantry.turn(-dx * gain, -dy * gain)
     if (inGallery()) return gallery.pan(-dx * gain * camera.aspect * 2.15, dy * gain * 2.8)
     if (relic) {
       stand.rotation.y += dx * gain * 2.7
@@ -550,6 +576,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       return
     }
     if (pointer.travel > 6) return
+    if (onBridges() && !paused && gantry.pick(cursor(e), dialRay)) return onChest()
     const index = pickObject(e)
     if (index != null && inGallery()) return onWard(index)
     if (index === 'count' || index === 'target') return onPan(index, e.shiftKey)
@@ -584,6 +611,13 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const key = (k) => Number(keys.has(k))
     const dx = key('KeyD') - key('KeyA') + stick.x + pad.x,
       dz = key('KeyS') - key('KeyW') + stick.z + pad.z
+    if (onBridges()) {
+      gantry.turn(
+        (key('ArrowLeft') - key('ArrowRight') - pad.yaw) * 1.71 * dt,
+        (key('ArrowUp') - key('ArrowDown') - pad.pitch) * 1.29 * dt,
+      )
+      return gantry.travel(dx, dz, dt, raw, sprint.active(settings.toggleSprint))
+    }
     if (inGallery()) {
       if (dx || dz || keys.size || pad.yaw || pad.pitch)
         gallery.pan(
@@ -866,6 +900,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     changeWorld()
   }
   function showCreature(strike = false) {
+    if (onBridges()) {
+      dirty = true
+      return
+    }
     if (atDesk()) {
       desk?.sync(game.state, game.uid, settings.motion)
       dirty = true
@@ -950,6 +988,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const q = quality()
     const view =
       studio ||
+      (onBridges() ? gantry : null) ||
       (inDream()
         ? dream
         : atDesk()
@@ -996,13 +1035,19 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const opticsOptions = photo || paused ? { ...settings, freeze: true } : settings
     if (studio) return optics.render(studio.scene, studio.camera, 0.115, q, opticsOptions)
     if (inDream()) return optics.render(dream.scene, dream.camera, 0.096, q, opticsOptions, sources.dream)
-    if (atDesk() || inMill() || (inMirror() && mirror.flight) || (inGallery() && gallery.walking)) {
+    if (
+      onBridges() ||
+      atDesk() ||
+      inMill() ||
+      (inMirror() && mirror.flight) ||
+      (inGallery() && gallery.walking)
+    ) {
       const shadow = renderer.shadowMap
       const { enabled, type } = shadow
       shadow.enabled = settings.shadows && settings.cinema && q >= 0.75
       shadow.type = T.PCFSoftShadowMap
       try {
-        const stage = atDesk() ? desk : inMill() ? mill : inMirror() ? mirror : gallery
+        const stage = onBridges() ? gantry : atDesk() ? desk : inMill() ? mill : inMirror() ? mirror : gallery
         return optics.render(
           stage.scene,
           stage.camera,
@@ -1044,6 +1089,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const portrait = inWing() && myr.detail
     try {
       if (portrait) myr.resize(true)
+      if (onBridges()) gantry.detail(quality(), true)
       if (exportRatio !== ratio) renderer.setPixelRatio(exportRatio)
       renderWorld(true)
       snapshot = new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
@@ -1052,6 +1098,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       restoreDetail = null
       hall.detail(quality())
       if (portrait) myr.resize()
+      if (onBridges()) gantry.detail(quality(), false)
       if (exportRatio !== ratio) renderer.setPixelRatio(ratio)
       dirty = true
     }
@@ -1059,7 +1106,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inDream() ? 'Songes' : atDesk() ? 'Lucioles' : inMill() ? 'Mortier' : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? (gallery.walking ? 'Confluence' : 'galerie') : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inDream() ? 'Songes' : atDesk() ? 'Lucioles' : inMill() ? 'Mortier' : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : onBridges() ? 'Passerelles' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? (gallery.walking ? 'Confluence' : 'galerie') : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -1080,6 +1127,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
         inCrucible() ||
         inSalon() ||
         inWing() ||
+        (onBridges() && !gantry.active) ||
         inDepot() ||
         inGallery() ||
         relicId === 'balance') &&
@@ -1170,6 +1218,11 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       renderWorld()
       return
     }
+    if (onBridges()) {
+      gantry.update(paused ? 0 : raw, quality())
+      renderWorld()
+      return
+    }
     if (inWing()) {
       myr.update(game.state.wing, t, dt, settings.motion)
       if (!myr.detail) wing.update(settings.motion ? t : 0, dt, settings.motion)
@@ -1230,6 +1283,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (inMirror()) return enterMirror()
     if (inCrucible()) return enterCrucible()
     if (inSalon()) return enterWhisper()
+    if (onBridges()) return enterGantry()
     if (inWing()) return enterWing()
     if (inGallery()) return enterGallery()
     if (inDepot()) return enterDepot(true)
@@ -1328,6 +1382,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     respond(charm, result) {
       salon.respond(charm, result)
       dirty = true
+    },
+    enterGantry,
+    get gantry() {
+      return gantry
     },
     enterWing,
     syncWing,
@@ -1429,6 +1487,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       crucible = null
       salon?.dispose()
       salon = null
+      gantry?.dispose()
+      gantry = null
       wing?.dispose()
       wing = null
       gallery?.dispose()

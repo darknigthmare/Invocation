@@ -39,6 +39,7 @@ import crossroads
 import duplex
 import companions
 import fireflies
+import gantry
 from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -68,6 +69,7 @@ def catalog():
         "packs": list(manifest().values()),
         "filters": FILTERS,
         "basket": fireflies.RULES,
+        "gantry": gantry.METRICS,
         "market": market_offers(),
         "delivery": DELIVERY,
         "modules": MODULES,
@@ -254,6 +256,9 @@ ERRORS = {
     "Invalid breach symbol": "Choisissez l’un des six symboles du sceau.",
     "Occupied wing lab": "Quittez la verrière et attendez la sortie de Myr.",
     "Occupied wing slot": "Choisissez un socle libre pour la verrière.",
+    "Lift the case": "Reprenez la caisse ou renvoyez-la au comptoir avant de poursuivre.",
+    "Out of reach": "Approchez-vous de la caisse pour la reprendre.",
+    "Invalid landing": "La caisse doit rester sur une passerelle ou dans une pièce reliée.",
     "Invalid cargo": "Réunissez deux ou trois lots livrés, encore fermés.",
     "Already carrying": "Votre caisse est en route vers la réserve.",
     "No crossing": "Rejoignez le carrefour avant de toucher aux feux.",
@@ -505,6 +510,12 @@ def perform(world, action, args):
         return world.order_group(args["items"])
     if action == "carry_orders":
         return world.carry_orders(args["ids"])
+    if action == "place_orders":
+        return gantry.place(world, args["ids"], args["pose"])
+    if action == "turn_orders":
+        return gantry.rotate(world, args["ids"], args["x"], args["z"], args["previous"])
+    if action == "lift_orders":
+        return gantry.lift(world, args["ids"], args["x"], args["z"])
     if action == "unload_orders":
         return world.unload_orders(args["unpack"])
     if action == "order":

@@ -432,6 +432,32 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(self.state["vials"], {"LIQ-001": 40, "LIQ-002": 57})
         self.assertEqual(self.state["spills"], {"LIQ-002": 3})
 
+    def test_drop_on_the_bridge_transfer_and_unpack_after_retrieval(self):
+        ids = self.act("order_group", items={"MIN-001": 2, "LIQ-001": 1})
+        self.act("tick", count=10)
+        before = self.state["inventory"]
+        self.act("carry_orders", ids=ids)
+        pose = dict(room="gate", x=820, z=5502, turn=217)
+        self.act("place_orders", ids=ids, pose=pose)
+        self.resume_portable()
+        self.assertEqual(self.state["crate"], pose)
+        self.assertEqual(self.state["inventory"], before)
+        self.act("wing_walk", room="store")
+        for key, args in (
+            ("wing_move", dict(room="lab", slot=1)),
+            ("unload_orders", dict(unpack=True)),
+            ("lift_orders", dict(ids=ids, x=2300, z=4200)),
+            ("lift_orders", dict(ids=ids, x=0, z=0)),
+        ):
+            with self.assertRaises(server.ActionError):
+                self.act(key, **args)
+        self.act("lift_orders", ids=ids, x=738, z=4332)
+        self.resume_portable()
+        self.assertNotIn("crate", self.state)
+        self.assertEqual(self.act("unload_orders", unpack=True), {"MIN-001": 2, "LIQ-001": 1})
+        self.assertEqual(self.state["inventory"]["MIN-001"], before["MIN-001"] + 2)
+        self.assertEqual(self.state["deliveries"], 2)
+
     def test_workshop_cargo_reaches_the_store_via_the_lab(self):
         ids = self.act("order_group", items={"MIN-001": 2, "LIQ-001": 1})
         self.act("tick", count=10)

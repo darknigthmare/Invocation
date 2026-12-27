@@ -139,10 +139,12 @@ function manifest() {
     .join('')
   const sealed = orders.filter((o) => o.ready && !o.opened)
   const grouping = g.state.cargo
-    ? action('go:wing', 'Reprendre la caisse · Réserve de l’aile', 'Package') +
+    ? action('go:gantry', g.state.crate ? 'Retrouver ma caisse au sol' : 'Reprendre à pied', 'Footprints') +
+      action('go:wing', 'Maquette de l’aile', 'Package') +
       action('return-cargo', 'Reposer les lots au comptoir', 'RotateCcw')
     : sealed.length >= 2
       ? btn('carry-orders', icon('Package') + 'Grouper et porter · ' + sealed.length + ' lots', 'primary') +
+        action('carry-gantry', 'Grouper et porter à pied', 'Footprints') +
         '<small>Les lots livrés et fermés voyageront ensemble. Déballez-les dans la réserve de l’aile.</small>'
       : ''
   const control = carrying(current)
