@@ -58,12 +58,29 @@ export const scatter = `
   attribute vec2 bevel;
   varying vec2 floorPos;
   varying vec4 chip;
+  // Match WatchShards.ush on devices with approximate native trig.
+  // Only the 1,008 corners of the seal pass through this function.
+  float chipSin(float x){
+    float t=x-tau*floor(x/tau+.5);
+    t=min(t, .5*tau-t);
+    t=max(t,-.5*tau-t);
+    float q=t*t;
+    float p=-2.50521084e-8;
+    p=p*q+2.75573192e-6;
+    p=p*q-1.98412698e-4;
+    p=p*q+8.33333333e-3;
+    p=p*q-1.66666667e-1;
+    return t+t*q*p;
+  }
+  float chipCos(float x){return chipSin(x+.25*tau);}
   void main(){
     floorPos=position.xy;
     chip=vec4(0.);
     vec3 p=vec3(position.x,.077,position.y);
     if(launch.z>0.){
       float a=launch.x;
+      int id=int(floor(a*42./tau));
+      float spin=float(((id*2+1)*19)%84)*(tau/84.);
       float dt=max(0.,time-launch.y);
       float speed=launch.z;
       float flight=2.*speed/9.81;
@@ -72,17 +89,19 @@ export const scatter = `
       float second=clamp(dt-flight,0.,bounce);
       float h=first*(speed-4.905*first)+second*(.24*speed-4.905*second);
       float drift=1.-exp(-1.48*dt);
-      float tumble=tau*first/flight+.44*sin(3.141593*second/bounce);
-      float sn=sin(tumble),cs=cos(tumble);
-      float crumble=1.-smoothstep(3.,3.85+.11*sin(a*7.),cue);
+      float tumble=tau*first/flight+.44*chipSin(3.141593*second/bounce);
+      float sn=chipSin(tumble),cs=chipCos(tumble);
+      float crumble=1.-smoothstep(3.,3.85+.11*chipSin(a*7.),cue);
       vec3 local=position*crumble;
       local.yz=mat2(cs,sn,-sn,cs)*local.yz;
-      float roll=sin(3.141593*first/flight)*sin(a*19.)*2.;
-      local.xz=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*local.xz;
+      float roll=chipSin(3.141593*first/flight)*chipSin(spin)*2.;
+      sn=chipSin(roll);
+      cs=chipCos(roll);
+      local.xz=mat2(cs,sn,-sn,cs)*local.xz;
       float radius=1.68+launch.w*drift;
-      a+=.12*drift*cos(3.*a);
-      vec2 outward=vec2(sin(a),-cos(a));
-      vec2 tangent=vec2(cos(a),sin(a));
+      a+=.12*drift*chipCos(3.*a);
+      vec2 outward=vec2(chipSin(a),-chipCos(a));
+      vec2 tangent=vec2(-outward.y,outward.x);
       p.xz=outward*(radius+local.z)+tangent*local.x;
       p.y=.081+local.y+max(0.,h);
       float view=dot(outward,cameraPosition.xz/max(.01,length(cameraPosition.xz)));

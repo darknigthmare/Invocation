@@ -4,7 +4,8 @@
   "Category": "Games",
   "Description": "Abyssarium experimental UE5 foundation",
   "Plugins": [
-    { "Name": "Niagara", "Enabled": true }
+    { "Name": "Niagara", "Enabled": true },
+    { "Name": "ProceduralMeshComponent", "Enabled": true }
   ],
   "Modules": [
     {

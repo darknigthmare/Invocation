@@ -8,6 +8,7 @@ class UNiagaraSystem;
 class UStaticMesh;
 class USkeletalMesh;
 class UAnimSequence;
+class UMaterialInterface;
 
 /** One watch resident. Keep the clips on their original skeleton. */
 USTRUCT(BlueprintType)
@@ -44,6 +45,10 @@ public:
     /** Import orientation correction shared by the altar and the comparison camera, in degrees. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Ritual")
     float ModelYaw = 0.f;
+
+    /** Vertex-colour enamel used by the local geometry if spawning the system is unavailable. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Ritual")
+    TObjectPtr<UMaterialInterface> Enamel;
 
     /** Optional shared graph. Only used for a recognised resident, before the signature fallback. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Ritual")

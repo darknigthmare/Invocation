@@ -8,6 +8,7 @@
 #include "InvocationManifestationComponent.h"
 #include "InvocationManifestationWidget.h"
 #include "InvocationRitualModels.h"
+#include "InvocationSealComponent.h"
 #include "InvocationRitualStage.h"
 #include "Engine/StaticMesh.h"
 #include "Components/StaticMeshComponent.h"
@@ -76,6 +77,14 @@ bool FInvocationManifestationTransfer::RunTest(const FString& Parameters)
     TestFalse(TEXT("Reject unknown signature"), Presenter->PlayManifestation(Visual, NAME_None));
     Resident->BeginManifestation(Presenter);
     TestTrue(TEXT("Playing"), Presenter->IsPlayingManifestation());
+    auto* Inlay = Altar->FindComponentByClass<UInvocationSealComponent>();
+    if (!TestNotNull(TEXT("Local glass without a Niagara asset"), Inlay)) return false;
+    TestTrue(TEXT("No glass collision"), Inlay->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+    TestEqual(TEXT("One glass section"), Inlay->GetNumSections(), 1);
+    const auto* Section = Inlay->GetProcMeshSection(0);
+    if (!TestNotNull(TEXT("Seal"), Section)) return false;
+    TestEqual(TEXT("All 42 stones"), Section->ProcVertexBuffer.Num(), 42 * 24);
+    TestEqual(TEXT("No shared sharp edges"), Section->ProcIndexBuffer.Num(), 336 * 3);
     TestEqual(TEXT("First phase"), Presenter->CurrentFrame.Phase, 0);
     TestTrue(TEXT("Visual hidden at start"), Visual->GetRelativeScale3D().IsNearlyZero());
     TestTrue(TEXT("Body unchanged"), Body->GetRelativeScale3D().Equals(BodyScale));
@@ -85,6 +94,7 @@ bool FInvocationManifestationTransfer::RunTest(const FString& Parameters)
     Cell->Powered = true;
     TestTrue(TEXT("Immediate transfer"), Cell->Admit(Resident));
     TestFalse(TEXT("Transfer stops playback"), Presenter->IsPlayingManifestation());
+    TestFalse(TEXT("Transfer removes local shards"), IsValid(Inlay) && Inlay->IsRegistered());
     TestTrue(TEXT("Exact visual scale restored"), Visual->GetRelativeScale3D().Equals(VisualScale));
     TestEqual(TEXT("No new seed"), Resident->GenomeSeed, 42);
 
@@ -92,6 +102,7 @@ bool FInvocationManifestationTransfer::RunTest(const FString& Parameters)
     Presenter->Volume = 0.f;
     Resident->BeginManifestation(Presenter);
     TestTrue(TEXT("Reduced motion preserves scale"), Visual->GetRelativeScale3D().Equals(VisualScale));
+    TestNull(TEXT("Reduced motion keeps the seal still"), Altar->FindComponentByClass<UInvocationSealComponent>());
     TestTrue(TEXT("Muted still has phases"), Presenter->IsPlayingManifestation());
     Presenter->CancelManifestation();
     Presenter->CancelManifestation();

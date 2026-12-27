@@ -10,6 +10,7 @@
 class UAudioComponent;
 class UInvocationManifestationWidget;
 class UInvocationRitualModels;
+class UInvocationSealComponent;
 class UMeshComponent;
 class UNiagaraComponent;
 class UNiagaraSystem;
@@ -129,6 +130,9 @@ private:
 
     UPROPERTY(Transient)
     TObjectPtr<UNiagaraComponent> Effect;
+
+    UPROPERTY(Transient)
+    TObjectPtr<UInvocationSealComponent> Inlay;
 
     UPROPERTY(Transient)
     TObjectPtr<UPointLightComponent> Light;

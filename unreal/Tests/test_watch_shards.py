@@ -76,3 +76,25 @@ class ShaderReadback(unittest.TestCase):
         ):
             with self.subTest(row=row), self.assertRaises(ValueError):
                 self.compare(row)
+
+
+class Facets(unittest.TestCase):
+    def test_all_corners(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "facets", ROOT / "unreal/Tools/measure_facets.py"
+        )
+        tool = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tool)
+        data = tool.cpu()
+        reference = tool.reference(False)
+        report = tool.compare(data, reference)
+        self.assertEqual(report["corners"], 217728)
+        self.assertLess(report["max_cm"], 0.001)
+        self.assertEqual(report["max_tint"], 0)
+        self.assertEqual(report["max_edge"], 0)
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            tool.compare(data[:-4], reference)
+        with self.assertRaisesRegex(ValueError, "Nonfinite"):
+            tool.compare(b"\x00\x00\x80\x7f" + data[4:], reference)

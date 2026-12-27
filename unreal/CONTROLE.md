@@ -78,6 +78,29 @@ Le script cherche un squelette et six `AnimSequence` par dossier `/Game/Abyssari
 Dans un niveau de jeu, tester la veille après une naissance, le repos après un cycle et l’appel à moins de 25 d’énergie. À partir de 60 de stress, un résident qui dispose d’assez d’énergie passe en alerte. Le soin déclenche l’accueil puis rend la main au comportement courant. `Invite To Play` lance le jeu lorsque l’animal est disponible. La banque incomplète et le réglage de mouvement réduit conservent la pose statique. Le banc de mesures garde toujours les modèles fixes. Les contrôles précédents ne couvrent ni la compression d’import Unreal, ni les courbes après cuisson, ni le rendu dans PIE.
 
 
+## Jouer les éclats locaux avant Niagara
+
+Lors de l’import des poses, conserver **Procedural Mesh Component** activé. Créer ensuite la matière facultative depuis la console de l’éditeur
+
+```text
+py "D:/Invocation/unreal/Tools/bind_enamel.py"
+Automation RunTests Abyssarium.Manifestation.Transfer
+```
+
+Le script crée `M_RitualEnamel` et renseigne **Enamel** sur la banque en respectant les associations existantes. La couleur de sommet fournit l’émail, `UV0.x` délimite les arêtes, `UV0.y` donne l’opacité et le paramètre **Accent** différencie les reflets. Sans cette matière, le moteur peut afficher sa matière neutre.
+
+Pour chacun des trois résidents reconnus, la présentation utilise le graphe Niagara de la banque, puis celui de la signature si le premier est absent. Si aucune instance d’effet n’est disponible, le composant [de repli](Source/Abyssarium/InvocationSealComponent.cpp) anime les 42 pierres dans une seule section sans collision. Les 336 facettes reprennent la gravité, le rebond, le roulis, le décalage selon la caméra, l’impact et la disparition du client Web. Couper **Motion** empêche leur apparition. **Soft Flashes** réduit leur opacité à 26 %. Interrompre le rituel par un transfert accepté détruit la section.
+
+Pour vérifier les positions et les attributs avant rastérisation, utiliser les deux commandes suivantes. La seconde requiert Playwright et Chromium.
+
+```bash
+python3 -B unreal/Tools/measure_facets.py
+python3 -B unreal/Tools/measure_facets.py --webgl
+```
+
+Le contrôle WebGL2 capture les sorties du véritable programme de sommets par retour de transformation. Le 27 décembre 2026, sur SwiftShader, 216 images avec quatre points de vue alternés ont produit 217 728 positions. L’écart maximal face au C++ est inférieur à 0,000222 cm par axe et à 0,00000090 pour l’opacité. Les biseaux et les teintes de facette coïncident. Ce contrôle ne couvre pas la matière après compilation dans Unreal ni les couleurs affichées à l’écran.
+
+
 ## Programmer les 42 éclats Niagara
 
 Créer un système avec un émetteur **GPU Compute Sim** en espace local. Définir les huit paramètres utilisateur du [contrat](MANIFESTATION.md). Fixer les bornes pour couvrir au minimum un rayon horizontal de 300 cm et une hauteur de 200 cm. Prévoir un cycle unique de 3,6 s et un seul **Spawn Burst Instantaneous** de 42 particules. Utiliser un rendu de maillage facetté et conserver une durée de vie de 3,6 s.

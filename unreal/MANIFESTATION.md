@@ -68,6 +68,8 @@ Une seule voix est jouée à la fois par autel. Les changements de phase arrête
 
 ## Raccorder Niagara et UMG
 
+Pour tester directement les 42 éclats des trois résidents de la garde, utiliser le [maillage local](CONTROLE.md#jouer-les-éclats-locaux-avant-niagara) et laisser les systèmes de particules vides.
+
 Dans **Manifestation → Styles**, affecter un système Niagara par signature. Pour la Première garde, le système partagé de **Model Bank** est prioritaire. Pour un premier essai, créer un système avec un émetteur de sprites, une durée de 3,6 s et un seul cycle. Lier les paramètres utilisateur ci-dessous dans les modules de mise à jour. Les premières valeurs sont transmises avant l’activation. Les particules restent indépendantes de l’échelle du corps.
 
 | Paramètre | Type Niagara | Utilisation |

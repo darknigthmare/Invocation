@@ -1,6 +1,8 @@
 #include "InvocationManifestationComponent.h"
 #include "InvocationManifestationWidget.h"
 #include "InvocationRitualModels.h"
+#include "InvocationSealComponent.h"
+#include "Materials/MaterialInterface.h"
 #include "Components/AudioComponent.h"
 #include "Components/MeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -108,6 +110,12 @@ bool UInvocationManifestationComponent::PlayManifestation(UMeshComponent* Visual
             Effect->SetVariableFloat(TEXT("User.FlashGain"), bSoftFlashes ? .26f : 1.f);
         }
     }
+    if (bMotion && Species && !IsValid(Effect))
+    {
+        Inlay = NewObject<UInvocationSealComponent>(GetOwner());
+        Inlay->Configure(Species, IsValid(ModelBank) ? ModelBank->Enamel.Get() : nullptr);
+        Inlay->RegisterComponent();
+    }
     APlayerController* Player = World->GetFirstPlayerController();
     if (WidgetClass && IsValid(Player) && Player->IsLocalPlayerController())
     {
@@ -164,6 +172,20 @@ void UInvocationManifestationComponent::Apply(const Abyssarium::Ritual::Update& 
         Effect->SetVariableFloat(TEXT("User.VisualScale"), static_cast<float>(CurrentFrame.VisualScale));
         if (Update.Entered && CurrentFrame.Phase == 0) Effect->Activate(true);
     }
+    if (IsValid(Inlay))
+    {
+        const FQuat Orientation = Visual->GetComponentQuat();
+        Inlay->SetWorldLocationAndRotation(Origin, Orientation);
+        FVector View = Origin;
+        FRotator Rotation;
+        if (APlayerController* Player = GetWorld()->GetFirstPlayerController())
+        {
+            Player->GetPlayerViewPoint(View, Rotation);
+        }
+        Inlay->Present(static_cast<float>(CurrentFrame.NormalizedAge),
+            static_cast<float>(CurrentFrame.Phase + CurrentFrame.PhaseProgress), bSoftFlashes,
+            Orientation.UnrotateVector(View - Origin));
+    }
     if (!Update.Entered) return;
     StopVoice();
     const FInvocationPhaseCue* Cue = Style.Cues.IsValidIndex(CurrentFrame.Phase)
@@ -202,6 +224,8 @@ void UInvocationManifestationComponent::CancelManifestation()
         Effect->DestroyComponent();
     }
     Effect = nullptr;
+    if (IsValid(Inlay)) Inlay->DestroyComponent();
+    Inlay = nullptr;
     if (IsValid(Light)) Light->DestroyComponent();
     Light = nullptr;
     if (IsValid(Widget)) Widget->RemoveFromParent();
