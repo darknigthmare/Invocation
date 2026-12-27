@@ -144,14 +144,14 @@ Le [plan de vérification](../unreal/MANIFESTATION.md) décrit les artefacts et 
 - [ ] Importer les sons, créer et raccorder le système Niagara et les maillages dans le projet
 - [ ] Comparer les quatre phases jouées dans les deux moteurs avec la même caméra
 
-## Matrice qualité · 10/16
+## Matrice qualité · 11/16
 
 La [matrice originale](systems/QA_MATRIX.md) fournit le dénominateur commun. Une coche indique un critère couvert par un contrôle reproductible à l’échelle du prototype. Les cas partiels et ceux qui nécessitent encore une relecture humaine restent ouverts.
 
 - [x] QA-001 · Génome déterministe. [Simulation](../prototype/test_world.py)
 - [x] QA-002 · Tracé interrompu et reprise sans double consommation. [Tracé](../web/trace_smoke.py)
 - [x] QA-003 · [Contrôle des attaches](../web/rig-audit.mjs) sur les 358 profils, aux deux tailles extrêmes du génome.
-- [ ] QA-004 · Vérifier les collisions et les appuis sur les tailles extrêmes.
+- [x] QA-004 · [Appuis et collisions](../web/contact-audit.mjs) dans les deux cellules sur les 358 profils à 75 % et à 150 %.
 - [x] QA-005 · Conservation des quantités, dont les fioles entamées. [Fioles](../prototype/test_astral.py)
 - [x] QA-006 · Persistance des besoins et de la mémoire. [Cycle de vie](../prototype/test_welfare.py)
 - [x] QA-007 · Transfert compatible et refus sans mutation partielle. [Habitats](../prototype/test_habitats.py)

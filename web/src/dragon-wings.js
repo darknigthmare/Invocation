@@ -191,6 +191,12 @@ export function makeWings(ctx, torso) {
         wing.rotation.y = sign * (0.234 + folded + 0.115 * beat - spread)
         wing.rotation.z =
           sign * (0.088 * beat - 0.33 * folded + 0.012 * b + spread + (lower ? -0.078 : 0.028))
+        // Clear the bars above the wrist and raise the lower membrane
+        // before it grazes the floor when asleep. Outside the cells the
+        // full stroke is available, including both directions of the lock.
+        const enclosure = ctx.enclosure()
+        if (enclosure === 'hall') wing.rotation.z += sign * (lower ? 0.38 : 0.59)
+        else if (enclosure && lower) wing.rotation.z += sign * 0.27
         wing.rotation.x = 0.114 * cos(phase) + 0.083 * pose.feeding
       })
     }

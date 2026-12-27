@@ -6,7 +6,7 @@ const cloud = 0x9de8e9,
 
 // The abdomen carries eight radial panels of a dew-laden orb web. The
 // strands sag between consecutive spars. Move both endpoints with the fan.
-export function dewWeb({ joint, body, moves, pose, orb, sweep, jewel, brass, fire }) {
+export function dewWeb({ enclosed, joint, body, moves, pose, orb, sweep, jewel, brass, fire }) {
   const sail = joint(body, 0, 1.43, -0.773)
   sail.name = 'Dew fan'
   const spokes = 8
@@ -38,6 +38,8 @@ export function dewWeb({ joint, body, moves, pose, orb, sweep, jewel, brass, fir
   }
   moves.push((t, b, m) => {
     sail.rotation.x = -0.19 + 0.129 * b + 0.11 * m - 0.71 * pose.sleeping - 0.49 * pose.hiding
+    const cell = enclosed()
+    if (cell) sail.rotation.x = Math.max(cell === 'hall' ? -0.411 : -0.684, sail.rotation.x)
     sail.rotation.z = 0.049 * sin(1.11 * t) + 0.088 * pose.playing * sin(t * 4.82)
   })
 }

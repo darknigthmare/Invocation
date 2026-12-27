@@ -98,7 +98,24 @@ function platform(pads) {
 
 // Habitat coordinates are independent of the inspection camera and creature
 // placement. Gallery meshes are lazy and never enter a standalone portrait.
-export function habitat(group, paws) {
+const fallback = [1.01, 1.03, 0.14]
+const dimensions = {
+  biped: [1.075, 1.03, 0],
+  quadruped: [1.03, 1.03, 0.212],
+  floating: [1.03, 1.03, 0.217],
+  arachnid: [0.683, 0.847, 0.311],
+  amorphous: [0.864, 1.03, 0.24],
+  articulated_object: [1.012, 1.03, 0.18],
+  flying: [0.94, 1.0, 0.16],
+  serpentine: [0.823, 0.948, 0.213],
+  'VEG-102': [0.744, 0.947, 0.234],
+  'ART-101': [1.01, 1.03, 0.18],
+  'REP-110': [0.645, 0.78, 0.26],
+  'AQU-105': [0.664, 0.79, 0.24],
+  'INS-105': [0.72, 0.92, 0.245],
+}
+export function habitat(group, paws, rig, family) {
+  const [chamber, display, advance] = dimensions[family] ?? dimensions[rig] ?? fallback
   let room = null,
     ground = null,
     unit = 1,
@@ -131,19 +148,19 @@ export function habitat(group, paws) {
       base = floorHeight(0)
       body.position.y += base / unit
     }
-    // Keep a margin in front of the bowed glass and the open transfer gate.
-    if (room === 'hall' && paws.length) {
+    // A fixed projection per body plan avoids resizing on every breathing
+    // cycle. Reduce the display scale only inside a cell. Proportions and
+    // the genome remain untouched, including in the turntable and crossing.
+    const limit = room === 'hall' ? chamber : display
+    body.scale.multiplyScalar(Math.min(1, limit / (body.scale.x * unit)))
+    if (room === 'hall') {
       body.position.z = clamp(body.position.z, -0.047, 0.082)
-      // The long three-headed rig has a larger turning circle. As in the
-      // gallery its oversize projection fits the cell, leaving the genome
-      // and the unconfined studio scale unchanged.
-      const fit = paws.length === 4 ? 1.03 : 1.35
-      body.scale.multiplyScalar(Math.min(1, fit / body.scale.x))
-      if (paws.length === 4) {
-        body.position.x = clamp(body.position.x, -0.14, 0.14)
-        body.rotation.y = clamp(body.rotation.y, -0.32, 0.32)
-        body.position.z += 0.212
-      }
+      body.position.x = clamp(body.position.x, -0.114, 0.114)
+      body.rotation.y = clamp(body.rotation.y, -0.32, 0.32)
+      body.position.z += advance
+    } else {
+      body.position.x = clamp(body.position.x, -0.175, 0.175)
+      body.rotation.y = clamp(body.rotation.y, -0.42, 0.42)
     }
   }
   function plant(body, ankle, contact, lift, dx, dz, yaw, sole) {
@@ -180,7 +197,12 @@ export function habitat(group, paws) {
       const gap = base + vertical * (local.y - lift) - floorHeight(xx)
       clearance = Math.min(clearance, gap)
     }
-    if (Number.isFinite(clearance)) ankle.position.y += Math.max(0, 0.0015 - clearance) / vertical
+    if (Number.isFinite(clearance)) {
+      // The leading toe needs room to cross the riser during swing only.
+      // Settle a planted foot even if the whole pad is still below the lip.
+      const rise = smoothstep(lift, 0, 0.052)
+      ankle.position.y += Math.max(-0.058 * (1 - rise), 0.0015 - clearance) / vertical
+    }
   }
   return {
     enclose,

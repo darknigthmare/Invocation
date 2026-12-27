@@ -286,6 +286,11 @@ export function porcelain({
           -0.028 +
           0.067 * sin(1.6 * t + s) +
           s * 0.61 * (pose.patrolling + pose.playing) * sin(4.79 * t + i * PI)
+        // The long porcelain shoe rolls on its ellipsoid as the knee bends.
+        // Use the rotated support radius, including the offset of its toe.
+        const c = Math.cos(knee.rotation.x),
+          q = Math.sin(knee.rotation.x)
+        knee.position.y = Math.max(0.388, 0.321 * c + 0.09 * q + Math.hypot(0.063 * c, 0.133 * q) + 0.003)
       })
     }
   }

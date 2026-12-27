@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { articulation, avoidFrame, expression, comb } from './creature-fold.js'
 import { attachmentList } from './sockets.js'
+import { bindStilt } from './stilt.js'
 import { habitat } from './creature-habitat.js'
 import { growCrest, bendCrest } from './creature-anatomy.js'
 import { speciesMark, speciesForm } from './heraldry.js'
@@ -109,6 +110,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const details = [],
     paws = [],
     legs = new Map(),
+    stilts = new Map(),
     torsos = new Map(),
     faces = new Map(),
     arms = new Map(),
@@ -1104,7 +1106,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     moves.push((t) => {
       g.rotation.y =
         0.32 * sin(t * 1.3) * (1 - fatigue) + 0.34 * (pose.friendly + pose.playing + welcome) * sin(t * 6)
-      g.rotation.z = 0.072 * (pose.friendly + pose.playing) * (1 + sin(t * 5))
+      // Tuck the barb over the high tread when returning from patrol.
+      const tucked = boundary.room === 'gallery' ? 0.19 : boundary.room ? 0.096 : 0
+      g.rotation.z = tucked + 0.072 * (pose.friendly + pose.playing) * (1 + sin(t * 5))
     })
   }
   function imp() {
@@ -1561,7 +1565,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     const face = joint(head, 0, -0.944, -0.1)
     feedingAnchor = joint(face, 0, 0.745, 0.58)
     if (spinner) {
-      dewWeb({ joint, body, moves, pose, orb, sweep, jewel, brass, fire })
+      dewWeb({ enclosed: () => boundary.room, joint, body, moves, pose, orb, sweep, jewel, brass, fire })
       spinnerMask({ joint, face, moves, pose, orb, sweep, jewel, brass, fire, anatomy })
     }
     orb(body, plate, 0, 1.179, -0.48, 0.616, 0.64, 0.768)
@@ -1581,9 +1585,11 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         const leg = joint(body)
         joint(leg, s * 0.27, 0.916, z - (i === 0 ? 0.254 : 0)).name = 'Leg:' + s + ':' + i
         const legPhase = i * PI * 0.72 + (s < 0 ? PI : 0)
-        moves.push(() => {
-          leg.position.y = 0.075 * pace * Math.max(0, sin(stride + legPhase))
-          leg.rotation.y = 0.052 * pace * cos(stride + legPhase)
+        stilts.set(leg, {
+          origin: [s * 0.27, 0.916, z - (i === 0 ? 0.254 : 0)],
+          knee,
+          tip: foot,
+          offset: legPhase,
         })
         const limb = sweep(
           leg,
@@ -1761,14 +1767,17 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     })
     for (let i = 0; i < 12; i++) {
       const a = (i * PI) / 6
-      const limb = joint(body)
-      limb.rotation.y = a
       if (mechanical) {
-        spine(limb, brass, [0.371, 1.639, 0], [0.548, 1.873, 0], [0.725, 2.191, 0], 0.077)
+        // The twelve immobile points share the shell draw. Only the cranks
+        // need separate transforms, even on the four-legged variant.
+        const crown = (r, h) => [r * cos(a), h, -r * sin(a)]
+        spine(body, brass, crown(0.371, 1.639), crown(0.548, 1.873), crown(0.725, 2.191), 0.077)
         if (legs && i % (12 / legs) === 1) {
-          joint(limb, 0.411, 1, 0).name = 'Leg:' + i
+          const crank = joint(body)
+          crank.rotation.y = a
+          joint(crank, 0.411, 1, 0).name = 'Leg:' + i
           sweep(
-            limb,
+            crank,
             brass,
             [
               [0.411, 1, 0],
@@ -1778,14 +1787,19 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
             ],
             [0.087, 0.049, 0.08, 0],
           )
-          orb(limb, plate, 0.725, 0.052, 0, 0.091, 0.053, 0.079)
-          moves.push((t) => {
-            const step = sin(4.62 * t + Math.floor((i * legs) / 12) * PI)
-            limb.rotation.y = a + 0.17 * step * pace
-            limb.position.y = 0.095 * pace * Math.max(0, step)
+          orb(crank, plate, 0.725, 0.056, 0, 0.091, 0.053, 0.079)
+          stilts.set(crank, {
+            origin: [0.411, 1, 0],
+            knee: [0.773, 0.796, 0],
+            tip: [0.725, 0.056, 0],
+            yaw: a,
+            offset: Math.floor((i * legs) / 12) * PI,
+            mechanical: true,
           })
         }
       } else {
+        const limb = joint(body)
+        limb.rotation.y = a
         const len = random() * 0.271
         sweep(
           limb,
@@ -1864,6 +1878,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   } else if (dragon) {
     group.name = 'Creature:REP-110'
     feedingAnchor = makeDragon({
+      enclosure: () => boundary.room,
       body,
       anatomy,
       moves,
@@ -1931,6 +1946,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     )
     jewel(stalk, brass, -0.51, -0.39, -0.967, 0.046, 0.09)
     moves.push((t) => {
+      // Coil the trailing tip in the rear alcove. Leave its root fixed.
+      stalk.scale.setScalar(boundary.room === 'hall' ? 0.59 : 1)
+      stalk.rotation.x = boundary.room === 'hall' ? 0.39 : 0
       stalk.rotation.y = 0.31 * sin(1.23 * t) + 0.18 * pose.playing * sin(t * 3)
     })
   }
@@ -2006,7 +2024,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   }
   shadow.position.y = 0.012
   group.add(shadow)
-  const boundary = habitat(group, paws)
+  const boundary = habitat(group, paws, rig, family)
   // Only articulated joints need separate draws, irrespective of how many
   // teeth, fingers, spines or other surface details were generated.
   for (const [parent, parts] of batches) {
@@ -2031,7 +2049,19 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       const crown = parent === mount && !i
       if (crown) bendCrest(geometry, form)
       const leg = !i && legs.has(parent) ? bindLeg(geometry, surface, legs.get(parent)) : null
-      const mesh = leg?.mesh ?? new T.Mesh(geometry, i ? lit : surface)
+      const hinge = stilts.get(parent)
+      // The luminous stud travels with the spinner's knee. Reuse that
+      // bone instead of solving a second skeleton for a single jewel.
+      if (hinge && i) {
+        const stud = new T.Mesh(geometry, lit)
+        stud.position.fromArray(hinge.knee).negate()
+        hinge.bone.add(stud)
+        continue
+      }
+      const stilt = hinge && bindStilt(geometry, surface, hinge)
+      if (stilt) hinge.bone = stilt.mesh.skeleton.bones[1]
+      const mesh = leg?.mesh ?? stilt?.mesh ?? new T.Mesh(geometry, i ? lit : surface)
+      if (stilt) moves.push(() => stilt.solve(body, stride, pace, boundary))
       if (!i) mesh.castShadow = mesh.receiveShadow = true
       if (crown)
         moves.push((t, b, m) => {
@@ -2225,6 +2255,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       body.scale.setScalar(size)
     }
     boundary.place(body)
+    // Keep room for the suspended rear talons as the wing beat slows.
+    if (dragon && boundary.room) body.position.y += body.scale.y * (0.051 + 0.098 * fatigue)
     shadow.position.x = body.position.x
     shadow.position.z = body.position.z
     if (guard || paws.length) {

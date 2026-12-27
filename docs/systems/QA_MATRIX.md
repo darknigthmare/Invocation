@@ -220,3 +220,21 @@ Les 716 sujets couvrent les huit morphologies. Sur 4 296 poses, 71 412 vérifica
 À graine 42, les empreintes des dimensions des pièces, les extraits de mouvement et les échantillons des cris de bienvenue ont chacun fourni 358 signatures distinctes. Seule une revue visuelle et sonore peut établir leur lisibilité en jeu. La proximité d’un sommet et la conformité à un nombre de membres ne garantissent pas la qualité de la sculpture.
 
 Dans **Grimoire → Blasons → Portrait en 3D**, presser **I** ou **Repères** pour choisir un groupe d’attaches. Les flèches du cartouche font défiler les points. L’anneau doré marque le point choisi, les cercles bleus situent les autres. Le gros plan reste centré sur l’articulation pendant l’animation. Ces repères montrent aussi les articulations internes, y compris derrière une surface. Une prise **F8** garde le cadrage et retire l’interface.
+
+### QA-004 · Locomotion dans les deux cellules
+
+Depuis `web/`, `node contact-audit.mjs` produit le bilan JSON et renvoie un code non nul à la première série comportant une erreur. La graine détermine les membres et la taille comme dans QA-003. Pour chaque résident, le test traverse en trois niveaux de détail les sommets visibles avec écriture de profondeur. Il applique les articulations, les morphes et les matrices des instances. Le socle et les ombres sont exclus du corps. Les limites sont exprimées dans le repère local du modèle avant translation de la cellule.
+
+| Contrôle | Échec |
+| --- | --- |
+| Appui | Le point le plus bas d’un sujet terrestre dépasse 45 mm au-dessus du sol au repos, en patrouille, en mangeant ou en dormant. |
+| Sol | Un sommet passe à plus de 2 mm sous le plancher. Pour les bipèdes et les quadrupèdes de la galerie, le test suit aussi le profil de la marche et de la rampe. |
+| Hall | Le gabarit elliptique arrière de demi-axes 1,39 et 1,044 est dépassé de plus de 0,001 sur la somme des carrés normalisés. Le devant est ouvert. |
+| Galerie | Un sommet franchit de plus de 1 mm le vitrage courbe, le fond ou les côtés. |
+| Hauteur | Un sommet dépasse de plus de 1 mm la traverse de 3,34 m dans le hall ou de 4,02 m dans la galerie. |
+
+Les 716 sujets des 358 fiches passent douze poses par cellule, soit 17 184 poses sans défaut relevé. Sur les vingt fiches prioritaires, `node contact-audit.mjs --sample --dense` enchaîne douze comportements pendant 14,4 secondes à 30 Hz dans chaque cellule. Sur les 34 560 poses, 728 764 560 positions de sommets ont été contrôlées sans franchissement ni appui manqué. Pour reproduire un sous-ensemble, utiliser par exemple `node contact-audit.mjs --dense --only=REP-110,ARA-101`.
+
+[Le test des pattes articulées](../../web/test_stilt.js) suit aussi les positions absolues des pieds et la longueur des deux segments pendant dix secondes de patrouille à 60 Hz. Il compare 16 384 paires de positions consécutives en appui sur des montages à deux, quatre et huit pattes dans les deux cellules aux deux tailles extrêmes. Le déplacement horizontal entre deux mesures reste inférieur au micromètre dans ces cas. Les os sont calculés avant le choix du niveau de détail. Les agrafes lumineuses suivent le genou tandis que les pointes fixes de la couronne partagent le rendu de la coque.
+
+La projection à taille limitée s’applique uniquement à la présentation en cellule. Le portrait, les croisements et le génome conservent leurs proportions propres. Les contrôles portent sur les sommets et les trajectoires décrites. Ils ne couvrent ni toutes les mutations possibles ni les intersections entre deux triangles à l’intérieur d’un même corps. Les contacts entre deux habitants et le banc font l’objet de [leur propre parcours](CREATURE_AI.md).
