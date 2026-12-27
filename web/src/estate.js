@@ -198,7 +198,8 @@ export function clock() {
   ${g.state.wing.growth !== null ? chip('go:wing', 'Sprout', 'Orchidée de verre · ' + (orchids() ? 'Prête' : g.state.wing.power ? 'Encore ' + (g.catalog.wing.hours - g.state.wing.growth) + ' h' : 'Courant coupé')) : ''}
   ${g.state.egg ? chip('nursery', 'Moon', g.state.egg.ready ? 'Éclosion prête' : 'Nurserie · Encore ' + g.state.egg.remaining + ' h') : ''}
   ${g.state.orders.map((o) => chip('shipment:' + o.id, 'Package', cap(g.byId[o.ingredient].name) + (o.ready ? ' · Livré' : ' · Dans ' + o.remaining + ' h'))).join('')}
-  ${emergencies()}<p>Une heure correspond à un cycle. Le temps agit sur les essences, les résidents et les pannes.</p>
+  ${emergencies()}${settings.manualClock ? '<p>Horloge manuelle · Choisissez la durée à attendre. Vous pouvez réactiver le défilement dans les réglages.</p>' : ''}
+  <p>Une heure correspond à un cycle. Le temps agit sur les essences, les résidents et les pannes.</p>
   ${g.state.plots.map((p, i) => (p ? `<div class="row"><span>${plots[i]} · ${g.catalog.crops[p.kind].name}</span><b>${p.ready ? 'Prête' : p.remaining + ' h restantes'}</b></div>` : '')).join('')}
   ${btn('close', 'Reprendre', 'primary')}</div>`
 }

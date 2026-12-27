@@ -4,12 +4,17 @@ WING = {"veins": [8, 1, 6], "hours": 3}
 ROOMS = {"gate": "Sas", "store": "Réserve", "dome": "Vivarium", "lab": "Verrière"}
 GATE = 7
 PATROL = ("store", "dome", "gate")
+SPARK_PATH = ("dome", "store", "gate")
 PRIORITIES = {"deadline": "Échéance", "frail": "Résident fragile", "outage": "Hors tension",
               "forecast": "Prévision"}
 
 
 def new_scout():
     return {"enabled": False, "at": "gate", "rescues": 0, "rounds": 0, "leg": 0}
+
+
+def new_spark():
+    return {"at": "gate", "rounds": 0, "leg": 0, "duets": 0}
 
 
 def new_wing():
@@ -74,17 +79,34 @@ def relocate(rooms, room, slot):
     return target
 
 
-def patrol_step(wing):
+def patrol_step(wing, *, reverse=False):
     """Cross exactly one door on the current plan, even if a room just moved."""
-    rooms, scout = wing["rooms"], wing["scout"]
-    start, target = scout["at"], PATROL[scout["leg"]]
+    rooms = wing["rooms"]
+    scout = wing["scout"]["spark"] if reverse else wing["scout"]
+    path = SPARK_PATH if reverse else PATROL
+    start, target = scout["at"], path[scout["leg"]]
     if adjacent(rooms[start], rooms[target]):
         scout["at"] = target
-        scout["leg"] = (scout["leg"] + 1) % len(PATROL)
+        scout["leg"] = (scout["leg"] + 1) % len(path)
         if target == "gate":
             scout["rounds"] += 1
     else:
         scout["at"] = route(rooms, start, target)[1]
+
+
+def valid_spark(spark, cycles, assists, rescues):
+    if type(spark) is not dict or spark.keys() != new_spark().keys():
+        return False
+    if type(spark["at"]) is not str or spark["at"] not in ROOMS:
+        return False
+    if any(type(spark[k]) is not int or spark[k] < 0 for k in ("rounds", "leg", "duets")):
+        return False
+    leg = spark["leg"]
+    if leg >= len(SPARK_PATH) or spark["at"] == SPARK_PATH[leg]:
+        return False
+    transit = spark["at"] != SPARK_PATH[leg - 1]
+    actions = assists + spark["duets"]
+    return actions <= rescues and spark["rounds"] * len(SPARK_PATH) + leg + int(transit) + actions <= cycles
 
 
 def valid_scout(scout, cycles):
@@ -92,7 +114,7 @@ def valid_scout(scout, cycles):
         return False
     # Keep untouched saves byte-compatible. Extra orders and the assistant's
     # count are only stored after the corresponding feature has been used.
-    if scout.keys() - {"priority", "support", "assists"} != new_scout().keys():
+    if scout.keys() - {"priority", "support", "assists", "spark"} != new_scout().keys():
         return False
     if type(scout.get("priority", "")) is not str or scout.get("priority", "deadline") not in PRIORITIES:
         return False
@@ -105,6 +127,8 @@ def valid_scout(scout, cycles):
     if not all(type(scout[k]) is int and scout[k] >= 0 for k in ("rounds", "rescues", "leg")):
         return False
     if not 0 <= scout.get("assists", 0) <= scout["rescues"]:
+        return False
+    if "spark" in scout and not valid_spark(scout["spark"], cycles, scout.get("assists", 0), scout["rescues"]):
         return False
     leg = scout["leg"]
     if leg >= len(PATROL) or scout["at"] == PATROL[leg]:
@@ -130,6 +154,7 @@ def valid_wing(wing, cycles):
     # its past harvests and current charge cannot exceed the age of the world.
     return (type(harvests) is int and harvests >= 0 and type(cycles) is int and valid_scout(wing["scout"], cycles)
             and wing["scout"]["at"] in wing["rooms"]
+            and wing["scout"].get("spark", {}).get("at", "gate") in wing["rooms"]
             and WING["hours"] * harvests + (growth or 0) <= cycles)
 
 

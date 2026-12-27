@@ -958,6 +958,7 @@ export function preferences(lightingAvailable) {
     toggle('motion', 'Effets de mouvement', 'Waves') +
     toggle('softFlashes', 'Atténuer les éclats du cercle', 'Sun') +
     toggle('hints', 'Indications de jeu', 'Compass') +
+    toggle('manualClock', 'Horloge manuelle · T pour avancer', 'Hourglass') +
     toggle('diagnostics', 'Besoins et urgences du hall', 'Eye') +
     '<h3 class="pref-group">Environnement sonore</h3>' +
     toggle('spatialAudio', 'Son 3D et réverbération', 'Volume2') +

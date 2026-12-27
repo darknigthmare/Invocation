@@ -8,12 +8,13 @@ from anatomy import resolve, MODULES
 import astral
 import brewing
 import reliquary
+import witnesses
 import tide
 import dream as dreams
 import bonds
 import mirror as doubles
 from packs import active_families
-from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_wing, patrol_step, relocate, valid_wing, yield_quantity
+from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_spark, new_wing, patrol_step, relocate, valid_wing, yield_quantity
 from estate import (
     BREACH, CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
     breach_target, egg_schedule, enchant, ingredient_names, market_offers, seal_target, validate_threshold,
@@ -209,6 +210,7 @@ class World:
     flask: dict | None = None
     spills: dict = field(default_factory=dict)
     plates: dict = field(default_factory=dict)
+    voices: dict = field(default_factory=dict)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -276,7 +278,8 @@ class World:
 
     def wing_remove_lab(self):
         wing = self._in_wing()
-        if "lab" not in wing["rooms"] or "lab" in (wing["at"], wing["scout"]["at"]):
+        scout = wing["scout"]
+        if "lab" not in wing["rooms"] or "lab" in (wing["at"], scout["at"], scout.get("spark", {}).get("at")):
             raise ValueError("Occupied wing lab")
         target = wing["rooms"].copy()
         del target["lab"]
@@ -322,6 +325,8 @@ class World:
         if (scout.get("priority", "deadline"), scout.get("support", False)) == (priority, support):
             return
         scout.update(priority=priority, support=support)
+        if support:
+            scout.setdefault("spark", new_spark())
         extra = "Éclat en renfort." if support else "Ronde en solitaire."
         self._record("wing_orders", f"Myr · {PRIORITIES[priority]}. {extra}", priority=priority, support=support)
 
@@ -387,7 +392,23 @@ class World:
             return [first, choose(limit), *queue], reason
         return [first, *queue], None
 
-    def _advance_patrol(self):
+    def wing_duet(self, room, deadline):
+        """An explicit alternative to one free rescue. The same hour includes a single treatment."""
+        wing = self._in_wing()
+        scout = wing["scout"]
+        if (type(room) is not str or type(deadline) is not int or self.patrol_queue(self.cycles) != [room]
+                or self.breaches[room]["deadline"] != deadline):
+            raise ValueError("Changed alert")
+        if not (wing["power"] and scout["enabled"] and scout.get("support")):
+            raise ValueError("Unavailable duo")
+        if self.inventory.get("MIN-002", 0) < 1:
+            raise ValueError("Missing support crystal")
+        resident = next((e for e in self.entities.values() if e.habitat == room and not e.escaped), None)
+        if resident is None:
+            raise ValueError("Breach requires resident")
+        self._advance_hour(resident)
+
+    def _advance_patrol(self, duo):
         scout = self.wing["scout"]
         if not (scout["enabled"] and self.wing["power"]):
             return
@@ -395,12 +416,26 @@ class World:
         # the last hour before the pulse counts. Report the rescue at tick end.
         start = self.cycles - 1
         queue, assist = self.patrol_plan(start)
+        if scout.get("support"):
+            # A lone rescue by Myr leaves her partner free to cross a bridge.
+            scout.setdefault("spark", new_spark())
+            if not assist and duo is None:
+                patrol_step(self.wing, reverse=True)
         if not queue:
             patrol_step(self.wing)
             return
         habitat = queue[0]
         self.breaches[habitat]["isolated"] = start
         scout["rescues"] += 1
+        if duo is not None:
+            scout["spark"]["duets"] += 1
+            self.inventory["MIN-002"] -= 1
+            removed = min(20, duo.contamination)
+            duo.contamination -= removed
+            duo.stress = max(0, duo.stress - 15)
+            self._record("wing_duet", "Myr et Éclat ont isolé la faille et apaisé son résident. Un cristal consommé.",
+                         habitat=habitat, contamination=removed)
+            return
         self._record("wing_rescue", "Myr a isolé la faille à distance. Composez le sceau.", habitat=habitat)
         if assist:
             # One projection, a distinct target, payment only on intervention.
@@ -707,6 +742,8 @@ class World:
         self.habitats[name]=[rig]
         self.power[name]=True
         self.environment[name]=conditions
+        if self.voices:
+            self.voices["order"].append(name)
         if paid:
             self.events.append({"type":"construction","habitat":name,"cost":cost})
 
@@ -1046,6 +1083,7 @@ class World:
             previous[uid] = resident.contamination
             penalty = min(BREACH["contamination"], 100 - resident.contamination)
             resident.contamination += penalty
+            witnesses.witness(self, habitat, uid)
             self._record("breach_open", f"Faille ouverte. Contamination du résident +{penalty}.",
                          habitat=habitat, entity=uid, contamination=penalty)
         return previous
@@ -1414,8 +1452,11 @@ class World:
         entity.activity_until = 0
 
     def tick(self):
+        self._advance_hour()
+
+    def _advance_hour(self, duo=None):
         self.cycles += 1
-        self._advance_patrol()
+        self._advance_patrol(duo)
         before_pulse = self._open_breaches()
         growth = self.wing["growth"]
         if self.wing["power"] and growth is not None and growth < WING["hours"]:
@@ -1545,6 +1586,8 @@ class World:
         data = asdict(self)
         # Old portable saves use exact canonical JSON. Absence of the ledger
         # conveys unknown origin, including for previously born hybrids.
+        if not self.voices:
+            del data["voices"]
         if not self.plates:
             del data["plates"]
         if not data["cargo"]:
@@ -1589,6 +1632,7 @@ class World:
         brewing.validate(world)
         doubles.validate(world)
         reliquary.validate(world)
+        witnesses.validate(world)
         if not valid_wing(world.wing, world.cycles):
             raise ValueError("Invalid glass wing")
         if (type(world.bonds) is not dict or not world.bonds.keys() <= world.entities.keys()

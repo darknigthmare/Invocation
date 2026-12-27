@@ -1,4 +1,4 @@
-# Bible de production · Les eaux du Trèfle · 0.18.0
+# Bible de production · Les voix de verre · 0.19.0
 
 Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque ligne décrit **un résultat vérifiable** dans son domaine. « Terminé » vaut pour la scène de réception indiquée. « À commencer » désigne un travail sans première implémentation de cet objectif. « En cours » signifie qu’une partie de ce résultat est testable. Un domaine jouable peut ainsi avoir un objectif à commencer. Les étapes livrées restent dans le [registre des preuves](AVANCEMENT.md).
 
@@ -23,20 +23,27 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 | J04 | [P0 · Créatures](systems/CREATURE_AI.md) | En cours | Faire se croiser deux sujets de taille extrême et un banc. Relever les contacts des pattes et les intersections des ailes image par image. |
 | J05 | [P0 · Confinement](systems/CONTAINMENT_ENGINE.md) | En cours | Faire passer un grand sujet ailé dans les deux sens du sas, interrompre à chaque porte et vérifier position et verrouillage au retour. |
 | J06 | [P0 · Conservation](systems/SAVE_AND_PACKS.md) | En cours | Couper un appareil pendant une sauvegarde puis transférer la dernière version lisible sur un second appareil. Comparer les stocks et les horloges. |
-| J07 | [P1 · Incidents surnaturels](systems/MIRROR.md) | À commencer | Déclencher une apparition après deux chocs témoins dans une seule aile. Vérifier que l’aile intacte conserve son historique. |
+| J07 | [P1 · Incidents surnaturels](systems/MIRROR.md) | Terminé | Déclencher une apparition après deux chocs témoins dans une seule aile. Vérifier que l’aile intacte conserve son historique. |
 | J08 | [Modes et récit](../web/relief_smoke.py) | En cours | Sur les huit départs, relever l’heure du premier ordre, le nombre de vitres brisées et la réussite sans aide lors de premières parties. |
 | J09 | [P1 · Atelier et ressources](systems/ALCHEMY_ENGINE.md) | À commencer | Doter une deuxième machine d’un geste propre. Interrompre le geste à mi-course sans perdre ni doubler les ingrédients. |
 | J10 | [P1 · Commandes et livraison](systems/DELIVERY.md) | Terminé | Grouper deux marchandises dans un colis, le porter en réserve et reprendre la partie avant le déballage. Contrôler chaque quantité. |
 | J11 | [P1 · Incubation et nurserie](systems/DREAM.md) | En cours | Confier le prisme à un joueur ayant deux besoins lumineux opposés. Relever les alternances et les éclosions. |
 | J12 | [P1 · Évolution](systems/EVOLUTION_ENGINE.md) | Terminé | Échantillonner les transmissions sur plusieurs lignées. Séparer correspondances uniques et partagées avant de mesurer les taux. |
-| J13 | [P1 · Crypte](systems/CRYPT.md) | À commencer | Archiver une empreinte, laisser partir son sujet, puis restaurer l’écho après un transfert de partie sans dupliquer les souvenirs. |
+| J13 | [P1 · Crypte](systems/CRYPT.md) | Terminé | Archiver une empreinte, laisser partir son sujet, puis restaurer l’écho après un transfert de partie sans dupliquer les souvenirs. |
 | J14 | [P1 · Progression](systems/ECONOMY_ENGINE.md) | À commencer | Mesurer durée, crédits et ruptures de stock de plusieurs campagnes jusqu’au dernier rang. Examiner chaque blocage avant rééquilibrage. |
 | J15 | [P1 · Architecture modulaire](systems/WING.md) | Terminé | Ajouter une quatrième pièce. Parcourir chaque plan autorisé et refuser un retrait qui couperait un occupant de la sortie. |
-| J16 | [P2 · Assistants et défense](systems/WING.md) | En cours | Donner un trajet indépendant au renfort. Envoyer les deux assistants à la même alerte, puis vérifier une seule intervention et une seule dépense. |
+| J16 | [P2 · Assistants et défense](systems/WING.md) | Terminé | Donner un trajet indépendant au renfort. Envoyer les deux assistants à la même alerte, puis vérifier une seule intervention et une seule dépense. |
 | J17 | [P2 · Automatisation](systems/WING.md) | Terminé | Alterner les priorités pendant une série de pannes. Vérifier la file, les délais et le registre après rechargement. |
 | J18 | [P2 · Exploration](systems/DIMENSION_ENGINE.md) | À commencer | Créer une bifurcation à énigme. Sauvegarder sur chaque branche et rejoindre le sanctuaire avec un seul butin. |
 | J19 | [Contenus et confort](systems/UI_UX.md) | En cours | Parcourir les blasons à la manette et au tactile. Filtrer par ressource, désactiver son pack et contrôler la sélection et la lisibilité. |
 | J20 | [P3 · Coopération facultative](systems/WHISPERS.md) | À commencer | Relier deux appareils, couper la connexion entre les deux choix et rejouer le second choix. Une paire valide consomme la ressource une seule fois. |
+
+## Les voix de verre
+
+- **J07.** [Deux incidents dans la même travée](../prototype/test_witnesses.py) donnent une apparition. Une alerte isolée à temps ou une cellule évacuée ne donnent aucun témoin. Une [réponse commencée](../web/voices_smoke.py) reprend au deuxième signe et ne modifie aucune faille.
+- **J13.** [Le départ d’un résident](../prototype/test_reliquary.py) libère sa cellule. Le [transfert entre profils](../web/amber_smoke.py) conserve l’ambre, le choix de l’empreinte et le lien de filiation. L’écho repart avec une mémoire vierge.
+- **J16.** [Éclat](../prototype/test_spark.py) traverse les 124 plans de trois et quatre pièces en commençant par le vivarium. En [secours conjoint](../web/spark_smoke.py), l’alerte unique consomme un seul cristal. L’isolation gratuite reste disponible.
+
 
 ## Résultats des eaux du Trèfle
 

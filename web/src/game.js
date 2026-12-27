@@ -78,6 +78,7 @@ export const settings = {
   sensitivity: 50,
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   hints: true,
+  manualClock: false,
   cinema: true,
   shadows: true,
   ao: true,

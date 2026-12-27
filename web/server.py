@@ -34,6 +34,7 @@ from packs import manifest
 from power_profiles import resolve_powers
 from wing import WING
 import reliquary
+import witnesses
 from world import EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -154,6 +155,8 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Invalid testimony": "Composez la réponse avec les deux signes des témoins.",
+    "No apparition": "Aucune silhouette dans cette travée.",
     "Already engraved": "Une empreinte est déjà gravée pour ce résident.",
     "Living donor required": "Gravez d’abord l’empreinte d’un résident de la demeure.",
     "Unsafe departure": "Scellez la faille de la cellule avant le départ.",
@@ -197,6 +200,9 @@ ERRORS = {
     "Reach wing store": "Rejoignez la réserve de l’aile pour prendre une graine.",
     "Reach wing dome": "Rejoignez le vivarium de l’aile.",
     "Wing unpowered": "Rétablissez le courant depuis le sas.",
+    "Changed alert": "Cette alerte a changé. Vérifiez la file de garde.",
+    "Unavailable duo": "Activez la ronde et le renfort, puis vérifiez le courant.",
+    "Missing support crystal": "Éclat a besoin d’un cristal abyssal.",
     "Invalid patrol setting": "Choisissez de lancer ou de suspendre la ronde de Myr.",
     "Already carrying wing seed": "Vous transportez déjà une graine.",
     "Wing planter occupied": "Récoltez d’abord l’orchidée du vivarium.",
@@ -338,6 +344,8 @@ def perform(world, action, args):
         return world.wing_power()
     if action == "wing_patrol":
         return world.wing_patrol(args["enabled"])
+    if action == "wing_duet":
+        return world.wing_duet(args["room"], args["deadline"])
     if action == "wing_orders":
         return world.wing_orders(args["priority"], args["support"])
     if action == "wing_seed":
@@ -348,6 +356,8 @@ def perform(world, action, args):
         return world.wing_harvest()
     if action == "start_breach":
         return world.start_breach(args["habitat"])
+    if action == "answer_voice":
+        return witnesses.answer(world, args["aisle"], args["symbol"])
     if action == "isolate_breach":
         return world.isolate_breach(args["habitat"])
     if action == "press_symbol":

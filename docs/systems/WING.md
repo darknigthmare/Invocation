@@ -55,7 +55,7 @@ La maquette correspond à une aile spécialisée. Déplacer sa réserve ne dépl
 
 Sous **Myr**, choisir de traiter par échéance, de secourir les résidents les plus fragiles ou de donner la priorité aux pannes. Une faille dans sa dernière heure passe toujours avant les autres. Dans chaque groupe, le mode fragilité classe par énergie moins stress et contamination, du plus faible au plus élevé. Le mode panne place les cellules privées de courant en tête. L’échéance puis l’identifiant tranchent les égalités. Une panne de la cellule visée n’empêche pas l’intervention. Une panne de l’aile arrête la ronde.
 
-**Éclat** est une projection de Myr. Si son renfort est activé et qu’il reste une deuxième alerte au début de la même heure, la projection la protège contre un cristal abyssal. Le coût est prélevé au moment de la seconde intervention. La simple activation, une alerte isolée ou un cristal manquant n’entraînent aucune dépense. Éclat partage le trajet de Myr. Les deux opérations laissent deux entrées au registre.
+**Éclat** est une projection de Myr. Si son renfort est activé et qu’il reste une deuxième alerte au début de la même heure, la projection la protège contre un cristal abyssal. Le coût est prélevé au moment de la seconde intervention. La simple activation, une alerte isolée ou un cristal manquant n’entraînent aucune dépense. Lorsque deux cellules différentes sont protégées, le registre consigne les deux interventions.
 
 Les [tests de ronde](../../prototype/test_relief.py) vérifient les priorités, les stocks et les interruptions. Pour vérifier le résultat à l’écran, choisir trois failles, une panne et un seul cristal. Désigner les pannes comme prioritaires puis avancer d’une heure. La chambre spectrale est protégée, le cristal est consommé et une alerte reste à traiter.
 
@@ -65,6 +65,12 @@ Ouvrir **Aménager → Verrière** et choisir un socle libre en turquoise. Le mo
 
 Pour créer un passage obligé, installer d’abord la Verrière en B1 puis échanger sa place avec la réserve en B2. Le sas rejoint la réserve et le vivarium par le laboratoire. Le joueur et Myr tiennent compte de tous les ponts disponibles et franchissent une seule porte à chaque déplacement. Les flèches gauche et droite permettent aussi de choisir la pièce en mode aménagement.
 
-Sous **Aménager → Verrière**, **Démonter** est refusé si Myr ou le joueur se trouve dans cette pièce ou si un bâtiment serait séparé du sas. Déplacer la Verrière pour rétablir un chemin avant le retrait. Le retrait n’affecte ni la fiole en attente sur l’établi ni les recettes.
+Sous **Aménager → Verrière**, **Démonter** est refusé si Myr, Éclat ou le joueur se trouve dans cette pièce ou si un bâtiment serait séparé du sas. Déplacer la Verrière pour rétablir un chemin avant le retrait. Le retrait n’affecte ni la fiole en attente sur l’établi ni les recettes.
 
 La [vérification Python](../../prototype/test_workshop.py) recense 108 plans connectés à quatre pièces, dont 66 autorisent un retrait sans occupant et 42 perdraient au moins un passage. Le [contrôle JavaScript](../../web/test_wing.js) vérifie toutes les destinations, les échanges et le modèle animé de la nouvelle pièce.
+
+## Ronde inverse et secours en duo · J16
+
+Avec **Éclat en renfort**, la luciole ambrée passe par le vivarium, la réserve puis le sas. La ronde de Myr commence par la réserve. Les deux assistants empruntent un pont par heure libre. Un secours solitaire laisse l’autre assistant avancer. Une coupure suspend les deux trajets. La maquette montre chaque position, y compris au repos. La fiche de Myr indique le prochain pont d’Éclat, les tours accomplis et les soins en duo.
+
+Si une seule alerte menace un occupant, **Secourir en duo** dépense une heure et un cristal. Myr isole la cellule. Éclat réduit la contamination de 20 points au plus et le stress de 15 points au plus, avant la simulation de l’heure. Les deux assistants restent sur place. L’intervention laisse une ligne au registre, compte pour un sauvetage et demande encore la composition du sceau. Une cible différente, une nouvelle échéance ou un paiement impossible annulent tout l’ordre. Le bouton ordinaire **Avancer d’une heure** permet toujours l’isolement gratuit d’une seule alerte par Myr.

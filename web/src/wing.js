@@ -252,6 +252,19 @@ export function sentry() {
   }
   const duty = queue.length ? 'Isoler une faille · ' + cell(queue[0]) : 'Rejoindre ' + rooms[goal][2]
   const support = !!g.state.patrolAssist
+  const spark = s.spark || { at: 'gate', leg: 0, rounds: 0, duets: 0 }
+  const next = ['dome', 'store', 'gate'][spark.leg]
+  const move = nextStep({ rooms: w.rooms, at: spark.at }, next)
+  const duet =
+    queue.length === 1 &&
+    power &&
+    s.enabled &&
+    s.support &&
+    crystals > 0 &&
+    Object.values(g.state.entities).some((e) => e.habitat === queue[0] && !e.escaped)
+  const itinerary = support
+    ? 'Intervention · ' + cell(queue[1])
+    : 'Vers ' + rooms[next][2] + (move && move !== next ? ' par ' + rooms[move][2] : '')
   const assignment = (i) =>
     !power || !s.enabled ? 'En attente' : !i ? 'Myr' : i === 1 && support ? 'Éclat' : 'À couvrir'
   const act = s.enabled
@@ -273,8 +286,18 @@ export function sentry() {
       .join('')}</div>
     <p>${help[priority]} La dernière heure avant ouverture reste prioritaire.</p>
     <button class="preference" data-act="support" aria-pressed="${!!s.support}">${icon('Sparkles')} Éclat en renfort<i aria-hidden="true"></i></button>
-    <p>Cette projection de Myr dépense un cristal abyssal pour isoler une seconde faille dans la même heure. Stock · ${crystals}. Interventions · ${s.assists || 0}.</p>
-    ${s.support && !crystals ? '<p>Renfort suspendu faute de cristal. Myr peut continuer seule.</p>' : ''}
+    <p>Une seconde faille dans la même heure coûte un cristal abyssal. Stock · ${crystals}. Secondes interventions · ${s.assists || 0}.</p>
+    ${
+      s.support || s.spark
+        ? `<section class="spark-route">
+      <div class="row"><span>${icon('Sparkles')} Éclat · ${rooms[spark.at][0]} · ${coord(w.rooms[spark.at])}</span>
+      <b>${s.support && power && s.enabled ? 'En ronde' : 'Au repos'}</b></div>
+      <p>${s.support && power && s.enabled ? itinerary + '. ' : ''}Rondes · ${spark.rounds} · Soins en duo · ${spark.duets}</p>
+      ${duet ? btn('rescue-pair', icon('Heart') + 'Secourir en duo · 1 h · 1 cristal', 'tool') + '<small>' + cell(queue[0]) + ' · Une isolation et un soin. Jusqu’à 20 points de contamination et 15 de stress en moins. La ronde normale isole gratuitement.</small>' : ''}
+      </section>`
+        : ''
+    }
+    ${s.support && !crystals ? '<p>Sans cristal, Éclat poursuit sa ronde. Seule Myr peut intervenir.</p>' : ''}
     ${priority === 'forecast' && s.enabled && power && s.support && crystals > 0 && queue.length > 1 ? '<p class="patrol-plan">' + (g.state.patrolAssist === 'mission' ? 'Renfort prévu pour la mission · 1 cristal.' : support ? 'Ronde trop courte · Éclat interviendra pour 1 cristal.' : 'Myr peut couvrir les alertes à temps. Cristal conservé.') + '</p>' : ''}
     ${queue.length ? '<h3>Ordre prévu à la prochaine heure</h3>' + queue.map((room, i) => `<div class="row"><span>${i + 1} · ${cell(room)} · ${g.state.breaches[room].remaining} h</span><b>${assignment(i)}</b></div>`).join('') : ''}
     ${btn('tick:1', icon('Hourglass') + 'Avancer d’une heure', 'tool')}

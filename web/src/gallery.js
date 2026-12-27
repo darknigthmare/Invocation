@@ -40,6 +40,44 @@ const status = (slot) =>
         ? behavior[slot.resident.behavior]
         : cell(slot.room)
 
+const verdict = (start) => g.state.voices?.groups[start / 3]
+function depositions(start) {
+  const file = verdict(start)
+  if (!file) return ''
+  const { step, voices, last } = file
+  const returning = voices.length === 2
+  const symbols = g.catalog.breach.symbols
+  const notes = voices.length ? voices : last.voices
+  const rows = notes
+    .map(({ room, uid, mark, cycle }, i) => {
+      const e = g.visibleIds.includes(uid) && g.state.entities[uid]
+      return `<div class="voice-row ${returning && i === 1 && step ? 'answered' : ''}">
+       <span>${i + 1}</span><div><b>${e ? residentName({ resident: e }) : cell(room)}</b>
+       <small>${e ? cell(room) + ' · ' : ''}Cycle ${cycle}</small></div>
+       ${icon(emblems[mark])}<strong>${symbols[mark]}</strong></div>`
+    })
+    .join('')
+  const keys = symbols
+    .map((name, i) => btn('voice:' + i, icon(emblems[i]) + '<span>' + name + '</span>'))
+    .join('')
+  const title = returning ? 'La troisième voix' : voices.length ? 'Premier témoignage' : 'Silence retrouvé'
+  return `<section class="veil-test voices">
+    <h3>${icon('Drama')}${title}</h3>
+    ${rows}
+    ${
+      returning
+        ? `<p>Le son revient à rebours. Répondez par le signe du second témoin, puis par celui du premier.</p>
+    <div role="status">Réponse · ${step} / 2</div>
+    <div class="mark-pad">${keys}</div>`
+        : '<small>' +
+          (voices.length
+            ? 'Une autre vitre brisée devant un résident de cette travée réveillerait le masque.'
+            : 'Dernière réponse au cycle ' + last.cycle + ' · Apparitions apaisées ' + file.resolved) +
+          '</small>'
+    }
+    </section>`
+}
+
 export function galleryHud() {
   const { current, slots, start, names } = wards(g)
   const controls = slots
@@ -68,7 +106,9 @@ export function galleryHud() {
     ${timeButton()}${alertButton()}
     ${shiftButton()}
     ${settings.hints && g.state.scenario === 'classic' ? '<div class="garden-tip">Touchez une cellule pour l’examiner</div>' : ''}
-    ${page}</div><div class="right">${ib('sanctuary', 'House', 'Revenir au sanctuaire')}${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
+    ${page}
+    ${verdict(start)?.voices.length === 2 ? btn('testimony', icon('Drama') + 'La troisième voix', 'voice-call') : ''}
+    </div><div class="right">${ib('sanctuary', 'House', 'Revenir au sanctuaire')}${mapButton()}${ib('photo', 'Camera', 'Photo sans interface')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
     <div class="ward-nav">${btn('use', '<kbd>' + keyHint('KeyE') + '</kbd>' + (current.breach ? 'Intervenir' : 'Examiner') + ' · ' + marks[current.index % 3], 'prompt')}
     <div class="ward-rail">${controls}</div></div>`
 }
@@ -152,6 +192,7 @@ export function galleryPanel() {
   return `<div class="ward-head">${prev}<div><small>Travée ${Math.floor(index / 3) + 1} · ${marks[index % 3]} · ${power ? 'Sous tension' : 'Hors tension'}</small>
     <strong>${cell(room)}</strong></div>${next}</div>${entry}
     ${consolePanel(slot)}
+    ${depositions(index - (index % 3))}
     ${!power ? action('ward-power', 'Zap', 'Rétablir le courant') : ''}
     ${help}
     <div class="duo">${action('ward-room', 'Cog', 'Réglages')}${action('close', 'Eye', 'Observer')}</div>`

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { bench, tau, gold, bronze, ivory, lacquer, crystal, lamp } from './wing-models-bench.js'
+import { lanternFly } from './spark.js'
 import { centers } from './wing-board.js'
 
 const teal = 0x4fffe5,
@@ -143,6 +144,7 @@ function familiar() {
 export function createMyr(board) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(42, 1, 0.1, 80)
+  const spark = lanternFly()
   const model = familiar(),
     body = model.group
   const halo = bench('myr')
@@ -207,7 +209,7 @@ export function createMyr(board) {
   function inspect(value) {
     detail = value
     resize()
-    ;(value ? scene : board).add(body)
+    ;(value ? scene : board).add(body, spark.body)
   }
   inspect(false)
   function update(wing, t, dt, motion) {
@@ -215,6 +217,7 @@ export function createMyr(board) {
     const active = scout.enabled && wing.power
     const tick = motion ? t : 0
     model.pose(tick, wing.power, active)
+    spark.pose(wing, detail, tick, dt, motion)
     dest.copy(centers[wing.rooms[scout.at]])
     dest.x -= 1.29
     dest.y += active ? 1.38 : 0.79
@@ -246,6 +249,7 @@ export function createMyr(board) {
     dispose() {
       halo.dispose()
       model.dispose()
+      spark.dispose()
       backdrop.geometry.dispose()
       backdrop.material.dispose()
     },

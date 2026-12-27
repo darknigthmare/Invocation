@@ -1,6 +1,7 @@
 // Fixed order across Python dictionaries, sorted saves and JS integer keys.
 // Use room names for persistence, numeric indices only for UI controls.
 export function rooms(state) {
+  if (state.voices) return state.voices.order
   const others = Object.keys(state.habitats).filter((k) => k !== 'physical' && k !== 'spectral')
   return ['physical', 'spectral', ...others.sort()]
 }

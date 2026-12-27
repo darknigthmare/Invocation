@@ -483,3 +483,43 @@
     gap: 3px;
   }
 }
+.voice-call {
+  display: flex;
+  padding: 8px 14px;
+  min-height: 44px;
+  font: 600 14px Garamond;
+  border: 1px solid #ebcf9359;
+  color: #a7f7f0;
+  background: linear-gradient(110deg, #082730ee, #0d1119eb);
+  margin: 6px 0;
+}
+.veil-test.voices {
+  --glow: #a3f0e2;
+  background: radial-gradient(ellipse at 50% 0%, #0ec6b618, transparent 80%);
+}
+.voice-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 22px 4.7em;
+  gap: 7px;
+  align-items: center;
+  font: 500 17px Garamond;
+  margin: 10px 0;
+}
+.voice-row > span {
+  border-radius: 50%;
+  border: 1px solid var(--rim);
+  text-align: center;
+}
+.voice-row svg,
+.voice-row strong {
+  color: var(--gold);
+}
+.voice-row.answered {
+  color: var(--glow);
+  border-inline-start: 2px solid currentColor;
+  padding-left: 5px;
+}
+.voices [role='status'] {
+  font: 600 13px Manrope;
+  color: var(--glow);
+}

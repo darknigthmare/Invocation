@@ -493,6 +493,7 @@ function selectUid(uid) {
 }
 function markSettings(k, v) {
   settings[k] = v
+  if (k === 'manualClock') time = 0
   settingsChanged()
   if (k === 'performanceHUD') scene?.resetProfile()
   if (['quality', 'cinema', 'shadows', 'atmosphere', 'ao', 'reflections', 'bloom'].includes(k))
@@ -544,6 +545,9 @@ async function act(action, args, message) {
     const speaker = g.visibleIds.find((uid) => g.state.entities[uid].habitat === room)
     cue('warning', 0, g.state.entities[speaker], 'alert')
     impact('glass', 0.85)
+  } else if (action === 'wing_duet') {
+    notify('Myr et Éclat · Faille isolée, résident soigné · −1 cristal')
+    sound('success')
   } else if (g.state.wing.scout.rescues > rescues) {
     const extra = (g.state.wing.scout.assists || 0) - assists
     const n = g.state.wing.scout.rescues - rescues + extra
@@ -885,6 +889,11 @@ async function handle(command) {
       )
       break
     }
+    case 'rescue-pair': {
+      const room = s.patrolQueue[0]
+      await act('wing_duet', { room, deadline: s.breaches[room]?.deadline })
+      break
+    }
     case 'patrol':
       await act('wing_patrol', { enabled: !s.wing.scout.enabled })
       sound('latch')
@@ -966,6 +975,25 @@ async function handle(command) {
       await act('isolate_breach', { habitat: f.ward }, 'Faille isolée · Composez le sceau')
       sound('latch')
       break
+    case 'testimony':
+      open('gallery')
+      $('.voices')?.scrollIntoView({ block: 'center' })
+      break
+    case 'voice': {
+      const result = await act(
+        'answer_voice',
+        { aisle: wards(g).start / 3, symbol: Number(id) },
+        (r) =>
+          ({
+            wrong: 'L’écho se trouble · Reprenez par le second témoin',
+            correct: 'Premier signe reçu',
+            silence: 'La troisième voix s’apaise',
+          })[r],
+      )
+      sound(result === 'silence' ? 'portal' : result === 'correct' ? 'gem' : 'latch')
+      $('.voices')?.scrollIntoView({ block: 'center' })
+      break
+    }
     case 'mark': {
       await act(
         'press_symbol',
@@ -1767,6 +1795,7 @@ setInterval(async () => {
     busy ||
     g.pending ||
     (g.state.relief && g.state.cycles === 0 && !g.state.wing.scout.enabled) ||
+    settings.manualClock ||
     ++time < 12
   )
     return

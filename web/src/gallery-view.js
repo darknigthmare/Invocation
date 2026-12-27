@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { createWatch } from './watch.js'
+import { createApparition } from './apparition.js'
 import { createBreach } from './breach.js'
 import { createCreature } from './creatures.js'
 import { wards } from './wards.js'
@@ -12,7 +13,9 @@ export function createGallery() {
   const camera = new T.PerspectiveCamera(56, 1, 0.06, 80)
   room.scene.add(camera)
   const exhibits = [-4.5, 0, 4.5].map((x) => ({ x }))
-  let slots,
+  let apparition,
+    testimony,
+    slots,
     selected,
     narrow,
     detail = false,
@@ -21,8 +24,11 @@ export function createGallery() {
   function aim() {
     const close = detail || narrow
     const width = camera.aspect * Math.tan((camera.fov * Math.PI) / 360)
-    const x = close ? exhibits[selected].x : 0
-    const z = close ? Math.max(4.3, 1.94 / width) : Math.max(8.9, 7.3 / width)
+    const paired = close && apparition?.group.visible
+    const x = close ? exhibits[selected].x + (paired ? 0.19 : 0) : 0
+    const view = detail && innerWidth > 820 ? 1 - 480 / innerWidth - 0.03 : 1
+    const minimum = paired ? Math.max(5.15, 2.16 + 1.25 / (view * width)) : 4.3
+    const z = close ? Math.max(minimum, 1.94 / width) : Math.max(8.9, 7.3 / width)
     camera.position.set(
       T.MathUtils.clamp(x + offset, -5.7, 5.7),
       close ? 1.75 : 2.1,
@@ -46,6 +52,15 @@ export function createGallery() {
     const row = wards(game)
     slots = row.slots
     selected = row.current.index % 3
+    testimony = game.state.voices?.groups[row.start / 3]
+    if (testimony?.voices.length === 2 && !apparition) {
+      apparition = createApparition()
+      room.scene.add(apparition.group)
+    }
+    if (apparition) {
+      apparition.group.visible = testimony?.voices.length === 2
+      aim()
+    }
     exhibits.forEach((pod, i) => {
       const slot = slots[i]
       const e = slot?.resident
@@ -99,6 +114,11 @@ export function createGallery() {
     const motion = settings.motion
     const time = motion ? t : 0
     room.update(time, dt, motion, slots)
+    if (apparition?.group.visible) {
+      const close = detail || narrow
+      const x = close ? exhibits[selected].x + (narrow ? 0.65 : 0.87) : 1.94
+      apparition.update(time, x, testimony.step)
+    }
     exhibits.forEach((pod, i) => {
       const slot = slots[i]
       pod.model?.update(time, motion ? dt : 0, slot.resident.behavior)
@@ -111,6 +131,7 @@ export function createGallery() {
       pod.fx?.group.removeFromParent()
       pod.fx?.dispose()
     }
+    apparition?.dispose()
     room.dispose()
   }
   return { scene: room.scene, camera, pan, resize, pick, frameCell, sync, update, dispose }
