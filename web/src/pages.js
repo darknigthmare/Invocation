@@ -1168,6 +1168,7 @@ export const titles = {
   clock: 'Horloge de la demeure',
   contracts: 'Contrats',
   lock: 'Le sceau astral',
+  crossing: 'Carrefour des feux',
   bag: 'Butin',
   return: 'Retour au sanctuaire',
   pause: 'Pause',

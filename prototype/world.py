@@ -10,6 +10,7 @@ import brewing
 import reliquary
 import witnesses
 import mortar
+import crossroads
 import tide
 import dream as dreams
 import bonds
@@ -213,6 +214,7 @@ class World:
     plates: dict = field(default_factory=dict)
     voices: dict = field(default_factory=dict)
     mortar: dict | None = None
+    passages: dict = field(default_factory=dict)
 
     def _record(self, event_type, message, **context):
         """A player-facing timeline independent of the simulation event history."""
@@ -566,12 +568,16 @@ class World:
         self._record(device, message, habitat=habitat, device=device, **context)
         return True
 
-    def depart(self, theme):
+    def depart(self, theme, *, forks=False):
         if self.expedition is not None:
             raise ValueError("Already exploring")
         if not isinstance(theme, str) or theme not in REALMS:
             raise ValueError("Unknown realm")
+        if type(forks) is not bool:
+            raise ValueError("Invalid oath")
         self.expedition = {"theme": theme, "collected": []}
+        if forks:
+            self.expedition["fork"] = crossroads.enter()
         self.events.append({"type": "depart", "theme": theme, "cycle": self.cycles})
 
     def collect(self, index):
@@ -582,6 +588,7 @@ class World:
             raise ValueError("Unknown node")
         if index in self.expedition["collected"]:
             raise ValueError("Already collected")
+        crossroads.allow(self, index)
         ingredient = REALMS[theme][index]
         self.inventory[ingredient] = self.inventory.get(ingredient, 0) + 1
         self.expedition["collected"].append(index)
@@ -599,6 +606,7 @@ class World:
             bonus = self.expedition_bonus
             self.credits += bonus
             self.expeditions[theme] += 1
+        crossroads.record(self)
         self.expedition = None
         result = {"theme": theme, "count": count, "bonus": bonus}
         self.events.append({"type": "return", "cycle": self.cycles, **result})
@@ -1588,6 +1596,8 @@ class World:
         data = asdict(self)
         # Old portable saves use exact canonical JSON. Absence of the ledger
         # conveys unknown origin, including for previously born hybrids.
+        if not self.passages:
+            del data["passages"]
         if self.mortar is None:
             del data["mortar"]
         if not self.voices:
@@ -1638,6 +1648,7 @@ class World:
         reliquary.validate(world)
         witnesses.validate(world)
         mortar.validate(world.mortar)
+        crossroads.validate(world, REALMS)
         if not valid_wing(world.wing, world.cycles):
             raise ValueError("Invalid glass wing")
         if (type(world.bonds) is not dict or not world.bonds.keys() <= world.entities.keys()

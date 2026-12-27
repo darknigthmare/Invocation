@@ -1,3 +1,4 @@
+import { summary } from './crossing.js'
 import { islands, paths } from './bridges.js'
 import { game, settings, read, keyHint } from './game.js'
 import { btn, cap, icon, ib, escape } from './ui.js'
@@ -48,6 +49,7 @@ export function atlas(_, playing) {
     <div class="departure">
     <div>${icon('Coins')} +${playing ? game.state.expeditionBonus : Number(resume?.expeditionBonus) || game.catalog.expeditionBonus} crédits <small>au retour avec les trois éclats</small></div>
     ${btn('depart', icon('Telescope') + (resume ? 'Rejoindre la partie' : 'Franchir le seuil'), 'primary')}</div>
+    ${btn('oaths', icon('Star') + 'Carrefour des feux · Deux ponts, un butin', 'vow-launch')}
     ${resume ? '<small>Reprise de la sauvegarde automatique. Une traversée en cours reprendra dans son propre monde.</small>' : ''}
     </div></div>`
 }
@@ -57,9 +59,19 @@ export function expeditionHud(focus) {
   const { title } = realms[theme]
   const loot = game.catalog.realms[theme]
   const near = focus.startsWith('shard') ? Number(focus.slice(5)) : -1
-  const complete = collected.length === 3
+  const { fork } = game.state.expedition
+  const total = fork ? 1 : 3
+  const complete = collected.length === total
   const action =
-    near >= 0 ? 'Recueillir · ' + asset(loot[near]) : complete ? 'Rentrer au sanctuaire' : 'Suivre la piste'
+    fork && near === 0
+      ? fork.side
+        ? 'Reprendre l’énigme'
+        : 'Choisir un serment'
+      : near >= 0
+        ? 'Recueillir · ' + asset(loot[near])
+        : complete
+          ? 'Rentrer au sanctuaire'
+          : 'Suivre la piste'
   const petals = loot
     .map(
       (id, i) =>
@@ -67,7 +79,7 @@ export function expeditionHud(focus) {
     )
     .join('')
   return `<div class="expedition ${theme}">
-    <div class="upper"><div><div class="location">${title}</div><div class="finds">${petals} ${collected.length} / 3</div></div>
+    <div class="upper"><div><div class="location">${title}</div><div class="finds">${fork ? icon(fork.side === 2 ? 'Star' : 'CircleDashed') + (fork.side === 2 ? 'Est' : fork.side === 1 ? 'Ouest' : 'Carrefour') : petals} ${collected.length} / ${total}</div></div>
     <div class="right">${ib('photo', 'Camera', 'Télécharger une photo PNG')}${ib('open:help', 'CircleHelp', 'Comment jouer')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
     <div class="reticle"></div>
     ${
@@ -79,7 +91,7 @@ export function expeditionHud(focus) {
         .slice(1)
         .map(
           ([x, z], i) =>
-            `<path d="M0 -1.5L1.2 0L0 1.5L-1.2 0Z" fill="${collected.includes(i) ? '#777' : 'var(--hue)'}" transform="translate(${x} ${z})"/>`,
+            `<path d="M0 -1.5L1.2 0L0 1.5L-1.2 0Z" fill="${collected.includes(i) || (fork?.side && fork.side !== i) ? '#777' : 'var(--hue)'}" transform="translate(${x} ${z})"/>`,
         )
         .join('')}
       <path id="pin" d="M0 -1.5L1 1L0 .65L-1 1Z" stroke="#19120d" stroke-width=".21" fill="white"/>
@@ -93,6 +105,7 @@ export function expeditionHud(focus) {
 }
 
 export function cargo(returning) {
+  if (game.state.expedition.fork) return summary()
   const { theme, collected } = game.state.expedition
   const full = collected.length === 3
   return `<div class="${theme}"><h4>${realms[theme].title}</h4>

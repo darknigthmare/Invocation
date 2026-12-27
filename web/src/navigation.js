@@ -1,3 +1,4 @@
+import { inaccessible } from './oaths.js'
 import { route } from './bridges.js'
 import { game, settings } from './game.js'
 
@@ -10,23 +11,29 @@ export function navigateRift(T, rift, camera, onFocus) {
   const p = camera.position
   const data = () => game.state.expedition
   const distance = (point) => Math.hypot(point.x - p.x, point.z - p.z)
-  const target = () => rift.nodes.find((_, i) => !data().collected.includes(i))
+  let unavailable = []
+  const target = () => rift.nodes.find((_, i) => !unavailable.includes(i))
   function cancel() {
     path = []
     steering = false
   }
   function toggle() {
     if (steering) return cancel()
-    path = route(p, rift.nodes, data().collected)
+    path = route(p, rift.nodes, unavailable)
     steering = !!path.length
   }
   function refresh() {
     cancel()
-    rift.nodes.forEach(({ group }, i) => (group.visible = !data().collected.includes(i)))
+    unavailable = inaccessible(data(), game.state.crossing)
+    rift.gates?.sync(data().fork, game.state.crossing)
+    rift.nodes.forEach(
+      ({ group }, i) => (group.visible = !unavailable.includes(i) && (!data().fork || i !== 0)),
+    )
     near = ''
     onFocus('')
   }
   function enter() {
+    rift.gates?.sync(data().fork, game.state.crossing)
     const saved = game.pose
     if (
       saved &&
@@ -42,11 +49,12 @@ export function navigateRift(T, rift, camera, onFocus) {
     }
     refresh()
   }
+  const reach = (node) => (data().fork && node === rift.nodes[0] ? 3.68 : 2.05)
   function steer(dt) {
     if (!steering) return 0
     const node = path[0]
     const remaining = distance(node)
-    if (remaining < (path.length === 1 ? 2.05 : 0.001)) {
+    if (remaining < (path.length === 1 ? reach(node) : 0.001)) {
       path.shift()
       if (!path.length) cancel()
       return 0
@@ -59,7 +67,7 @@ export function navigateRift(T, rift, camera, onFocus) {
     camera.rotation.y += angle * turn
     camera.rotation.x += (-0.01 - camera.rotation.x) * turn
     if (Math.abs(angle) > 0.52) return 0
-    const step = Math.min(remaining - (path.length === 1 ? 1.86 : 0), dt * 4.6)
+    const step = Math.min(remaining - (path.length === 1 ? reach(node) - 0.19 : 0), dt * 4.6)
     const x = p.x + (dx * step) / remaining,
       z = p.z + (dz * step) / remaining
     if (!rift.canWalk(x, z)) {
@@ -72,7 +80,7 @@ export function navigateRift(T, rift, camera, onFocus) {
   }
   function hud() {
     const node = target()
-    const hit = rift.nodes.findIndex((n, i) => !data().collected.includes(i) && distance(n) < 2.05)
+    const hit = rift.nodes.findIndex((n, i) => !unavailable.includes(i) && distance(n) < reach(n))
     const key = hit === -1 ? '' : 'shard' + hit
     if (key !== near) {
       near = key
@@ -90,6 +98,7 @@ export function navigateRift(T, rift, camera, onFocus) {
       const label = document.getElementById('trail-label')
       if (label && !near && node) label.textContent = steering ? 'Arrêter la marche' : 'Suivre la piste'
       if (!node) trail.textContent = 'Traversée complète'
+      else if (near === 'shard0' && data().fork) trail.textContent = 'Carrefour des feux'
       else if (near) trail.textContent = 'Éclat à portée'
       else if (settings.hints) trail.textContent = `Prochain éclat · ${Math.ceil(distance(node))} m`
       else trail.textContent = ''

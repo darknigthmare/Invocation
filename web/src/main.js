@@ -1,6 +1,7 @@
 import { version } from '../package.json'
 import { mountDream, dreamAction, endDream } from './dream.js'
 import { dreamDraft, dreamKey, readyDreams } from './dream-rules.js'
+import { crossingPanel, toggleHint } from './crossing.js'
 import { mountMill, endMill, millAction, primaryMill } from './mortar.js'
 import { mountTide, tideAction, endTide } from './tide.js'
 import { tideDraft, tideKey } from './tide-rules.js'
@@ -308,6 +309,7 @@ function draw(keep = false) {
     bag: () => cargo(false),
     return: () => cargo(true),
     lock: () => lock.template(),
+    crossing: crossingPanel,
     estate: () => estate(playing, focus),
     bed,
     clock,
@@ -659,7 +661,7 @@ function observe(value) {
   <div class="viewer">${ib('zoom:out', 'Minus', 'Dézoomer')}<span>Glisser pour pivoter</span>${ib('zoom:in', 'Plus', 'Zoomer')}</div>`
 }
 
-async function cross() {
+async function cross(forks = false) {
   const target = g.theme
   if (!playing) {
     await start(read('auto') ? 'auto' : null)
@@ -670,7 +672,7 @@ async function cross() {
   label.textContent = realms[target].title
   loading.hidden = false
   try {
-    await g.act('depart', { theme: target })
+    await g.act('depart', { theme: target, forks })
     $('#toast').hidden = true
     time = 0
     close()
@@ -692,6 +694,7 @@ async function gather() {
   notify('Récolte · ' + g.byId[ingredient].name)
 }
 async function reachHome() {
+  const sworn = !!g.state.expedition.fork
   const { count, bonus } = await g.act('return')
   // An early return can still have an uncollected shard in focus.
   focus = ''
@@ -700,7 +703,13 @@ async function reachHome() {
   scene.visit('ritual')
   sound('portal')
   time = 0
-  notify('Retour · ' + count + ' / 3 éclats' + (bonus ? ' · +' + bonus + ' crédits' : ''))
+  notify(
+    sworn
+      ? count
+        ? 'Retour · Une offrande rapportée'
+        : 'Retour · Serment abandonné'
+      : 'Retour · ' + count + ' / 3 éclats' + (bonus ? ' · +' + bonus + ' crédits' : ''),
+  )
 }
 function renderMeasure() {
   scene.react()
@@ -1110,8 +1119,27 @@ async function handle(command) {
       if (playing) scene.previewPortal(true)
       draw(true)
       break
+    case 'oath-hint':
+      toggleHint()
+      draw(true)
+      break
+    case 'vow':
+    case 'lever': {
+      const turns = s.expedition?.fork?.turns
+      const result = await act('crossing', { move: key, key: Number(id), turns })
+      sound(result === 'open' ? 'portal' : 'latch')
+      scene.refreshRift()
+      break
+    }
+    case 'cross-bridge':
+      if (s.crossing?.open) {
+        close()
+        scene.trail()
+      }
+      break
+    case 'oaths':
     case 'depart':
-      await cross()
+      await cross(key === 'oaths')
       break
     case 'return':
     case 'bag':
@@ -1168,6 +1196,10 @@ async function handle(command) {
     case 'use':
       if (g.place === 'mortar') return handle(primaryMill())
       if (s.expedition) {
+        if (s.expedition.fork) {
+          if (s.expedition.collected.length) return open('return')
+          if (focus === 'shard0') return open('crossing')
+        }
         if (s.expedition.collected.length === 3) return open('return')
         if (!focus.startsWith('shard')) return scene.trail()
         if (s.expedition.collected.length === 2) {

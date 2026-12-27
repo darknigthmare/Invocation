@@ -1,3 +1,4 @@
+import { causeways } from './causeway.js'
 import { islands, paths, canWalk } from './bridges.js'
 import * as T from 'three'
 import { glowMap, sigil } from './hall-art.js'
@@ -209,7 +210,7 @@ function driftingMotes(scene, uniforms, rand) {
   scene.add(points)
 }
 
-export function createRift(theme = 'void') {
+export function createRift(theme = 'void', forks = false) {
   const palette = Object.hasOwn(realms, theme) ? realms[theme] : realms.void
   const { id, crystal } = palette
   let seed = palette.seed
@@ -556,12 +557,14 @@ export function createRift(theme = 'void') {
   const material = amber(uniforms)
   const nodes = islands.slice(1).map(([x, z], i) => collectible(scene, x, z, i, flare, material))
   const dust = sparks(scene, random, flare)
+  const gates = forks ? causeways(scene) : null
   function collect(i) {
     dust.pop(nodes[i], uniforms.time.value)
   }
 
   function update(t) {
     uniforms.time.value = t
+    gates?.update(t)
     dust.update(t)
     for (const node of nodes) node.update(t)
   }
@@ -577,5 +580,5 @@ export function createRift(theme = 'void') {
     for (const texture of [flare, seal, noise]) texture.dispose()
     scene.clear()
   }
-  return { scene, update, canWalk, nodes, collect, dispose }
+  return { scene, update, gates, canWalk: gates?.walk || canWalk, nodes, collect, dispose }
 }

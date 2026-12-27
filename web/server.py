@@ -35,6 +35,7 @@ from power_profiles import resolve_powers
 from wing import WING
 import reliquary
 import witnesses
+import crossroads
 from world import EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -129,6 +130,8 @@ def snapshot(key, world, result):
         raise ActionError("Limite de taille de la sauvegarde atteinte.")
     state = json.loads(raw)
     state["contracts"] = world.contracts()
+    if world.expedition and "fork" in world.expedition:
+        state["crossing"] = crossroads.panel(world)
     state["expeditionBonus"] = world.expedition_bonus
     state["clock"] = clock(world.cycles)
     state["plots"] = [plot_status(plot, world.cycles) for plot in world.plots]
@@ -218,6 +221,11 @@ ERRORS = {
     "Occupied wing slot": "Choisissez un socle libre pour la verrière.",
     "Invalid cargo": "Réunissez deux ou trois lots livrés, encore fermés.",
     "Already carrying": "Votre caisse est en route vers la réserve.",
+    "No crossing": "Rejoignez le carrefour avant de toucher aux feux.",
+    "Stale lever": "Cette poignée a déjà tourné. Vérifiez la constellation.",
+    "Already sworn": "Le serment désigne déjà un pont.",
+    "Invalid lever": "Cette poignée ne répond plus.",
+    "Locked causeway": "Ce passage est scellé.",
     "Stale mill": "Le plateau a changé. Reprenez le geste à sa nouvelle position.",
     "Invalid mill load": "Placez un à trois crocs dans le mortier vide.",
     "Invalid mill stroke": "Accompagnez le pilon jusqu’à la butée.",
@@ -321,10 +329,12 @@ def perform(world, action, args):
         for _ in range(count):
             world.tick()
         return count
-    if world.expedition is not None and action not in ("ability", "power_profile"):
+    if world.expedition is not None and action not in ("ability", "power_profile", "crossing"):
         raise ActionError("Revenez à la demeure pour effectuer cette action.")
     if action == "depart":
-        return world.depart(args["theme"])
+        return world.depart(args["theme"], forks=args.get("forks", False))
+    if action == "crossing":
+        return crossroads.touch(world, args["move"], args["key"], args["turns"])
     if action == "mirror_open":
         return world.mirror_open(args["uid"], args["room"])
     if action == "mirror_probe":

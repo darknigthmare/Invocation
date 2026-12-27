@@ -34,7 +34,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 | J15 | [P1 · Architecture modulaire](systems/WING.md) | Terminé | Ajouter une quatrième pièce. Parcourir chaque plan autorisé et refuser un retrait qui couperait un occupant de la sortie. |
 | J16 | [P2 · Assistants et défense](systems/WING.md) | Terminé | Donner un trajet indépendant au renfort. Envoyer les deux assistants à la même alerte, puis vérifier une seule intervention et une seule dépense. |
 | J17 | [P2 · Automatisation](systems/WING.md) | Terminé | Alterner les priorités pendant une série de pannes. Vérifier la file, les délais et le registre après rechargement. |
-| J18 | [P2 · Exploration](systems/DIMENSION_ENGINE.md) | À commencer | Créer une bifurcation à énigme. Sauvegarder sur chaque branche et rejoindre le sanctuaire avec un seul butin. |
+| J18 | [P2 · Exploration](systems/DIMENSION_ENGINE.md) | Terminé | Créer une bifurcation à énigme. Sauvegarder sur chaque branche et rejoindre le sanctuaire avec un seul butin. |
 | J19 | [Contenus et confort](systems/UI_UX.md) | En cours | Parcourir les blasons à la manette et au tactile. Filtrer par ressource, désactiver son pack et contrôler la sélection et la lisibilité. |
 | J20 | [P3 · Coopération facultative](systems/WHISPERS.md) | À commencer | Relier deux appareils, couper la connexion entre les deux choix et rejouer le second choix. Une paire valide consomme la ressource une seule fois. |
 
@@ -45,6 +45,8 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 - **J13.** [Le départ d’un résident](../prototype/test_reliquary.py) libère sa cellule. Le [transfert entre profils](../web/amber_smoke.py) conserve l’ambre, le choix de l’empreinte et le lien de filiation. L’écho repart avec une mémoire vierge.
 - **J16.** [Éclat](../prototype/test_spark.py) traverse les 124 plans de trois et quatre pièces en commençant par le vivarium. En [secours conjoint](../web/spark_smoke.py), l’alerte unique consomme un seul cristal. L’isolation gratuite reste disponible.
 
+
+- **J18.** Le [carrefour](../web/crossing_smoke.py) lie chaque serment à une seule rive. Les [36 traversées](../prototype/test_crossroads.py) reprennent la sauvegarde après chaque levier, la collecte et le retour.
 
 ## Résultats des eaux du Trèfle
 

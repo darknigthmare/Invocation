@@ -1142,7 +1142,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       game.theme = trip.theme
       mode = 'expedition'
       offering.drop()
-      rift = createRift(trip.theme)
+      rift = createRift(trip.theme, !!trip.fork)
       traveller = navigateRift(T, rift, camera, (id) => {
         focus = id
         onFocus(id)
@@ -1239,7 +1239,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       traveller?.toggle()
     },
     refreshRift(index) {
-      if (settings.motion) rift.collect(index)
+      if (settings.motion && Number.isInteger(index)) rift.collect(index)
       traveller.refresh()
       dirty = true
     },
