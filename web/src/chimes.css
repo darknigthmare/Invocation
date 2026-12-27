@@ -369,6 +369,10 @@
   border-color: var(--tide);
   background: #17334070;
 }
+.chime-powers article > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .chime-powers article span {
   margin: 0.16em 0;
   color: var(--luster);
@@ -473,6 +477,9 @@
 .chime-grid select:focus-visible {
   outline: 2px solid var(--pale);
   outline-offset: -4px;
+}
+#chime-end .primary svg {
+  color: inherit;
 }
 #chime-end .primary:focus-visible {
   outline-color: #151218;

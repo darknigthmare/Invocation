@@ -1,3 +1,4 @@
+import { sign as insignia } from './gift-seals.js'
 import { chord, amounts } from './rose-rules.js'
 import { packShelf } from './veils.js'
 import { sizes, walkKeys } from './access.js'
@@ -903,11 +904,12 @@ export function grimoire(tab, playing) {
         : '') +
       searchable(
         c.abilities.map((r) =>
-          entry(
+          btn(
             'chime-open:' + r.id,
-            cap(r.name),
-            r.family + ' · ' + r.id + small(rules.effects[r.id]),
-            { active: 'Actif', passive: 'Passif', resistance: 'Résistance' }[r.type],
+            insignia(r.id, rules.schools[r.id.split('-')[1]].color) +
+              `<span>${cap(r.name)}${small(r.family + ' · ' + r.id)}${small(rules.effects[r.id])}</span>
+            <b>${{ active: 'Actif', passive: 'Passif', resistance: 'Résistance' }[r.type]}</b>`,
+            'entry gift-row',
             !playing || !!g.state.recital || !active.has(r.id.split('-')[1]),
           ),
         ),

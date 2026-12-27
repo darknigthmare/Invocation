@@ -4,7 +4,7 @@ import { $, escape } from './ui.js'
 import { bellImpact, residentVoice } from './sound.js'
 import { belfry } from './belfry.js'
 import { setup, turnPage, masked, bells } from './chime-book.js'
-import { practice, lookup, keys, choice } from './chime-score.js'
+import { practice, lookup, keys, choice, performers } from './chime-score.js'
 export { shell } from './chime-book.js'
 
 export function conduct({ scene, dispatch, notify, request, origin }) {
@@ -17,7 +17,7 @@ export function conduct({ scene, dispatch, notify, request, origin }) {
     ? null
     : g.visibleIds.includes(request)
       ? request
-      : (g.visibleIds.find((id) => !g.state.entities[id].rehearsal) ?? g.visibleIds[0] ?? null)
+      : (performers(g.state, g.visibleIds)[0] ?? null)
   const d = {
     uid,
     family: 'INF-3',

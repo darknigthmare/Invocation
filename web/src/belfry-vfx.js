@@ -1,10 +1,12 @@
 import * as T from 'three'
+import { seals, winding } from './belfry-seal.js'
 import { mouths } from './belfry-bronze.js'
 import { attachmentPosition } from './sockets.js'
 
 // The voice starts at the animated feeding socket. Small, independent
 // eddies follow the front, then either bounce off a ward or fall as embers.
 export function arcs(scene, rand) {
+  const foil = seals(scene)
   const count = 2376
   const dust = new T.BufferGeometry()
   const data = new Float32Array(count * 3)
@@ -151,12 +153,14 @@ export function arcs(scene, rand) {
     u.power.value.fromArray(powers)
     u.hue.value.set(move < 3 ? '#ffc162' : move < 6 ? '#5ad6ff' : school.color)
     u.air.value = Number(move >= 6)
-    u.row.value = [...run.powers[0]].reduce((n, c) => n + c.charCodeAt(0), 0) % 31
+    u.row.value = winding(run.powers[0])
+    foil.strike(run, school.color)
     u.strike.value = fired
     u.spill.value = Number(run.result.loss > 0)
     ring.position.copy(u.chimes.value[fired])
   }
   function update(actor, elapsed, q) {
+    foil.update(elapsed)
     spark.visible = elapsed < 1.6
     ring.visible = elapsed > 0.49 && elapsed < 1.16
     if (!spark.visible) return
@@ -165,5 +169,5 @@ export function arcs(scene, rand) {
     u.age.value = elapsed
     dust.setDrawRange(0, q >= 0.95 ? count : 1212)
   }
-  return { start, update }
+  return { start, update, dispose: foil.dispose }
 }

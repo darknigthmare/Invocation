@@ -11,7 +11,13 @@ const stage = belfry(
   () => new T.Texture(),
 )
 const dense = process.argv.includes('--dense')
-const actors = process.argv.includes('--sample') ? specimens.filter((s) => priorities.has(s.id)) : specimens
+const roles = process.argv
+  .find((arg) => arg.startsWith('--rig='))
+  ?.slice(6)
+  .split(',')
+const actors = specimens.filter(
+  (s) => (!roles || roles.includes(s.rig)) && (!process.argv.includes('--sample') || priorities.has(s.id)),
+)
 const stats = { actors: 0, poses: 0, vertices: 0, failed: 0, hover: 0, feet: 0, minimum: {}, problems: {} }
 const player = stage.scene.getObjectByName('Interprète')
 const fixtures = [0, 1, 2].map((n) => stage.scene.getObjectByName('Bell ' + n))
@@ -32,13 +38,20 @@ function evaluate(e, pose, still) {
     })
   }
   const worst = { stage: 100, cloche: 100, cire: 100 }
-  let sole = 1
+  let sole = 1,
+    outer = 0
   const foot =
     ['biped', 'quadruped', 'arachnid'].includes(e.rig) ||
     (e.rig === 'articulated_object' && e.anatomy.legs > 0)
   player.traverseVisible((node) => {
     if (!node.isMesh || !node.material.depthWrite || node.name === 'Ground contact') return
-    if (node.isSkinnedMesh) node.skeleton.update()
+    if (node.isSkinnedMesh) {
+      node.skeleton.update()
+      if (still && node.name === 'Stilt') {
+        node.skeleton.bones[2].getWorldPosition(p)
+        outer = Math.max(outer, Math.hypot(p.x, p.z - 0.25))
+      }
+    }
     for (let i = 0; i < (node.isInstancedMesh ? node.count : 1); i++) {
       if (node.isInstancedMesh) {
         node.getMatrixAt(i, instance)
@@ -75,9 +88,9 @@ function evaluate(e, pose, still) {
   }
   if (foot && still) {
     stats.feet++
-    if (sole > 0.046) {
+    if (sole > 0.046 || outer > 1.55) {
       stats.hover++
-      stats.problems[e.id] ??= { ...record, sole }
+      stats.problems[e.id] ??= { ...record, sole, outer }
     }
   }
   stats.poses++

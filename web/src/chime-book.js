@@ -1,6 +1,7 @@
+import { sign } from './gift-seals.js'
 import { game as g } from './game.js'
 import { btn, cap, escape, ib, icon, options } from './ui.js'
-import { choice, numerals, strokes, summary, lockReason } from './chime-score.js'
+import { choice, numerals, strokes, summary, lockReason, performers } from './chime-score.js'
 
 const name = (id) => cap(g.byId[id].name)
 const select = (key, label, values, current) => `<label class="chime-select">${label}
@@ -23,7 +24,7 @@ export function shell() {
   </section>`
 }
 
-function doors(d, rules, run, actor, active = []) {
+function doors(rules, actor, active = []) {
   return `<div class="chime-powers">${actor.powers
     .map((id, i) => {
       const hot = active.find((cue) => cue.code === id)
@@ -31,7 +32,7 @@ function doors(d, rules, run, actor, active = []) {
         ? hot.fire.reduce((n, x) => n + x, 0) + hot.ward.reduce((n, x) => n + x, 0) + hot.breath
         : 0
       return `<article class="${hot ? 'fired' : ''}">
-      <span>${icon(['Zap', 'Orbit', 'Shield'][i])}</span>
+      <span>${sign(id, rules.schools[id.split('-')[1]].color)}</span>
       <div><small>${['Don actif', 'Passif', 'Résistance'][i]}${hot ? (amount ? ' · en action' : ' · au plafond') : ''}</small>
       <h4>${name(id)}</h4><p>${rules.effects[id]}</p></div>
     </article>`
@@ -47,7 +48,10 @@ const explain = `<details class="chime-help"><summary>Comment jouer</summary>
 
 export function setup(d, actor, available) {
   const rules = g.catalog.carillon
-  const titles = g.visibleIds.map((id) => [id, g.label(g.state.entities[id]) + ' · ' + id.slice(0, 6)])
+  const titles = performers(g.state, g.visibleIds).map((id) => [
+    id,
+    g.label(g.state.entities[id]) + ' · ' + id.slice(0, 6),
+  ])
   const awards = g.state.laurels?.[d.uid] || []
   const awarded = awards.some((row) => row.stage === d.stage)
   const blocked = lockReason(null, actor, awarded)
@@ -80,7 +84,7 @@ export function setup(d, actor, available) {
         ? `<p class="chime-cost">${blocked || 'Un laurier par difficulté. Une victoire coûte 15 d’énergie et 5 h de repos. Elle apaise le résident et augmente sa confiance et sa stimulation.'}</p>`
         : '<p class="chime-cost">Essayez les dons sans dépenser de ressources. Les lauriers se gagnent avec vos résidents en habitat.</p>'
     }
-    ${explain}${doors(d, rules, null, actor)}`
+    ${explain}${doors(rules, actor)}`
   const end =
     btn('chime-begin:study', icon('RotateCcw') + 'Répéter', d.uid ? 'tool' : 'tool primary') +
     (d.uid ? btn('chime-begin:live', icon('Crown') + 'Épreuve', 'tool primary', !!blocked) : '')
@@ -152,7 +156,7 @@ export function turnPage(d, run, actor) {
     const body = `${head}<h3>${run.won ? 'Les trois voix' : 'Une voix s’éteint'}</h3><p>${reward}</p>
       ${storm(run, rules)}
       <div class="chime-taken">${run.moves.map((n, i) => `<span><b>${i + 1}</b> ${strokes[Math.floor(n / 3)]} · ${rules.bells[n % 3]}</span>`).join('')}</div>
-      ${doors(d, rules, run, actor, run.result.cues)}`
+      ${doors(rules, actor, run.result.cues)}`
     return {
       body,
       end: btn('chime-end', icon('BookOpen') + 'Choisir une épreuve', 'tool primary'),
@@ -173,12 +177,12 @@ export function turnPage(d, run, actor) {
   const body = `${head}<h3>${warning}</h3>
     ${storm(run, rules)}
     <div class="chime-breath"><span>Souffle</span><strong>${run.air}${option && option.air !== run.air ? ' → ' + option.air : ''} / 3</strong></div>
-    <div class="chime-pick">${strokes.map((title, i) => choose('stroke:' + i, icon(['Flame', 'Shield', 'Zap'][i]) + title, d.stroke === i, i === 2 && run.air < 2)).join('')}</div>
+    <div class="chime-pick">${strokes.map((title, i) => choose('stroke:' + i, (i === 2 ? sign(id, school.color) : icon(['Flame', 'Shield'][i])) + title, d.stroke === i, i === 2 && run.air < 2)).join('')}</div>
     <article class="chime-next"><strong>${d.stroke === 2 ? name(id) : strokes[d.stroke]} · ${who}</strong><p>${help[d.stroke]}</p>
     <small>Après l’onde</small><p>${next}${turn === 5 && option ? (option.won ? ' · Accord complet' : ' · Accord incomplet') : ''}</p></article>
     ${blocked ? `<p role="status">${blocked}</p>` : ''}
     ${explain}
-    ${doors(d, rules, run, actor, option?.cues)}
+    ${doors(rules, actor, option?.cues)}
     ${btn('chime-end', d.confirm ? 'Confirmer l’abandon' : 'Abandonner la partition', 'tool chime-abort')}`
   return {
     body,

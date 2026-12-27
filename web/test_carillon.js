@@ -1,7 +1,9 @@
+import { impressions, winding } from './src/belfry-seal.js'
+import { signs, sign } from './src/gift-seals.js'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import test from 'node:test'
-import { choice, keys, lockReason, lookup, practice, summary } from './src/chime-score.js'
+import { choice, keys, lockReason, lookup, practice, summary, performers } from './src/chime-score.js'
 import { castMetal } from './src/chime-sound.js'
 const { rules, rigs, cast, path } = JSON.parse(
   execFileSync(
@@ -35,6 +37,58 @@ print(json.dumps(dict(rules=recital.rules(),rigs=recital.rigs(),cast=cast,path=p
     { maxBuffer: 2 ** 21 },
   ),
 )
+test('Every name in the register has a distinct copperplate, including hidden schools', () => {
+  assert.deepEqual(Object.keys(signs).sort(), Object.keys(rules.effects).sort())
+  assert.equal(new Set(Object.values(signs)).size, 105)
+  for (const [id, d] of Object.entries(signs)) {
+    assert.match(d, /^M[- 0-9.,MLQTCHVZS]+$/)
+    const ink = rules.schools[id.split('-')[1]].color
+    assert.match(ink, /^#[a-f0-9]{6}$/i)
+    assert.ok(sign(id, ink).includes(`stroke="${ink}"`))
+  }
+  assert.equal(sign('invalid', '#aaa'), '')
+})
+test('A capped passive leaves a faint mark while a breath, a light or a ward lights the seal', () => {
+  const keys = ['ABL-INF-1', 'ABL-INF-3', 'ABL-INF-4']
+  const empty = { fire: [0, 0, 0], ward: [0, 0, 0], breath: 0 }
+  const passive = { ...empty, code: keys[1] }
+  const pulses = [
+    { ...empty, code: keys[0], breath: 1 },
+    passive,
+    { ...empty, code: keys[2], ward: [1, 0, 0] },
+  ]
+  assert.deepEqual(
+    impressions(keys, pulses).map((v) => [v.index, v.lit]),
+    [
+      [0, true],
+      [1, false],
+      [2, true],
+    ],
+  )
+  assert.deepEqual(impressions(keys, []), [])
+  assert.deepEqual(impressions(keys, [{ ...passive, fire: [0, 2, 0] }]), [
+    { index: 1, code: keys[1], lit: true },
+  ])
+  assert.equal(new Set(Object.keys(signs).map(winding)).size, 105)
+})
+test('The preferred available performer survives UUID sorting, filters and a laurel', () => {
+  const state = {
+    entities: {
+      a: { genome: { family: 'INF-4' } },
+      b: { genome: { family: 'INF-3' } },
+      c: { genome: { family: 'ARA-101' }, rehearsal: 'Closed carillon' },
+    },
+  }
+  for (const list of [
+    ['a', 'c', 'b'],
+    ['c', 'a', 'b'],
+    ['b', 'c', 'a'],
+  ])
+    assert.deepEqual(performers(state, list), ['b', 'a', 'c'])
+  assert.deepEqual(performers(state, ['c', 'a']), ['a', 'c'])
+  state.laurels = { b: [{ stage: 0 }] }
+  assert.deepEqual(performers(state, ['c', 'b', 'a']), ['a', 'b', 'c'])
+})
 test('The projections show the same anatomy and powers as the signed game for all 358 residents', () => {
   assert.equal(cast.length, 358)
   for (const [id, n, model, powers] of cast) {

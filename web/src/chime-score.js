@@ -2,6 +2,22 @@
 // resolver as the signed action. No browser score is copied into a save.
 export const numerals = ['I', 'II', 'III']
 export const strokes = ['Éclairer', 'Garder', 'Don']
+// Serialisation may sort UUIDs. Prefer available residents with a laurel
+// still to earn on the first stage, then keep the catalogue order stable.
+export function performers(state, visible) {
+  function rank(id) {
+    if (state.entities[id].rehearsal) return 2
+    return state.laurels?.[id]?.some((row) => row.stage === 0) ? 1 : 0
+  }
+  return [...visible].sort(
+    (a, b) =>
+      rank(a) - rank(b) ||
+      state.entities[a].genome.family.localeCompare(state.entities[b].genome.family, 'fr', {
+        numeric: true,
+      }) ||
+      a.localeCompare(b),
+  )
+}
 export function practice(rules, rigs, family, study) {
   const rig = rigs[family]
   const school = rules.schoolsById[family]

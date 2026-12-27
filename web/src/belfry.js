@@ -116,7 +116,20 @@ export function belfry(_, wake, mask = glowMap) {
       const bounds = portraitBounds(actor.group)
       const extent = bounds.getSize(new T.Vector3())
       const centre = bounds.getCenter(new T.Vector3())
-      const scale = Math.min(2.162 / extent.y, 3.86 / extent.x, 2.83 / extent.z)
+      let scale = Math.min(2.162 / extent.y, 3.86 / extent.x, 2.83 / extent.z)
+      // The hind feet of the eight-legged rigs sit outside the shell's
+      // bounds. Centre their turning axis on the disc and fit the actual
+      // arc of the pads, leaving clearance for a step toward the audience.
+      const spider = g.rig === 'arachnid'
+      if (spider) {
+        const pad = new T.Vector3()
+        actor.group.traverse((node) => {
+          if (node.isSkinnedMesh && node.name === 'Stilt') {
+            node.skeleton.bones[2].getWorldPosition(pad)
+            scale = Math.min(scale, 1.52 / (Math.hypot(pad.x, pad.z) + 0.25))
+          }
+        })
+      }
       group.scale.setScalar(scale)
       // Feet and the bottom of the hover cycle are authored relative to
       // the ground. A frame taken at the top of a bob must not move this origin.
@@ -127,9 +140,9 @@ export function belfry(_, wake, mask = glowMap) {
         g.rig === 'floating' ||
         (g.rig === 'articulated_object' && !anatomy.legs)
       group.position.set(
-        -scale * centre.x,
+        spider ? 0 : -scale * centre.x,
         airborne ? (g.rig === 'articulated_object' ? 0.421 : 0.323) - scale * bounds.min.y : 0.103,
-        (wings ? 0.72 : 0.37) - scale * centre.z,
+        spider ? 0.25 : (wings ? 0.72 : 0.37) - scale * centre.z,
       )
     }
     if (run.key !== score?.key || !run.moves.length) elapsed = 3
@@ -186,6 +199,7 @@ export function belfry(_, wake, mask = glowMap) {
     project,
     title: 'Carillon',
     dispose() {
+      voice.dispose()
       detail.dispose()
       lights.key.shadow.dispose()
       actor?.dispose()

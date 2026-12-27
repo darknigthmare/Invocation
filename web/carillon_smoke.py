@@ -26,9 +26,9 @@ def journey(page):
         )
         assert not widths, widths
         assert not errors, errors
-        assert page.locator("#chime-end .primary:enabled").evaluate_all(
-            "ns=>ns.every(n=>getComputedStyle(n).color==='rgb(20, 15, 16)')"
-        )
+        assert page.locator(
+            "#chime-end .primary:enabled, #chime-end .primary:enabled svg"
+        ).evaluate_all("ns=>ns.every(n=>getComputedStyle(n).color==='rgb(20, 15, 16)')")
 
     def choose(key):
         button("chime-" + key).evaluate("b=>b.click()")
@@ -38,6 +38,28 @@ def journey(page):
         page.keyboard.press("j")
         click("tab:powers")
         assert page.locator("[data-act^='chime-open:ABL-']").count() == 105
+        proofs = page.locator(".gift-row [data-gift] path").evaluate_all(
+            """paths => {
+            const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d',{willReadFrequently:true})
+            function print(path, size) {
+                canvas.width=canvas.height=size
+                ctx.scale(size / 24, size / 24)
+                ctx.lineCap=ctx.lineJoin='round'
+                ctx.lineWidth=1.46
+                ctx.stroke(new Path2D(path.getAttribute('d')))
+                const raster = ctx.getImageData(0,0,size,size).data
+                return Array.from(raster.filter((a,i)=>i%4===3), x=>x>110?'1':'0').join('')
+            }
+            return [24,64].map(size=>{
+                const marks=paths.map(p=>print(p,size))
+                return [new Set(marks).size,Math.min(...marks.map(s=>s.replaceAll('0','').length))]
+            })
+        }"""
+        )
+        assert all(count == 105 and area > size for (count, area), size in zip(proofs, [24, 64])), (
+            proofs
+        )
+        print("Empreintes en 24 et 64 px", proofs)
         click("chime-open")
         fit()
 
