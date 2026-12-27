@@ -79,6 +79,9 @@ export function ritualClock(onPhase, onEnd) {
       run = { start, family, softFlashes, motion, phase: -1, elapsed: 0 }
       return sample(start)
     },
+    get active() {
+      return !!run
+    },
     sample,
     cancel,
   }

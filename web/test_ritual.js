@@ -66,7 +66,9 @@ test('Ten runs do not double-play frames. Suspension, clock reversal and skipped
   )
   for (let n = 0; n < 10; n++) {
     const t = n * 4000
+    assert.equal(clock.active, false)
     clock.start(t, 'cosmic', {})
+    assert.equal(clock.active, true)
     for (let i = -1; i <= 3700; i += 20) clock.sample(t + i)
     assert.deepEqual(events.splice(0), [0, 1, 2, 3, 'end'])
   }
@@ -76,6 +78,7 @@ test('Ten runs do not double-play frames. Suspension, clock reversal and skipped
   clock.cancel()
   clock.cancel()
   assert.equal(clock.sample(2600), null)
+  assert.equal(clock.active, false)
   clock.start(2700, 'organic', {})
   clock.start(2750, 'organic', {})
   clock.sample(7000)

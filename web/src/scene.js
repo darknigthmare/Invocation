@@ -295,7 +295,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     traveller,
     portalPreview = false,
     responding = 0
-  const offering = createOffering(scene, camera)
+  let dirty = true
+  const offering = createOffering(scene, camera, () => {
+    dirty = true
+  })
   const { domElement: canvas } = renderer
   viewport.append(canvas)
   canvas.addEventListener('webglcontextlost', () =>
@@ -410,8 +413,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   scene.add(lamp)
   // Keep the 3D view still behind the menus. On slow GPUs adapt the internal
   // resolution without scaling text, hit areas, or the user's camera.
-  let dirty = true,
-    side = false,
+  let side = false,
     drawing = false,
     studying = false,
     zoom = 1
@@ -517,6 +519,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     camera.rotation.x = T.MathUtils.clamp(camera.rotation.x - dy * gain, -1.47, 1.47)
   }
   function magnify(step) {
+    dirty = true
     zoom = T.MathUtils.clamp(zoom + step, 0.85, 2.4)
     camera.fov = Math.min(86, 62 / Math.min(1, camera.aspect ** 0.55)) / zoom
     camera.updateProjectionMatrix()
@@ -1119,18 +1122,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (
       !settings.motion &&
       !dirty &&
-      (inDream() ||
-        atDesk() ||
-        inMill() ||
-        inTide() ||
-        inMirror() ||
-        inCrucible() ||
-        inSalon() ||
-        inWing() ||
-        (onBridges() && !gantry.active) ||
-        inDepot() ||
-        inGallery() ||
-        relicId === 'balance') &&
+      !traveller?.active && // keep walking to the target without a held key
+      !(onBridges() && gantry.active) &&
       !keys.size &&
       !stick.x &&
       !stick.z &&
@@ -1139,6 +1132,9 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       !pad.yaw &&
       !pad.pitch
     ) {
+      // The four cues still have a real duration even when the actor
+      // appears immediately and no further graphical pass is necessary.
+      if (ritual.active) ritual.sample(ms)
       meter.suspend()
       auto.suspend()
       last = ms
@@ -1162,9 +1158,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     measure(ms)
     const dt = Math.min(0.09, raw)
     t += dt
+    const instant = settings.motion ? t : 0
     if (studio) {
       studio.rotate((Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2)
-      studio.update(t, dt)
+      studio.update(instant, settings.motion ? dt : 0)
       renderWorld()
       return
     }
@@ -1179,7 +1176,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       beast.group.rotation.y += offset
     } else if (!paused) move(dt, raw)
     if (rift) {
-      rift.update(t, dt)
+      rift.update(instant, settings.motion)
       renderWorld()
       return
     }
@@ -1249,18 +1246,18 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const light = game.state.clock.daylight
     daylight = paused || !settings.motion ? light : T.MathUtils.damp(daylight, light, 2.4, raw)
     if (inGarden()) {
-      garden.update(t, dt, daylight, game.state.plots)
+      garden.update(instant, dt, daylight, game.state.plots)
       renderWorld()
       return
     }
-    portal.update(t, settings.motion ? dt : 1, game.theme)
+    portal.update(instant, settings.motion ? dt : Infinity, game.theme)
     const beat = ritual.sample(ms)
     const magic = beat?.magic ?? 0
     const scale = beat?.scale ?? 1
     lamp.intensity = magic * 14
     manifestation.update(t, magic, game.entity, beat)
-    offering.update(t, Math.min(0.4, raw))
-    hall.update(t, dt, magic, daylight)
+    offering.update(instant, Math.min(0.4, raw), settings.motion)
+    hall.update(instant, dt, magic, daylight)
     if (beast) {
       beast.group.visible = scale > 0 && !relic && (!drawing || !!game.entity.habitat)
       beast.group.scale.setScalar(scale || 1)
@@ -1404,9 +1401,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     previewPortal(value) {
       portalPreview = value
       dirty = true
-      if (value && !settings.motion) portal.update(t, 2, game.theme)
+      if (value && !settings.motion) portal.update(0, Infinity, game.theme)
     },
     trail() {
+      dirty = true
       traveller?.toggle()
     },
     refreshRift(index) {
@@ -1436,6 +1434,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       }
     },
     pivot(radians) {
+      dirty = true
       studio?.rotate(radians)
     },
     inspect(value) {

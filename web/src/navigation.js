@@ -106,5 +106,14 @@ export function navigateRift(T, rift, camera, onFocus) {
     game.pose = { theme: data().theme, x: p.x, z: p.z, pitch: camera.rotation.x, yaw: camera.rotation.y }
   }
   enter()
-  return { steer, cancel, toggle, hud, refresh }
+  return {
+    steer,
+    cancel,
+    toggle,
+    hud,
+    refresh,
+    get active() {
+      return steering
+    },
+  }
 }

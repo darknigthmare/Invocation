@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 // Camera space is used only for the vial. The arc and the splashes live in
 // the hall, with the spout and the centre of the altar as control points.
-export function createOffering(scene, camera) {
+export function createOffering(scene, camera, invalidate = () => {}) {
   if (!camera.parent) scene.add(camera)
   const mount = new T.Group(),
     vial = new T.Group()
@@ -157,6 +157,7 @@ export function createOffering(scene, camera) {
     elapsed = 0,
     angle = 0
   function drop() {
+    if (mount.visible) invalidate()
     mount.visible = dust.visible = pouring = false
   }
   drop()
@@ -173,9 +174,11 @@ export function createOffering(scene, camera) {
     stopper.visible = mount.visible = true
     liquid.scale.y = 1
     update(0, 0)
+    invalidate()
   }
-  function update(t, dt) {
+  function update(t, dt, motion = true) {
     if (!mount.visible) return
+    if (pouring && !motion) return drop()
     if (pouring) elapsed += dt
     if (elapsed >= 1.6) return drop()
     const tilt = T.MathUtils.smoothstep(elapsed, 0, 0.51)
@@ -188,7 +191,7 @@ export function createOffering(scene, camera) {
       -0.63 - 0.18 * tilt,
     )
     mount.rotation.set(-0.085 - 0.47 * tilt, 0, 0.19 + 1.81 * tilt + 0.028 * Math.sin(t * 1.6))
-    vial.rotation.y = T.MathUtils.damp(vial.rotation.y, angle, 9, dt)
+    vial.rotation.y = motion ? T.MathUtils.damp(vial.rotation.y, angle, 9, dt) : angle
     liquid.scale.y = 1 - 0.99 * drain
     liquid.visible = drain < 1
     if (!pouring || elapsed < 0.39) return
@@ -217,11 +220,15 @@ export function createOffering(scene, camera) {
     drop,
     update,
     rotate() {
-      if (!pouring) angle += Math.PI * 0.52
+      if (mount.visible && !pouring) {
+        angle += Math.PI * 0.52
+        invalidate()
+      }
     },
     pour() {
       if (mount.visible && !pouring) {
         pouring = true
+        invalidate()
         stopper.visible = false
       }
     },

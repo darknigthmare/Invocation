@@ -110,10 +110,10 @@ function sparks(scene, random, flare) {
       start = time
       cloud.visible = true
     },
-    update(time) {
+    update(time, motion) {
       if (!cloud.visible) return
       const t = time - start
-      if (t > 0.85) {
+      if (!motion || t < 0 || t > 0.85) {
         cloud.visible = false
         return
       }
@@ -562,10 +562,10 @@ export function createRift(theme = 'void', forks = false) {
     dust.pop(nodes[i], uniforms.time.value)
   }
 
-  function update(t) {
+  function update(t, motion = true) {
     uniforms.time.value = t
     gates?.update(t)
-    dust.update(t)
+    dust.update(t, motion)
     for (const node of nodes) node.update(t)
   }
   function dispose() {
