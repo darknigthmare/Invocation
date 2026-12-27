@@ -63,6 +63,11 @@ export function store(name, value) {
 }
 export const settings = {
   volume: 38,
+  effects: 100,
+  ambienceLevel: 100,
+  captions: false,
+  diagnostics: false,
+  softFlashes: matchMedia('(prefers-reduced-motion: reduce)').matches,
   quality: 'auto',
   sensitivity: 50,
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,

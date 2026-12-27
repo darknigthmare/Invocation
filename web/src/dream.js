@@ -316,7 +316,7 @@ export async function dreamAction(key, id, { scene, act, go, updateHUD, notify }
       break
     case 'dream-turn':
       await act('dream_turn', { prism: beam(prism, Number(id)) })
-      return sound('gem')
+      return
     case 'dream-hour':
       if (!changed()) return notify('Tournez le prisme pour éclairer au moins un nid.')
       await act('tick', { count: 1 })
@@ -329,7 +329,7 @@ export async function dreamAction(key, id, { scene, act, go, updateHUD, notify }
     case 'dream-hatch':
       if (n?.step !== 3) return
       await act('dream_hatch', { index })
-      return sound('success')
+      return
     case 'dream-return': {
       const ready = nests.findIndex((p) => p?.step === 3)
       const active = nests.findIndex(Boolean)

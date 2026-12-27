@@ -4,13 +4,15 @@ Dans cette simulation solo à la première personne, vous dirigez une demeure d�
 
 ## Jouer dans le navigateur
 
-La [version 0.14.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
+La [version 0.15.0](web/README.md) propose deux modes de lancement. L’édition autonome embarque la simulation Python avec Pyodide et WebAssembly. Le navigateur exécute le jeu et conserve la partie sur cet appareil. L’édition locale utilise toujours le serveur Python et les anciennes sauvegardes.
 
 **Pour publier sur Vercel**, importer ce dépôt depuis la racine avec la branche `main`. Le fichier [vercel.json](vercel.json) configure la compilation et le répertoire public. Suivre le [guide Vercel](web/README.md#déploiement-sur-vercel) pour les vérifications. Aucune clé de jeu à configurer.
 
-**Pour retrouver une partie locale 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0 ou 0.13.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
+**Pour retrouver une partie locale 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0 ou 0.14.0**, [conserver la clé locale et les données du navigateur](web/README.md#sauvegardes). Les parties de deux adresses différentes sont indépendantes.
 
-**Nouveau · La lumière des verrières.** Dans **Paramètres**, choisir **Haute** et activer **Éclairage cinématique**. Dans le sanctuaire, la lumière traverse la rosace et ses rayons s’interrompent au passage des silhouettes. Dans la serre, les arches projettent leurs ombres sur les dalles. Observer les membranes à contre-jour dans la volière et les gouttes projetées par la roue des Marées. [Guide des effets et des réglages](docs/systems/LIGHTING.md).
+**Nouveau · Les quatre temps du cercle.** Activez les sous-titres des effets dans **Paramètres**, puis invoquez un diablotin. Les quatre losanges suivent le son et les signes au sol. Avec **E**, transférez le résident dès que vous le souhaitez. Avec **B**, réglez les trois automates de sa cellule. [Guide du cercle](docs/systems/AUDIO_VFX.md) · [Avancement et priorités](docs/AVANCEMENT.md).
+
+**La lumière des verrières.** Dans **Paramètres**, choisir **Haute** et activer **Éclairage cinématique**. Dans le sanctuaire, la lumière traverse la rosace et ses rayons s’interrompent au passage des silhouettes. Dans la serre, les arches projettent leurs ombres sur les dalles. Observer les membranes à contre-jour dans la volière et les gouttes projetées par la roue des Marées. [Guide des effets et des réglages](docs/systems/LIGHTING.md).
 
 **La Volière des songes.** Depuis **La demeure → Songes** ou avec **Maj + N**, tissez trois chrysalides. Chaque heure de lumière peut faire progresser plusieurs nids. Aidez-vous du prisme, observez les papillons après leur éclosion et retrouvez-les ensemble dans **Ballet**. [Parcours en quatre heures de jeu](docs/systems/DREAM.md).
 

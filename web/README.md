@@ -1,10 +1,18 @@
-# Abyssarium · Édition web 0.14.0
+# Abyssarium · Édition web 0.15.0
 
 Prototype solo à la première personne, en français. Le client Three.js utilise WebGL 2 et les modules Python simulent le monde. Le jeu fonctionne hors ligne une fois compilé. Dans l’archive prête à jouer, suivre le fichier `LIRE-MOI.txt` à la racine.
 
-**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0 ou 0.13.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
+**Mise à jour depuis 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0 ou 0.14.0** — Consulter [Sauvegardes](#sauvegardes) avant de lancer une nouvelle installation.
 
-Pour découvrir cette version, essayer [la Volière des songes](#la-volière-des-songes), [les Marées de verre](#les-marées-de-verre), [le Sas des doubles](#sas-des-doubles), [le Creuset astral](#creuset-astral), [le Salon des murmures](#salon-des-murmures), [l’Aile de verre](#aile-de-verre), [La première garde](#la-première-garde), le [Comptoir des Brumes](#comptoir-des-brumes), la [balance](#balance-dapothicaire), la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+Pour découvrir cette version, essayer [les quatre temps du cercle](#les-quatre-temps-du-cercle), [la Volière des songes](#la-volière-des-songes), [les Marées de verre](#les-marées-de-verre), [le Sas des doubles](#sas-des-doubles), [le Creuset astral](#creuset-astral), [le Salon des murmures](#salon-des-murmures), [l’Aile de verre](#aile-de-verre), [La première garde](#la-première-garde), le [Comptoir des Brumes](#comptoir-des-brumes), la [balance](#balance-dapothicaire), la [Crypte des Échos](#crypte-des-échos), la [Nurserie astrale](#nurserie-astrale), la [Serre des Veilles](#serre-des-veilles) et les [automates](#automates-et-registre). Les [commandes](#commandes) et les [réglages graphiques](#image-et-performances) permettent d’adapter l’exploration.
+
+## Les quatre temps du cercle
+
+Au sanctuaire, **3** ouvre le cercle. Validez Origine, Forme et Stabilisation puis invoquez. Les quatre losanges suivent les phases du [rituel](../docs/systems/AUDIO_VFX.md). Le nom et le pourcentage de stabilité viennent du génome. **E** permet de passer immédiatement au transfert. La sauvegarde enregistre la naissance avant le premier effet. Recharger ne rejoue aucune phase.
+
+Dans **Paramètres**, activez **Sous-titres des effets** même à volume nul. **Effets sonores** et **Ambiance** sont deux niveaux relatifs au volume général. **Atténuer les éclats du cercle** conserve le mouvement. Couper **Effets de mouvement** montre directement le résident. **Besoins et urgences du hall** ajoute la satiété, la stimulation, la contamination et le détail de la première alerte au HUD.
+
+Avec **B**, choisissez la cellule avant de régler un appareil installé. Le distributeur agit **sous** 25, 35 ou 50 % de satiété. Le purificateur se déclenche **dès** 20, 35 ou 50 % de contamination. Le relais rétablit le courant après 1 ou 2 heures de panne. Les anciens réglages valent respectivement 35 %, 35 % et 2 h. Le changement est gratuit et prend effet à l’heure de simulation suivante. Les choix sont conservés par cellule dans la partie. Les préférences sonores et visuelles restent sur l’appareil.
 
 ## Édition autonome hors ligne
 
@@ -12,7 +20,7 @@ L’archive **Abyssarium-Portable** contient le site autonome et un lanceur loca
 
 Le lanceur sert les fichiers du jeu sur la machine. La simulation tourne dans le navigateur, comme sur Vercel. Il est donc possible d’y importer une partie exportée depuis le site. L’archive **Abyssarium-Web** utilise le serveur de simulation Python avec sa propre clé. L’archive **Abyssarium-Autonome** contient uniquement le site à héberger.
 
-Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.14.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
+Pour recréer l’archive avec lanceur depuis `web/`, exécuter `npm run build:static` puis `python -B standalone.py --archive ../Abyssarium-Portable-0.15.0.zip`. Choisir un nouveau nom si le fichier existe déjà. Refaire `npm run build` avant de revenir au serveur de simulation.
 
 ## Déploiement sur Vercel
 
@@ -197,7 +205,7 @@ Ouvrir **Atelier → Reliques** avec la touche 2 puis l’onglet **Reliques**. E
 
 Appuyer sur **B** ou choisir **Habitats → Cellules → Automates de la cellule**. Vérifier la cellule sélectionnée avant l’achat. L’équipement y reste si le résident change. Chaque automate est actif dès son installation. On peut le désactiver et le réactiver gratuitement. Les interventions ne consomment ni crédits ni ingrédients.
 
-| Automate | Prix en crédits | Intervention |
+| Automate | Prix en crédits | Intervention par défaut |
 | --- | ---: | --- |
 | Distributeur | 55 | Sert une ration sous 35 % de satiété, si la cellule est alimentée. |
 | Purificateur | 65 | Retire jusqu’à 40 points de contamination dès 35 %, si la cellule est alimentée. |
@@ -282,7 +290,7 @@ Les raccourcis des salles fonctionnent dans la demeure quand les panneaux sont f
 
 ## Image et performances
 
-La version 0.14.0 reprend directement les sauvegardes 0.13.0 dans chaque édition. Les options graphiques s’appliquent au navigateur et restent indépendantes de la partie.
+La version 0.15.0 reprend directement les sauvegardes 0.14.0 dans chaque édition. Les options graphiques s’appliquent au navigateur et restent indépendantes de la partie.
 
 **Ombres portées** et **Diffusion et rayons** se règlent séparément dans **Paramètres → Éclairage cinématique**. Pour comparer, essayer la qualité **Haute** dans la serre, puis couper les ombres. Regarder la rosace du sanctuaire en activant et en désactivant la diffusion. La couleur des membranes à contre-jour reste visible même en mode Performance. Avec **F**, rejoindre les Marées de verre et faire tourner la roue pour voir les projections. **Effets de mouvement** permet d’arrêter les gouttes. [Détails du rendu et budgets](../docs/systems/LIGHTING.md).
 
@@ -360,7 +368,11 @@ Depuis `web/` dans les sources, exécuter `npm test` pour tester le serveur, les
 
 En complément, `python -B lineage_smoke.py` contrôle les lignées avec des données synthétiques dans Vite. La version autonome reprend aussi le parcours de la crypte dans `static_smoke.py`.
 
-Après compilation, `python -B package_game.py ../Abyssarium-Web-0.14.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
+Après `npm run build`, lancer `python -B feedback_smoke.py` pour contrôler les quatre phases, les sous-titres à volume nul et le transfert anticipé. `python -B device_smoke.py` vérifie les seuils dans deux pièces, une panne, la sauvegarde et la reprise.
+
+Le test `python -B interruption_smoke.py` provoque quatre fermetures d’onglet au cours de l’enregistrement automatique. Il utilise le vrai client HTTP sans scène 3D, un profil Chromium temporaire et un serveur local de test. Chaque reprise compare les deux versions de sauvegarde, le journal, les seuils, les résidents et le stock. Il ne simule pas de coupure électrique.
+
+Après compilation, `python -B package_game.py ../Abyssarium-Web-0.15.0.zip` crée l’archive portable avec les licences, la simulation, les données, le serveur, le lanceur et les ressources du client. La clé de sauvegarde et les parties sont exclues.
 
 Contrôles du prototype depuis la racine du dépôt.
 

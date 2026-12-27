@@ -114,6 +114,60 @@ class EstateTests(unittest.TestCase):
         self.assertEqual(self.world.credits, 0)
         self.rejected(self.world.claim, "watch")
 
+    def test_thresholds_are_bounded_and_reset_without_time_or_cost(self):
+        w = self.world
+        for room, device in [("missing", "backup"), ("physical", "unknown"), ("physical", "feeder")]:
+            self.rejected(w.set_threshold, room, device, 35)
+        for key in DEVICES:
+            w.install("physical", key)
+        w.set_device("physical", "feeder", False)
+        initial = w.dump()
+        for key, spec in DEVICES.items():
+            w.set_threshold("physical", key, spec["defaultThreshold"])
+            self.assertEqual(w.dump(), initial)
+        for key, value in [("backup", True), ("backup", 0), ("backup", 3), ("backup", 1.0),
+                           ("cleaner", "35"), ("cleaner", 25), ("feeder", 20),
+                           ("feeder", None), ("feeder", []), ("feeder", 35.0)]:
+            self.rejected(w.set_threshold, "physical", key, value)
+        credits = w.credits
+        w.set_threshold("physical", "feeder", 50)
+        changed = w.dump()
+        w.set_threshold("physical", "feeder", 50)
+        self.assertEqual(w.dump(), changed)
+        self.assertEqual(w.incidents[-1]["threshold"], 50)
+        self.assertEqual(w.incidents[-1]["type"], "set_threshold")
+        w.set_threshold("physical", "feeder", 35)
+        self.assertEqual(w.devices["physical"]["feeder"], {"enabled": False, "uses": 0, "last": None})
+        self.assertEqual((w.cycles, w.credits), (0, credits))
+        self.rejected(w.claim, "watch")
+
+    def test_two_outages_and_care_thresholds_resolve_independently_on_the_same_clock(self):
+        w = self.world
+        w.build_habitat("Galerie", "biped")
+        a, b = self.resident(), self.resident("Galerie")
+        for room in ("physical", "Galerie"):
+            for device in DEVICES:
+                w.install(room, device)
+            w.set_power(room, False)
+        for key, value in (("backup", 1), ("feeder", 50), ("cleaner", 20)):
+            w.set_threshold("physical", key, value)
+        for entity in w.entities.values():
+            entity.satiety, entity.contamination = 51, 19
+        w = World.load(w.dump())
+        w.tick()
+        self.assertTrue(w.power["physical"])
+        self.assertFalse(w.power["Galerie"])
+        # Exactly 50% is still above the feeding trigger, 20% is already dirty.
+        self.assertEqual((w.entities[a].satiety, w.entities[a].contamination), (50, 0))
+        self.assertEqual((w.entities[b].satiety, w.entities[b].contamination), (50, 20))
+        w.tick()
+        self.assertTrue(w.power["Galerie"])
+        self.assertEqual((w.entities[a].satiety, w.entities[a].contamination), (99, 1))
+        self.assertEqual((w.entities[b].satiety, w.entities[b].contamination), (49, 21))
+        actual = [(e["cycle"], e["habitat"], e["type"]) for e in w.incidents[-4:]]
+        self.assertEqual(actual, [(1, "physical", "backup"), (1, "physical", "cleaner"),
+                                  (2, "Galerie", "backup"), (2, "physical", "feeder")])
+
     def test_devices_follow_room_and_require_power(self):
         uid = self.resident()
         self.world.build_habitat("Galerie", "biped")

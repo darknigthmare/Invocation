@@ -33,6 +33,21 @@ class PortableTests(unittest.TestCase):
         with self.assertRaises((ValueError, KeyError, TypeError)):
             self.round_trip()
 
+    def test_device_settings_accept_legacy_saves_and_reject_invalid_overrides(self):
+        w = self.world
+        for key in ("feeder", "cleaner", "backup"):
+            w.install("physical", key)
+        self.round_trip()
+        for key, value in (("feeder", 25), ("cleaner", 20), ("backup", 1)):
+            w.set_threshold("physical", key, value)
+        self.round_trip()
+        for key, bad in (("backup", True), ("backup", 3), ("feeder", 20), ("cleaner", "35")):
+            unit = w.devices["physical"][key]
+            saved = unit["threshold"]
+            unit["threshold"] = bad
+            self.reject()
+            unit["threshold"] = saved
+
     def test_pre_dream_world_preserves_egg_ray_and_reserved_airlock(self):
         w = self.world
         w.inventory.update(EGGS["SPE-1"]["ingredients"])

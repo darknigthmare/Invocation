@@ -15,7 +15,7 @@ from packs import active_families
 from wing import ROOMS, WING, adjacent, new_scout, new_wing, patrol_step, relocate, valid_wing, yield_quantity
 from estate import (
     BREACH, CROPS, CRYPT, DELIVERY, DEVICES, EGGS, LOG_LIMIT, PLOTS, RELICS,
-    breach_target, egg_schedule, enchant, ingredient_names, market_offers, seal_target,
+    breach_target, egg_schedule, enchant, ingredient_names, market_offers, seal_target, validate_threshold,
 )
 import random
 import hashlib
@@ -403,6 +403,27 @@ class World:
             installed["enabled"] = enabled
             status = "activé" if enabled else "désactivé"
             self._record("set_device", f"{DEVICES[device]['name']} {status}.", habitat=habitat, device=device)
+
+    def _threshold(self, habitat, device):
+        unit = self.devices.get(habitat, {}).get(device, {})
+        return unit.get("threshold", DEVICES[device]["defaultThreshold"])
+
+    def set_threshold(self, habitat, device, threshold):
+        unit = self._device(habitat, device)
+        if unit is None:
+            raise ValueError("Invalid device setting")
+        validate_threshold(device, threshold)
+        if self._threshold(habitat, device) == threshold:
+            return
+        spec = DEVICES[device]
+        # Keep the original save shape when no override is needed.
+        if threshold == spec["defaultThreshold"]:
+            unit.pop("threshold", None)
+        else:
+            unit["threshold"] = threshold
+        suffix = "h de panne" if device == "backup" else "%"
+        self._record("set_threshold", f"{spec['name']} réglé sur {threshold} {suffix}.",
+                     habitat=habitat, device=device, threshold=threshold)
 
     def _activate(self, habitat, device, message, **context):
         installed = self.devices.get(habitat, {}).get(device)
@@ -1255,7 +1276,8 @@ class World:
                 self._record("ripe", f"{CROPS[kind]['name']} à récolter.", index=index, kind=kind)
         for habitat in self.habitats:
             self.outages[habitat] = 0 if self.power.get(habitat,True) else self.outages.get(habitat,0)+1
-            if self.outages[habitat] >= 2 and self._activate(habitat, "backup", "Relais de secours enclenché. Courant rétabli."):
+            if (self.outages[habitat] >= self._threshold(habitat, "backup")
+                    and self._activate(habitat, "backup", "Relais de secours enclenché. Courant rétabli.")):
                 self.power[habitat] = True
                 self.outages[habitat] = 0
         for uid, entity in self.entities.items():
@@ -1280,9 +1302,11 @@ class World:
                 previous = before_pulse.get(uid, entity.contamination)
                 entity.contamination = min(100,entity.contamination+1)
                 if powered:
-                    if entity.satiety < 35 and self._activate(entity.habitat, "feeder", "Ration distribuée.", entity=uid):
+                    if (entity.satiety < self._threshold(entity.habitat, "feeder")
+                            and self._activate(entity.habitat, "feeder", "Ration distribuée.", entity=uid)):
                         entity.interact("feed", self.cycles)
-                    if entity.contamination >= 35 and self._activate(entity.habitat, "cleaner", "Purification automatique.", entity=uid):
+                    if (entity.contamination >= self._threshold(entity.habitat, "cleaner")
+                            and self._activate(entity.habitat, "cleaner", "Purification automatique.", entity=uid)):
                         entity.clean()
                 if previous < 60 <= entity.contamination:
                     self._record("contamination", "Contamination élevée. Nettoyage requis.", habitat=entity.habitat, entity=uid)
@@ -1330,6 +1354,10 @@ class World:
         if isinstance(d.get("wing"), dict) and "scout" not in d["wing"]:
             d["wing"]["scout"] = new_scout()
         world = cls(**d)
+        for units in world.devices.values():
+            for device, unit in units.items():
+                if "threshold" in unit:
+                    validate_threshold(device, unit["threshold"])
         dreams.validate(world)
         brewing.validate(world)
         doubles.validate(world)

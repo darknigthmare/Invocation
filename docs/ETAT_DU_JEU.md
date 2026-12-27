@@ -1,6 +1,10 @@
 # Abyssarium · Où en est la bible du jeu ?
 
-**Version web 0.14.0 · La lumière des verrières.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
+**Version web 0.15.0 · Les quatre temps du cercle.** Ce bilan suit la [bible](GAME_DESIGN.md), le [prototype de référence](systems/PROTOTYPE_SPEC.md) et les [priorités de production](systems/PRODUCTION_ROADMAP.md). Les fonctionnalités jouables décrites ici concernent le client Three.js et sa simulation Python. Le [projet Unreal 5.6](../unreal/README.md) reste expérimental.
+
+[Consulter les pourcentages, leurs dénominateurs et les priorités de la prochaine livraison](AVANCEMENT.md).
+
+**À essayer dans cette version.** Activez les sous-titres et le détail des besoins dans les paramètres. Lancez une invocation. Les quatre losanges suivent le son, le cercle et la croissance du modèle. Après le transfert, ouvrez les automates avec **B**. Choisissez un relais à une heure et coupez l’alimentation. Revenez dans le hall et vérifiez le délai sous l’alerte. Avancez d’une heure et consultez le registre.
 
 ## Un parcours pour découvrir les nouveautés
 
@@ -52,7 +56,7 @@ Les seize repères du plan sont des accès rapides. Les stations du sanctuaire p
 | P1 · Progression | Dix études, vingt contrats et six rangs. Le premier papillon rapporte 95 crédits. Le carnet révèle quatre pages. | Équilibrer la durée et les dépenses de plusieurs parties complètes avant d’estimer une durée de campagne. |
 | P1 · Architecture modulaire | Maquette à trois pièces, seize plans connectés, éclairage commun, orchidée et veine mobile. | Ajouter un quatrième module et éprouver les circulations avec plusieurs occupants. |
 | P2 · Assistants et défense | Myr franchit les ponts et isole une faille par heure. Sa ronde reprend après une coupure. | Laisser le joueur régler ses priorités et tester plusieurs assistants sur la même alerte. |
-| P2 · Automatisation | Distributeur, purificateur et relais par cellule. Horloge commune et registre des 64 derniers événements. | Autoriser des seuils configurables et simuler plusieurs incidents concurrents avec priorité aux résidents en danger. |
+| P2 · Automatisation | Seuils distincts par cellule pour le distributeur, le purificateur et le relais. Horloge commune et registre des 64 derniers événements. | Classer les pannes et les failles par urgence, puis laisser le joueur modifier les priorités de Myr. |
 | P2 · Exploration | Trois ambiances dimensionnelles, navigation sur les ponts, astrolabe, butin, retour et reprise de traversée. | Varier les chemins et les énigmes, puis vérifier chaque retour après interruption. |
 | Contenus et confort | Onze packs optionnels activables, désactivation réversible, réduction de mouvement, commandes tactiles, qualité adaptative. | Fournir les variantes artistiques propres aux packs et les filtres par ressource. Tester manette, remappage et lisibilité avec des joueurs. |
 | P3 · Coopération facultative | Dialogue partagé sur un écran. J1 choisit un talisman et J2 interprète le besoin. Une paire compatible déclenche une seule opération. | Tester une ressource épuisable et une déconnexion entre les deux choix sur des appareils distincts. |
@@ -64,6 +68,8 @@ Les 358 archétypes du catalogue, dont 212 du noyau, partagent huit modèles de 
 Les vingt systèmes suivis disposent chacun d’au moins un parcours jouable. Cette liste regroupe les priorités du prototype. La production des modèles individuels, les interactions libres, la personnalisation des parties, le jeu en réseau et la campagne complète restent à développer.
 
 ## Qualité visuelle et validation
+
+[Les quatre temps du cercle](systems/AUDIO_VFX.md) associent huit signatures sonores et visuelles aux invocations du sanctuaire. Les points de contrôle de l’horloge sont communs au HUD, à la lueur de la salle, à la taille apparente du résident et aux particules. Les autres stations conservent leurs mises en scène propres.
 
 [La lumière des verrières](systems/LIGHTING.md) introduit les cartes d’ombres, la diffusion atmosphérique et les rayons occultés par les silhouettes. La lumière arrière traverse les membranes fines. Les gerbes de gouttes suivent la rotation de la roue. Le joueur peut régler les ombres et la diffusion séparément ou conserver le rendu direct.
 

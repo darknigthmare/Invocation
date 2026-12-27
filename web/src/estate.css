@@ -222,6 +222,20 @@
 .machines article h4 svg {
   margin-right: 5px;
 }
+.machines .tabs {
+  margin-bottom: 7px;
+  border-top: 1px solid var(--rim);
+}
+.machines .tabs button {
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+.machines .tabs button + button {
+  border-left: 1px solid var(--rim);
+}
+.machines .tabs .active {
+  background: linear-gradient(transparent, #f3aa492c);
+}
 .timepiece .tabs button {
   padding: 12px 4px;
   font-weight: 600;
@@ -475,6 +489,44 @@
 .upper .alarm {
   margin-top: 5px;
   font-size: 12px;
+}
+.upper .alarm-detail {
+  display: flex;
+  text-align: left;
+  max-width: min(44vw, 360px);
+  gap: 10px;
+}
+.alarm-detail span:first-child {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+}
+.alarm-detail span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alarm-detail small {
+  display: block;
+  color: #ffddc6;
+  white-space: normal;
+}
+@media (max-width: 650px) {
+  .upper .alarm-detail {
+    display: block;
+    padding: 4px 7px;
+  }
+  .upper .alarm-detail,
+  .alarm-detail small {
+    font-size: 11px;
+  }
+  .alarm-detail span:last-child {
+    display: block;
+  }
+  #play:not([hidden]):has(.alarm-detail) ~ #veil[hidden] ~ #toast {
+    top: 36%;
+  }
 }
 .alarm svg {
   width: 16px;

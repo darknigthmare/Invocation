@@ -7,6 +7,8 @@ import { draft } from './astral.js'
 import './edition.css'
 import './estate.css'
 import './comparator.css'
+import './feedback.css'
+import { actionCue, cue, clearCaption, hasSpecificSound } from './feedback.js'
 import { counter, deliveryHud, selectedParcel } from './delivery.js'
 import { beginMeasure, measureHud, weigh } from './weighing.js'
 import { backupAction } from './backup.js'
@@ -75,7 +77,9 @@ function utilities() {
       settings.volume ? 'Couper le son' : 'Activer le son',
     ) +
     ib('fullscreen', document.fullscreenElement ? 'Minimize' : 'Maximize', 'Plein écran') +
-    '<span>v' + version + '</span>'
+    '<span>v' +
+    version +
+    '</span>'
 }
 function menu() {
   const auto = read('auto')
@@ -120,9 +124,10 @@ for (let i = 0; i < 42; i++) {
 menu()
 document.addEventListener('fullscreenchange', utilities)
 function settingsChanged() {
+  if (!settings.captions) clearCaption()
   store('settings', settings)
   utilities()
-  volume(settings.volume)
+  volume(settings.volume, settings.effects, settings.ambienceLevel)
 }
 
 function updateHUD() {
@@ -228,18 +233,33 @@ function updateHUD() {
       ),
     )
     .join('')
+  const needs =
+    e && settings.diagnostics
+      ? '<span class="quick-needs">' +
+        [
+          ['Satiété', e.satiety, e.satiety < 25],
+          ['Stimulation', e.stimulation, e.stimulation < 25],
+          ['Contamination', e.contamination, e.contamination >= 60],
+        ]
+          .map(
+            ([name, value, warning]) =>
+              `<span class="${warning ? 'urgent' : ''}">${name} <b>${value} %</b></span>`,
+          )
+          .join('') +
+        '</span>'
+      : ''
   const hints = settings.hints
     ? btn('studies', icon('Compass') + intent, 'goal', false, 'Carnet d’études')
     : ''
   const guide = settings.hints
     ? `<div class="guide"><span>${icon('Footprints')} ZQSD / WASD</span><span>${icon('Mouse')} Glisser pour regarder</span></div>`
     : ''
-  hud.innerHTML = `<div class="upper"><div><div class="location">${stations[focus]?.[2] || 'Sanctuaire'}</div>${hints}${timeButton()}${alertButton()}</div>
+  hud.innerHTML = `<div class="upper"><div><div class="location">${stations[focus]?.[2] || 'Sanctuaire'}</div>${hints}${timeButton()}${alertButton(settings.diagnostics)}</div>
     <div class="right"><span class="currency">${icon('Coins')} ${g.state.credits}</span>
     ${mapButton()}${btn('open:contracts', icon('ScrollText') + (rewards ? `<b>${rewards}</b>` : ''), 'square contract-btn', false, 'Contrats')}
     ${ib('open:help', 'CircleHelp', 'Comment jouer')}${ib('open:pause', 'Menu', 'Pause')}</div></div>
-    <div class="reticle"></div>${carried}
-    ${e ? btn('go:habitat', icon('Skull') + `<span>${cap(g.name)}<small>${e.escaped ? 'Évasion' : e.habitat ? cell(e.habitat) : 'En attente'} · ${e.energy} %</small></span>`, 'companion') : ''}
+    <div class="reticle${prompt ? ' available' : ''}${g.escaping ? ' danger' : ''}"></div>${carried}
+    ${e ? btn('go:habitat', icon('Skull') + `<span>${cap(g.name)}<small>${e.escaped ? 'Évasion' : e.habitat ? cell(e.habitat) : 'En attente'} · ${settings.diagnostics ? 'Énergie ' : ''}${e.energy} %</small>${needs}</span>`, 'companion') : ''}
     <div class="lower">${prompt ? btn('use', '<kbd>E</kbd>' + prompt, 'prompt') : ''}
     <nav>${nav}</nav></div>${guide}<div class="cycle">${icon('Hourglass')} Cycle ${g.cycles}</div>`
 }
@@ -484,14 +504,16 @@ async function act(action, args, message) {
   const watch = milestones().includes(false)
   const claims = readyCount()
   const result = await g.act(action, args)
+  actionCue(action, args, result)
   if (!g.state.expedition) scene.showCreature()
   if (!g.held) scene.offering.drop()
-  if (g.escaping && before !== g.escaping)
+  if (g.escaping && before !== g.escaping) {
+    cue('escape')
     notify('Évasion ! Rétablissez le courant puis reconfinez le spécimen.')
-  else if (g.unsaved) notify('Espace de sauvegarde insuffisant.')
+  } else if (g.unsaved) notify('Espace de sauvegarde insuffisant.')
   else if (opening.some(([room]) => g.state.breaches[room]?.phase === 'open')) {
     notify('Faille ouverte · 0 pour rejoindre la galerie')
-    sound('rupture')
+    cue('warning')
   } else if (g.state.wing.scout.rescues > rescues) {
     const n = g.state.wing.scout.rescues - rescues
     notify('Myr · ' + (n === 1 ? 'Une faille isolée' : n + ' failles isolées') + ' · 0 pour sceller')
@@ -528,9 +550,8 @@ async function manifest(action, args) {
   if (action === 'restore_echo') scene.changeWorld()
   carry(null)
   close()
+  $('#toast').hidden = true
   scene.manifest()
-  sound('ritual')
-  notify('Manifestation · ' + g.name + ' · Stabilité ' + Math.round(g.entity.genome.stability * 100) + ' %')
 }
 function carry(id) {
   g.held = id
@@ -548,7 +569,7 @@ function pour() {
   g.held = null
   const total = n + g.dose
   put(id, total)
-  sound('ritual')
+  cue('pour')
   updateHUD()
   notify('Déposé · ' + g.byId[id].name + ' × ' + total)
 }
@@ -606,10 +627,10 @@ async function cross() {
   try {
     await g.act('depart', { theme: target })
     $('#toast').hidden = true
-    sound('portal')
     time = 0
     close()
     scene.changeWorld()
+    sound('portal')
     updateHUD()
   } finally {
     loading.hidden = true
@@ -748,6 +769,7 @@ async function handle(command) {
     case 'home':
       g.record('auto')
       playing = false
+      clearCaption()
       scene.stop()
       close()
       play.hidden = true
@@ -869,21 +891,19 @@ async function handle(command) {
       break
     case 'ward-feed':
       await act('feed', { uid: wards(g).current.uid }, 'Ration servie')
-      sound('success')
       break
     case 'ward-wash':
       await act('clean', { habitat: f.ward }, 'Habitat nettoyé')
       break
     case 'breach':
       await act('start_breach', { habitat: f.ward }, 'Faille détectée · Isolez la cellule')
-      sound('rupture')
       break
     case 'isolate':
       await act('isolate_breach', { habitat: f.ward }, 'Faille isolée · Composez le sceau')
       sound('latch')
       break
     case 'mark': {
-      const result = await act(
+      await act(
         'press_symbol',
         { habitat: f.ward, symbol: Number(id) },
         (r) =>
@@ -892,7 +912,6 @@ async function handle(command) {
             sealed: 'Faille scellée',
           })[r],
       )
-      sound(result === 'wrong' ? 'stone' : result === 'sealed' ? 'success' : 'gem')
       break
     }
     case 'bed':
@@ -939,6 +958,13 @@ async function handle(command) {
         'set_device',
         { habitat: f.room, device: id, enabled: !s.devices[f.room][id].enabled },
         'Réglage enregistré',
+      )
+      break
+    case 'threshold':
+      await act(
+        'set_threshold',
+        { habitat: f.room, device: id, threshold: Number(command.split(':')[2]) },
+        'Seuil enregistré',
       )
       break
     case 'go':
@@ -1025,7 +1051,7 @@ async function handle(command) {
     case 'play':
       await act(key, { uid }, { feed: 'Ration servie', play: 'Séance de jeu', rest: 'Repos en cours' }[key])
       scene.react()
-      sound('success')
+      if (key === 'rest') sound('success')
       break
     case 'annotate':
       await act('annotate', { uid, note: $('#field-note').value }, 'Note enregistrée')
@@ -1187,7 +1213,8 @@ async function handle(command) {
       const ring = Number(id)
       await act('turn_ring', { ring, step: key === 'reverse' ? -1 : 1 })
       const { rings, target, ready } = g.state.crypt
-      sound(ready ? 'success' : rings[ring] === target[ring] ? 'gem' : 'stone')
+      cue(ready ? 'seal' : 'turn', (ring - 1) * 0.35)
+      if (!ready && rings[ring] === target[ring]) sound('gem')
       break
     }
     case 'restore':
@@ -1376,10 +1403,11 @@ async function dispatch(key) {
   if (busy || g.pending) return
   busy = true
   try {
-    volume(settings.volume)
-    sound('choose')
+    volume(settings.volume, settings.effects, settings.ambienceLevel)
+    if (!hasSpecificSound(key)) sound('choose')
     await handle(key)
   } catch (err) {
+    cue('reject')
     notify(err.message)
   } finally {
     busy = false

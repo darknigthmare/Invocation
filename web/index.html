@@ -27,12 +27,17 @@
       <div id="viewport"></div>
       <div class="vignette"></div>
       <div id="hud"></div>
+      <aside id="rite" role="status" aria-atomic="true" hidden>
+        <div aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <strong></strong><small></small><em></em>
+      </aside>
       <div id="joystick"><i></i></div>
     </main>
     <div id="trace" hidden></div>
     <div id="veil" hidden>
       <section role="dialog" aria-modal="true" aria-labelledby="heading" id="panel"></section>
     </div>
+    <div id="audio-caption" role="status" hidden></div>
     <div id="toast" role="status" hidden></div>
     <div id="loading" hidden><img src="/seal.svg" alt="" /><span>Ouverture du sanctuaire</span></div>
     <script type="module" src="/src/main.js"></script>

@@ -203,9 +203,36 @@ export function clock() {
   ${btn('close', 'Reprendre', 'primary')}</div>`
 }
 
+function deviceSettings(key, spec, unit, occupant, powered) {
+  const threshold = unit.threshold ?? spec.defaultThreshold
+  const label = key === 'backup' ? 'Délai de secours' : 'Seuil de déclenchement'
+  const suffix = key === 'backup' ? 'h' : '%'
+  const rules = {
+    feeder: `Ration si la satiété descend sous ${threshold} %.`,
+    cleaner: `Nettoyage dès ${threshold} % de contamination.`,
+    backup: `Courant rétabli après ${threshold} h de panne.`,
+  }
+  let status = unit.enabled ? 'Actif' : 'En veille'
+  if (unit.enabled && key !== 'backup' && !powered) status = 'Hors tension'
+  let sensor = ''
+  if (occupant && key === 'feeder') sensor = ` · Satiété ${occupant.satiety} %`
+  if (occupant && key === 'cleaner') sensor = ` · Contamination ${occupant.contamination} %`
+  const choices = spec.thresholds.map((value) => {
+    const active = threshold === value
+    const name = `${value} ${suffix}`
+    const title = value === spec.defaultThreshold ? name + ' par défaut' : name
+    return `<button data-act="threshold:${key}:${value}" class="${active ? 'active' : ''}"
+      aria-pressed="${active}" aria-label="${title}" title="${title}">${name}</button>`
+  })
+  return `<p>${rules[key]}</p>
+    <div class="tabs" role="group" aria-label="${label} · ${escape(spec.name)}">${choices.join('')}</div>
+    <small>${status}${sensor} · ${unit.uses} intervention${unit.uses > 1 ? 's' : ''}</small>`
+}
+
 export function machines() {
   const { state: s, catalog: c, form: f } = g
   const room = f.room
+  const occupant = s.entities[g.visibleIds.find((id) => s.entities[id].habitat === room)]
   return (
     field(
       'Cellule',
@@ -220,8 +247,8 @@ export function machines() {
     .map(([key, d]) => {
       const unit = s.devices[room]?.[key]
       const action = unit ? (unit.enabled ? 'Désactiver' : 'Activer') : 'Installer · ' + d.cost + ' crédits'
-      return `<article><h4>${icon(devices[key])} ${d.name}</h4><p>${escape(d.description)}</p>
-      ${unit ? `<small>${unit.enabled ? 'Actif' : 'En veille'} · Interventions · ${unit.uses}</small>` : ''}
+      return `<article><h4>${icon(devices[key])} ${d.name}</h4>
+      ${unit ? deviceSettings(key, d, unit, occupant, s.power[room]) : `<p>${escape(d.description)}</p>`}
       ${btn((unit ? 'device:' : 'install:') + key, action, 'tool', !unit && s.credits < d.cost)}</article>`
     })
     .join(
@@ -233,27 +260,31 @@ function safeName(key) {
   return key === 'physical' ? 'Enclos physique' : key === 'spectral' ? 'Chambre spectrale' : key
 }
 
-function alerts() {
+function alerts(detailed = false) {
   const { habitats, power, outages, entities, devices } = g.state
   const names = rooms(g.state)
   const warnings = Object.entries(g.state.breaches).map(([room, b]) => [
     'ward:' + names.indexOf(room),
     'Faille · ' + cell(room),
-    breachLabel(b),
+    detailed && b.phase === 'open'
+      ? 'Isoler la faille'
+      : detailed && b.phase === 'isolated'
+        ? `Sceller · ${b.progress} / 3`
+        : breachLabel(b),
   ])
   if (!g.state.wing.power && g.state.wing.growth !== null && !orchids())
-    warnings.push(['go:wing', 'Orchidée de verre', 'Croissance suspendue'])
+    warnings.push(['go:wing', 'Orchidée de verre', detailed ? 'Rétablir le courant' : 'Croissance suspendue'])
   // Link by index in this snapshot. Custom room names can contain colons.
   Object.keys(habitats).forEach((room, i) => {
     if (power[room]) return
     const elapsed = outages[room] || 0
     const occupied = Object.values(entities).some((e) => e.habitat === room)
-    const backup = devices[room]?.backup?.enabled
-    const status = backup
-      ? 'Relais dans ' + Math.max(1, 2 - elapsed) + ' h'
-      : occupied
-        ? 'Évasion dans ' + Math.max(1, 3 - elapsed) + ' h'
-        : 'Cellule libre'
+    const backup = devices[room]?.backup
+    let status = detailed ? 'Rétablir le courant' : 'Cellule libre'
+    if (backup?.enabled) {
+      const delay = backup.threshold ?? g.catalog.devices.backup.defaultThreshold
+      status = 'Relais dans ' + Math.max(1, delay - elapsed) + ' h'
+    } else if (occupied) status = 'Évasion dans ' + Math.max(1, 3 - elapsed) + ' h'
     warnings.push(['repair:' + i, 'Panne · ' + cell(room), status])
   })
   for (const uid of g.ids) {
@@ -265,9 +296,17 @@ function alerts() {
   }
   return warnings
 }
-export function alertButton() {
-  const count = alerts().length
-  return count ? btn('open:log', icon('Bell') + count + (count > 1 ? ' alertes' : ' alerte'), 'alarm') : ''
+export function alertButton(detailed = false) {
+  const warnings = alerts(detailed)
+  if (!warnings.length) return ''
+  const count = icon('Bell') + warnings.length + (warnings.length > 1 ? ' alertes' : ' alerte')
+  if (!detailed) return btn('open:log', count, 'alarm')
+  const [, title, hint] = warnings[0]
+  return btn(
+    'open:log',
+    `<span>${count}</span><span>${title}<small>${hint}</small></span>`,
+    'alarm alarm-detail',
+  )
 }
 function emergencies() {
   return alerts()

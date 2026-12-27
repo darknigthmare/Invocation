@@ -1,10 +1,10 @@
-ABYSSARIUM — Édition web 0.14.0
+ABYSSARIUM — Édition web 0.15.0
 
 Décompressez l’archive dans un dossier accessible en écriture. Conservez
 la structure des dossiers. Prévoyez Python 3.12 et un navigateur récent
 avec WebGL 2. Aucun paquet Python supplémentaire à installer.
 
-Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0 ou 0.13.0
+Mise à jour depuis la version 0.1.0, 0.2.0, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0, 0.13.0 ou 0.14.0
 
   Gardez une copie de votre partie dans un emplacement manuel libre
   de l’ancien jeu, puis arrêtez l’ancien serveur avec Ctrl+C.
@@ -217,3 +217,11 @@ Choisissez La demeure puis Aile de verre ou appuyez sur U dans la demeure.
 E guide la culture de l’orchidée. Déplacez le vivarium sur C3 avant votre
 première récolte pour obtenir trois obsidiennes. Cliquez sur Myr pour lui
 confier une ronde. Elle peut isoler les failles de la galerie à distance.
+
+Les quatre temps du cercle
+
+Dans Paramètres, les effets sonores et l’ambiance se règlent séparément.
+Activez les sous-titres même en silence. Le mode Besoins et urgences du
+hall détaille les alertes. Au cercle, les quatre losanges suivent chaque
+invocation. E ouvre immédiatement le transfert. B permet de régler les
+seuils des automates installés dans chaque cellule.

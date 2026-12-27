@@ -28,14 +28,17 @@ CROPS = {
 DEVICES = {
     "feeder": {
         "name": "Distributeur", "cost": 55,
+        "thresholds": [25, 35, 50], "defaultThreshold": 35,
         "description": "Sert une ration quand la satiété descend sous 35 %.",
     },
     "cleaner": {
         "name": "Purificateur", "cost": 65,
+        "thresholds": [20, 35, 50], "defaultThreshold": 35,
         "description": "Nettoie la cellule dès 35 % de contamination.",
     },
     "backup": {
         "name": "Relais de secours", "cost": 95,
+        "thresholds": [1, 2], "defaultThreshold": 2,
         "description": "Rétablit le courant au deuxième cycle de panne, avant une évasion.",
     },
 }
@@ -76,6 +79,11 @@ BREACH = {"delay": 3, "contamination": 20, "symbols": CRYPT["symbols"]}
 PLOTS = 3
 LOG_LIMIT = 64
 START_HOUR = 18
+
+
+def validate_threshold(device, value):
+    if device not in DEVICES or type(value) is not int or value not in DEVICES[device]["thresholds"]:
+        raise ValueError("Invalid device threshold")
 
 
 def market_offers():

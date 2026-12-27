@@ -1,3 +1,4 @@
+import { cue } from './feedback.js'
 import './tide.css'
 import { game as g } from './game.js'
 import { btn, cell, escape, ib, icon } from './ui.js'
@@ -279,7 +280,7 @@ export function mountTide(hud, scene) {
         const turns = dialTurns(initial, rotation)
         if (turns !== a.turns) {
           a.turns = turns
-          sound('splash')
+          cue('turn')
           refresh(root, a)
         }
         scene.tideGesture('dial', initial + rotation / tau - a.turns)
@@ -313,7 +314,7 @@ export async function tideAction(key, id, { scene, act, go, updateHUD }) {
       return go('grimoire', 'atlas')
     case 'tide-turn':
       a.turns = clamp(a.turns + Number(id), 0, 8)
-      sound('splash')
+      cue('turn')
       break
     case 'tide-dose':
       a.ichor = clamp(a.ichor + Number(id), 20, 80)

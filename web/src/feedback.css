@@ -1,0 +1,239 @@
+/* The four inlaid stones stay legible with animation and audio disabled. */
+#rite {
+  --glow: #ffb973;
+  position: absolute;
+  top: max(3.2%, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  padding: 10px 24px 12px;
+  width: min(390px, 40vw);
+  background: linear-gradient(90deg, transparent, #07090adc 18%, #07090aea 50%, #07090adc 82%, transparent);
+  color: #fff3d4;
+  text-shadow: 0 1px 5px #000;
+}
+#rite[data-family='spectral'] {
+  --glow: #a4f8fa;
+}
+#rite[data-family='organic'] {
+  --glow: #c6f3a5;
+}
+#rite[data-family='cosmic'] {
+  --glow: #c8b3ff;
+}
+#rite[data-family='mechanical'] {
+  --glow: #ffe085;
+}
+#rite div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  height: 14px;
+}
+#rite div::before,
+#rite div::after {
+  content: '';
+  width: 28%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glow));
+}
+#rite div::after {
+  transform: scaleX(-1);
+}
+#rite i {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--glow);
+  transform: rotate(45deg);
+}
+#rite .current,
+#rite .complete {
+  background: var(--glow);
+}
+#rite .current {
+  outline: 1px solid var(--glow);
+  outline-offset: 3px;
+  box-shadow: 0 0 10px var(--glow);
+}
+#rite strong {
+  display: block;
+  font: 550 clamp(17px, 1.65vw, 29px) / 1.45 Cinzel;
+  letter-spacing: 0.065em;
+}
+#rite small {
+  display: block;
+  color: var(--glow);
+  font: 600 13px/1.35 Manrope;
+  overflow-wrap: anywhere;
+}
+#rite em:not(:empty) {
+  display: block;
+  font: italic 500 17px/1.2 Garamond;
+  margin-top: 4px;
+}
+#play:has(#rite:not([hidden])) :is(.reticle, .companion, .goal) {
+  visibility: hidden;
+}
+.reticle.available::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 1px solid #ffd587bf;
+  box-shadow:
+    0 0 4px #0009,
+    inset 0 0 3px #0009;
+}
+.reticle.danger::before {
+  border: 2px solid #ff8766;
+}
+.quick-needs {
+  display: grid;
+  min-width: 172px;
+  margin-top: 6px;
+  padding: 7px 10px;
+  border-block: 1px solid #deb2726b;
+  background: #070a10d9;
+  color: #f0e5d5;
+  font: 500 12px/1.65 Manrope;
+  font-variant-numeric: tabular-nums;
+}
+.quick-needs span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.quick-needs b {
+  color: #efc989;
+}
+.quick-needs .urgent,
+.quick-needs .urgent b {
+  color: #ff9878;
+}
+.quick-needs .urgent::before {
+  content: '!';
+  font-weight: bold;
+}
+#audio-caption {
+  pointer-events: none;
+  position: fixed;
+  z-index: 9;
+  bottom: max(2%, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 94vw;
+  width: max-content;
+  padding: 5px 16px;
+  background: #080c11f2;
+  color: #fff3dc;
+  border-left: 2px solid var(--gold);
+  font: 500 16px/1.25 Garamond;
+}
+#veil[hidden] ~ #audio-caption {
+  bottom: 26%;
+}
+#veil:not([hidden]) ~ #toast:not([hidden]) {
+  bottom: max(11%, 52px);
+}
+#play:has(#rite:not([hidden])) ~ #toast {
+  top: auto;
+  bottom: 25%;
+}
+@media (max-width: 1030px) {
+  #rite {
+    width: min(380px, 90vw);
+    top: 13%;
+  }
+  #play:has(#rite:not([hidden])) .upper > div:first-child > :not(.location) {
+    visibility: hidden;
+  }
+  .companion:has(.quick-needs) {
+    top: 18%;
+  }
+}
+@media (max-width: 620px) {
+  #rite {
+    top: 14%;
+  }
+  #rite small {
+    font-size: 12px;
+  }
+  .companion:has(.quick-needs) {
+    top: 22%;
+    display: flex;
+    gap: 3px;
+  }
+  .companion:has(.quick-needs) small {
+    display: block;
+    font-size: 11px;
+  }
+  .companion:has(.quick-needs) svg {
+    display: none;
+  }
+  .quick-needs {
+    min-width: 0;
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  #rite {
+    top: 1%;
+    width: 46%;
+    padding: 5px 12px;
+  }
+  #rite strong {
+    font-size: 15px;
+  }
+  #rite small {
+    font-size: 11px;
+  }
+  #rite em:not(:empty) {
+    font-size: 14px;
+  }
+  #play:has(#rite:not([hidden])) .upper .right > :not(:last-child) {
+    visibility: hidden;
+  }
+  .companion:has(.quick-needs) {
+    top: 23%;
+  }
+  #veil[hidden] ~ #audio-caption {
+    bottom: 31%;
+  }
+}
+
+/* Reserve both gutters for the controls before the ten-door bar fills them. */
+@media (min-width: 1251px) and (max-width: 1830px) {
+  #hud .lower:has([data-act='go:depot']) ~ :is(.guide, .cycle) {
+    bottom: calc(3.4% + 84px);
+  }
+}
+@media (max-width: 520px) {
+  #hud .lower nav:has([data-act='go:depot']) {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    width: 100%;
+    padding: 0;
+  }
+  #hud .lower nav:has([data-act='go:depot']) button {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    gap: 0;
+  }
+  #hud .lower nav:has([data-act='go:depot']) button svg {
+    margin: 0;
+  }
+}
+@media (max-width: 850px) {
+  #play:not([hidden]):has(.quick-needs) ~ #veil[hidden] ~ #toast {
+    top: auto;
+    bottom: calc(26% + 40px);
+  }
+  .companion:has(.quick-needs) {
+    max-width: 48vw;
+    overflow-wrap: anywhere;
+  }
+}

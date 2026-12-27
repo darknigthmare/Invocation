@@ -926,6 +926,24 @@ class SimulationTests(unittest.TestCase):
         with self.assertRaises(server.ActionError):
             self.act("reap", index=1)
 
+    def test_device_thresholds_are_validated_and_persist_across_loads(self):
+        self.assertEqual(server.catalog()["devices"]["backup"]["thresholds"], [1, 2])
+        self.act("install", habitat="physical", device="backup")
+        before = self.state
+        for device, value in (("backup", True), ("backup", 3), ("backup", 1.0), ("feeder", 50)):
+            with self.subTest(value=value), self.assertRaises(server.ActionError):
+                self.act("set_threshold", habitat="physical", device=device, threshold=value)
+        self.act("load")
+        self.assertEqual(self.state, before)
+        self.act("set_threshold", habitat="physical", device="backup", threshold=1, uses=99)
+        self.act("set_power", habitat="physical", enabled=False)
+        self.act("load")
+        self.act("tick")
+        self.assertTrue(self.state["power"]["physical"])
+        self.assertEqual(self.state["devices"]["physical"]["backup"],
+                         {"enabled": True, "uses": 1, "last": 1, "threshold": 1})
+        self.assertEqual(self.state["credits"], before["credits"])
+
     def test_automatic_recovery_and_device_validation(self):
         self.act("install", habitat="physical", device="backup", cost=0, uses=99)
         self.assertEqual(self.state["credits"], 405)

@@ -13,6 +13,8 @@ import { createGallery } from './gallery-view.js'
 import { createEgg } from './egg.js'
 import { createRelic } from './relics.js'
 import { createStudio } from './studio.js'
+import { manifestationClock } from './feedback.js'
+import { ritualFamily } from './ritual-clock.js'
 import { createManifestation } from './manifestation.js'
 import { createOffering } from './offering.js'
 import { createPortal } from './portal.js'
@@ -42,6 +44,10 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   const sources = createSources()
   sources.hall.glass = hall.glass
   const manifestation = createManifestation(scene)
+  const ritual = manifestationClock()
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) ritual.cancel()
+  })
   let studio, relic, relicId, relicPose
   const stand = new T.Group()
   stand.position.set(0, 1.36, 0)
@@ -62,7 +68,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
         offering.drop()
         camera.position.set(0, 1.53, 3.05)
         camera.lookAt(stand.position)
-        magic = 0
+        ritual.cancel()
       }
       relic =
         id === 'balance' ? createBalance() : id.startsWith('egg-') ? createEgg(id.slice(4)) : createRelic(id)
@@ -246,8 +252,6 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     t = 0,
     last = 0,
     steps = 0,
-    magic = 0,
-    spawn = 0,
     beast,
     signature,
     mode = 'ritual',
@@ -314,7 +318,9 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     } else camera.clearViewOffset()
   }
   window.addEventListener('resize', composition)
+  // Every room switch, menu and loss of focus releases the current gesture.
   function clear() {
+    ritual.cancel()
     keys.clear()
     stick.x = stick.z = 0
     pointer.id = null
@@ -730,6 +736,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const e = game.entity
     const enabled = e && game.active.includes(game.byId[e.genome.family].pack)
     const key = enabled ? JSON.stringify([game.uid, e.anatomy, e.echo_of]) : ''
+    if (signature !== key || e?.habitat) ritual.cancel()
     if (signature !== key) {
       if (beast) {
         scene.remove(beast.group)
@@ -948,15 +955,16 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       return
     }
     portal.update(t, settings.motion ? dt : 1, game.theme)
-    magic = Math.max(0, magic - raw * 0.42)
-    spawn = Math.min(1, spawn + raw * 0.88)
+    const beat = ritual.sample(ms)
+    const magic = beat?.magic ?? 0
+    const scale = beat?.scale ?? 1
     lamp.intensity = magic * 14
-    manifestation.update(t, settings.motion ? magic : 0, game.entity)
+    manifestation.update(t, magic, game.entity, beat)
     offering.update(t, Math.min(0.4, raw))
     hall.update(t, dt, magic, daylight)
     if (beast) {
-      beast.group.visible = !relic && (!drawing || !!game.entity.habitat)
-      beast.group.scale.setScalar(settings.motion ? T.MathUtils.smoothstep(spawn, 0, 1) : 1)
+      beast.group.visible = scale > 0 && !relic && (!drawing || !!game.entity.habitat)
+      beast.group.scale.setScalar(scale || 1)
       beast.update(t, dt, game.entity.behavior)
     }
     renderWorld()
@@ -1113,8 +1121,6 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     start() {
       resize()
       changeWorld()
-      spawn = 1
-      magic = 0
       if (!running) {
         running = true
         last = performance.now()
@@ -1166,9 +1172,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     },
     manifest() {
       visit('ritual')
-      spawn = 0
-      magic = settings.motion ? 1 : 0.22
       showCreature()
+      if (!document.hidden) ritual.start(performance.now(), ritualFamily(game.entity), settings)
     },
     get focus() {
       return focus

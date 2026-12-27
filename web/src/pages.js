@@ -933,7 +933,14 @@ export function preferences(lightingAvailable) {
       <small>${hint}</small>
     </div>` +
     toggle('motion', 'Effets de mouvement', 'Waves') +
+    toggle('softFlashes', 'Atténuer les éclats du cercle', 'Sun') +
     toggle('hints', 'Indications de jeu', 'Compass') +
+    toggle('diagnostics', 'Besoins et urgences du hall', 'Eye') +
+    duo(
+      range('effects', 'Effets sonores', settings.effects),
+      range('ambienceLevel', 'Ambiance', settings.ambienceLevel),
+    ) +
+    toggle('captions', 'Sous-titres des effets', 'Volume2') +
     duo(
       tool('fullscreen', 'Plein écran', document.fullscreenElement ? 'Minimize' : 'Maximize'),
       primary('close', 'Terminé'),

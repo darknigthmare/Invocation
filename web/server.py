@@ -229,6 +229,7 @@ ERRORS = {
     "Invalid device": "Automate inconnu.",
     "Already installed": "Cet automate est déjà installé dans cet habitat.",
     "Invalid device setting": "Installez cet automate avant de le régler.",
+    "Invalid device threshold": "Choisissez un seuil proposé par cet automate.",
     "Already exploring": "Revenez à la demeure avant de repartir.",
     "Unknown realm": "Dimension inconnue.",
     "No expedition": "Aucune expédition en cours.",
@@ -351,6 +352,8 @@ def perform(world, action, args):
         return world.install(args["habitat"], args["device"])
     if action == "set_device":
         return world.set_device(args["habitat"], args["device"], args["enabled"])
+    if action == "set_threshold":
+        return world.set_threshold(args["habitat"], args["device"], args["threshold"])
     if action == "rename":
         return world.rename(args["uid"], args["name"])
     if action == "annotate":
