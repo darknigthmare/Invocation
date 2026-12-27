@@ -31,6 +31,29 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_rose_restore_every_step_including_eight_sectors(self):
+        from test_rose import trace
+        for sector, rig in enumerate(server.rose.RIGS):
+            self.act("new")
+            p = trace(sector)
+            p["seed"] = str(2**64 - 1)
+            token = self.act("rose_arm", plan=p, free=True)
+            self.assertEqual(self.state["inventory"]["MIN-001"], 4)
+            self.assertFalse(self.state["blockedRose"])
+            for i, move in enumerate(("cool","flare","finish")):
+                self.resume_portable()
+                uid = self.act("rose_step", token=token, position=i, move=move)
+                with self.assertRaises(server.ActionError):
+                    self.act("rose_step", token=token, position=i, move=move)
+            self.resume_portable()
+            self.assertNotIn("rose", self.state)
+            self.assertEqual(self.state["entities"][uid]["genome"]["rig"], rig)
+            self.assertEqual(self.state["figures"][uid]["plan"], p)
+            self.assertEqual(self.state["inventory"]["MIN-001"], 4)
+            token = self.act("rose_arm", source=uid)
+            self.act("rose_step", token=token, position=0, move="cancel")
+            self.assertEqual(self.state["inventory"]["MIN-001"], 4)
+
     def test_dream_cycle_time_payment_and_the_single_reward(self):
         self.assertEqual(server.catalog()["dream"]["routes"],
                          {"moon": [0, 2, 1], "sun": [1, 0, 2], "star": [2, 2, 0]})

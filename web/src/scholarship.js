@@ -133,6 +133,7 @@ export function advanceCareer(done, stats, prior, action, args, { state, result 
   if (playing) {
     if (studies.slice(0, 10).some(([id]) => id === action)) passed.add(action)
     if (action === 'weave') passed.add('hybridize')
+    if (action === 'rose_step' && args.move === 'finish') passed.add('summon')
     if (action === 'mirror_advance' && result === 4) passed.add('transfer')
     if (action === 'mill' && args.move === 'collect') passed.add('transform')
   }

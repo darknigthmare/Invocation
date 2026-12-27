@@ -57,7 +57,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     meter.suspend()
     auto.suspend()
   })
-  let studio, relic, relicId, relicPose
+  let studio, relic, relicId, relicPose, dial
   const stand = new T.Group()
   stand.position.set(0, 1.36, 0)
   scene.add(stand)
@@ -989,6 +989,24 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       rift?.scene || (inGarden() ? garden.scene : inCrypt() ? cryptScene : inDepot() ? depotScene : scene)
     if (current !== scene) camera.updateMatrixWorld()
     const q = quality()
+    if (dial) {
+      // The board lives in the hall. Preserve the walking camera and keep
+      // any item in the player's hand outside the overhead shot.
+      const lens = photo ? dial.picture : dial.camera
+      hall.detail(photo ? 1 : q)
+      hall.ribbons.visible = !lightingAvailable()
+      const show = beast?.group.visible
+      const visible = camera.visible
+      try {
+        camera.visible = false
+        if (beast) beast.group.visible = false
+        acousticFrame(lens, stand.position, game.state.clock.daylight)
+        return optics.render(scene, lens, 0.105, q, { ...settings, freeze: true }, sources.hall)
+      } finally {
+        if (beast) beast.group.visible = show
+        camera.visible = visible
+      }
+    }
     const view =
       studio ||
       (onBridges() ? gantry : null) ||
@@ -1109,7 +1127,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     if (!blob) throw Error('Impossible de créer la photo.')
     const link = document.createElement('a')
     link.href = URL.createObjectURL(blob)
-    link.download = `Abyssarium-${studio ? 'duo' : relicId || (rift ? game.theme : inDream() ? 'Songes' : atDesk() ? 'Lucioles' : inMill() ? 'Mortier' : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : onBridges() ? 'Passerelles' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? (gallery.walking ? 'Confluence' : 'galerie') : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
+    link.download = `Abyssarium-${dial ? 'Rose-des-liens' : studio ? 'duo' : relicId || (rift ? game.theme : inDream() ? 'Songes' : atDesk() ? 'Lucioles' : inMill() ? 'Mortier' : inTide() ? 'Marees' : inMirror() ? 'Sas' : inCrucible() ? 'Creuset' : inSalon() ? 'Murmures' : onBridges() ? 'Passerelles' : inWing() ? (portrait ? 'Myr' : 'aile') : inGallery() ? (gallery.walking ? 'Confluence' : 'galerie') : inCrypt() ? 'crypte' : inDepot() ? 'comptoir' : inGarden() ? 'serre' : studying ? game.entity.genome.family : 'sanctuaire')}-${Date.now()}.png`
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
   }
@@ -1145,7 +1163,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       paused &&
       !dirty &&
       !(
-        (portalPreview || myr?.detail || relic || inCrypt() || inDepot() || inGallery()) &&
+        (dial || portalPreview || myr?.detail || relic || inCrypt() || inDepot() || inGallery()) &&
         settings.motion
       ) &&
       responding <= ms
@@ -1159,6 +1177,12 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     const dt = Math.min(0.09, raw)
     t += dt
     const instant = settings.motion ? t : 0
+    if (dial) {
+      dial.update(instant, quality())
+      hall.update(instant, dt, 0, game.state.clock.daylight)
+      renderWorld()
+      return
+    }
     if (studio) {
       studio.rotate((Number(keys.has('ArrowRight')) - Number(keys.has('ArrowLeft'))) * dt * 2)
       studio.update(instant, settings.motion ? dt : 0)
@@ -1421,6 +1445,17 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     offering,
     magnify,
     displayRelic,
+    rose(create) {
+      dial?.dispose()
+      dial = null
+      dirty = true
+      optics.resetHistory()
+      if (create)
+        dial = create(scene, () => {
+          dirty = true
+        })
+      return dial
+    },
     compare(entities) {
       clear()
       dirty = true
@@ -1464,6 +1499,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       }
     },
     stop() {
+      dial?.dispose()
+      dial = null
       resetProfile()
       running = false
       clearProjection()

@@ -40,6 +40,8 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 ## Les voix de verre
 
+- **J02 et J03.** La [Rose des liens](systems/RITUAL_ENGINE.md) relie les six pierres, le dosage, le ciel et les deux battements à la naissance. Les [essais](../prototype/test_rose.py) couvrent les 358 cibles et les 384 pigments. La [reprise dans le navigateur](../web/rose_smoke.py) conserve un demi-trait, la réserve et la figure reproductible.
+
 - **J03 et J12.** Le [banc des huit morphologies](systems/EVOLUTION_ENGINE.md) croise 128 lignées issues des 358 archétypes, soit 896 naissances, 896 mutations et 384 transferts autonomes. Les relevés des 4 592 caractères restent identiques après reprise.
 
 - **J10.** Les [passerelles à pied](systems/DELIVERY.md) suivent les 124 plans. La caisse peut être posée, orientée et lancée. Ses deux ou trois lots restent liés jusqu’au déballage. Le [transfert entre profils](../web/rooms_smoke.py) reprend sur le pont, avec les quantités intactes.

@@ -247,6 +247,35 @@ export function createMixer(ctx) {
     const destination = local.has(event) ? effects : stage.route(origin)
     const [tone, air] = voiceMaker(ctx.currentTime, 0, active, destination)
     const noise = (time, freq, amp) => air(0, time, freq, freq, amp, 0.003, 0, 0)
+    if (event === 'rose-turn') {
+      air(0, 0.154, 1650, 712, 0.178, 0.003, 0, 1.81)
+      tone(0.092, 0.082, 795, 498, 0.054, 0.002, 0, 1, 0.038)
+      return
+    }
+    if (event === 'rose-grain') {
+      for (let i = 0; i < 4; i++) air(i * 0.038, 0.061, 4210 - i * 490, 1410 - i * 155, 0.075, 0.002, 0, 2.1)
+      tone(0.021, 0.162, 1420, 1270, 0.027, 0.002)
+      return
+    }
+    if (event === 'rose-wire') {
+      air(0, 0.237, 640, 4780, 0.102, 0.018, 0, 1.96)
+      tone(0.017, 0.168, 340, 974, 0.055, 0.007, 0, 1, 0.106)
+      tone(0.103, 0.331, 1601, 1430, 0.021, 0.012)
+      return
+    }
+    if (event === 'rose-cool' || event === 'rose-flare') {
+      const frost = event === 'rose-cool'
+      air(0, 0.67, frost ? 4230 : 118, frost ? 910 : 692, 0.263, 0.031, 0, frost ? 2.45 : 0.73)
+      air(0.06, 0.497, frost ? 1060 : 840, frost ? 2920 : 141, 0.162, 0.062, -0.095, 1.33)
+      tone(0.035, 0.46, frost ? 1230 : 123, frost ? 1444 : 55, 0.058, 0.018, 0.14)
+      tone(0, 0.592, 121, 48, 0.138, 0.005, 0, 1, 0.193)
+      return
+    }
+    if (event === 'rose-cancel') {
+      air(0, 0.38, 1204, 316, 0.19, 0.021)
+      tone(0.02, 0.224, 361, 148, 0.066)
+      return
+    }
     if (event === 'shuttle-a' || event === 'shuttle-b') {
       const left = event === 'shuttle-a'
       const side = left ? -0.48 : 0.48

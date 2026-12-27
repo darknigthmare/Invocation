@@ -207,3 +207,28 @@ test('A pull on each shuttle puts the rasp and the wooden stop on the correct si
   mixer.sound('shuttle-b')
   assert.equal(sources.length, 8)
 })
+
+test('Rose dial, grains, pen, frost, fire and release have bounded, interruptible layers', () => {
+  const { mixer, sources, active, wind } = fixture()
+  mixer.levels(75, 84, 0)
+  for (const [name, n] of [
+    ['turn', 2],
+    ['grain', 5],
+    ['wire', 3],
+    ['cool', 4],
+    ['flare', 4],
+    ['cancel', 2],
+  ]) {
+    const count = sources.length
+    mixer.sound('rose-' + name, [0.2, 0.19, -0.7])
+    const parts = sources.slice(count)
+    assert.equal(parts.length, n)
+    assert.ok(parts.some((p) => p.buffer === wind.buffer))
+    assert.ok(parts.some((p) => p.frequency))
+  }
+  assert.equal(active().length, 20)
+  mixer.levels(50, 0, 80)
+  assert.equal(active().length, 0)
+  mixer.sound('rose-cool', [0, 0, 0])
+  assert.equal(sources.length, 20)
+})

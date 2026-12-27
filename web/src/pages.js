@@ -1,3 +1,4 @@
+import { chord, amounts } from './rose-rules.js'
 import { packShelf } from './veils.js'
 import { sizes, walkKeys } from './access.js'
 import { lights, roman, sign, dreamFinds } from './dream-rules.js'
@@ -143,6 +144,20 @@ const availability = (rig) =>
       !g.ids.some((id) => g.state.entities[id].habitat === k),
   )
 
+function roseSketch(record) {
+  const p = record.plan
+  return `<svg class="stroke" role="img" aria-label="Rose des liens" viewBox="0 0 1000 1000">
+    <circle cx="500" cy="500" r="458"/><circle cx="500" cy="500" r="325" stroke-dasharray="11 20"/>
+    ${p.edges
+      .map(
+        (_, i) =>
+          `<polyline stroke-linecap="round" stroke-linejoin="round" points="${chord(p, i)
+            .map((a) => a.slice(0, 2).join(','))
+            .join(' ')}"/>`,
+      )
+      .join('')}
+    ${p.nodes.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="50"/>`).join('')}</svg>`
+}
 function sketch(path) {
   if (!path?.length) return ''
   return `<svg class="stroke" role="img" aria-label="Tracé du rituel" viewBox="0 0 580 580">
@@ -184,6 +199,15 @@ export function ritual() {
   )
   const rig = g.rig[f.archetype]
   return (
+    tool(
+      'rose-open',
+      s.rose
+        ? 'Rose des liens · Reprendre le cercle'
+        : f.rosette
+          ? 'Rose des liens · Continuer le tracé'
+          : 'Rose des liens · Cercle libre',
+      'Orbit',
+    ) +
     tool('go:crucible', 'Creuset astral · Dragon des failles', 'FlaskConical') +
     tool('go:tide', 'Les Marées de verre · Raie spectrale', 'Waves') +
     duo(target, seed()) +
@@ -898,14 +922,15 @@ export function grimoire(tab, playing) {
             g.journal.map(({ uid, args, cycle }) => {
               const e = g.state.entities[uid]
               if (!g.shown(e)) return ''
+              const rose = g.state.figures?.[uid]
               return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + (e.echo_of ? ' · Écho' : ' · Graine ' + escape(args.seed)))}
-      ${note(e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.dream ? dreamDescription(e.dream) : e.tide ? tideDescription(e.tide) : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
-      ${e.dream ? small('Graine ' + escape(e.dream.seed)) : e.tide ? `<svg class="stroke" role="img" aria-label="Sceau des marées" viewBox="0 0 1000 1000"><polyline stroke-linecap="round" stroke-linejoin="round" points="${escape(e.tide.path.join(' '))}"/></svg>` : e.astral ? crownSketch(e.astral) : sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
+      ${note(rose ? 'Rose des liens · ' + ingredientList(amounts(rose.plan)) + ' · ' + rose.beats.map((n) => (n ? 'Braise' : 'Givre')).join(' → ') : e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.dream ? dreamDescription(e.dream) : e.tide ? tideDescription(e.tide) : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
+      ${rose ? roseSketch(rose) : e.dream ? small('Graine ' + escape(e.dream.seed)) : e.tide ? `<svg class="stroke" role="img" aria-label="Sceau des marées" viewBox="0 0 1000 1000"><polyline stroke-linecap="round" stroke-linejoin="round" points="${escape(e.tide.path.join(' '))}"/></svg>` : e.astral ? crownSketch(e.astral) : sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
       ${meter('Stabilité', e.genome.stability * 100)}
       ${list(Object.entries(e.anatomy).map(([k, v]) => dataRow(traits[k], values[v] || v)))}
       ${note(e.powers.map(name).join(' · '))}
       ${small(e.mutations.length + ' mutation(s) · ' + e.age + ' cycles')}
-      ${duo(tool('track:' + uid, 'Observer', 'Eye'), e.dream ? tool('dream-copy:' + uid, 'Reproduire', 'Sparkles') : e.tide ? tool('tide-copy:' + uid, 'Reproduire', 'Waves') : e.astral ? tool('remake:' + uid, 'Reproduire', 'RotateCcw') : args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
+      ${duo(tool('track:' + uid, 'Observer', 'Eye'), rose ? tool('rose-copy:' + uid, 'Reproduire', 'Orbit') : e.dream ? tool('dream-copy:' + uid, 'Reproduire', 'Sparkles') : e.tide ? tool('tide-copy:' + uid, 'Reproduire', 'Waves') : e.astral ? tool('remake:' + uid, 'Reproduire', 'RotateCcw') : args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
             }),
           ))
     )
@@ -1195,6 +1220,7 @@ export const titles = {
   duplex: 'Accord de verre',
   lab: 'Carnet d’essais',
   cabinet: 'Atelier des portraits',
+  rose: 'Rose des liens',
   loom: 'Métier des lignées',
   bag: 'Butin',
   return: 'Retour au sanctuaire',

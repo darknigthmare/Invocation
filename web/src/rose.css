@@ -1,0 +1,464 @@
+#veil:has(#panel[data-page='rose']) {
+  background: linear-gradient(180deg, #04090ea8, transparent 11%, transparent 84%, #04090eab);
+  backdrop-filter: none;
+}
+#panel[data-page='rose'] {
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  animation: none;
+}
+#panel[data-page='rose']::before,
+#panel[data-page='rose']::after {
+  display: none;
+}
+#panel[data-page='rose'] > header {
+  margin: 0;
+  padding: 6px clamp(13px, 2.4vw, 36px);
+  flex-shrink: 0;
+  background: linear-gradient(90deg, #090f17ed, #0d181ff2);
+}
+#panel[data-page='rose'] #heading {
+  font-size: clamp(18px, 2.2vw, 26px);
+  margin: 0;
+}
+#panel[data-page='rose'] > header small {
+  display: none;
+}
+#panel[data-page='rose'] .body {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+.rose-desk {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(375px, 32vw, 462px);
+  font:
+    500 calc(14px * var(--reading, 1)) / 1.5 Manrope,
+    sans-serif;
+  color: #eaddc4;
+}
+.rose-floor {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
+}
+.rose-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: absolute;
+  right: clamp(9px, 1.3vw, 20px);
+  top: clamp(8px, 2vh, 20px);
+  z-index: 1;
+}
+.rose-actions button {
+  background: #050a0edb;
+  border: 1px solid #e8c98c55;
+}
+#rose-pad {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+#rose-pad:focus-visible {
+  outline-offset: -3px;
+}
+#rose-pad[data-tool='trace'] {
+  cursor: crosshair;
+}
+#rose-pad[data-tool='frozen'],
+#rose-pad[data-tool='bind'] {
+  cursor: default;
+}
+.rose-cursor {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #e6fffb;
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  border-radius: 100%;
+  box-shadow: 0 0 17px #68fff2;
+  background: #5fe2d9;
+  pointer-events: none;
+}
+#rose-line {
+  max-width: min(91%, 680px);
+  margin: 6px auto clamp(8px, 1.8vh, 22px);
+  padding: 8px 18px;
+  text-align: center;
+  text-wrap: balance;
+  background: linear-gradient(110deg, #040912e8, #0f1a20f4);
+  border: 1px solid #c6965c88;
+  box-shadow: 0 7px 17px #0007;
+  border-radius: 2px;
+  font-size: 0.94em;
+  color: #ffe4b2;
+}
+.rose-book {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 9% 0%, #143138b8, transparent 65%), #080f16f7;
+  border-left: 1px solid #e1b58168;
+  box-shadow: -13px 15px 65px #03070a63;
+}
+.rose-book button {
+  margin: 0;
+  min-height: 42px;
+  padding: 8px 7px;
+  min-width: 0;
+  gap: 7px;
+  border-radius: 3px;
+  border: 1px solid #ccb48a47;
+  color: #f0d7b1;
+  background: #080d1585;
+  font: inherit;
+  font-size: 0.95em;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+.rose-book button:hover:enabled,
+.rose-book button[aria-pressed='true'] {
+  color: #fff1d2;
+  background: #b780442c;
+  border-color: #efcf89b3;
+}
+.rose-book button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px #ffcb695c;
+}
+.rose-book button:disabled {
+  opacity: 0.5;
+}
+.rose-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid #af9a6358;
+  flex-shrink: 0;
+}
+.rose-tabs:empty {
+  display: none;
+}
+.rose-tabs button {
+  font-size: 0.88em;
+  border: 0;
+  border-radius: 0;
+  min-height: 54px;
+  padding: 7px 3px;
+  color: #b3bdb8;
+}
+.rose-tabs button[aria-pressed='true'] {
+  background: linear-gradient(180deg, transparent 15%, #f0aa4926);
+  color: #fadca1;
+  box-shadow: inset 0 -2px #e6b570;
+}
+.rose-leaf {
+  padding: 0 clamp(16px, 2.1vw, 30px) 25px;
+  overflow: auto;
+  flex: 1;
+  scrollbar-color: #715937 transparent;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.rose-stones {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin: 21px 0;
+}
+.rose-stones button {
+  display: flex;
+  flex-direction: column;
+  padding: 11px 1px;
+  font-size: 0.914em;
+  text-align: center;
+  align-items: center;
+}
+.rose-stones svg {
+  width: 24px;
+  height: 24px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rose-stones button:nth-child(1) svg {
+  color: #ffbb60;
+}
+.rose-stones button:nth-child(2) svg {
+  color: #6aeee7;
+}
+.rose-stones button:nth-child(3) svg {
+  color: #f687ce;
+}
+.rose-stones button:nth-child(4) svg {
+  color: #ff8045;
+}
+.rose-stones button:nth-child(5) svg {
+  color: #94bfff;
+}
+.rose-stones button:nth-child(6) svg {
+  color: #f4dd9b;
+}
+.rose-caption,
+.rose-values {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rose-caption {
+  margin-top: 24px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #b89a5c50;
+  padding-bottom: 9px;
+}
+.rose-caption h3 {
+  margin: 0;
+  color: #eac48b;
+  font-size: 1.19em;
+  overflow-wrap: anywhere;
+}
+.rose-caption span {
+  color: #85e4dc;
+  font-size: 0.94em;
+}
+.rose-leaf p {
+  font:
+    500 0.956em/1.53 Manrope,
+    sans-serif;
+  color: #c5c6c6;
+  margin: 11px 0;
+}
+.rose-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 15px 0;
+}
+.rose-group > * {
+  flex: 1;
+}
+.rose-group b {
+  flex: 1.9;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+.rose-opposite svg {
+  transform: scaleX(-1);
+}
+.rose-field {
+  font: inherit;
+  margin: 17px 0;
+  display: block;
+  color: #ecd1a3;
+}
+.rose-field select,
+.rose-field input:not([type='range']) {
+  font: inherit;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  background: #040b10;
+  border: 1px solid #d5b8835c;
+  padding: 10px;
+  color: white;
+  margin-top: 5px;
+}
+.rose-values {
+  color: #d1d2d3;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+}
+.rose-values b {
+  color: #fae3b2;
+  font-weight: 570;
+}
+.rose-turn {
+  padding: 14px clamp(16px, 2.1vw, 30px);
+  flex-shrink: 0;
+  border-top: 1px solid #c1a66e42;
+}
+.rose-turn .rose-group {
+  margin: 0;
+}
+.rose-turn .rose-primary {
+  width: 100%;
+  font-weight: 680;
+  min-height: 47px;
+  background: linear-gradient(90deg, #d9ba84, #ffde9e);
+  color: #20130b;
+  border-color: #fff2c2;
+}
+.rose-book .rose-primary:hover:enabled {
+  color: #100c0b;
+  background: #ffdd97;
+  filter: brightness(1.09);
+}
+.rose-beats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  padding: 12px 0;
+}
+.rose-beats > div {
+  color: #c1cbc7;
+  border: 1px solid #8a8b7b68;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  padding: 12px;
+}
+.rose-beats .filled {
+  background: #0d232b;
+  border-color: #78d5ce;
+  color: #b1ffed;
+}
+.rose-beats b {
+  font:
+    550 1.7em/1.5 Cinzel,
+    serif;
+  color: #f3cd94;
+}
+.rose-leaf .frost {
+  background: #173342;
+  color: #9bebfd;
+}
+.rose-leaf .fire {
+  background: #492012;
+  color: #ffd2af;
+}
+.large-text #panel[data-page='rose'] :is(button, input, select, p, label) {
+  font-size: inherit;
+}
+.large-text #panel[data-page='rose'] .rose-tabs button {
+  font-size: 0.84em;
+}
+.large-text #panel[data-page='rose'] .rose-stones button {
+  font-size: 0.9em;
+}
+@media (max-width: 810px) and (orientation: portrait) {
+  .rose-desk {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, min(47dvh, 108vw)) minmax(0, 1fr);
+  }
+  .rose-book {
+    border-top: 1px solid #e3c58775;
+    border-left: none;
+  }
+  .rose-actions {
+    right: 7px;
+    top: 6px;
+    gap: 4px;
+  }
+  .rose-actions .square {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+  #rose-line {
+    font-size: 0.83em;
+    margin: 4px auto;
+    padding: 3px 8px;
+    max-width: 97%;
+  }
+}
+@media (max-width: 845px) and (orientation: landscape) {
+  .rose-desk {
+    grid-template-columns: minmax(0, 1fr) min(45vw, 338px);
+  }
+  .rose-actions {
+    flex-direction: row;
+    right: 4px;
+    top: 3px;
+  }
+  .rose-actions .square {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+}
+@media (max-width: 845px), (max-height: 620px) {
+  .rose-desk {
+    font-size: calc(13px * var(--reading, 1));
+  }
+  .rose-tabs button {
+    min-height: 39px;
+  }
+  .rose-turn {
+    padding: 7px 12px;
+  }
+  .rose-turn .rose-primary {
+    min-height: 41px;
+  }
+  .rose-leaf {
+    padding: 0 11px 15px;
+  }
+  .rose-group {
+    gap: 5px;
+    margin: 8px 0;
+  }
+  .rose-stones {
+    margin: 11px 0;
+    gap: 5px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rose-stones button {
+    padding: 6px 1px;
+    gap: 4px;
+  }
+  .rose-stones svg {
+    width: 19px;
+    height: 19px;
+  }
+  .rose-caption {
+    margin-top: 12px;
+  }
+  .rose-desk #rose-line {
+    margin: 3px auto;
+    font-size: 0.86em;
+    padding: 3px 10px;
+  }
+  .rose-book button {
+    padding-inline: 3px;
+  }
+  #panel[data-page='rose'] > header {
+    padding: 2px 14px;
+  }
+  #panel[data-page='rose'] > header button {
+    min-height: 36px;
+    height: 36px;
+  }
+}
+@media (max-width: 380px), (max-height: 400px) {
+  .rose-leaf .rose-group {
+    flex-wrap: wrap;
+  }
+  .rose-desk .rose-tabs button {
+    padding-inline: 1px;
+  }
+  .rose-desk #rose-line {
+    font-size: 0.76em;
+  }
+  .rose-stones span {
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+}

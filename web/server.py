@@ -41,6 +41,7 @@ import duplex
 import companions
 import fireflies
 import gantry
+import rose
 from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -70,6 +71,7 @@ def catalog():
         "packs": list(manifest().values()),
         "filters": FILTERS,
         "basket": fireflies.RULES,
+        "rose": rose.RULES,
         "gantry": gantry.METRICS,
         "market": market_offers(),
         "delivery": DELIVERY,
@@ -149,6 +151,8 @@ def snapshot(key, world, result):
             notice["message"] = "Dossier masqué · Le résident est conservé."
     state["contracts"] = world.contracts()
     state["walkers"] = companions.paths(world)
+    if world.rose:
+        state["blockedRose"] = rose.suspended(world)
     trail = fireflies.panel(world)
     if trail is None:
         state.pop("basket", None)
@@ -344,6 +348,21 @@ ERRORS = {
     "No available byproduct": "Aucun produit à récolter pour le moment.",
     "Unknown habitat": "Habitat inconnu.",
     "Invalid habitat or power state": "Habitat ou alimentation invalide.",
+    "Invalid rose": "Examinez les six pierres, les godets et les liaisons.",
+    "Off rose": "Le tracé doit rester sur le disque et les pierres dans la couronne.",
+    "Rose seed": "Choisissez une graine entière sur 64 bits.",
+    "Rose overlap": "Laissez de la place entre les pierres.",
+    "Rose order": "Touchez les quatre pierres intérieures une fois, puis le Sceau et l’Origine.",
+    "Crossed stone": "Un trait passe par une troisième pierre. Contournez-la.",
+    "Long rose": "Le détour est trop long. Rapprochez le trait de sa corde.",
+    "Rose target": "La cible doit correspondre au secteur de la pierre de Forme.",
+    "Open rose": "Fermez le circuit en revenant à l’Origine.",
+    "Empty rose": "Ajoutez une mesure à l’un des godets.",
+    "Empty plane": "Aucun résident de ce secteur. Reprenez vos mesures et changez de secteur.",
+    "Moved rose": "Ce battement a déjà été joué ou le cercle a changé.",
+    "Occupied rose": "Terminez ou libérez le cercle en attente.",
+    "Hidden rose": "Un thème est suspendu. Réactivez-le ou récupérez vos ingrédients.",
+    "Known rose": "Suivez les deux battements de la recette.",
     "Invalid graph or seed": "Vérifiez les trois glyphes et la graine.",
     "Invalid ingredient mixture": "Choisissez des ingrédients valides en quantité positive.",
     "Unavailable archetype": "Archétype inconnu ou pack désactivé.",
@@ -377,6 +396,10 @@ def perform(world, action, args):
         return count
     if world.expedition is not None and action not in ("ability", "power_profile", "crossing"):
         raise ActionError("Revenez à la demeure pour effectuer cette action.")
+    if action == "rose_arm":
+        return rose.arm(world, args.get("plan"), args.get("source"))
+    if action == "rose_step":
+        return rose.step(world, args["token"], args["position"], args["move"])
     if action == "depart":
         return world.depart(args["theme"], forks=args.get("forks", False))
     if action == "crossing":

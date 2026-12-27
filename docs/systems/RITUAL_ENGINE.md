@@ -4,3 +4,24 @@ Pipeline : capture → normalisation → validation → calcul des affinités �
 Chaque ingrédient fournit un vecteur de propriétés 0–1 ; somme pondérée par quantité effective, pureté et transformation. Saturation pour empêcher l'empilement infini. Stabilité = combinaison normalisée de précision, compatibilité, confinement et contamination ; seuils à calibrer. Les résultats instables restent reproductibles avec seed et version identiques.
 Interface : dessin libre, gomme, pochoirs, rotation, aperçu des connexions, diagnostic progressif. Les connaissances découvertes révèlent les affinités, jamais une prédiction absolue sans recherche.
 Tests : ordre canonique des entrées, seed identique, perturbation d'un seul paramètre, cercle incomplet, annulation, sauvegarde pendant préparation, pack désactivé, absence de famille compatible. En dernier cas produire un résidu neutre ou une manifestation avortée documentée.
+
+## Rose des liens · Génome 10
+
+Au cercle, ouvrir **Rose des liens**. La dalle de verre, les repères d’or, les bougies et les pierres se trouvent dans la scène 3D. Le cadran possède quatre onglets. La pause de l’horloge permet de prendre son temps. Le mode réduit laisse les repères et le résultat visibles sans exiger d’action chronométrée.
+
+1. **Placer.** Déplacer chaque pierre au doigt, à la souris ou avec les flèches. Maj affine le déplacement. Une pierre occupe un point de la couronne et regarde dans une des huit directions. Le secteur de la Forme détermine la morphologie autorisée. L’orientation de l’Origine favorise un ensemble de familles. Le pochoir replace les six pierres et efface les traits.
+2. **Doser.** Une coupelle contient jusqu’à trois mesures d’une seule substance. Il faut au moins une mesure entre les six coupelles. Les 384 substances ont cinq propriétés qui se combinent avec saturation. Le contenu et l’orientation du Pigment déterminent la teinte. Minéral, poudre, composant biologique, liquide et organe donnent respectivement cristal, écailles, métal, voile et chitine. L’éloignement de l’Énergie et sa troisième dose modifient la taille.
+3. **Relier.** Depuis l’Origine passer une fois par chacune des quatre pierres intérieures à la séquence, dans l’ordre choisi. Terminer par le Sceau et revenir à l’Origine. Relier à la main ou sélectionner les pierres sans tracer. Le cadran évalue la distance au cercle d’or, le cap vers la pierre suivante et les détours du tracé. Le cap compte double. Un trait traversant une troisième pierre est refusé, même si la souris la franchit en une seule image. Un demi-trait relâché peut être repris après chargement.
+4. **Éveiller.** Choisir la découverte par morphologie, une issue sauvage ou une cible compatible. Réserver les ingrédients. Répondre aux deux battements avec Givre ou Braise, puis ouvrir le cercle. Le Givre stabilise et réduit la taille. La première liaison et les deux réponses donnent le tempérament. L’Ancrage s’accorde à la tranche de trois heures en cours. Les reliques donnent un bonus de stabilité.
+
+### Conservation et reproduction
+
+Le brouillon `rosette` est rangé avec la partie. Il ne prélève rien. L’activation déplace le stock vers `world.rose`, avec le cycle, les extensions actives et la relique. Le jeton et le numéro de battement rendent une seconde validation périmée. L’annulation rend toutes les mesures une seule fois, y compris si un filtre masque la cible. L’ouverture remplace la réserve par un résident et sa figure dans `world.figures`. La graine saisie circule en texte décimal pour conserver ses 64 bits.
+
+La fiche du grimoire permet de refaire une figure. La copie reprend le ciel d’origine et demande les mêmes réponses. Elle coûte à nouveau les ingrédients. Le génome, le corps de naissance et le tempérament sont reproductibles. Chaque nouveau résident reçoit sa propre identité et sa propre mémoire. Une mutation ultérieure ou la restauration d’un écho ne réécrit pas la figure. Les sauvegardes antérieures restent lisibles.
+
+### Contrôles de réception
+
+- [Calcul](../../prototype/test_rose.py) et [géométrie du cadran](../../web/test_rose.js) couvrent les 24 ordres pour chacun des huit corps. Les essais Python vérifient en plus les 358 cibles avec paiement, les 384 pigments, les reprises, l’annulation, les échos et la suspension par filtre.
+- [Parcours dans Chromium](../../web/rose_smoke.py) sur la version HTTP. Rotation, déplacement, demi-liaison, rechargement, remboursement, export de partie F2 après le Givre, reprise en petit écran et capture F8. Une seconde naissance après copie donne une autre identité avec les mêmes caractéristiques. Les contrôles à 320 × 700, 667 × 320 et 390 × 844 avec texte agrandi sont des simulations de fenêtre.
+- Les traits du cadran sont des segments mesurés entre des pierres. Le corpus de gestes libres à la souris et au tactile concerne les [Marées](TIDE.md) et reste à compléter avec des volontaires.

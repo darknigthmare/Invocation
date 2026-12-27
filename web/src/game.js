@@ -1,3 +1,4 @@
+import { validRose } from './rose-rules.js'
 import { validLoom } from './loom-rules.js'
 import { recall } from './encounter.js'
 import { observe } from './observations.js'
@@ -102,6 +103,7 @@ export const game = {
       ward: 'physical',
       walk: null,
       weft: null,
+      rosette: null,
       bed: 0,
       relic: 'hourglass',
       lineage: '',
@@ -207,6 +209,7 @@ export const game = {
       total: this.ids.length,
       credits: this.state.credits,
       journal: this.journal,
+      rosette: this.form.rosette ? structuredClone(this.form.rosette) : undefined,
       weft: this.form.weft ? structuredClone(this.form.weft) : undefined,
     }
   },
@@ -337,6 +340,7 @@ export const game = {
         }
         this.uid = this.ids.includes(file?.uid) ? file.uid : this.ids[0]
         this.journal = file?.journal || []
+        if (validRose(file?.rosette, this.catalog)) this.form.rosette = structuredClone(file.rosette)
         if (validLoom(this.state, this.catalog, file?.weft)) {
           this.form.weft = structuredClone(file.weft)
           if (file.weft.first === this.uid) this.form.second = file.weft.second
@@ -387,7 +391,9 @@ export const game = {
       }
       if (action === 'weave' || !validLoom(this.state, this.catalog, this.form.weft)) this.form.weft = null
       if (action === 'restore_echo') this.place = 'hall'
+      const bornFromRose = action === 'rose_step' && args.move === 'finish'
       if (
+        bornFromRose ||
         [
           'summon',
           'hybridize',
@@ -401,6 +407,11 @@ export const game = {
       ) {
         this.uid = data.result
         if (action === 'weave') args = { first: args.first, second: args.second, seed: args.seed }
+        if (bornFromRose) {
+          const figure = this.state.figures[this.uid]
+          args = { seed: figure.plan.seed, archetype: this.entity.genome.family }
+          if (!previous.rose.source) this.form.rosette = null
+        }
         if (action === 'dream_hatch') {
           const recipe = this.entity.dream
           this.form.dream = dreamDraft(recipe.index, recipe, this.uid)

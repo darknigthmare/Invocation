@@ -65,6 +65,8 @@ const title = $('#title'),
   veil = $('#veil'),
   hud = $('#hud')
 let call,
+  roseModule,
+  rosette,
   loomModule,
   loom,
   portraitModule,
@@ -346,6 +348,7 @@ function draw(keep = false) {
     blueprint,
     myr: sentry,
     brief: briefing,
+    rose: () => roseModule.slab(),
     loom: () => loomModule.pattern(),
     cabinet: () => portraitModule.cabinetTemplate(settings.performanceHUD),
     lab: () => laboratory(playing),
@@ -380,6 +383,8 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function leavePortraits() {
+  rosette?.dispose()
+  rosette = null
   loom?.dispose()
   loom = null
   portraits?.dispose()
@@ -882,6 +887,37 @@ async function endExercise(keep) {
 }
 async function handle(command) {
   const [key, id] = command.split(':')
+  if (
+    playing &&
+    ((key === 'rose-open' && page === 'ritual') || (key === 'rose-copy' && page === 'grimoire'))
+  ) {
+    if (g.state.expedition) return open('return')
+    const source = key === 'rose-copy' ? id : null
+    if (source && (!g.state.figures?.[source] || !g.registry.includes(source))) return
+    if (source && g.state.rose) return notify('Un cercle est en attente. Revenez au rituel pour le libérer.')
+    roseModule ??= await import('./rose.js')
+    if (g.place !== 'hall') {
+      scene.returnToHall()
+      g.record('auto')
+    }
+    scene.visit('ritual')
+    open('rose')
+    try {
+      rosette = roseModule.bindRose({
+        scene,
+        dispatch,
+        notify,
+        source,
+        finish: (args) => manifest('rose_step', args),
+      })
+    } catch (error) {
+      scene.rose(null)
+      open('ritual')
+      throw error
+    }
+    return
+  }
+  if (page === 'rose' && key.startsWith('rose-')) return rosette?.action(key, id)
   if ((key === 'loom-open' || key === 'loom-resume') && page === 'habitat' && tab === 'evolve') {
     const f = g.form
     const saved = key === 'loom-resume'
@@ -1000,6 +1036,11 @@ async function handle(command) {
       draw(true)
       break
     case 'close':
+      if (page === 'rose') {
+        open('ritual')
+        $('[data-act="rose-open"]')?.focus()
+        return
+      }
       if (page === 'loom') {
         open('habitat', 'evolve')
         $('[data-act="loom-resume"]')?.focus()
