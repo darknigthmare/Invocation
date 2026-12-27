@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { machineFor, inductor } from './machine-finish.js'
+import { instrumentKit, dynamo, canineCasing, houndEngine, netFrame, relayJoint } from './dynamo.js'
 import { visitors, visitorFinish, wayfarer } from './wayfarers.js'
 import { company, cabaretFinish, castCurio } from './cabaret.js'
 import { polish } from './polish.js'
@@ -105,6 +107,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const manta = rig === 'serpentine' && family === 'AQU-105'
   const spinner = family === 'ARA-101' && rig === 'arachnid'
   const flower = family === 'VEG-102' && rig === 'amorphous'
+  const machine = machineFor(family, rig)
   const toy = patternFor(family, rig)
   const curio = rig === 'articulated_object' && Object.hasOwn(company, family) ? company[family] : null
   const visitor = rig === 'biped' && Object.hasOwn(visitors, family) ? visitors[family] : null
@@ -124,6 +127,15 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     arms = new Map(),
     wingsAt = new Set()
   const palette =
+    (machine
+      ? [
+          new T.Color(machine[1])
+            .lerp(new T.Color(palettes[anatomy.palette]?.[0] ?? machine[1]), 0.22)
+            .getHex(),
+          machine[2],
+          machine[3],
+        ]
+      : null) ??
     (visitor
       ? [
           new T.Color(visitor[1])
@@ -162,7 +174,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const bone = 0xdec89e,
     brass = 0xc98e4c,
     black = 0x100b13
-  const metallic = anatomy.surface === 'metal' || rig === 'articulated_object'
+  const metallic = !!machine || anatomy.surface === 'metal' || rig === 'articulated_object'
   const grain = new Uint8Array(128 * 128)
   for (let i = 0; i < grain.length; i++) grain[i] = random() * 255
   const bump = new T.DataTexture(grain, 128, 128, T.RedFormat)
@@ -258,6 +270,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       stratify(shader, expressionState)
     }
     if (mark) paintMark(shader, mark)
+    if (machine) inductor(shader, phaseLight, new T.Color(fire))
     if (visitor) visitorFinish(shader)
     if (curio) cabaretFinish(shader)
     if (toy) fabric(shader)
@@ -266,6 +279,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     subsurface(surface, shader, '.24 + .94 * (1.-st.y) + .75 * abs(2.*st.x-1.) + veins', 'webbing')
   }
   if (spinner || flower || puppet) surface.defines.GUILD_FINISH = 1
+  if (machine) surface.defines.INDUCTOR = 1
   if (visitor) surface.defines.VISITOR = 1
   if (curio) surface.defines.CABARET = 1
   if (toy) surface.defines.WOVEN = 1
@@ -1305,6 +1319,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   function cerberus() {
     tail(-0.581)
     const trunk = joint(body, 0, 1.074, 0)
+    if (equipment) houndEngine(equipment, trunk)
     if (!metallic) torsos.set(trunk, true)
     for (const s of sides) {
       for (let i = 0; i < 3; i++) {
@@ -1411,6 +1426,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       head.scale.setScalar(i ? 1.24 : 1.44)
       const count = anatomy.eyes ?? (heads === 3 ? 6 : 2)
       face(head, true, heads === 1 ? count : !i || count === 6 ? 2 : 0)
+      if (equipment) canineCasing(equipment, head, i)
       gaze(head, i * 0.513)
       ring(head, brass, 0, -0.08, -0.103, 0.18, 0.018, 0.517)
     }
@@ -1624,6 +1640,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     head.name = 'Head'
     const face = joint(head, 0, -0.944, -0.1)
     feedingAnchor = joint(face, 0, 0.745, 0.58)
+    if (equipment) netFrame(equipment, face)
     if (spinner) {
       dewWeb({ enclosed: () => boundary.room, joint, body, moves, pose, orb, sweep, jewel, brass, fire })
       spinnerMask({ joint, face, moves, pose, orb, sweep, jewel, brass, fire, anatomy })
@@ -1664,6 +1681,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
           [0.125, 0.075, 0.103, 0.059, 0],
         )
         orb(leg, hide, ...knee, 0.121)
+        if (equipment) relayJoint(equipment, leg, knee, s)
         if (spinner) {
           for (const d of [0.12, 0.18, 0.25, 0.362, 0.68, 0.81]) {
             const p = limb.getPointAt(d)
@@ -1797,7 +1815,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         [0.087, 0.049, 0.08, 0],
       )
       orb(crank, plate, 0.725, 0.056, 0, 0.091, 0.053, 0.079)
-      if (curio) {
+      if (curio || machine) {
         orb(crank, plate, 0.465, 0.973, 0, 0.105, 0.093, 0.092)
         orb(crank, plate, 0.763, 0.785, 0, 0.115, 0.114, 0.091)
         ring(crank, brass, 0.763, 0.785, 0.058, 0.081, 0.013)
@@ -1821,6 +1839,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         orb(crank, brass, 0.708, 0.07, 0, 0.101, 0.027, 0.093)
         orb(crank, hide, 0.776, 0.079, 0, 0.065, 0.044, 0.078)
       }
+      if (machine) machineTools.shin(crank)
       stilts.set(crank, {
         origin: [0.411, 1, 0],
         knee: [0.773, 0.796, 0],
@@ -1935,8 +1954,37 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     amorphous: abyss,
     articulated_object: abyss,
   }
+  const machineTools = machine
+    ? instrumentKit({
+        kind: machine[0],
+        anatomy,
+        body,
+        pose,
+        moves,
+        gaze,
+        joint,
+        bake,
+        panel,
+        sweep,
+        orb,
+        brooch,
+        ring,
+        jewel,
+        eye,
+        glint,
+        hide,
+        plate,
+        fire,
+        brass,
+      })
+    : null
+  const equipment = machine && rig !== 'articulated_object' ? machineTools : null
   let mantle
-  if (curio) {
+  if (machine && !equipment) {
+    group.name = 'Creature:' + family
+    feedingAnchor = dynamo(machineTools)
+    for (let i = 0; i < 12; i++) wind(i, (i * PI) / 6, anatomy.legs ?? 4)
+  } else if (curio) {
     group.name = 'Creature:' + family
     feedingAnchor = castCurio({
       kind: curio[0],
@@ -2144,6 +2192,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     if (curio) {
       mount = joint(head, 0, head.userData.cap - 0.655, head.userData.crestDepth)
       mount.scale.setScalar(0.43)
+    }
+    if (machine && !equipment) {
+      mount = joint(head, 0, head.userData.cap - 0.561, -0.107)
+      mount.scale.setScalar(0.371)
     }
     if (puppet) mount = joint(head, 0, -1.47, -0.172)
     if (flower) mount = joint(body, 0, -0.076, -0.333)

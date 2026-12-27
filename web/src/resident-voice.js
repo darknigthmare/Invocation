@@ -15,6 +15,21 @@ const throats = {
 // The first portrait for each silhouette has a dedicated throat. Keep the
 // rig guard so that an echo from an older catalogue retains a valid register.
 const organs = {
+  'CYB-1': ['articulated_object', 'Psalmodie de bobine', 167, 642, 2131, 0.24, 7, 0.82, 0.942],
+  'CYB-2': ['articulated_object', 'Murmure de faisceau', 476, 1436, 3862, 0.67, 11, 0.46, 0.974],
+  'CYB-3': ['quadruped', 'Aboiement de fonte', 93, 415, 1211, 0.32, 35, 0.719, 0.671],
+  'DLC09-A1': ['articulated_object', 'Crépitement de relais', 402, 1176, 3467, 0.51, 33, 0.943, 0.469],
+  'DLC09-A2': ['articulated_object', 'Bourdonnement d’essaim', 372, 993, 3688, 0.73, 47, 0.582, 0.819],
+  'DLC09-A3': ['articulated_object', 'Sanglot de cristal', 289, 764, 1821, 0.345, 9, 0.351, 0.781],
+  'DLC09-A4': ['articulated_object', 'Râle de fournaise', 67, 341, 989, 0.63, 19, 0.731, 1.056],
+  'DLC09-A5': ['articulated_object', 'Sifflet prismatique', 681, 1863, 3992, 0.21, 14, 0.82, 0.611],
+  'DLC09-A6': ['articulated_object', 'Chant des fonds de cuivre', 109, 317, 1472, 0.61, 6, 0.37, 1.21],
+  'DLC09-B1': ['articulated_object', 'Feu de lentille', 193, 592, 1844, 0.69, 23, 0.91, 0.762],
+  'DLC09-B2': ['arachnid', 'Scintillement de toile', 588, 1710, 3156, 0.41, 37, 0.742, 0.574],
+  'DLC09-B3': ['articulated_object', 'Sommeilleuse de cuivre', 128, 492, 1124, 0.284, 24, 0.873, 0.539],
+  'DLC09-B4': ['articulated_object', 'Cri en éclats', 531, 1425, 3668, 0.31, 28, 0.97, 0.841],
+  'DLC09-B5': ['articulated_object', 'Frémissement de fibre', 276, 943, 2376, 0.58, 13, 0.74, 0.975],
+  'DLC09-B6': ['articulated_object', 'Ronflement des archives', 142, 671, 1390, 0.854, 9, 0.425, 1.081],
   'CAM-1': ['biped', 'Brame des lisières', 179, 599, 1108, 0.42, 12, 0.63, 0.88],
   'CAM-2': ['biped', 'Trille de branchies', 325, 892, 2907, 0.34, 18, 0.84, 0.72],
   'DLC11-A1': ['biped', 'Écho de tesseract', 216, 849, 2557, 0.16, 7, 0.87, 1.05],

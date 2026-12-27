@@ -122,3 +122,21 @@ node web/contact-audit.mjs --dense --only="$fiches"
 ```
 
 À 75 et 150 %, les 2 844 contrôles d’ancrage incluent 948 rapprochements avec le maillage actif. Les premiers passages ont montré que le verre du chevalier traversait la paroi courbe du hall. Ses lames se replient dans cette cellule et se déploient à nouveau dans la galerie. Après correction, les 24 192 poses couvrent 545 428 080 positions de sommets et 8 064 contrôles d’appui sans défaut détecté. L’échantillon couvre les 14 fiches intégrées de DLC11. Les 200 archétypes et 600 composants visés par la bible restent des objectifs.
+
+## Les quinze machines du courant
+
+Dans **Grimoire → Packs**, activer DLC09. **Blasons → Portrait en 3D** montre les quinze automates et leurs variantes. Les [matières](../../web/src/machine-finish.js) sont partagées par quatre familles de pièces. Des pistes de cuivre, des ailettes de titane, des guides lumineux et de la céramique de protection sont gravés sur les maillages. Les détails les plus fins s’atténuent à distance.
+
+- Cinq [masques](../../web/src/pantheon.js) ont un mécanisme expressif. La mâchoire de la techno-liche s’ouvre, sa voisine aux souvenirs fracturés sépare ses plaques. Les antennes de l’androïde, la visière de la sentinelle et le cœur du démon bougent autour de leur propre pivot.
+- Quatre [projecteurs](../../web/src/cloud-forms.js) dessinent un spectre numérique, un prisme de lumière, un essaim de trois éclaireurs et un gardien des archives. Un corps sans jambes repose sur une couronne à induction.
+- Le serveur ouvre ses tiroirs et le léviathan ondule le long de sept vertèbres. Deux [golems](../../web/src/engines.js) se distinguent par leurs cheminées de fonderie et leurs faisceaux de fibres.
+- Le [cerbère et l’araignée de réseau](../../web/src/dynamo.js) conservent leurs appuis respectifs, quatre et huit. Les pivots du cou portent les trois visières du cerbère. Les deux coques latérales ferment leurs orbites dans la variante à deux yeux.
+
+Les 13 corps articulés disposent chacun d’une posture de salut et d’un rythme de jeu. Les poignets entraînent les sondes, les pinces ou les poings. Chaque voix fournit neuf réactions sous-titrées. [L’essai des modules](../../web/test_dynamo.js) couvre aussi les mutations sans yeux et sans bras. Le [contrôle des ancrages](../../web/rig-audit.mjs) donne 2 550 vérifications dont 850 sur les sommets à proximité immédiate des pivots. Le passage dans les deux cellules couvre 25 920 poses et 465 358 608 positions de sommets à 75 et 150 %. Aucune pénétration de paroi ni perte d’appui mesurée sur ces échantillons. Ces contrôles ne remplacent pas la revue artistique.
+
+```sh
+fiches=$(awk -F, '$4=="DLC09"{print $1}' data/creatures/index.csv | paste -sd , -)
+node --test web/test_dynamo.js
+node web/rig-audit.mjs --only="$fiches"
+node web/contact-audit.mjs --only="$fiches" --dense
+```
