@@ -140,3 +140,15 @@ node --test web/test_dynamo.js
 node web/rig-audit.mjs --only="$fiches"
 node web/contact-audit.mjs --only="$fiches" --dense
 ```
+
+## Les colonies de nacre · 0.19
+
+Les seize mimétiques du noyau et les douze mutations de DLC03 partagent une cloche qui assure la propulsion. Chaque jet s’insère sous une côte et se replie au repos. Deux griffes articulées par paire de bras, des cils à la place des yeux absents et un éventuel filament caudal traduisent les caractères transmis. Le point d’alimentation suit l’ouverture entre les deux palpes.
+
+- Les [mimétiques](../../web/src/coralline.js) imitent la pierre, le mobilier, l’eau et le verre. La colonie mobile referme ses sept plaques. L’essaim se divise en quatre courants. La membrane du prisme suit les facettes taillées.
+- Les [formes de mutation](../../web/src/exuviae.js) séparent l’exuvie de la peau vivante. Les deux poches du symbiote battent en décalage. Le régénérateur développe des pousses en vague. Le bouclier pivote pour révéler l’envers de chaque écaille.
+- Les [28 visages](../../web/src/coral-face.js) combinent une couronne, un appareil de prise et un profil de paupières propres. La [matière](../../web/src/nacre.js) distingue les reliefs nacrés, la gelée lumineuse, la couche réfléchissante et le minéral poreux. Les ridules s’atténuent sous la taille du pixel.
+
+Les premiers portraits laissaient parfois une bulle ou une lamelle passer devant le regard. Le [contrôle](../../web/gaze-audit.mjs) place l’observateur dans l’axe anatomique de la tête et interroge le premier triangle rencontré sur chaque rayon. Le premier échantillon comptait 46 occultations sur 2 688. Après correction des trajectoires de quatre colonies, les 21 504 rayons touchent la cornée sur 5 376 poses. Cette mesure ne garantit pas la visibilité d’un œil vu de profil.
+
+Depuis `web`, lancer `EYE_FRAMES=96 node gaze-audit.mjs` et `node --test test_tidepool.js`. Les 252 vocalisations ont des légendes distinctes. Les combinaisons essayées atteignent au plus 59 maillages visibles et 61 238 triangles. Le [banc d’ancrage](../../web/rig-audit.mjs) couvre les 28 familles à 75 et 150 %, soit 5 010 vérifications dont 1 670 sur le maillage actif. Le contrôle dans le hall et la galerie couvre 48 384 poses et 855 895 896 sommets transformés, sans franchissement des parois. Ces organismes en suspension ne posent pas de pieds au sol.

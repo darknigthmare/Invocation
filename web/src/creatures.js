@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { littoral, pearlFinish } from './nacre.js'
+import { colony } from './tidepool.js'
 import { machineFor, inductor } from './machine-finish.js'
 import { instrumentKit, dynamo, canineCasing, houndEngine, netFrame, relayJoint } from './dynamo.js'
 import { visitors, visitorFinish, wayfarer } from './wayfarers.js'
@@ -108,6 +110,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const spinner = family === 'ARA-101' && rig === 'arachnid'
   const flower = family === 'VEG-102' && rig === 'amorphous'
   const machine = machineFor(family, rig)
+  const colonyPlan = rig === 'amorphous' && Object.hasOwn(littoral, family) ? littoral[family] : null
   const toy = patternFor(family, rig)
   const curio = rig === 'articulated_object' && Object.hasOwn(company, family) ? company[family] : null
   const visitor = rig === 'biped' && Object.hasOwn(visitors, family) ? visitors[family] : null
@@ -127,6 +130,15 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     arms = new Map(),
     wingsAt = new Set()
   const palette =
+    (colonyPlan
+      ? [
+          new T.Color(colonyPlan[1])
+            .lerp(new T.Color(palettes[anatomy.palette]?.[0] ?? colonyPlan[1]), 0.257)
+            .getHex(),
+          colonyPlan[2],
+          colonyPlan[3],
+        ]
+      : null) ??
     (machine
       ? [
           new T.Color(machine[1])
@@ -270,6 +282,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       stratify(shader, expressionState)
     }
     if (mark) paintMark(shader, mark)
+    if (colonyPlan) pearlFinish(shader, new T.Color(fire))
     if (machine) inductor(shader, phaseLight, new T.Color(fire))
     if (visitor) visitorFinish(shader)
     if (curio) cabaretFinish(shader)
@@ -279,6 +292,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     subsurface(surface, shader, '.24 + .94 * (1.-st.y) + .75 * abs(2.*st.x-1.) + veins', 'webbing')
   }
   if (spinner || flower || puppet) surface.defines.GUILD_FINISH = 1
+  if (colonyPlan) surface.defines.NACRE = 1
   if (machine) surface.defines.INDUCTOR = 1
   if (visitor) surface.defines.VISITOR = 1
   if (curio) surface.defines.CABARET = 1
@@ -2124,6 +2138,33 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       black,
       live: (chest) => torsos.set(chest, false),
     })
+  } else if (colonyPlan) {
+    group.name = 'Creature:' + family
+    ornament = true
+    feedingAnchor = colony({
+      pattern: colonyPlan,
+      joint,
+      body,
+      anatomy,
+      pose,
+      moves,
+      gaze,
+      panel,
+      bake,
+      orb,
+      eye,
+      glint,
+      jewel,
+      sweep,
+      ring,
+      hide,
+      plate,
+      fire,
+      brass,
+      bone,
+      enclosure: () => boundary.room,
+    })
+    ornament = false
   } else if (flower || puppet) {
     group.name = 'Creature:' + family
     const make = flower ? orchid : porcelain
@@ -2152,7 +2193,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     })
   } else build[rig]()
 
-  if (!toy && !puppet && !flower && ['cable', 'mist', 'tendril'].includes(anatomy.tail)) {
+  if (!toy && !puppet && !flower && !colonyPlan && ['cable', 'mist', 'tendril'].includes(anatomy.tail)) {
     const stalk = joint(body, 0, 1.207, -0.294)
     stalk.name = 'Tail mount'
     const cable = anatomy.tail === 'cable'
@@ -2198,6 +2239,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       mount.scale.setScalar(0.371)
     }
     if (puppet) mount = joint(head, 0, -1.47, -0.172)
+    if (colonyPlan) {
+      mount = joint(group.getObjectByName('Mantle'), 0, -0.415, -0.036)
+      mount.scale.setScalar(0.497)
+    }
     if (flower) mount = joint(body, 0, -0.076, -0.333)
     if (head) head.scale.x *= form.radius
     details.push(() => growCrest(mount, rig, form, { panel, bake, hide, sweep, orb, brass }))
@@ -2205,7 +2250,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   // Distinguish variants sharing an onBeforeCompile callback in Three's
   // program cache. Metallic mutations have no transmitting tissue.
   if (!metallic) {
-    if (manta || flower || rig === 'biped' || (avian && !butterfly)) surface.defines.THIN_MEMBRANE = 1
+    if (manta || flower || colonyPlan || rig === 'biped' || (avian && !butterfly))
+      surface.defines.THIN_MEMBRANE = 1
     if (mantle) mantle.defines.THIN_MEMBRANE = 1
   }
 
