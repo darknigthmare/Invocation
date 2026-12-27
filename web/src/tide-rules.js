@@ -74,10 +74,9 @@ function winding(path, x, y) {
   }
   return turns
 }
-// Keep probe positions, integer rounding and thresholds in step with
-// prototype/tide_trace.py. Only the server can accept the final drawing.
-export function recognise(path) {
-  if (!points(path) || path.length < 7) return null
+export function strokeBounds(path) {
+  if (!points(path) || !path.length)
+    return { hint: 'Tracez un anneau, un huit ou trois boucles de même sens pour le trèfle.' }
   const xs = path.map((p) => p[0]),
     ys = path.map((p) => p[1])
   const x0 = Math.min(...xs),
@@ -85,8 +84,30 @@ export function recognise(path) {
   const w = Math.max(...xs) - x0,
     h = Math.max(...ys) - y0,
     span = Math.max(w, h)
-  if (span < 220 || Math.min(w, h) * 7 < span * 2) return null
-  if (10000 * ((xs[0] - xs.at(-1)) ** 2 + (ys[0] - ys.at(-1)) ** 2) > (26 * span) ** 2) return null
+  const open = 10000 * ((xs[0] - xs.at(-1)) ** 2 + (ys[0] - ys.at(-1)) ** 2) > (26 * span) ** 2
+  const hint =
+    path.length < 7
+      ? 'Continuez le geste pour former une boucle.'
+      : span < 220
+        ? 'Agrandissez le motif pour occuper davantage le disque.'
+        : Math.min(w, h) * 7 < span * 2
+          ? 'Élargissez le trait pour séparer les bords.'
+          : open
+            ? 'Rejoignez le point doré pour fermer le trait.'
+            : ''
+  return { x0, y0, w, h, open, hint }
+}
+
+export function traceAdvice(path) {
+  if (path?.length === 256) return 'Trait trop long. Effacez pour recommencer.'
+  return strokeBounds(path).hint || 'Évitez de repasser sur une boucle. Séparez les lobes autour du centre.'
+}
+
+// Keep probe positions, integer rounding and thresholds in step with
+// prototype/tide_trace.py. Only the server can accept the final drawing.
+export function recognise(path) {
+  const { x0, y0, w, h, hint } = strokeBounds(path)
+  if (hint) return null
   const pts = path.map(([x, y]) => [Math.floor(((x - x0) * 1000) / w), Math.floor(((y - y0) * 1000) / h)])
   let length = 0,
     area = 0
@@ -135,7 +156,48 @@ export function recognise(path) {
     )
       return 'trefoil'
   }
-  return null
+  return petals(pts, length, area)
+}
+
+// Only reached when the historic readers refused the drawing. Count full
+// hub-to-rim excursions using two radii, independent of the chosen seam.
+function petals(pts, length, area) {
+  let first = 0,
+    last = 0,
+    visits = 0
+  for (const [x, y] of pts) {
+    const r = (x - 500) ** 2 + (y - 500) ** 2
+    const ring = r <= 235 ** 2 ? -1 : r >= 340 ** 2 ? 1 : 0
+    if (!ring || ring === last) continue
+    first ||= ring
+    last = ring
+    visits++
+  }
+  const lobes = (visits - Number(first !== 0 && first === last)) / 2
+  const eight = lobes === 2 && length >= 4000 && length <= 8500 && Math.abs(area) <= 440000
+  const trefoil =
+    lobes === 3 && length >= 4500 && length <= 7650 && Math.abs(area) >= 280000 && Math.abs(area) <= 920000
+  if (!eight && !trefoil) return null
+  const hits = probes.map(([x, y]) => winding(pts, x, y))
+  if (hits.some((h) => Math.abs(h) > 1)) return null
+  const total = hits.filter(Boolean).length
+  if (eight) {
+    if (total < 6 || total > 20 || !hits.includes(1) || !hits.includes(-1)) return null
+  } else if (total < 4 || total > 14 || hits.some((h) => area * h < 0)) return null
+  const centres = []
+  for (const [i, h] of hits.entries()) {
+    if (!h || h === hits.at(i - 1)) continue
+    let width = 1
+    while (hits[(i + width) % 24] === h) width++
+    if (eight ? width < 2 : width > 6) return null
+    centres.push(2 * i + width - 1)
+  }
+  if (centres.length !== lobes) return null
+  for (const [i, c] of centres.entries()) {
+    const arc = (c - centres.at(i - 1) + 48) % 48
+    if (eight ? arc < 18 || arc > 30 : arc < 7 || arc > 24) return null
+  }
+  return eight ? 'eight' : 'trefoil'
 }
 export function formula({ ichor, turns }) {
   const pollution = Math.abs(turns - 4) * 10

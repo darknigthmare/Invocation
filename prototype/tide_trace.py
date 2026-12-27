@@ -82,4 +82,57 @@ def recognise(path):
         if (all(v in (0, 1) for v in hits) and 5 <= sum(hits) <= 13 and len(starts) == 3
                 and all(5 <= (start - starts[i - 1]) % 24 <= 11 for i, start in enumerate(starts))):
             return "trefoil"
+    return _petals(pts, length, area)
+
+
+def _petals(pts, length, area):
+    """Recover sparse or rotated seals after all historic recipes have passed.
+
+    Cross the two rings in alternation. Hysteresis prevents noise near a
+    single circle from manufacturing a new lobe. Work on a closed path so
+    the choice of seam cannot add a visit.
+    """
+    rings = []
+    for x, y in pts:
+        r2 = (x - 500) ** 2 + (y - 500) ** 2
+        ring = -1 if r2 <= 235**2 else 1 if r2 >= 340**2 else 0
+        if ring and (not rings or ring != rings[-1]):
+            rings.append(ring)
+    if rings and rings[0] == rings[-1]:
+        rings.pop()
+    lobes = len(rings) // 2
+    eight = lobes == 2 and 4000 <= length <= 8500 and abs(area) <= 440000
+    trefoil = lobes == 3 and 4500 <= length <= 7650 and 280000 <= abs(area) <= 920000
+    if eight or trefoil:
+        hits = [_winding(pts, *p) for p in PROBES]
+        if _petal_arcs(hits, lobes, area):
+            return "eight" if eight else "trefoil"
     raise ValueError("Invalid tide trace")
+
+
+def _petal_arcs(hits, lobes, area):
+    # A probe exactly on the start of a loop can move by one sector.
+    # Measure centres in half sectors, rather than only the leading edge.
+    total = sum(map(abs, hits))
+    if any(abs(h) > 1 for h in hits):
+        return False
+    if lobes == 2:
+        if not (6 <= total <= 20 and 1 in hits and -1 in hits):
+            return False
+        low, high = 18, 30
+    else:
+        if not (4 <= total <= 14 and all(area * h >= 0 for h in hits)):
+            return False
+        low, high = 7, 24
+    centres = []
+    for i, h in enumerate(hits):
+        if not h or h == hits[i - 1]:
+            continue
+        width = 1
+        while hits[(i + width) % 24] == h:
+            width += 1
+        if (lobes == 2 and width < 2) or (lobes == 3 and width > 6):
+            return False
+        centres.append(2 * i + width - 1)
+    return len(centres) == lobes and all(
+        low <= (c - centres[i - 1]) % 48 <= high for i, c in enumerate(centres))

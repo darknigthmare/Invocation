@@ -187,7 +187,7 @@ ERRORS = {
     "Dream not ready": "Attendez que la chrysalide ait reçu ses trois lumières.",
     "Invalid tide dose": "Versez entre 20 et 80 ml d’ichor.",
     "Invalid tide turns": "Mélangez de zéro à huit tours complets.",
-    "Invalid tide trace": "Fermez le trait en anneau ou en huit couché.",
+    "Invalid tide trace": "Fermez le trait en anneau, en huit ou en trèfle.",
     "Missing tide catalyst": "Il manque une obsidienne spectrale.",
     "Invalid astral liquid": "Choisissez l’ichor primordial ou l’essence ectoplasmique.",
     "Invalid astral dose": "Versez une dose entière de 20 à 100 ml.",

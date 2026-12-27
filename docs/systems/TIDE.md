@@ -68,3 +68,18 @@ Dans **Marées**, choisir **Saisir** sur l’ichor ou l’ectoplasme. Une fiole 
 - Essai de contrôle avec une fiole d’ichor. Après 50 ml versés et un lâcher, vérifier 47 ml restants, 50 ml versés et 3 ml perdus après reprise. Ramasser, ajouter 10 ml et doser. Il reste 97 ml utilisables. Après une naissance à 60 ml, le fond vaut 37 ml.
 
 Le [contrôle de conservation](../../prototype/test_workshop.py) couvre cent volumes, l’épuisement du fond et le partage avec le Creuset. La fiole est un instrument de mesure sur l’établi. La perte correspond à un geste explicite avec un plafond fixe. La chute libre et la simulation physique du liquide dans les pièces restent à développer.
+
+## Boucles inclinées · 0.19.0
+
+Le point doré indique où refermer le trait. Si le dessin est trop court, ouvert ou déséquilibré, la table propose un geste de correction. Une deuxième lecture des boucles, de leur orientation et de leur enroulement intervient après les règles précédentes. Les motifs déjà validés conservent leur lecture.
+
+Sur le [jeu de dessins déterministe](../../tools/gesture_cases.py), l’Anneau reste à 1 500 réussites sur 1 500. Le Huit passe de 1 481 à 1 500 et le Trèfle de 1 246 à 1 499. Les 2 000 tracés aléatoires sont refusés. Une seconde série fait varier les angles, l’espacement des points et la taille de chaque pétale indépendamment.
+
+| Deuxième série | Effectif | Lectures correctes en 0.18 | Lectures correctes en 0.19 |
+| --- | ---: | ---: | ---: |
+| Anneau | 400 | 400 | 400 |
+| Huit | 400 | 42 | 400 |
+| Trèfle | 400 | 325 | 400 |
+| Ouverture, double tour ou quatre pétales | 1 200 | — | 1 200 refus |
+
+Les 8 900 réponses de Python, du navigateur et du noyau C++17 concordent. Les générateurs emploient des formes mathématiques. Il reste à comparer les gestes de volontaires sur différents appareils.

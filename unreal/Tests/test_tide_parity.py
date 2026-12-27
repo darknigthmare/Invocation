@@ -9,6 +9,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "prototype"))
+sys.path.insert(0, str(ROOT / "tools"))
+from gesture_cases import gestures, trials
 import brewing
 from tide import TIDE, amounts, cast
 from tide_trace import sample
@@ -43,6 +45,9 @@ def requests():
         if transpose:
             path = [[y, x] for x, y in path]
         yield 50, 4, FULL, path
+    for strokes in (gestures(), trials()):
+        for _, path in strokes:
+            yield 41, 5, FULL, path
     rng = Random(202612)
     for i in range(2048):
         path = (RING if i % 2 else EIGHT)[:-1]

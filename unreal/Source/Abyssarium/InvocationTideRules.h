@@ -93,38 +93,84 @@ Seal Recognise(const Sample* Path, std::size_t Count)
                 Points[I] = {Points[I].Y, Points[I].X};
         }
     }
-    if (Length >= 4500 && Length <= 7200 && Abs(Area) >= 350000 && Abs(Area) <= 900000)
+    // Keep the original three signatures ahead of the sparse fallback.
+    int StartRing = 0, EndRing = 0, Visits = 0;
+    for (std::size_t I = 0; I < Count; ++I)
     {
-        // The same 15-degree samples as tide_trace.py, quantised once.
-        constexpr Point Probes[] = {
-            {800, 500}, {790, 578}, {760, 650}, {712, 712}, {650, 760}, {578, 790},
-            {500, 800}, {422, 790}, {350, 760}, {288, 712}, {240, 650}, {210, 578},
-            {200, 500}, {210, 422}, {240, 350}, {288, 288}, {350, 240}, {422, 210},
-            {500, 200}, {578, 210}, {650, 240}, {712, 288}, {760, 350}, {790, 422}
-        };
-        std::array<int, 24> Hits{};
-        int Total = 0;
-        for (std::size_t I = 0; I < Hits.size(); ++I)
-        {
-            const int Hit = Winding(Probes[I].X, Probes[I].Y) * (Area > 0 ? 1 : -1);
-            if (Hit != 0 && Hit != 1) return Seal::Invalid;
-            Hits[I] = Hit;
-            Total += Hit;
-        }
+        const int X = Points[I].X - 500, Y = Points[I].Y - 500;
+        const int Radius = X * X + Y * Y;
+        const int Ring = Radius <= 235 * 235 ? -1 : Radius >= 340 * 340 ? 1 : 0;
+        if (!Ring || Ring == EndRing) continue;
+        if (!StartRing) StartRing = Ring;
+        EndRing = Ring;
+        ++Visits;
+    }
+    if (StartRing && StartRing == EndRing) --Visits;
+    const int Lobes = Visits / 2;
+    const bool Eight = Lobes == 2 && Length >= 4000 && Length <= 8500 && Abs(Area) <= 440000;
+    const bool Trefoil = Lobes == 3 && Length >= 4500 && Length <= 7650 &&
+                         Abs(Area) >= 280000 && Abs(Area) <= 920000;
+    const bool Legacy = Length >= 4500 && Length <= 7200 && Abs(Area) >= 350000 && Abs(Area) <= 900000;
+    if (!Eight && !Trefoil && !Legacy) return Seal::Invalid;
+
+    // The same 15-degree samples as tide_trace.py, quantised once.
+    constexpr Point Probes[] = {
+        {800, 500}, {790, 578}, {760, 650}, {712, 712}, {650, 760}, {578, 790},
+        {500, 800}, {422, 790}, {350, 760}, {288, 712}, {240, 650}, {210, 578},
+        {200, 500}, {210, 422}, {240, 350}, {288, 288}, {350, 240}, {422, 210},
+        {500, 200}, {578, 210}, {650, 240}, {712, 288}, {760, 350}, {790, 422}
+    };
+    std::array<int, 24> Hits{};
+    int Total = 0, Positive = 0;
+    for (std::size_t I = 0; I < Hits.size(); ++I)
+    {
+        const int Hit = Winding(Probes[I].X, Probes[I].Y);
+        if (Abs(Hit) > 1) return Seal::Invalid;
+        Hits[I] = Hit;
+        Total += Abs(Hit);
+        if (Hit > 0) ++Positive;
+    }
+    const bool Aligned = Area > 0 ? Positive == Total : Positive == 0;
+    if (Legacy && Aligned && Total >= 5 && Total <= 13)
+    {
         int First = -1, Last = -1, Starts = 0;
+        bool Spread = true;
         for (std::size_t I = 0; I < Hits.size(); ++I)
         {
             if (!Hits[I] || Hits[(I + 23) % 24]) continue;
             const int Index = static_cast<int>(I);
             if (First < 0) First = Index;
-            else if (Index - Last < 5 || Index - Last > 11) return Seal::Invalid;
+            else if (Index - Last < 5 || Index - Last > 11) Spread = false;
             Last = Index;
             ++Starts;
         }
         const int Gap = First + 24 - Last;
-        if (Starts == 3 && Total >= 5 && Total <= 13 && Gap >= 5 && Gap <= 11) return Seal::Trefoil;
+        if (Starts == 3 && Spread && Gap >= 5 && Gap <= 11) return Seal::Trefoil;
     }
-    return Seal::Invalid;
+    if (Eight)
+    {
+        if (Total < 6 || Total > 20 || Positive == 0 || Positive == Total) return Seal::Invalid;
+    }
+    else if (!Trefoil || Total < 4 || Total > 14 || !Aligned) return Seal::Invalid;
+
+    // Centres in half sectors, including a lobe straddling zero degrees.
+    int First = -1, Last = -1, Counted = 0;
+    const int Low = Eight ? 18 : 7, High = Eight ? 30 : 24;
+    for (std::size_t I = 0; I < Hits.size(); ++I)
+    {
+        if (!Hits[I] || Hits[(I + 23) % 24] == Hits[I]) continue;
+        std::size_t WidthOfArc = 1;
+        while (Hits[(I + WidthOfArc) % 24] == Hits[I]) ++WidthOfArc;
+        if (Eight ? WidthOfArc < 2 : WidthOfArc > 6) return Seal::Invalid;
+        const int Centre = static_cast<int>(2 * I + WidthOfArc - 1);
+        if (First < 0) First = Centre;
+        else if (Centre - Last < Low || Centre - Last > High) return Seal::Invalid;
+        Last = Centre;
+        ++Counted;
+    }
+    const int Gap = First + 48 - Last;
+    if (Counted != Lobes || Gap < Low || Gap > High) return Seal::Invalid;
+    return Eight ? Seal::Eight : Seal::Trefoil;
 }
 
 struct Stock

@@ -34,3 +34,7 @@ La génération de la graine v7, la création du résident, la première immersi
 ## Le Trèfle · 0.18.0
 
 Trois boucles autour du même centre donnent le motif `trefoil`, quatre yeux et une taille de 150 %. L’anneau et le huit gardent la priorité pour respecter les parties existantes. La [campagne C++17](Tests/test_tide_parity.py) couvre désormais 14 098 aperçus dont les orientations, départs et sens de rotation du Trèfle. Le contrôle utilise g++ hors moteur. La nouvelle maquette et la fiole manipulable se jouent dans l’édition web.
+
+## Gestes inclinés · 0.19.0
+
+La lecture complémentaire des boucles partage ses seuils avec Python et JavaScript. Les 8 900 tracés synthétiques communs aux trois versions portent à 22 998 le nombre d’aperçus vérifiés hors moteur par `python3 unreal/Tests/test_tide_parity.py`. Un essai avec les périphériques d’entrée d’Unreal reste nécessaire.

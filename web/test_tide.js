@@ -155,3 +155,16 @@ test('A hand-held flask has independent controls and cannot overfill', () => {
   assert.equal(tideKey('KeyE', draft, flask), 'tide-return')
   assert.ok(tideFinds({ a: { tide: { motif: 'trefoil' } } }).at(-1))
 })
+
+import { traceAdvice, strokeBounds } from './src/tide-rules.js'
+
+test('Seal advice uses the same bounds, centre and closure as the reader', () => {
+  const ring = guide('ring')
+  assert.match(traceAdvice(ring.slice(0, 5)), /Continuez/)
+  assert.match(traceAdvice(ring.map(([x, y]) => [x >> 3, y >> 3])), /Agrandissez/)
+  assert.match(traceAdvice(ring.map(([x, y]) => [x >> 3, y])), /Élargissez/)
+  assert.match(traceAdvice(ring.slice(0, 37)), /doré/)
+  assert.match(traceAdvice(ring.concat(ring)), /repasser/)
+  assert.equal(strokeBounds(ring).hint, '')
+  assert.equal(strokeBounds(ring).open, false)
+})

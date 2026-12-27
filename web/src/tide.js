@@ -13,6 +13,7 @@ import {
   angleStep,
   dialTurns,
   recognise,
+  traceAdvice,
   formula,
   motifName,
   shortage,
@@ -176,11 +177,10 @@ function refresh(root, a) {
   const text = motif
     ? motifName(motif) +
       (motif === 'ring' ? ' · 2 yeux · 100 %' : motif === 'eight' ? ' · 4 yeux · 125 %' : ' · 4 yeux · 150 %')
-    : !a.path.length
-      ? 'Tracez un anneau, un huit ou trois boucles de même sens pour le trèfle.'
-      : a.path.length === 256
-        ? 'Trait trop long. Effacez pour recommencer.'
-        : 'Rejoignez le début du trait ou effacez pour recommencer.'
+    : traceAdvice(a.path)
+  const pin = root.querySelector('.t-pin')
+  pin.setAttribute('visibility', a.path.length && !motif ? 'visible' : 'hidden')
+  if (a.path.length) pin.setAttribute('transform', 'translate(' + a.path[0].join(' ') + ')')
   root.querySelector('.t-result').textContent = invalid ? 'Graine entière sur 64 bits requise.' : cost || text
   root.querySelector('[data-act="tide-cast"]').disabled = !!cost || invalid || !motif
   root.querySelector('polyline').setAttribute('points', a.path.join(' '))
@@ -198,7 +198,7 @@ export function mountTide(hud, scene, dispatch) {
   const active = hud.contains(document.activeElement) && document.activeElement.dataset.act
   const glyph =
     stage === 'trace'
-      ? '<svg class="t-ink" viewBox="0 0 1000 1000" role="img" aria-label="Sceau des marées"><polyline /></svg>'
+      ? '<svg class="t-ink" viewBox="0 0 1000 1000" role="img" aria-label="Sceau des marées"><polyline /><g class="t-pin"><circle r="31"/><circle r="12" fill="#ffdd98" /></g></svg>'
       : ''
   const entity = g.state.entities[a.uid]
   const caption = arrived
