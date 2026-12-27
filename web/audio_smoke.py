@@ -17,7 +17,7 @@ def serve(route):
     path = urlparse(route.request.url).path
     if path == "/":
         return route.fulfill(body="<title>Audio</title>", content_type="text/html")
-    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js", "/src/resident-voice.js", "/src/impacts.js"):
+    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js", "/src/resident-voice.js", "/src/impacts.js", "/src/glass-sound.js"):
         return route.fulfill(path=ROOT / path[1:], content_type="application/javascript")
     return route.abort()
 
@@ -25,7 +25,7 @@ def serve(route):
 RENDER = """async demo => {
   const {createMixer} = await import('/src/sound.js')
   const rate = demo ? 48000 : 24000
-  const seconds = demo === 'frames' ? 14 : demo === 'voices' ? 24 : demo ? 22 : 40
+  const seconds = demo === 'glass' ? 14 : demo === 'frames' ? 14 : demo === 'voices' ? 24 : demo ? 22 : 46
   const ctx = new OfflineAudioContext(2, seconds * rate, rate)
   const m = createMixer(ctx)
   const camera = yaw => ({
@@ -53,7 +53,41 @@ RENDER = """async demo => {
     m.acousticFrame(listener,source)
     check(m.residentVoice(imp,'alert',source),'missing alert')
   }
-  if (demo === 'frames') {
+  function throughPane(t, bands, who=resident('flying','INS-105'), x=0) {
+    at(t,()=>{
+      m.ambience('gallery')
+      m.levels(100,100,0,true)
+      const listener=camera(0)
+      listener.position={x:0,y:1.75,z:4.3}
+      const source=[x,1.33,.16]
+      const panes=[null,null,null]
+      panes[Math.round(x/4.5)+1]={bands,elapsed:2}
+      m.acousticFrame(listener,source,1,panes)
+      check(m.residentVoice(who,'greet',source),'missing glass response')
+    })
+  }
+  if (demo === 'glass') {
+    // Listen from the corridor. First the same call on either side of
+    // the break. Then restore the enclosure and hear the adjacent cells.
+    m.levels(100,100,0,true)
+    m.ambience('gallery')
+    const listener=camera(0)
+    listener.position={x:0,y:1.75,z:4.3}
+    m.acousticFrame(listener,[0,1.33,.16])
+    at(.26,()=>m.impact('pane',.54,[0,1.65,1.86]))
+    throughPane(1.13,[0,0,0])
+    at(2.4,()=>{
+      m.impact('glass',.69,[0,1.65,1.86])
+      m.impact('timber',.43,[0,1.65,1.86])
+    })
+    at(2.84,()=>m.impact('rubble',.49,[0,.24,2.38]))
+    throughPane(4.29,[1,1,1])
+    for(let i=0;i<3;i++) at(5.62+.96*i,()=>m.impact('rebuild',.62,[0,.72+i*1.34,1.86]))
+    throughPane(8.67,[0,0,0])
+    throughPane(10,[0,0,0],imp,-4.5)
+    throughPane(11.57,[1,1,1],resident('quadruped','INF-4'),4.5)
+    at(13.9,()=>m.levels(0))
+  } else if (demo === 'frames') {
     m.levels(100,100,24,true)
     m.ambience('gallery')
     const listener = camera(0)
@@ -202,6 +236,8 @@ RENDER = """async demo => {
         check(m.impact(material,.88,source),'missing '+material)
       })
     }
+    for (const [i,bands] of [[0,0,0],[1,1,1],[1,0,0],[0,0,0]].entries())
+      throughPane(40.2+1.35*i,bands)
     at(31.1,()=>{
       m.quietAudio(false)
       m.residentVoice(imp,'play')
@@ -249,7 +285,9 @@ RENDER = """async demo => {
   check(rms(29.5,31).every(v=>v===0) && rms(31.15,31.54)[0]>0.001,'pending call on mute')
   const frameImpacts=[32.2,34.7,37.2].map(t=>[rms(t,t+.9)[0],rms(t+1.25,t+2.15)[0]])
   check(frameImpacts.every(([clear,muffled]) => clear > 2.2 * muffled && muffled>0),'impact behind wall')
-  return {rate,peak,left,right,turned,near,far,crypt,garden,flat,fixed,direct,blocked,restored,impacts,frameImpacts}
+  const panes=[40.2,41.55,42.9,44.25].map(t=>rms(t+.11,t+.56)[0])
+  check(panes.every(n=>n>0) && panes[1]>panes[0] && Math.abs(1-panes[3]/panes[0])<.05,'glass '+panes)
+  return {rate,peak,panes,left,right,turned,near,far,crypt,garden,flat,fixed,direct,blocked,restored,impacts,frameImpacts}
 }"""
 
 
@@ -258,6 +296,7 @@ def main():
     parser.add_argument("--wav", type=Path, help="Render a separate 22-second headphone demonstration")
     parser.add_argument("--voices", type=Path, help="Render 24 seconds of anatomies, responses, contacts and occlusion")
     parser.add_argument("--frames", type=Path, help="Render 14 seconds of collapse, repairs and hall occlusion")
+    parser.add_argument("--glass", type=Path, help="Render 14 seconds of calls, a collapse and the repair")
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which("chromium"))
@@ -265,7 +304,7 @@ def main():
         page.route("**/*", serve)
         page.goto("http://127.0.0.1/")
         print(dumps(page.evaluate(RENDER, False)), flush=True)
-        for kind, path in (("rooms", args.wav), ("voices", args.voices), ("frames", args.frames)):
+        for kind, path in (("rooms", args.wav), ("voices", args.voices), ("frames", args.frames), ("glass", args.glass)):
             if not path:
                 continue
             result = page.evaluate(RENDER, kind)

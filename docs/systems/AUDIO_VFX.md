@@ -95,3 +95,26 @@ Si le renfort est autorisé, Éclat intervient quand une échéance dépasse la 
 Depuis `prototype/`, lancer `python -B -m unittest test_forecast test_relief`. Les douze tests incluent les 27 combinaisons de trois échéances sur trois heures, l’économie des cristaux et la relève. Depuis `web/`, lancer `node --test test_framing.js test_relief.js test_foley.js test_acoustics.js` pour les 23 contrôles de rendu, d’état et de son.
 
 `python -B audio_smoke.py --frames Impact.wav` exporte 14 secondes en stéréo à 48 kHz. Après la chute et les trois réparations, à partir de 6,36 s, chaque bruitage se répète dans le hall, à découvert puis derrière une cloison. L’essai Chromium mesure une atténuation du niveau efficace d’un facteur compris entre 3,6 et 5,0 sur ces trois paires. L’occlusion concerne les obstacles du hall. Le vitrage de la Galerie n’occulte pas le son.
+
+## 0.19 · Écouter à travers la vitre
+
+Dans la galerie, ouvrir une cellule puis choisir **Sonder** pour frapper le verre ou son cadre et **Appeler** pour écouter son habitant. Les trois segments du vitrail reprennent le sceau de la partie. Le nom du matériau et la réponse restent écrits, y compris si le son est coupé. Ces essais ne modifient ni confiance, ni inventaire, ni horloge. Les occupants masqués ne répondent pas.
+
+Pour chaque source, [le trajet acoustique](../../web/src/glass-sound.js) cherche le point où le segment jusqu’à l’auditeur traverse la parabole de la baie. La hauteur du cintre détermine la section traversée. Les hauteurs d’ouverture, la chute et la remontée des trois bandes viennent du [même état](../../web/src/pane-fall.js) que les 96 triangles de verre. Une source extérieure reste libre. Le montant en pierre assourdit davantage que le vitrage. Les trois émetteurs fixes et la voix suivie utilisent les nouvelles positions sur la même horloge que le casque.
+
+En spatialisation, le verre frontal intact atténue le niveau, filtre les aigus à 2 680 Hz et renforce la bande de 680 Hz. Au niveau d’un montant, la coupure descend à 730 Hz. L’incidence et les bords des sections modulent le filtre progressivement. Chaque modification est lissée sur 35 ms, même si la caméra reste immobile. Ces valeurs sont des choix de mixage artistique.
+
+Deux fronts ambrés ou turquoise et une traîne se propagent sur la courbure. La vapeur s’élève derrière la vitre, la frappe chasse des poussières côté visiteur et l’effondrement expulse un nuage au pied du socle. Le [volume](../../web/src/resonance.js) intègre six échantillons par rayon sur la corde d’une sphère, dans une texture de bruit 3D. Une seule passe instanciée suffit pour les 21 volumes de la travée. Elle disparaît à la fin de l’effet et reste désactivée en mouvement réduit. Aucune émission différée au changement de travée ou à la reprise d’une cellule déjà brisée.
+
+### Reproduire le contrôle
+
+Depuis `web/`, exécuter `node --test test_acoustics.js test_resonance.js` puis `python -B audio_smoke.py --glass Appels.wav`. La comparaison utilise le même appel de INS-105 dans un contexte Web Audio hors ligne à 24 kHz. Les quatre mesures de valeur efficace sur le canal gauche portent sur les 450 ms à partir de 110 ms après le déclenchement.
+
+| Vitrage | Valeur efficace |
+| --- | ---: |
+| Intact | 0,010194 |
+| Brisé | 0,020531 |
+| Partie haute rétablie, passage libre en bas | 0,018430 |
+| Entièrement rétabli | 0,010190 |
+
+La différence entre le passage ouvert et la vitre entière vaut environ 6,08 dB. La troisième mesure isole le trajet par le bas. Le joueur répare en commençant par le socle. L’option `--glass` génère aussi une écoute de 14 s à 48 kHz avec une frappe, la brisure, les trois étapes de restauration et les deux cellules latérales. Ce relevé numérique ne mesure pas un casque physique.

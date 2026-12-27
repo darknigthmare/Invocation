@@ -163,6 +163,16 @@ function consolePanel(slot) {
     <small>${b.aggravated ? `Vitre brisée · ${b.progress} / 3 sections restaurées.` : 'Isolement à temps. Le résident est protégé.'} La progression est sauvegardée.</small></section>`
   )
 }
+function auscultation(slot) {
+  const b = slot.breach
+  const bands = !b?.aggravated ? 3 : b.progress
+  const status = ['Vitre brisée', 'Socle restauré', 'Montants restaurés', 'Vitre intacte'][bands]
+  return `<section class="ward-listen">
+    <div><i class="ward-glass" aria-hidden="true">${[2, 1, 0].map((i) => '<b class="' + (i < bands ? 'whole' : '') + '"></b>').join('')}</i>
+        <span><strong>${status}</strong><small class="ward-reading" role="status">Résonance · ${bands} / 3 sections</small></span></div>
+    <div class="duo">${action('ward-tap', 'Waves', 'Sonder')}${slot.resident ? action('ward-call', 'Volume2', 'Appeler') : ''}</div>
+    </section>`
+}
 export function galleryPanel() {
   const { current: slot, names } = wards(g)
   const { room, index, uid, resident: e, power, occupied } = slot
@@ -194,6 +204,7 @@ export function galleryPanel() {
   return `<div class="ward-head">${prev}<div><small>Travée ${Math.floor(index / 3) + 1} · ${marks[index % 3]} · ${power ? 'Sous tension' : 'Hors tension'}</small>
     <strong>${cell(room)}</strong></div>${next}</div>${entry}
     ${consolePanel(slot)}
+    ${auscultation(slot)}
     ${depositions(index - (index % 3))}
     ${!power ? action('ward-power', 'Zap', 'Rétablir le courant') : ''}
     ${help}

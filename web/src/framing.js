@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mineralSurface } from './mineral.js'
 import { impact } from './sound.js'
 
 // The chipped stone shoes, oak cheeks and voussoirs share the corresponding
@@ -108,7 +109,8 @@ const common = `
   uniform vec3 age;
   uniform vec3 broken[3];
   uniform vec3 glow[3];
-  varying vec3 tint;
+  varying vec3 tint, world;
+  varying vec2 faceUV;
 `
 
 const frameShader = {
@@ -125,6 +127,10 @@ const frameShader = {
       wood=band==1?1.:0.;
       grain=anatomy.w;
       surface=position;
+      // The four corners of each face keep their original UVs even
+      // when the fragments tumble, land or fly back into the arch.
+      int cornerID=gl_VertexID%4;
+      faceUV=vec2(cornerID==0||cornerID==3?0.:1.,cornerID<2?0.:1.);
       float damage=broken[cell][band];
       float k=smoothstep(0.,1.,damage);
       float t=max(0.,age[cell]-.04-.035*grain-.045*anatomy.y);
@@ -148,30 +154,81 @@ const frameShader = {
       q.y=max(q.y,.014);q.x+=4.5*(anatomy.x-1.);
       repair=4.*damage*(1.-damage);
       tint=glow[cell];
+      world=q;
       gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);
     }`,
   fragmentShader:
     common +
+    mineralSurface +
     `
     varying vec3 surface,n;
     varying float grain,wood,repair;
+    uniform sampler2D stone;
+    float etch(float d,float w){
+      float a=max(.00065,fwidth(d)*.62);
+      return (1.-smoothstep(w-a,w+a,d))*min(1.,w/a);
+    }
     void main(){
-      vec3 norm=normalize(n);
+      vec3 V=normalize(cameraPosition-world);
       vec3 sun=normalize(vec3(-.57,.82,.57));
-      float warp=sin(surface.y*12.+grain)*.45+sin(surface.y*3.)*1.6;
-      float fiber=surface.x*152.+warp+5.*grain;
-      float grit=dot(surface,vec3(89.77,44.31,50.43))+grain*4.;
-      float shade=.74+.16*grain+.13*sin(grit+1.65*sin(grit*.72));
-      vec3 stone=vec3(.29,.29,.35)*shade;
-      vec3 oak=mix(vec3(.135,.032,.011),vec3(.61,.195,.041),.6+.23*sin(fiber)+.14*sin(fiber*2.7));
-      vec3 base=mix(stone,oak,wood);
-      float bevel=smoothstep(.12,.48,1.-abs(norm.z));
-      float ornament=wood*step(.91,sin(10.*surface.y))*smoothstep(.76,.92,norm.z);
-      base=mix(base,vec3(.71,.34,.084),max(ornament,bevel*.42));
-      vec3 lit=base*(vec3(.42,.52,.76)+vec3(1.48,1.14,.86)*max(0.,dot(norm,sun)));
-      lit+=base*tint*(.175+.35*abs(norm.x));
+      float side=sign(surface.x);
+      float x=abs(surface.x)-1.808;
+      float y=surface.y-1.487;
+      vec2 uv=surface.xy+surface.z*vec2(.31,.77)+.12*grain;
+      vec2 st=mix(uv*.74,uv*vec2(2.94,.39),wood);
+      vec3 a=texture2D(stone,st).rgb;
+      vec3 b=texture2D(stone,uv*3.03).rgb;
+      vec4 orm=texture2D(finishMap,st);
+
+      float edge=min(min(faceUV.x,1.-faceUV.x),min(faceUV.y,1.-faceUV.y));
+      float cavity=mix(.43,1.,smoothstep(.0,.11,edge))*orm.r;
+      float dark=.72+.34*a.b+.35*(b.b-.5)+.063*grain;
+      float veins=.5+.5*sin(dot(uv,vec2(23.,17.))+a.b*7.+b.b);
+      vec3 slate=mix(vec3(.054,.066,.094),vec3(.131,.172,.214),orm.a);
+      slate+=vec3(.123,.14,.164)*pow(veins,23.)*b.b;
+      float grainX=x*245.+a.b*7.+sin(y*11.+grain)*.4+b.b*1.72;
+      float grainAA=1.-smoothstep(1.7,4.4,fwidth(grainX));
+      vec3 oak=mix(vec3(.042,.012,.014),vec3(.216,.063,.029),.3+.36*a.b+.19*sin(grainX)*grainAA);
+      vec3 base=mix(slate,oak,wood)*dark;
+      // Brass wire follows a continuous design across the oak panels.
+      // Two nested pointed arches run up to an engraved central eye.
+      float u=abs(x), v=abs(y);
+      float facing=smoothstep(.02,.068,surface.z-1.05)*wood;
+      float bezel=abs(max(u-.198,v-.666));
+      float lozenge=abs(u+.285*v-.169);
+      float eye=abs(length(vec2(x,v+.195))-.251);
+      float bead=length(vec2(x,y));
+      float floral=abs(length(vec2(u+.104,(v-.279)*.53))-.167);
+      float knot=abs(length(vec2(u-.091,v-.537))-.028);
+      float line=min(min(eye,lozenge),min(min(floral,knot),min(bezel,abs(bezel-.018))));
+      line=min(line,abs(v-.687));
+      float jewelry=etch(line,.006)*facing;
+      float pin=(1.-smoothstep(.029,.038,bead))*facing;
+      float recess=etch(abs(bezel-.008),.007)*facing;
+      float shoulder=1.-smoothstep(.019,.084,edge);
+      float trim=etch(abs(edge-.046),.014)*(1.-wood)*smoothstep(.11,.76,abs(n.z));
+      float alloy=max(max(jewelry,trim),pin);
+      base*=1.-.52*recess;
+      base=mix(base,vec3(.44,.195,.054)*(.51+.76*orm.b),alloy);
+      vec3 N=stoneNormal(world,n,st,a.rg-.5+.43*(b.rg-.5),mix(.33,.17,wood));
+      vec3 R=reflect(-V,N);
+      vec3 lamp=vec3(1.,.452,.19);
+      float fr=pow(1.-clamp(dot(N,V),0.,1.),4.);
+      float bevel=1.-smoothstep(.79,.99,abs(n.z));
+      float patina=alloy*(.45+.55*orm.b);
+      vec3 lit=base*(vec3(.225,.278,.476)+vec3(1.24,.94,.71)*max(0.,dot(N,sun)));
+      lit+=base*tint*(.16+.48*max(0.,dot(N,normalize(vec3(-side,.19,.04)))));
+      lit+=base*lamp*(1.79*exp(-2.2*abs(world.y-.59))+.51*exp(-1.51*abs(world.y-2.37)));
+      lit*=cavity*(.72+.28*smoothstep(.045,.6,world.y))*(1.-shoulder*.17);
+      lit+=finishLobe(N,V,sun,base,orm,alloy>.5)*(.81+.93*alloy);
+      float streak=exp(-19.*abs(R.x-.37*R.z))*1.12+.86*exp(-25.*abs(R.y+.061));
+      lit+=lamp*patina*(.14+.92*streak+.43*fr);
+      lit+=tint*(pin*.86+(.021+.46*fr)*(.31+bevel*.42)*orm.b);
       lit+=vec3(.74,1.28,1.21)*repair*.67;
       gl_FragColor=vec4(lit,1.);
+      #ifndef TONE_MAPPING
+        gl_FragColor.a-=.35*patina+.052*wood;
+      #endif
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
@@ -224,10 +281,10 @@ function dust(uniforms) {
   return cloud
 }
 
-export function createFrames(root, lights) {
+export function createFrames(root, lights, maps) {
   const age = new T.Vector3(2, 2, 2)
   const broken = lights.map(() => new T.Vector3())
-  const uniforms = { age: { value: age }, broken: { value: broken }, glow: { value: lights } }
+  const uniforms = { ...maps, age: { value: age }, broken: { value: broken }, glow: { value: lights } }
   const frame = new T.Mesh(frameGeometry(), new T.ShaderMaterial({ uniforms, ...frameShader }))
   frame.name = 'Gallery / stone shoes, oak cheeks and arches'
   const cloud = dust(uniforms)

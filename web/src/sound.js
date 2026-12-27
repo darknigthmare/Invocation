@@ -70,11 +70,11 @@ export function createMixer(ctx) {
     hidden = false
   let preferences = [0, 100, 100]
   air(theme, daylight)
-  function acousticFrame(camera, origin = null, light = 1) {
+  function acousticFrame(camera, origin = null, light = 1, panes) {
     if (hidden) return
     daylight = light
     air(theme, daylight)
-    if (audible) stage.frame(camera, origin)
+    if (audible) stage.frame(camera, origin, panes)
   }
 
   // Reserve the puzzle's pulses independently. Rapid UI sounds must never
@@ -315,8 +315,8 @@ export function ambience(theme = 'hall') {
   place = theme
   mixer?.ambience(theme)
 }
-export function acousticFrame(camera, origin = null, daylight = 1) {
-  mixer?.acousticFrame(camera, origin, daylight)
+export function acousticFrame(camera, origin = null, daylight = 1, panes) {
+  mixer?.acousticFrame(camera, origin, daylight, panes)
 }
 export function quietAudio(value) {
   quiet = !!value

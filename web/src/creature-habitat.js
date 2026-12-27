@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { mineralSurface } from './mineral.js'
+import { polish } from './polish.js'
 
 const { smoothstep, clamp } = T.MathUtils
 // Gallery dimensions in metres. The visible slate treads and both feet
@@ -23,7 +25,7 @@ const profile = [
   [1.11, rise + step],
 ]
 
-function platform(pads) {
+function platform(pads, maps) {
   const vertices = [],
     colors = [],
     indices = []
@@ -69,13 +71,66 @@ function platform(pads) {
     side: T.DoubleSide,
   })
   finish.defines.PADS = pads.length
+  if (maps) finish.defines.CUT_SLATE = 1
   finish.onBeforeCompile = (shader) => {
     shader.uniforms.contactPads = { value: pads }
+    if (maps) Object.assign(shader.uniforms, maps)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 tile;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntile=position.xz;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 tile; uniform vec3 contactPads[PADS];')
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec2 tile; uniform vec3 contactPads[PADS];
+        #ifdef CUT_SLATE
+          uniform sampler2D stone;
+          ${mineralSurface}
+        #endif`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `
+        #include <color_fragment>
+        #ifdef CUT_SLATE
+          vec2 uv0=tile*.906;
+          vec4 wear=texture2D(finishMap, uv0);
+          vec3 a=texture2D(stone,uv0).rgb;
+          vec3 b=texture2D(stone,3.8*uv0).rgb;
+          float cloud=.61*a.b+.34*b.b;
+          float vein=pow(.5+.5*cos(dot(tile,vec2(8.7,14.1))+cloud*16.),21.);
+          float rim=abs(max(abs(tile.x),abs(tile.y))-.996);
+          vec2 corner=abs(abs(tile)-.91);
+          float engraving=min(abs(rim-.04),min(rim,abs(corner.x+corner.y-.092)));
+          float aa=max(.002,.57*fwidth(engraving));
+          float foil=(1.-smoothstep(.004-aa,.004+aa,engraving))*min(1.,.004/aa);
+          diffuseColor.rgb*=(.28+.79*cloud)*wear.r;
+          diffuseColor.rgb+=vec3(.06,.069,.085)*vein*cloud;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.47,.238,.067)*wear.b,foil);
+        #endif
+      `,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        #ifdef CUT_SLATE
+          roughnessFactor=clamp(wear.g+.063-.23*foil,.19,.77);
+        #endif`,
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `#include <metalnessmap_fragment>
+        #ifdef CUT_SLATE
+          metalnessFactor=mix(.19,.89,foil);
+        #endif`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        #ifdef CUT_SLATE
+          normal=stoneNormal(-vViewPosition,normal,uv0,a.rg-.5+.38*(b.rg-.5),.21);
+        #endif`,
+      )
       .replace(
         '#include <opaque_fragment>',
         `
@@ -90,6 +145,7 @@ function platform(pads) {
         #include <opaque_fragment>
       `,
       )
+    polish(shader)
   }
   const mesh = new T.Mesh(geo, finish)
   mesh.name = 'Gallery step'
@@ -126,7 +182,7 @@ export function habitat(group, paws, rig, family) {
     turn = new T.Quaternion()
   const up = new T.Vector3(0, 1, 0),
     forward = new T.Vector3(0, 0, 1)
-  function enclose(name) {
+  function enclose(name, maps) {
     if (room === name) return
     room = name
     if (ground) {
@@ -136,7 +192,7 @@ export function habitat(group, paws, rig, family) {
       ground = null
     }
     if (room === 'gallery' && paws.length) {
-      ground = platform(projected)
+      ground = platform(projected, maps)
       group.add(ground)
     }
   }

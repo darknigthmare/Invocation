@@ -42,7 +42,7 @@ import { whisperKey } from './concord.js'
 import { wingHud, blueprint, sentry, wingAction, wingKey } from './wing.js'
 import { confluenceAction } from './confluence.js'
 import { galleryHud, galleryPanel } from './gallery.js'
-import { rooms, wards } from './wards.js'
+import { rooms, wards, cellSource } from './wards.js'
 import { createLock } from './seal.js'
 import { trace } from './tracing.js'
 import { $, btn, cap, cell, ib, icon, stations } from './ui.js'
@@ -612,7 +612,7 @@ async function act(action, args, message) {
     const room = opening.find(([id]) => g.state.breaches[id]?.phase === 'open')[0]
     const speaker = g.visibleIds.find((uid) => g.state.entities[uid].habitat === room)
     cue('warning', 0, g.state.entities[speaker], 'alert')
-    impact('glass', 0.85)
+    impact('glass', 0.85, cellSource(g, room, true))
   } else if (action === 'wing_duet') {
     notify('Myr et Éclat · Faille isolée, résident soigné · −1 cristal')
     sound('success')
@@ -1112,6 +1112,29 @@ async function handle(command) {
     case 'expand':
       go('habitat', 'build')
       break
+    case 'ward-call':
+    case 'ward-tap': {
+      if (page !== 'gallery' || g.place !== 'gallery' || f.walk) return
+      const { current } = wards(g)
+      const broken = current.breach?.aggravated
+      const tapping = key === 'ward-tap'
+      if (!current.resident && !tapping) return
+      if (tapping) cue(broken ? 'brace' : 'knock', 0, null, null, cellSource(g, current.room, true))
+      else cue(broken ? 'cracked' : 'enclosed', 0, current.resident, 'greet')
+      scene.callWard(tapping)
+      const reading = $('.ward-reading')
+      if (reading) {
+        reading.textContent = tapping
+          ? broken
+            ? 'Cadre de bois · choc mat'
+            : 'Verre bombé · vibration longue'
+          : broken
+            ? 'Réponse par la brèche'
+            : 'Réponse derrière le verre'
+        reading.classList.toggle('tapped', tapping)
+      }
+      break
+    }
     case 'ward-room':
       f.room = f.ward
       go('habitat', 'rooms')

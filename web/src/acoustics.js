@@ -1,3 +1,5 @@
+import { throughGlass, transmission } from './glass-sound.js'
+
 // Designed for the game's metre-scale rooms. Tail lengths are
 // synthetic targets, not measurements of real architecture.
 // RT60 (s), first reflection (ms), wet gain, air detail (Hz), gust rate (Hz).
@@ -121,34 +123,44 @@ export function hallOcclusion(listener, source) {
 
 // Occlusion happens after binaural positioning, before the room receives
 // the source. Stop scheduling once the listener and source have clear sight.
-function screenEmitter(ctx, panner, pose, origin, send) {
+function screenEmitter(ctx, panner, pose, origin, send, panes) {
   const filter = ctx.createBiquadFilter(),
     level = ctx.createGain()
   filter.type = 'lowpass'
   filter.Q.value = -3
-  panner.connect(filter).connect(level)
+  const ring = panes && ctx.createBiquadFilter()
+  if (ring) {
+    ring.type = 'peaking'
+    ring.frequency.value = 680
+    ring.Q.value = 3.2
+    panner.connect(ring).connect(filter)
+  } else panner.connect(filter)
+  filter.connect(level)
   send(level)
-  let amount
+  let previous
   const open = Math.min(20000, ctx.sampleRate * 0.475)
+  const controls = [filter.frequency, level.gain]
+  if (ring) controls.push(ring.gain)
   function update(pose, source = origin) {
-    const next = hallOcclusion(pose, source)
-    if (amount === next) return
-    const cutoff = open * (820 / open) ** next
-    const gain = 1 - 0.69 * next
-    if (amount === undefined) {
-      filter.frequency.value = cutoff
-      level.gain.value = gain
-    } else {
-      filter.frequency.setTargetAtTime(cutoff, ctx.currentTime, 0.035)
-      level.gain.setTargetAtTime(gain, ctx.currentTime, 0.035)
+    let next
+    if (panes) next = transmission(throughGlass(pose, source, panes()), open)
+    else {
+      const wall = hallOcclusion(pose, source)
+      next = [open * (820 / open) ** wall, 1 - 0.69 * wall]
     }
-    amount = next
+    if (!changed(previous, next)) return
+    for (let i = 0; i < controls.length; i++) {
+      if (!previous) controls[i].value = next[i]
+      else controls[i].setTargetAtTime(next[i], ctx.currentTime, 0.035)
+    }
+    previous = next
   }
   update(pose)
   return {
     update,
     disconnect() {
       filter.disconnect()
+      ring?.disconnect()
       level.disconnect()
     },
   }
@@ -173,6 +185,8 @@ export function createStage(ctx, effects) {
     response,
     wet,
     impulse
+  let glass = null
+  const panes = () => glass
   let profile = spaces.hall,
     next = 0
   function flush() {
@@ -188,6 +202,7 @@ export function createStage(ctx, effects) {
     const space = roomProfile(theme)
     if (space !== profile) impulse = null
     profile = space
+    glass = null
     pose = subject = null
     next = 0
   }
@@ -197,7 +212,7 @@ export function createStage(ctx, effects) {
     pose = null
     next = 0
   }
-  function frame(camera, origin) {
+  function frame(camera, origin, field = null) {
     const now = ctx.currentTime
     if (!enabled || !capable || now < next) return
     next = now + 1 / 30
@@ -216,8 +231,11 @@ export function createStage(ctx, effects) {
       if (tracking) move(tracking, 'position', p, now, !subject)
       subject = p
     }
-    if (moved) for (const pin of fixed) screens.get(pin)?.update(pose)
-    if (moved || shifted) screens.get(tracking)?.update(pose, subject)
+    // A seal may move glass while both the listener and source stand still.
+    const windows = profile === spaces.gallery
+    glass = windows ? field : null
+    if (moved || windows) for (const pin of fixed) screens.get(pin)?.update(pose)
+    if (moved || shifted || windows) screens.get(tracking)?.update(pose, subject)
   }
   function send(input) {
     input.connect(effects)
@@ -242,6 +260,7 @@ export function createStage(ctx, effects) {
     p.maxDistance = 32
     move(p, 'position', position, ctx.currentTime, true)
     if (profile === spaces.hall) screens.set(p, screenEmitter(ctx, p, pose, position, send))
+    else if (profile === spaces.gallery) screens.set(p, screenEmitter(ctx, p, pose, position, send, panes))
     else send(p)
     return p
   }

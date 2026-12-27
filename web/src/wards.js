@@ -1,3 +1,5 @@
+import { cellCentres } from './glass-sound.js'
+
 // Fixed order across Python dictionaries, sorted saves and JS integer keys.
 // Use room names for persistence, numeric indices only for UI controls.
 export function rooms(state) {
@@ -34,4 +36,12 @@ export function wards(game) {
 export function breachLabel(b) {
   if (b.phase === 'warning') return 'Ouverture dans ' + b.remaining + ' h'
   return b.phase === 'open' ? 'Faille ouverte' : 'Isolée · ' + b.progress + ' / 3'
+}
+
+// Local metres, as seen by the gallery's camera and HRTF listener.
+export function cellSource(game, room, outside = false) {
+  if (game.place !== 'gallery' || game.form.walk || !room) return
+  const { slots } = wards(game)
+  const i = slots.findIndex((slot) => slot?.room === room)
+  if (i !== -1) return [cellCentres[i], outside ? 1.65 : 1.33, outside ? 1.86 : 0.16]
 }

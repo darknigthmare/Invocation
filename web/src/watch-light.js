@@ -1,4 +1,4 @@
-import { mineralSurface, weathering } from './mineral.js'
+import { mineralSurface } from './mineral.js'
 import { mirrorSurface } from './planar.js'
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -17,7 +17,7 @@ const reflectedLight = `
 // threshold receives light from its own seal, including its reflection.
 export function foundry(root, uniforms) {
   const material = new T.ShaderMaterial({
-    uniforms: { ...uniforms, finishMap: weathering(uniforms.stone.value) },
+    uniforms,
     vertexShader: `
       attribute vec4 finish;
       varying vec4 pigment;
@@ -203,7 +203,7 @@ export function panes(root, uniforms) {
       varying vec3 p,n;
       varying vec2 st;
       uniform sampler2D stone;
-      uniform vec3 light[3],activePane;
+      uniform vec3 light[3],activePane,impulse,ripple;
       void main(){
         int id=int(clamp(floor(p.x/4.5+1.5),0.,2.));
         if(activePane[id]<.5)discard;
@@ -235,6 +235,17 @@ export function panes(root, uniforms) {
         float pupil=1.-smoothstep(.018,.029,q.x+.5*q.y);
         vec3 alloy=mix(light[id],vec3(1.,.58,.26),.45);
         color+=alloy*(.32*ink+.69*pupil);
+        // Elastic fronts on the curved pane. A knuckle on the outside
+        // launches tighter amber ripples. Voices illuminate it from within.
+        float t=ripple[id];
+        if(t<1.6 && impulse[id]>.5){
+          float tap=step(1.5,impulse[id]);
+          float r=length(vec2(x*2.15,p.y-1.42-.23*tap));
+          float d=r-t*(1.71+tap*.62);
+          float k=exp(-19.*abs(d))+.49*exp(-23.*abs(d+.24))+.24*exp(-27.*abs(d+.43));
+          float fade=(1.-smoothstep(.41,1.58,t))*smoothstep(0.,.12,t);
+          color+=mix(vec3(.26,1.29,1.08),vec3(1.69,.776,.27),tap)*fade*k*(.19+.44*cloud);
+        }
         gl_FragColor=vec4(color,activePane[id]);
       }
     `,

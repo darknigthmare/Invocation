@@ -1,3 +1,6 @@
+import { weathering } from './mineral.js'
+import { resonance } from './resonance.js'
+import { cellCentres } from './glass-sound.js'
 import { fallingPane, glassFragments } from './pane-fall.js'
 import { createFrames } from './framing.js'
 import { registerPlane } from './planar.js'
@@ -408,15 +411,19 @@ export function createWatch() {
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const time = { value: 0 }
   const stone = marble(rand)
+  const stoneMaps = { stone: { value: stone }, finishMap: weathering(stone) }
   const light = [new T.Color(), new T.Color(), new T.Color()]
+  const wave = resonance(root)
   const activePane = new T.Vector3()
   const occupied = new T.Vector3()
   const uniforms = {
     ...registerPlane(root, 0),
     time,
-    stone: { value: stone },
+    ...stoneMaps,
     light: { value: light },
     activePane: { value: activePane },
+    impulse: { value: wave.kind },
+    ripple: { value: wave.pulse },
     occupied: { value: occupied },
   }
   const tools = foundry(root, uniforms)
@@ -453,9 +460,10 @@ export function createWatch() {
   }
   panes(root, uniforms)
   const fragments = glassFragments()
-  const glass = [-4.5, 0, 4.5].map((x) => fallingPane(fragments, x))
+  const glazing = [null, null, null]
+  const glass = cellCentres.map((x) => fallingPane(fragments, x))
   for (const piece of glass) root.add(piece.mesh)
-  const frame = createFrames(root, light)
+  const frame = createFrames(root, light, stoneMaps)
   addShafts(root, uniforms)
   for (let i = 0; i < 928; i++) {
     const r = 0.023 + 0.096 * rand() ** 3
@@ -484,7 +492,9 @@ export function createWatch() {
       else glow.set(0x69c6ff)
       occupied.setComponent(i, slot?.occupied ? 1 : 0)
       const sample = glass[i].update(slot, dt, motion)
+      glazing[i] = slot ? sample : null
       frame(i, slot, sample, motion)
+      wave.step(i, slot, sample, dt, motion)
       activePane.setComponent(i, !slot || sample.visible ? 0 : 1)
       lamps[i].color.copy(glow)
       lamps[i].intensity = slot?.occupied ? 3.9 : 0
@@ -492,6 +502,7 @@ export function createWatch() {
   }
   function dispose() {
     root.removeFromParent()
+    wave.dispose()
     const assets = new Set()
     root.traverse((node) => {
       if (!node.material) return
@@ -503,5 +514,5 @@ export function createWatch() {
     for (const asset of assets) asset.dispose()
   }
   update(0, 0, false)
-  return { scene, update, dispose }
+  return { scene, update, dispose, glazing, stoneMaps, signal: wave.signal }
 }

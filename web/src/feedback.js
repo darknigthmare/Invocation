@@ -1,5 +1,6 @@
 import { game, settings } from './game.js'
 import { playCue, stopCues, residentCaption, residentVoice, impact } from './sound.js'
+import { cellSource } from './wards.js'
 import { ritualClock } from './ritual-clock.js'
 
 const labels = ['Anticipation', 'Apparition', 'Stabilisation', 'Résidu']
@@ -22,6 +23,10 @@ const captions = {
   harvest: 'Récolte recueillie',
   rest: 'Le résident se repose',
   greet: 'Le résident vous répond',
+  enclosed: 'Voix à travers la vitre',
+  cracked: 'Voix à travers la brèche',
+  knock: 'Le verre résonne',
+  brace: 'Le cadre vibre',
   transfer: 'La porte de la cellule se referme',
   escape: 'Alarme d’évasion',
   warning: 'La faille gronde',
@@ -53,6 +58,8 @@ const specific = new Set([
   'ward-wash',
   'ward-power',
   'ward-feed',
+  'ward-call',
+  'ward-tap',
   'mark',
   'power',
   'dream-turn',
@@ -75,6 +82,7 @@ export function clearCaption() {
 // Captions are independent from Web Audio support, gesture unlock and mute.
 export function cue(id, pan = 0, entity, reaction = id, origin) {
   if (document.hidden) return
+  origin ??= cellSource(game, entity?.habitat)
   const answer = residentCaption(entity, reaction)
   if (answer) residentVoice(entity, reaction, origin)
   const caption = document.querySelector('#audio-caption')
@@ -84,7 +92,8 @@ export function cue(id, pan = 0, entity, reaction = id, origin) {
     caption.hidden = false
     timeout = setTimeout(clearCaption, 2100)
   }
-  playCue(id, undefined, pan, origin)
+  if (id === 'knock' || id === 'brace') impact(id === 'knock' ? 'pane' : 'wood', 0.54, origin)
+  else playCue(id, undefined, pan, origin)
 }
 
 export function actionCue(action, args, result) {

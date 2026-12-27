@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { cellCentres } from './glass-sound.js'
 import { encounter } from './encounter.js'
 import { createConfluence } from './confluence-view.js'
 import { createWatch } from './watch.js'
@@ -14,7 +15,7 @@ export function createGallery() {
   const room = createWatch()
   const camera = new T.PerspectiveCamera(56, 1, 0.06, 80)
   room.scene.add(camera)
-  const exhibits = [-4.5, 0, 4.5].map((x) => ({ x }))
+  const exhibits = cellCentres.map((x) => ({ x }))
   let court
   let apparition,
     testimony,
@@ -78,6 +79,7 @@ export function createGallery() {
       if (key !== pod.key) {
         pod.model?.dispose()
         pod.model = null
+        pod.reply = 0
         pod.key = key
         if (e) {
           const model = createCreature(
@@ -87,7 +89,7 @@ export function createGallery() {
             e.genome.family,
           )
           model.group.position.set(pod.x, 0.21, 0)
-          model.enclose('gallery')
+          model.enclose('gallery', room.stoneMaps)
           model.group.scale.setScalar(Math.min(1, 103 / (e.anatomy.scale_percent || 100)))
           if (e.echo_of) model.resonance.value = 0.29
           room.scene.add(model.group)
@@ -122,6 +124,13 @@ export function createGallery() {
     const i = exhibits.findIndex(({ x }) => Math.abs(point.x - x) < 2.05)
     return slots[i]?.index ?? null
   }
+  function call(tap) {
+    if (court || !settings.motion) return
+    const pod = exhibits[selected]
+    pod.reply = 1.4
+    pod.tap = tap
+    room.signal(selected, tap)
+  }
   function update(t, dt) {
     const motion = settings.motion
     if (court) return court.update(t, dt, motion, camera.aspect)
@@ -134,6 +143,11 @@ export function createGallery() {
     }
     exhibits.forEach((pod, i) => {
       const slot = slots[i]
+      if (pod.model && pod.reply) {
+        pod.reply = motion ? Math.max(0, pod.reply - dt) : 0
+        const turn = Math.max(-1, Math.min(1, (camera.position.x - pod.x) * 0.65))
+        pod.model.attention(turn, 0.15, pod.tap ? 'watch' : 'accept', Math.min(1, pod.reply * 1.55))
+      }
       pod.model?.update(time, motion ? dt : 0, slot.resident.behavior)
       pod.fx?.update(time, motion, slot?.phase, slot?.breach?.progress || 0)
     })
@@ -154,6 +168,13 @@ export function createGallery() {
     },
     get camera() {
       return court?.camera || camera
+    },
+    call,
+    get glazing() {
+      return court ? null : room.glazing
+    },
+    get speaker() {
+      return court || !slots?.[selected] ? null : [exhibits[selected].x, 1.33, 0.16]
     },
     get walking() {
       return !!court

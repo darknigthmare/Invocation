@@ -2,6 +2,7 @@
 // initial noise band (Hz). Each strike has a contact transient and a body.
 const modes = {
   stone: [118, 426, 763, 0.39, 2080],
+  pane: [679, 1885, 3654, 0.84, 4500],
   glass: [1807, 3028, 5320, 0.72, 6510],
   metal: [504, 1146, 2851, 0.98, 4470],
   wood: [191, 379, 1061, 0.28, 1490],

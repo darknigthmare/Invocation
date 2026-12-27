@@ -962,7 +962,13 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       } else if (point) emitter.set(point.x, point.y, point.z)
       else emitter.set(0, 1.2, 0)
     }
-    acousticFrame(view?.camera || camera, hallView ? emitter : null, game.state.clock.daylight)
+    const aisle = inGallery() && !studio ? gallery : null
+    acousticFrame(
+      view?.camera || camera,
+      hallView ? emitter : aisle?.speaker,
+      game.state.clock.daylight,
+      aisle?.glazing,
+    )
     const opticsOptions = photo || paused ? { ...settings, freeze: true } : settings
     if (studio) return optics.render(studio.scene, studio.camera, 0.115, q, opticsOptions)
     if (inDream()) return optics.render(dream.scene, dream.camera, 0.096, q, opticsOptions, sources.dream)
@@ -1290,6 +1296,11 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     syncWing,
     enterGallery,
     frameCell,
+    callWard(tap) {
+      if (!inGallery()) return
+      gallery.call(tap)
+      dirty = true
+    },
     enterDepot,
     faceChest,
     leaveChest,

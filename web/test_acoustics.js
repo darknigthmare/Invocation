@@ -313,3 +313,42 @@ test('Six materials respond to the strength of the contact and bound their layer
   assert.ok(!acceptsImpact('constructor', 1))
   assert.ok(!acceptsImpact('metal', NaN) && !acceptsImpact('glass', 0))
 })
+
+test('A curved pane tracks damage for a stationary listener, including live pins and muted glass', () => {
+  const { ctx, stage, camera, filters } = fixture()
+  camera.position.set(0, 1.33, 4.3)
+  stage.room('gallery')
+  const glass = { bands: [0, 0, 0], elapsed: 2 }
+  const panes = [null, glass, null]
+  const frame = () => {
+    ctx.currentTime += 0.1
+    stage.frame(camera, [0, 1.33, 0.16], panes)
+  }
+  frame()
+  stage.route()
+  const pin = stage.route([0, 2.85, 0])
+  stage.route([0, 1.6, 2.1])
+  assert.equal(filters.length, 6)
+  assert.equal(filters[0].frequency.value, 2680)
+  assert.equal(filters[1].type, 'peaking')
+  assert.equal(filters[1].gain.value, 3.8)
+  assert.equal(filters[4].frequency.value, 11400)
+  glass.bands = [1, 1, 1]
+  frame()
+  for (const i of [0, 2, 4]) assert.equal(filters[i].frequency.value, 11400)
+  assert.equal(filters[1].gain.value, 0)
+  glass.bands = [0, 1, 1]
+  frame()
+  assert.ok(filters[0].frequency.value < 3700)
+  assert.equal(filters[2].frequency.value, 11400)
+  glass.bands = [0, 0, 0]
+  frame()
+  assert.equal(filters[0].frequency.value, 2680)
+  const writes = filters[1].gain.writes
+  frame()
+  assert.equal(filters[1].gain.writes, writes)
+  stage.release(pin)
+  assert.ok(filters[2].closed && filters[3].closed)
+  stage.flush()
+  assert.ok(filters.every((f) => f.closed))
+})

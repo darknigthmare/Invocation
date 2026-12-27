@@ -523,3 +523,57 @@
   font: 600 13px Manrope;
   color: var(--glow);
 }
+
+.ward-listen {
+  margin-block: 12px;
+  padding: 11px 12px 8px;
+  background: linear-gradient(120deg, #5bc4ba18, transparent 56%), #111923a1;
+  border: 1px solid #80bdc744;
+  box-shadow: inset 0 0 0 3px #090e1170;
+}
+.ward-listen > div:first-child {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 9px;
+}
+.ward-listen strong {
+  font: 500 1.28rem/1.05 Garamond;
+}
+.ward-listen small {
+  display: block;
+  line-height: 1.55;
+  color: #9bdace;
+}
+.ward-listen small.tapped {
+  color: var(--gold);
+}
+.ward-glass {
+  width: 29px;
+  flex: 0 0 29px;
+  height: 42px;
+  border-radius: 60% 60% 0 0;
+  display: grid;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #bf985c;
+  box-shadow: 0 2px 0 #533d21;
+  overflow: hidden;
+}
+.ward-glass b {
+  background: linear-gradient(to right, #98604744, #a27644a8);
+}
+.ward-glass b:first-child {
+  border-radius: 12px 12px 0 0;
+}
+.ward-glass .whole {
+  background: linear-gradient(115deg, #286469, #89dcca 67%, #46787c 69% 90%, #62aed0);
+}
+.ward-listen .duo {
+  margin: 0;
+  flex-wrap: wrap;
+}
+.ward-listen button {
+  flex: 1 1 98px;
+  min-height: 42px;
+}
