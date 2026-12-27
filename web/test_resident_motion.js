@@ -170,3 +170,50 @@ test('Gate-aware folds and planted claws follow the real step and incline at bot
     }
   }
 })
+
+test('A full greeting keeps the rearmost barb inside the hall at all three LODs', () => {
+  const actor = createCreature(
+    'quadruped',
+    21721,
+    {
+      head: 'triple',
+      arms: 0,
+      legs: 4,
+      eyes: 6,
+      tail: 'spined',
+      surface: 'smooth',
+      palette: 'verdigris',
+      scale_percent: 150,
+    },
+    'REP-104',
+  )
+  actor.enclose('hall')
+  const camera = new T.PerspectiveCamera(54, 1, 0.04, 90)
+  camera.position.z = 3
+  const p = new T.Vector3(),
+    levels = new Set()
+  const tail = actor.group
+    .getObjectByName('Barbed tail')
+    .children.find((m) => m.morphTargetDictionary?.Tuck != null)
+  for (let frame = 0; frame < 216; frame++) {
+    const t = frame / 30
+    const greeting = frame >= 144
+    actor.attention(Math.sin(t * 1.125), Math.cos(1.48 * t), greeting ? 'accept' : 'watch', t < 3 ? 0 : 0.96)
+    actor.update(
+      t,
+      1 / 30,
+      greeting ? 'friendly' : ['idle', 'patrolling', 'exploring', 'playing'][Math.floor(frame / 36)],
+    )
+    if (!greeting) continue
+    for (const q of [1, 0.75, 0.55]) {
+      levels.add(actor.detail(camera, q, q === 1))
+      actor.group.updateMatrixWorld(true)
+      for (let i = 0; i < tail.geometry.attributes.position.count; i++) {
+        tail.getVertexPosition(i, p).applyMatrix4(tail.matrixWorld)
+        assert.ok(Math.hypot(p.x / 1.39, Math.min(p.z, 0) / 1.044) < 1)
+      }
+    }
+  }
+  assert.equal(levels.size, 3)
+  actor.dispose()
+})

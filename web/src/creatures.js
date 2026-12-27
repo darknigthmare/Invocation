@@ -1106,8 +1106,15 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     }
     spine(g, hide, [1.117, -0.201, 0.278], [1.075, -0.142, 0.308], [0.983, 0.043, 0.461], 0.065)
     moves.push((t) => {
-      g.rotation.y =
+      const wag =
         0.32 * sin(t * 1.3) * (1 - fatigue) + 0.34 * (pose.friendly + pose.playing + welcome) * sin(t * 6)
+      // A quadruped starts close to the back bars. At full wag even
+      // the tucked barb can swing behind the hip. Ease the final part
+      // of the outward turn instead of snapping against the wall.
+      g.rotation.y =
+        boundary.room === 'hall' && rig === 'quadruped' && wag > 0.24
+          ? 0.24 + 0.36 * Math.tanh((wag - 0.24) / 0.36)
+          : wag
       // Tuck the barb over the high tread when returning from patrol.
       const tucked = boundary.room === 'gallery' ? 0.19 : boundary.room ? 0.096 : 0
       g.rotation.z = tucked + 0.072 * (pose.friendly + pose.playing) * (1 + sin(t * 5))

@@ -248,3 +248,7 @@ La projection à taille limitée s’applique uniquement à la présentation en 
 - [Parcours](../../web/veil_smoke.py). Dans Chromium, activer les packs 02, 07 et 08, sélectionner une mascotte, masquer les deux thèmes, recharger, soigner le résident masqué et retrouver son nom et sa note. Vérifier le retour au menu et les largeurs de 320 et 390 px avec le texte à 130 %. Les [lignées](../../web/lineage_smoke.py) n’affichent ni le parent masqué ni sa transmission.
 
 Ces critères concernent les aperçus et les gestes présents dans cette édition. La suite recouvre les règles du catalogue. Elle ne constitue pas un visionnage humain de chaque image générée. Un nouveau type d’interaction, une cinématique ou un actif externe exigera sa propre revue avant distribution.
+
+### Régression du salut de REP-104
+
+La queue de REP-104, graine 21721, à 150 %, dépassait la limite arrière du hall sur deux images du salut à 5,93 et 5,97 s. Le repli arrivait à sa butée. La racine de la queue freine maintenant sa rotation vers les barreaux avant que la pointe ne se replie. Le [test du salut](../../web/test_resident_motion.js) repasse les mêmes poses aux trois niveaux de détail. Après correction, le contrôle continu de REP-104, INF-4 et CHI-1 aux deux tailles dans les deux cellules couvre 5 184 poses et 127 892 736 sommets, sans franchissement des limites.
