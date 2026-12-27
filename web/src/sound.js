@@ -1,4 +1,5 @@
 // Original sound effects. No audio files or external requests.
+import { laboratory } from './retort-sound.js'
 import { castMetal } from './chime-sound.js'
 import { voiceBank } from './resident-voice.js'
 import { acceptsImpact, strike } from './impacts.js'
@@ -331,6 +332,9 @@ export function createMixer(ctx) {
     ambience,
     playCue,
     sound,
+    workshopNoise(...args) {
+      if (audible) laboratory(...voiceMaker(ctx.currentTime, 0), ...args)
+    },
     bellImpact(...args) {
       if (!audible) return
       castMetal(...voiceMaker(ctx.currentTime, 0), ...args)
@@ -391,6 +395,9 @@ export function stopCues() {
 
 export function residentVoice(entity, reaction, origin) {
   return mixer?.residentVoice(entity, reaction, origin) ?? false
+}
+export function workshopNoise(...args) {
+  mixer?.workshopNoise(...args)
 }
 export function bellImpact(...args) {
   mixer?.bellImpact(...args)

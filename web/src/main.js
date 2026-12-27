@@ -65,6 +65,8 @@ const title = $('#title'),
   veil = $('#veil'),
   hud = $('#hud')
 let call,
+  retortModule,
+  apparatus,
   chimeModule,
   bells,
   roseModule,
@@ -350,6 +352,7 @@ function draw(keep = false) {
     blueprint,
     myr: sentry,
     brief: briefing,
+    retort: () => retortModule.casework(),
     carillon: () => chimeModule.shell(),
     rose: () => roseModule.slab(),
     loom: () => loomModule.pattern(),
@@ -386,6 +389,8 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function leavePortraits() {
+  apparatus?.dispose()
+  apparatus = null
   bells?.dispose()
   bells = null
   rosette?.dispose()
@@ -892,6 +897,19 @@ async function endExercise(keep) {
 }
 async function handle(command) {
   const [key, id] = command.split(':')
+  if (playing && key === 'vat-open' && page === 'alchemy') {
+    if (g.state.expedition) return open('return')
+    retortModule ??= await import('./retort.js')
+    open('retort')
+    try {
+      apparatus = retortModule.workbench({ scene, dispatch, notify })
+    } catch (error) {
+      open('alchemy')
+      throw error
+    }
+    return
+  }
+  if (page === 'retort' && key.startsWith('vat-')) return apparatus?.action(key, id)
   if (playing && key === 'chime-open' && (page === 'grimoire' || page === 'habitat')) {
     if (g.state.expedition) return open('return')
     chimeModule ??= await import('./chimes.js')
@@ -1055,6 +1073,11 @@ async function handle(command) {
       draw(true)
       break
     case 'close':
+      if (page === 'retort') {
+        open('alchemy')
+        $('[data-act="vat-open"]')?.focus()
+        return
+      }
       if (page === 'carillon') {
         const [from, section, command] = bells.origin
         open(from, section)

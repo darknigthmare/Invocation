@@ -118,3 +118,11 @@ Depuis `web/`, exécuter `node --test test_acoustics.js test_resonance.js` puis 
 | Entièrement rétabli | 0,010190 |
 
 La différence entre le passage ouvert et la vitre entière vaut environ 6,08 dB. La troisième mesure isole le trajet par le bas. Le joueur répare en commençant par le socle. L’option `--glass` génère aussi une écoute de 14 s à 48 kHz avec une frappe, la brisure, les trois étapes de restauration et les deux cellules latérales. Ce relevé numérique ne mesure pas un casque physique.
+
+## Laboratoire et carillon
+
+Les [gestes de laboratoire](../../web/src/retort-sound.js) déclenchent un loquet, une ligne de bulles, le brassage ou les vibrations du métal. Le côté du robinet déplace les bulles dans l’image stéréo. Les quatre agrafes ont une attaque distincte. Sur le [carillon](CARILLON.md), la première frappe suit la cible du joueur et la seconde suit la cloche menacée. Les modes inharmoniques d’étain, de cuivre et d’argent se dissipent séparément.
+
+Dans `web`, `python -B audio_smoke.py --instruments /tmp/instruments.wav` rend les effets de ces deux lieux à 48 kHz en stéréo pendant 18 secondes. Le contrôle vérifie quinze passages, l’orientation des deux robinets, la crête et le silence final. La crête observée dans Chromium est de 0,246 sur une échelle linéaire de 0 à 1. La perception sur haut-parleurs reste à évaluer.
+
+Le [verre](../../web/src/retort-glass.js) borne le trajet réfracté entre deux parois et les deux extrémités du cylindre. La longueur immergée commande l’absorption lumineuse. Le ménisque, les bulles, les couches de liquide et le tourbillon suivent les volumes. Les caustiques du plan de travail et les reflets des fenêtres sont des approximations procédurales. Le mode de mouvement réduit affiche directement le niveau final.

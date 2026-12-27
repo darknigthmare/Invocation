@@ -42,6 +42,7 @@ import companions
 import fireflies
 import gantry
 import rose
+import retort
 import recital
 from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
@@ -72,6 +73,7 @@ def catalog():
         "packs": list(manifest().values()),
         "filters": FILTERS,
         "basket": fireflies.RULES,
+        "retort": retort.patterns(),
         "rose": rose.RULES,
         "carillon": recital.rules(),
         "gantry": gantry.METRICS,
@@ -191,6 +193,13 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Invalid retort": "Examinez la charge, les deux robinets et la position des leviers.",
+    "Stale retort": "Le laboratoire a déjà enregistré ce geste.",
+    "Reverse paddle": "Au trait de cuivre, inversez le sens du courant.",
+    "Wrong pin": "Cette agrafe est verrouillée. Suivez les signes du plan.",
+    "Off pressure": "Placez l’aiguille dans la zone dorée avant de purger.",
+    "Empty siphon": "Versez une mesure d’ichor dans la Verrière et reprenez la fiole.",
+    "Open receiver": "Le soutirage a commencé. Finissez de vider la cuve.",
     "Invalid carillon": "Vérifiez la cloche, le geste et la réserve de souffle.",
     "Occupied carillon": "Terminez ou rangez la partition en cours.",
     "Laurel earned": "Ce laurier est déjà acquis. Choisissez la répétition.",
@@ -546,6 +555,9 @@ def perform(world, action, args):
             raise ActionError("Vérifiez les ingrédients et les glyphes du cercle.")
         return world.summon(glyphs, ingredients, seed, experimental=True,
                             archetype=args.get("archetype"))
+    if action == "retort":
+        return retort.turn(world, args["recipe"], args["revision"], args["move"],
+                           args.get("part"), args.get("amount"))
     if action == "mill":
         from mortar import turn
         return turn(world, args["move"], args["version"], args.get("amount"))

@@ -43,6 +43,12 @@ const captions = {
 
 // These commands have their own feedback once the action has succeeded.
 const specific = new Set([
+  'vat-play',
+  'vat-step',
+  'vat-drag',
+  'vat-return',
+  'vat-siphon',
+  'vat-control',
   'basket-search',
   'basket-begin',
   'basket-finish',

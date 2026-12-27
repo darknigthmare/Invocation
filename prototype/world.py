@@ -10,6 +10,7 @@ import brewing
 import reliquary
 import witnesses
 import mortar
+import retort
 import crossroads
 import tide
 import dream as dreams
@@ -233,6 +234,7 @@ class World:
     plates: dict = field(default_factory=dict)
     voices: dict = field(default_factory=dict)
     mortar: dict | None = None
+    workbench: dict | None = None
     passages: dict = field(default_factory=dict)
     duplex: dict | None = None
     companions: dict = field(default_factory=dict)
@@ -1691,6 +1693,8 @@ class World:
             del data["duplex"]
         if not self.passages:
             del data["passages"]
+        if self.workbench is None:
+            del data["workbench"]
         if self.mortar is None:
             del data["mortar"]
         if not self.voices:
@@ -1740,6 +1744,7 @@ class World:
                 if "threshold" in unit:
                     validate_threshold(device, unit["threshold"])
         dreams.validate(world)
+        retort.validate(world.workbench, world.cycles)
         brewing.validate(world)
         rose.validate(world)
         recital.validate(world)

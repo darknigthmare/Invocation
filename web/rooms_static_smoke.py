@@ -1,5 +1,6 @@
-"""Carry the same three ongoing activities across origins in the standalone edition."""
+"""Carry the rooms or four open workbenches across standalone origins."""
 
+import sys
 import tempfile
 from functools import partial
 from http.server import ThreadingHTTPServer
@@ -15,7 +16,12 @@ def transfer(source, other, place, slot):
     def send(action, **args):
         return source.evaluate("([key,args])=>game.act(key,args)", [action, args])
 
-    fixture = scenario(send, place)
+    if place == "hall":
+        from workshop_state import leaving
+
+        fixture = leaving(send, source)
+    else:
+        fixture = scenario(send, place)
     expected = source.evaluate(
         """f=>{
         game.record('auto',{...f,save:game.save})
@@ -42,9 +48,13 @@ def transfer(source, other, place, slot):
     )
     assert resumed == expected, [k for k in expected if resumed.get(k) != expected[k]]
     meta = other.evaluate("read('auto')")
-    for key in ["place", "walk", "gantryPose", "uid"]:
+    for key in ["place", "walk", "gantryPose", "uid", "weft", "rosette"]:
         if key in fixture:
             assert meta[key] == fixture[key], (key, fixture[key], meta.get(key))
+    if place == "hall":
+        from workshop_state import arriving
+
+        arriving(other, resumed, meta)
     print(place, slot, "portable world and draft identical", flush=True)
 
 
@@ -60,7 +70,10 @@ def main():
                 source = browser(pw, root / "desk", src)
                 other = browser(pw, root / "phone", dst)
                 try:
-                    for i, place in enumerate(("gantry", "basket", "gallery"), 1):
+                    places = (
+                        ("hall",) if "--workshop" in sys.argv else ("gantry", "basket", "gallery")
+                    )
+                    for i, place in enumerate(places, 1):
                         transfer(source, other, place, "slot" + str(i))
                 finally:
                     other.context.close()

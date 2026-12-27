@@ -3,6 +3,7 @@ import re
 
 from anatomy import MODULES
 import astral
+import retort
 import tide
 import dream
 
@@ -171,5 +172,8 @@ def validate(world):
     check_flask(world)
     for liquid, ml in world.spills.items():
         remaining[liquid] = (remaining[liquid] - ml) % 100
+    # Full charges are multiples of a sealed 100 ml unit. Only the ongoing
+    # spectral draw changes a remainder before collection ends.
+    remaining["LIQ-002"] = (remaining["LIQ-002"] + retort.drawn(world.workbench)) % 100
     if remaining != world.vials:
         raise ValueError("Inconsistent vials")

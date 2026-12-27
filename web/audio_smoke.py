@@ -17,7 +17,7 @@ def serve(route):
     path = urlparse(route.request.url).path
     if path == "/":
         return route.fulfill(body="<title>Audio</title>", content_type="text/html")
-    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js", "/src/resident-voice.js", "/src/impacts.js", "/src/glass-sound.js"):
+    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js", "/src/resident-voice.js", "/src/impacts.js", "/src/glass-sound.js", "/src/chime-sound.js", "/src/retort-sound.js"):
         return route.fulfill(path=ROOT / path[1:], content_type="application/javascript")
     return route.abort()
 
@@ -25,7 +25,7 @@ def serve(route):
 RENDER = """async demo => {
   const {createMixer} = await import('/src/sound.js')
   const rate = demo ? 48000 : 24000
-  const seconds = demo === 'glass' ? 14 : demo === 'frames' ? 14 : demo === 'voices' ? 24 : demo ? 22 : 46
+  const seconds = demo === 'instruments' ? 18 : demo === 'glass' ? 14 : demo === 'frames' ? 14 : demo === 'voices' ? 24 : demo ? 22 : 46
   const ctx = new OfflineAudioContext(2, seconds * rate, rate)
   const m = createMixer(ctx)
   const camera = yaw => ({
@@ -66,7 +66,28 @@ RENDER = """async demo => {
       check(m.residentVoice(who,'greet',source),'missing glass response')
     })
   }
-  if (demo === 'glass') {
+  if (demo === 'instruments') {
+    m.levels(100,100,0,true)
+    m.ambience('hall')
+    const action=(move,part,amount)=>m.workshopNoise(
+      {move,part,amount},{fill:[52,0],gear:[1,0,2]})
+    at(.16,()=>action('load'))
+    at(.87,()=>action('siphon'))
+    at(1.81,()=>action('pour',0,48))
+    at(2.94,()=>action('pour',1,100))
+    at(4.12,()=>action('stir',null,360))
+    at(5.09,()=>action('stir',null,-275))
+    at(6.07,()=>action('draw',null,100))
+    at(7.24,()=>action('tune',1,4))
+    at(8.42,()=>action('pump',null,81))
+    at(9.03,()=>action('release'))
+    at(10.21,()=>action('join',3,100))
+    at(11.02,()=>action('return'))
+    at(11.83,()=>m.bellImpact(0,2,2,true,1,true))
+    at(13.71,()=>m.bellImpact(5,0,1,false,0,true))
+    at(15.09,()=>m.bellImpact(7,1,3,true,0,true))
+    at(17.33,()=>{m.levels(0);action('pump',null,60);m.bellImpact(4,1,2,true,0,false)})
+  } else if (demo === 'glass') {
     // Listen from the corridor. First the same call on either side of
     // the break. Then restore the enclosure and hear the adjacent cells.
     m.levels(100,100,0,true)
@@ -254,6 +275,14 @@ RENDER = """async demo => {
   let peak=0
   for(const c of channels) for(const v of c) peak=Math.max(peak,Math.abs(v))
   check(peak>0.01 && peak<0.85,'missing audio, nonfinite sample or clipping')
+  if(demo==='instruments'){
+    const passages=[.16,.87,1.81,2.94,4.12,5.09,6.07,7.24,8.42,9.03,10.21,11.02,11.83,13.71,15.09]
+    const signals=passages.map(t=>rms(t,t+.44))
+    check(signals.every(pair=>pair.every(v=>v>.0002)),'missing machine impact')
+    const [left,right]=signals.slice(2,4)
+    check(left[0]>left[1]*1.3 && right[1]>right[0]*1.3,'inlet positions')
+    check(rms(17.4,18).every(v=>v===0),'new instruments ignored mute')
+  }
   if(demo){
     const pcm = new Int16Array(2*mix.length)
     for(let i=0;i<mix.length;i++){
@@ -297,6 +326,7 @@ def main():
     parser.add_argument("--voices", type=Path, help="Render 24 seconds of anatomies, responses, contacts and occlusion")
     parser.add_argument("--frames", type=Path, help="Render 14 seconds of collapse, repairs and hall occlusion")
     parser.add_argument("--glass", type=Path, help="Render 14 seconds of calls, a collapse and the repair")
+    parser.add_argument("--instruments", type=Path, help="Render the laboratory controls and three bell impacts")
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which("chromium"))
@@ -304,7 +334,7 @@ def main():
         page.route("**/*", serve)
         page.goto("http://127.0.0.1/")
         print(dumps(page.evaluate(RENDER, False)), flush=True)
-        for kind, path in (("rooms", args.wav), ("voices", args.voices), ("frames", args.frames), ("glass", args.glass)):
+        for kind, path in (("rooms", args.wav), ("voices", args.voices), ("frames", args.frames), ("glass", args.glass), ("instruments", args.instruments)):
             if not path:
                 continue
             result = page.evaluate(RENDER, kind)

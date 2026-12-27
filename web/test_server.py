@@ -31,6 +31,62 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_portable_four_stations_share_vial_stocks_and_revisions(self):
+        def step(recipe, move, amount=None, part=None):
+            revision = self.state.get("workbench", {}).get("revision", 0)
+            args = dict(recipe=recipe, revision=revision, move=move, amount=amount, part=part)
+            result = self.act("retort", **args)
+            with self.assertRaises(server.ActionError):
+                self.act("retort", **args)
+            return result
+
+        mix, fork, press = "morphogenic_gel", "spectral_essence", "infernal_ash"
+        self.act("handle_flask", move="take", liquid="LIQ-001")
+        self.act("handle_flask", move="pour", ml=47)
+        step(mix, "siphon")
+        step(mix, "pour", 53, 0)
+        step(mix, "pour", 100, 1)
+        step(mix, "stir", 243)
+        step(press, "load")
+        step(press, "pour", 100, 0)
+        step(press, "pump", 30)
+        step(fork, "load")
+        step(fork, "pour", 100, 0)
+        step(fork, "pour", 100, 1)
+        step(fork, "tune", 5, 0)
+        pin = "ALC-8-1"
+        for item in ("BIO-013", "SYN-013"):
+            self.act("trade", ingredient=item, quantity=1)
+        step(pin, "load")
+        step(pin, "pour", 100, 0)
+        step(pin, "pour", 100, 1)
+        step(pin, "join", 100, 0)
+        step(pin, "join", 91, 1)
+        self.resume_portable()
+        jobs = self.state["workbench"]["active"]
+        self.assertEqual(jobs["assembler"]["gear"], [1, 91])
+        self.assertEqual(jobs["transmuter"]["gear"], [0, 30])
+        self.assertEqual(jobs["resonator"]["gear"], [5, 5, 0])
+        self.assertEqual(jobs["mixer"]["gear"], [243])
+        step(fork, "tune", 2, 1)
+        step(fork, "tune", -1, 2)
+        step(fork, "draw", 63)
+        self.resume_portable()
+        self.assertEqual(self.state["vials"]["LIQ-002"], 63)
+        step(pin, "join", 9, 1)
+        step(pin, "join", 100, 3)
+        step(pin, "join", 100, 2)
+        self.assertEqual(step(pin, "draw", 100), {"BIO-019": 1})
+        step(mix, "stir", 117)
+        step(mix, "stir", -360)
+        self.assertEqual(step(mix, "draw", 100), {"LIQ-003": 1})
+        self.assertEqual(step(press, "return"), {"ANA-001": 1})
+        self.assertEqual(step(fork, "draw", 37), {"LIQ-002": 1})
+        self.resume_portable()
+        self.assertEqual(self.state["inventory"]["LIQ-002"], server.STARTER["LIQ-002"] + 1)
+        self.assertEqual(self.state["vials"]["LIQ-002"], 0)
+        self.assertFalse(self.state["workbench"]["active"])
+
     def test_carillon_signed_forecast_and_portable_live_laurels(self):
         self.save = None
         self.act("new", scenario="watch")

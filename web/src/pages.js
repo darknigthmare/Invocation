@@ -379,6 +379,13 @@ export function alchemy(tab) {
   const ready = Object.entries(r.inputs).every(([id, n]) => s.inventory[id] >= n)
   return (
     out +
+    tool(
+      'vat-open',
+      Object.keys(s.workbench?.active || {}).length
+        ? 'Laboratoire · Reprendre les charges (' + Object.keys(s.workbench.active).length + ')'
+        : 'Laboratoire · Manipuler les quatre machines',
+      'FlaskConical',
+    ) +
     tool('go:dream', 'Volière des songes · Tisser une chrysalide', 'Sparkles') +
     tool(
       'go:mortar',
@@ -1237,6 +1244,7 @@ export const titles = {
   duplex: 'Accord de verre',
   lab: 'Carnet d’essais',
   cabinet: 'Atelier des portraits',
+  retort: 'Laboratoire de la Verrière',
   carillon: 'Le carillon des dons',
   rose: 'Rose des liens',
   loom: 'Métier des lignées',
