@@ -945,14 +945,15 @@ export function grimoire(tab, playing) {
               const e = g.state.entities[uid]
               if (!g.shown(e)) return ''
               const rose = g.state.figures?.[uid]
+              const shaped = e.genome.version === g.catalog.chapters.clay.version && !e.echo_of
               return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + (e.echo_of ? ' · Écho' : ' · Graine ' + escape(args.seed)))}
-      ${note(rose ? 'Rose des liens · ' + ingredientList(amounts(rose.plan)) + ' · ' + rose.beats.map((n) => (n ? 'Braise' : 'Givre')).join(' → ') : e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.dream ? dreamDescription(e.dream) : e.tide ? tideDescription(e.tide) : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
+      ${note(shaped ? 'Cabinet de sculpture · Forme libre' : rose ? 'Rose des liens · ' + ingredientList(amounts(rose.plan)) + ' · ' + rose.beats.map((n) => (n ? 'Braise' : 'Givre')).join(' → ') : e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.dream ? dreamDescription(e.dream) : e.tide ? tideDescription(e.tide) : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
       ${rose ? roseSketch(rose) : e.dream ? small('Graine ' + escape(e.dream.seed)) : e.tide ? `<svg class="stroke" role="img" aria-label="Sceau des marées" viewBox="0 0 1000 1000"><polyline stroke-linecap="round" stroke-linejoin="round" points="${escape(e.tide.path.join(' '))}"/></svg>` : e.astral ? crownSketch(e.astral) : sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
       ${meter('Stabilité', e.genome.stability * 100)}
       ${list(Object.entries(e.anatomy).map(([k, v]) => dataRow(traits[k], values[v] || v)))}
       ${note(e.powers.map(name).join(' · '))}
       ${small(e.mutations.length + ' mutation(s) · ' + e.age + ' cycles')}
-      ${duo(tool('track:' + uid, 'Observer', 'Eye'), rose ? tool('rose-copy:' + uid, 'Reproduire', 'Orbit') : e.dream ? tool('dream-copy:' + uid, 'Reproduire', 'Sparkles') : e.tide ? tool('tide-copy:' + uid, 'Reproduire', 'Waves') : e.astral ? tool('remake:' + uid, 'Reproduire', 'RotateCcw') : args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
+      ${duo(tool('track:' + uid, 'Observer', 'Eye'), shaped ? tool('model-copy:' + uid, 'Remodeler', 'Dna') : rose ? tool('rose-copy:' + uid, 'Reproduire', 'Orbit') : e.dream ? tool('dream-copy:' + uid, 'Reproduire', 'Sparkles') : e.tide ? tool('tide-copy:' + uid, 'Reproduire', 'Waves') : e.astral ? tool('remake:' + uid, 'Reproduire', 'RotateCcw') : args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
             }),
           ))
     )
@@ -1053,6 +1054,9 @@ export function other(page, playing) {
     case 'pause':
       return (
         primary('close', 'Reprendre') +
+        (g.state.journey && !g.state.expedition
+          ? tool('open:testament', 'Mon testament · ' + g.state.journey.stamps.length + ' / 4', 'Feather')
+          : '') +
         (['watch', 'relief'].includes(g.state.scenario) && !g.state.expedition
           ? tool(
               'open:report',
@@ -1082,6 +1086,7 @@ export function other(page, playing) {
           'Une nouvelle partie remplacera la sauvegarde automatique. Les sauvegardes manuelles sont conservées.',
         ) +
         primary('start', 'Commencer') +
+        tool('open:origins', 'Modes et récits · 11 départs', 'Feather') +
         tool('close', 'Annuler', 'ArrowLeft')
       )
     case 'saves':
@@ -1090,7 +1095,7 @@ export function other(page, playing) {
         list(
           ['auto', 'slot1', 'slot2', 'slot3', ...(read('previous') ? ['previous'] : [])].map((slot, i) => {
             const file = read(slot)
-            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : file.scenario === 'relief' ? note('La relève des Veilleurs') : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : file.place === 'whisper' ? note('Salon des murmures') : file.place === 'dream' ? note('La Volière des songes') : file.place === 'tide' ? note('Les Marées de verre') : file.place === 'mirror' ? note('Sas des doubles') : file.place === 'crucible' ? note('Creuset astral') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
+            return `<article>${heading(slot === 'previous' ? 'État précédent' : i ? 'Emplacement ' + i : 'Sauvegarde automatique')}${file ? small(new Date(file.time).toLocaleString('fr-FR')) + (file.scenario === 'watch' ? note('La première garde') : file.scenario === 'relief' ? note('La relève des Veilleurs') : file.scenario === 'journey' ? note('Testament · ' + escape(file.testament || 'Les onze testaments')) : '') + (realms[file.destination]?.title ? note(realms[file.destination].title) : file.place === 'garden' ? note('Serre des Veilles') : file.place === 'crypt' ? note('Crypte des Échos') : file.place === 'depot' ? note('Comptoir des Brumes') : file.place === 'gallery' ? note('Galerie des Veilleurs') : file.place === 'wing' ? note('Aile de verre') : file.place === 'whisper' ? note('Salon des murmures') : file.place === 'dream' ? note('La Volière des songes') : file.place === 'tide' ? note('Les Marées de verre') : file.place === 'mirror' ? note('Sas des doubles') : file.place === 'crucible' ? note('Creuset astral') : '') + dataRow(file.total + (file.total > 1 ? ' spécimens' : ' spécimen'), cash(file.credits)) : note('Vide')}${duo(file ? tool('load:' + slot, 'Charger', 'RotateCcw') : '', playing && i && slot !== 'previous' ? tool('save:' + slot, file ? 'Remplacer' : 'Sauver', 'Save') : '')}</article>`
           }),
         ) +
         note(
@@ -1099,6 +1104,10 @@ export function other(page, playing) {
       )
     case 'help':
       return (
+        heading('Les onze testaments') +
+        note(
+          'Dans le menu, ouvrez La première garde puis Modes et récits. Le bouton Mon testament de la pause et la touche F3 donnent accès à vos lettres, au prochain objectif et à ses récompenses. En Créatif, vous y trouverez aussi le cabinet de sculpture.',
+        ) +
         heading('Galerie des Veilleurs') +
         note(
           'Après un transfert, appuyez sur 0 puis touchez une cellule pour observer son résident. Provoquez une faille et isolez-la avant trois heures. Reproduisez les trois signes dans l’ordre pour la sceller. Le registre permet de retrouver une faille en cours.',
@@ -1256,5 +1265,8 @@ export const titles = {
   bindings: 'Commandes',
   help: 'Comment jouer',
   brief: 'La première garde',
+  origins: 'Les onze testaments',
+  testament: 'Mon testament',
+  sculpt: 'Cabinet de sculpture',
   report: 'La première garde',
 }

@@ -39,6 +39,7 @@ import witnesses
 import crossroads
 import duplex
 import companions
+import chapters
 import fireflies
 import gantry
 import rose
@@ -73,6 +74,7 @@ def catalog():
         "packs": list(manifest().values()),
         "filters": FILTERS,
         "collections": collections(),
+        "chapters": chapters.library(),
         "basket": fireflies.RULES,
         "retort": retort.patterns(),
         "rose": rose.RULES,
@@ -156,6 +158,8 @@ def snapshot(key, world, result):
                 or any(type(notice.get(k)) is str and notice[k] in hidden for k in ("entity", "source"))):
             notice["message"] = "Dossier masqué · Le résident est conservé."
     state["contracts"] = world.contracts()
+    if world.journey:
+        state["legacy"] = chapters.report(world, state["contracts"])
     state["walkers"] = companions.paths(world)
     if world.recital:
         state["recital"] = recital.view(world)
@@ -195,6 +199,13 @@ def snapshot(key, world, result):
 
 
 ERRORS = {
+    "Invalid testament": "Vérifiez les clauses du testament et la silhouette choisie.",
+    "Closed reserves": "Le réassort libre est réservé au bac à sable et au mode créatif.",
+    "Closed testament": "Cette lettre est déjà ouverte ou attend le chapitre précédent.",
+    "Unfinished testament": "Terminez cet objectif avant de lever le sceau.",
+    "Closed studio": "Le cabinet de sculpture est réservé au mode créatif.",
+    "Closed model": "Le cabinet a changé. Vérifiez le dernier modèle.",
+    "Invalid model seed": "Entrez une graine positive ou nulle sur 64 bits.",
     "Invalid collection preset": "Cette sélection de packs n’existe pas.",
     "Invalid card mask": "Vérifiez la fiche à masquer.",
     "Invalid retort": "Examinez la charge, les deux robinets et la position des leviers.",
@@ -420,6 +431,12 @@ def perform(world, action, args):
         return count
     if world.expedition is not None and action not in ("ability", "power_profile", "crossing"):
         raise ActionError("Revenez à la demeure pour effectuer cette action.")
+    if action == "unseal":
+        return chapters.claim(world, args["index"])
+    if action == "replenish":
+        return chapters.replenish(world)
+    if action == "imprint":
+        return chapters.imprint(world, args)
     if action == "chime_begin":
         return recital.open_score(world, args.get("uid"), args.get("family"), args.get("study"),
                                   args["stage"], args["live"])
@@ -631,13 +648,21 @@ def perform(world, action, args):
 
 def start_game(request):
     scenario = request.get("args", {}).get("scenario", "classic")
-    if scenario not in ("classic", "watch", "relief"):
+    if scenario not in ("classic", "watch", "relief", "journey"):
         raise ActionError("Scénario de départ inconnu.")
     if scenario in ("watch", "relief") and request.get("save") is not None:
         raise ActionError("La première garde nécessite une nouvelle partie.")
     world = new_world()
     world.inventory = STARTER.copy()
     world.scenario = scenario
+    if scenario == "journey":
+        args = request["args"]
+        if request.get("save") is not None or args.keys() - {"scenario", "mode", "collection", "custom"}:
+            raise ActionError("Un testament nécessite une nouvelle partie.")
+        try:
+            chapters.begin(world, args.get("mode"), args.get("collection", "vanilla"), args.get("custom"))
+        except ValueError as exc:
+            raise ActionError(ERRORS.get(str(exc), "Vérifiez les clauses de départ.")) from exc
     if scenario in ("watch", "relief"):
         # Use the same paid construction, ritual and transfer as free play.
         enclosure = "Enclos des braises"

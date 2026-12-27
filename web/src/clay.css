@@ -1,0 +1,372 @@
+#veil:has(#panel[data-page='sculpt']) {
+  background: linear-gradient(180deg, #040816c2, transparent 23%, transparent 75%, #060d18b3);
+  backdrop-filter: none;
+}
+#panel[data-page='sculpt'] {
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  animation: none;
+}
+#panel[data-page='sculpt']::before,
+#panel[data-page='sculpt']::after,
+#panel[data-page='sculpt'] > header small {
+  display: none;
+}
+#panel[data-page='sculpt'] > header {
+  padding: 5px clamp(12px, 2.4vw, 36px);
+  margin: 0;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, #0b1321aa, #10151cdf);
+}
+#panel[data-page='sculpt'] #heading {
+  font-size: clamp(16px, 2.13vw, 26px);
+  margin: 0;
+}
+#panel[data-page='sculpt'] .body {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+.clay-grid {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(358px, 32vw, 475px);
+  font: 500 calc(14px * var(--reading, 1)) / 1.4 Manrope;
+  color: #ffeacd;
+}
+.clay-stage {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  text-shadow: 0 2px 6px #000;
+  padding: 0 8px;
+}
+.clay-header {
+  padding: 9px 18px;
+  pointer-events: none;
+}
+#clay-family {
+  font: 600 12px/1.5 Manrope;
+  color: #ffe6ae;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+#clay-title {
+  font: 500 clamp(20px, 2.5vw, 36px) / 1 Garamond;
+  color: #fff1d2;
+  letter-spacing: 0;
+  margin: 4px 0 0;
+}
+#clay-lens {
+  min-height: 0;
+  touch-action: none;
+  cursor: grab;
+  outline-offset: -2px;
+}
+#clay-lens:focus-visible {
+  outline: 1px solid #aceeda86;
+}
+#clay-lens:active {
+  cursor: grabbing;
+}
+.clay-tools,
+.clay-top,
+.clay-pages {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.clay-tools {
+  justify-content: center;
+  padding: 8px 0 16px;
+}
+.clay-grid .square {
+  height: 42px;
+  width: 42px;
+  background: #060e18b8;
+}
+#clay-readout {
+  pointer-events: none;
+  position: absolute;
+  bottom: min(90px, 18%);
+  left: 50%;
+  transform: translateX(-50%);
+  display: block;
+  min-width: min(65%, 290px);
+  max-width: 94%;
+  text-align: center;
+  background: #080d16dc;
+  border-block: 1px solid #b7996588;
+  color: #f8e9c6;
+  padding: 6px 12px;
+}
+#clay-readout:empty {
+  display: none;
+}
+.clay-bench {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  min-width: 0;
+  background: radial-gradient(ellipse at 38% 34%, #22333aa6, transparent 69%), #070d14f7;
+  border-left: 1px solid #c0a57066;
+}
+.clay-top,
+.clay-foot {
+  padding: 10px 18px;
+}
+.clay-top {
+  border-bottom: 1px solid #cba86242;
+}
+.clay-foot {
+  border-top: 1px solid #cba86242;
+}
+.clay-grid :is(.primary, .tool) {
+  height: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px;
+  font-size: 1em;
+}
+.clay-grid .tool {
+  flex: 1;
+}
+#clay-tools {
+  overflow: auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 17px 18px 22px;
+  scrollbar-color: #a88c62 #050a10;
+  scrollbar-width: thin;
+}
+.clay-input {
+  display: block;
+  min-width: 0;
+  font-size: 0.94em;
+  color: #d5c6a9;
+}
+#clay-tools select,
+#clay-tools input {
+  font: 500 1em/1.24 Manrope;
+  height: 43px;
+  padding: 6px 9px;
+  color: #f1eee9;
+  margin: 5px 0 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  background-color: #050b12c8;
+}
+#clay-tools select:disabled {
+  opacity: 0.68;
+}
+#clay-tools .clay-picked select {
+  border-color: #e4c78c;
+}
+#clay-tools #clay-seed[aria-invalid='true'] {
+  border-color: #ff9870;
+}
+.clay-pair,
+.clay-swatch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+.clay-pages,
+.clay-swatch {
+  gap: 6px;
+}
+.clay-pages {
+  margin-block: 4px;
+}
+.clay-pages button,
+.clay-swatch button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  font-size: 0.9em;
+  color: #c7c7c7;
+  padding: 7px;
+  border: 1px solid #bfc2c62e;
+  flex: 1;
+}
+.clay-swatch button {
+  justify-content: flex-start;
+  text-align: left;
+}
+.clay-swatch i {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid #eeeeee8f;
+  box-shadow: 0 1px 5px #0008;
+  background: radial-gradient(circle at 30% 16%, #ffffff6b, transparent 53%, #05131cbb 100%), var(--ink);
+  flex-shrink: 0;
+}
+.clay-grid button[aria-pressed='true'] {
+  border-color: #caa770bc;
+  color: #ffe9b6;
+  background: linear-gradient(170deg, #8b5a2328, #dab36c24);
+}
+.clay-grid button:enabled:hover {
+  border-color: #fff1b7;
+  color: #fff4d6;
+}
+.clay-bench p {
+  color: #a0e2d4;
+  font: 500 1em/1.24 Manrope;
+  margin: 0;
+}
+.clay-bench small {
+  font-size: 0.92em;
+  color: #bcc2c4;
+}
+.contrast .clay-header {
+  background: #080b14;
+}
+.contrast .clay-bench {
+  background: #010309;
+}
+.contrast .clay-bench :is(select, input, button) {
+  border-color: #d6bb87 !important;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .clay-grid {
+    grid-template-columns: 100%;
+    grid-template-rows: 43% 57%;
+  }
+  .clay-tools {
+    padding: 3px 0 8px;
+    gap: 4px;
+  }
+  .clay-top,
+  .clay-foot {
+    padding: 5px 10px;
+  }
+  .clay-header {
+    padding: 2px 6px;
+    min-width: 0;
+  }
+  #clay-title {
+    font-size: 20px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #clay-family {
+    font-size: 10px;
+  }
+  #clay-tools {
+    padding: 10px 13px 15px;
+  }
+  .clay-bench {
+    border-left: 0;
+    border-top: 1px solid #ddb47a68;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .clay-grid {
+    grid-template-columns: minmax(0, 1fr) max(46%, 280px);
+  }
+  .clay-header {
+    padding: 2px 8px;
+  }
+  #clay-family {
+    font-size: 10px;
+  }
+  #clay-title {
+    font-size: 16px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  #clay-tools,
+  .clay-top,
+  .clay-foot {
+    padding: 4px 8px;
+  }
+  .clay-tools {
+    padding: 4px 0;
+    gap: 4px;
+  }
+  .clay-grid .square {
+    width: 34px;
+    height: 34px;
+  }
+  .clay-grid :is(.primary, .tool) {
+    min-height: 36px;
+    font-size: 0.81em;
+  }
+  #clay-readout {
+    font-size: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .clay-pair {
+    gap: 10px 7px;
+  }
+  .clay-input {
+    font-size: 0.84em;
+  }
+  .clay-pages button,
+  .clay-swatch button {
+    font-size: 0.84em;
+    padding: 6px;
+    gap: 5px;
+  }
+}
+
+#clay-lens {
+  position: relative;
+}
+#clay-ruler {
+  pointer-events: none;
+  position: absolute;
+  left: 12px;
+  width: 7px;
+  color: #ffe8b7;
+  background: linear-gradient(to bottom, #e3c18bac 20%, transparent 20%) top/100% 5%;
+  box-shadow:
+    inset 1px 0 #f4c27890,
+    0 0 4px #030b0fb3;
+}
+#clay-ruler span {
+  width: 46px;
+  position: absolute;
+  transform: translateY(-50%);
+  font: 500 11px/1.5 Manrope;
+  padding-left: 19px;
+  background: #080d16c7;
+}
+#clay-ruler span::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  height: 1px;
+  background: currentColor;
+}
+@media (max-width: 400px) {
+  .clay-grid .clay-tools .square {
+    width: 36px;
+    height: 37px;
+  }
+  .clay-tools {
+    gap: 3px;
+  }
+  #clay-ruler {
+    left: 1px;
+  }
+}

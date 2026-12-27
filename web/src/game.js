@@ -1,3 +1,4 @@
+import { validModel } from './clay-rules.js'
 import { validRose } from './rose-rules.js'
 import { validLoom } from './loom-rules.js'
 import { recall } from './encounter.js'
@@ -103,6 +104,7 @@ export const game = {
       ward: 'physical',
       walk: null,
       weft: null,
+      maquette: null,
       rosette: null,
       bed: 0,
       relic: 'hourglass',
@@ -130,9 +132,7 @@ export const game = {
     return (this.state.inventory[this.held] || 0) - (this.form.ingredients[this.held] || 0)
   },
   get visibleIds() {
-    return this.ids.filter((id) =>
-      this.active.includes(this.byId[this.state.entities[id].genome.family]?.pack),
-    )
+    return this.ids.filter((id) => this.shown(this.state.entities[id]))
   },
   get enabled() {
     return this.state?.enabled_packs || ['CORE']
@@ -199,6 +199,9 @@ export const game = {
       pose: this.pose,
       place: this.place,
       scenario: this.state.scenario,
+      testament: this.state.journey
+        ? this.catalog.chapters.stories[this.state.journey.story].title
+        : undefined,
       gardenPose: this.gardenPose,
       cryptPose: this.cryptPose,
       depotPose: this.depotPose,
@@ -214,6 +217,7 @@ export const game = {
       total: this.ids.length,
       credits: this.state.credits,
       journal: this.journal,
+      maquette: this.form.maquette ? structuredClone(this.form.maquette) : undefined,
       rosette: this.form.rosette ? structuredClone(this.form.rosette) : undefined,
       weft: this.form.weft ? structuredClone(this.form.weft) : undefined,
     }
@@ -346,16 +350,22 @@ export const game = {
         }
         this.uid = this.ids.includes(file?.uid) ? file.uid : this.ids[0]
         this.journal = file?.journal || []
+        if (validModel(this.state, this.catalog, file?.maquette))
+          this.form.maquette = structuredClone(file.maquette)
         if (validRose(file?.rosette, this.catalog)) this.form.rosette = structuredClone(file.rosette)
         if (validLoom(this.state, this.catalog, file?.weft)) {
           this.form.weft = structuredClone(file.weft)
           if (file.weft.first === this.uid) this.form.second = file.weft.second
         }
-        if (action === 'new' && ['watch', 'relief'].includes(this.state.scenario)) {
-          this.place = 'gallery'
-          this.form.ward = 'spectral'
-          this.uid = this.ids.find((id) => this.state.entities[id].habitat === 'spectral')
-          this.journal = this.ids.map((uid) => ({
+        if (action === 'new' && ['watch', 'relief', 'journey'].includes(this.state.scenario)) {
+          this.place = this.state.legacy?.entry ?? 'gallery'
+          if (this.place === 'gallery') {
+            this.form.ward = this.ids.some((id) => this.state.entities[id].habitat === 'spectral')
+              ? 'spectral'
+              : 'physical'
+            this.uid = this.ids.find((id) => this.state.entities[id].habitat === this.form.ward)
+          }
+          this.journal = this.registry.map((uid) => ({
             uid,
             cycle: 0,
             args: {
@@ -402,6 +412,7 @@ export const game = {
         bornFromRose ||
         [
           'summon',
+          'imprint',
           'hybridize',
           'weave',
           'hatch',
@@ -412,6 +423,7 @@ export const game = {
         ].includes(action)
       ) {
         this.uid = data.result
+        if (action === 'imprint') args = { archetype: this.entity.genome.family, seed: args.seed }
         if (action === 'weave') args = { first: args.first, second: args.second, seed: args.seed }
         if (bornFromRose) {
           const figure = this.state.figures[this.uid]

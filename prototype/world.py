@@ -17,6 +17,7 @@ import dream as dreams
 import bonds
 import duplex
 import companions
+import chapters
 import fireflies
 import gantry
 import loom
@@ -219,6 +220,7 @@ class World:
     breaches: dict = field(default_factory=dict)
     sealed: int = 0
     scenario: str = "classic"
+    journey: dict | None = None
     wing: dict = field(default_factory=new_wing)
     bonds: dict = field(default_factory=dict)
     vials: dict = field(default_factory=astral.empty_vials)
@@ -1629,6 +1631,8 @@ class World:
             if powered and entity.age % 10 == 0 and entity.energy >= 50 and entity.stress < 40 and entity.contamination < 60:
                 entity.products = min(5,entity.products+1)
             entity.behavior = entity.choose_behavior(self.cycles)
+        if self.journey:
+            chapters.pulse(self)
 
     def care(self, uid):
         entity = self.entities[uid]
@@ -1691,6 +1695,8 @@ class World:
         data = asdict(self)
         # Old portable saves use exact canonical JSON. Absence of the ledger
         # conveys unknown origin, including for previously born hybrids.
+        if self.journey is None:
+            del data["journey"]
         if not self.masked_families:
             del data["masked_families"]
         if not self.content_filters:
@@ -1784,4 +1790,5 @@ class World:
         duplex.validate(world)
         companions.validate(world)
         fireflies.validate(world)
+        chapters.validate(world)
         return world

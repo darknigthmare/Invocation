@@ -36,6 +36,7 @@ import {
 import { expeditionHud, readyCount, atlas, contracts, cargo, realms } from './expeditions.js'
 import { laboratory, enterBook, bindBook, labAction, showResults } from './fieldwork.js'
 import { briefing, report, milestones } from './garde.js'
+import { terms, testament, origins, follow, pendingStep, willButton } from './bequest.js'
 import { mirrorAction, mirrorHud, endScan, suspended } from './mirror.js'
 import { mirrorKey } from './mirror-rules.js'
 import { mountCrucible, stopGesture, crucibleAction } from './crucible.js'
@@ -65,6 +66,8 @@ const title = $('#title'),
   veil = $('#veil'),
   hud = $('#hud')
 let call,
+  modelModule,
+  easel,
   retortModule,
   apparatus,
   chimeModule,
@@ -306,7 +309,9 @@ function renderHUD() {
         '</span>'
       : ''
   const hints = settings.hints
-    ? btn('studies', icon('Compass') + intent, 'goal', false, 'Carnet d’études')
+    ? g.state.journey
+      ? willButton('goal')
+      : btn('studies', icon('Compass') + intent, 'goal', false, 'Carnet d’études')
     : ''
   const guide = settings.hints
     ? `<div class="guide"><span>${icon('Footprints')} ${walkKeys(settings.bindings)}</span><span>${icon('Mouse')} Glisser pour regarder</span></div>`
@@ -356,6 +361,9 @@ function draw(keep = false) {
     blueprint,
     myr: sentry,
     brief: briefing,
+    origins,
+    testament,
+    sculpt: () => modelModule.template(),
     retort: () => retortModule.casework(),
     carillon: () => chimeModule.shell(),
     rose: () => roseModule.slab(),
@@ -393,6 +401,8 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function leavePortraits() {
+  easel?.dispose()
+  easel = null
   apparatus?.dispose()
   apparatus = null
   bells?.dispose()
@@ -641,6 +651,7 @@ async function act(action, args, message) {
   const ready = g.state.plots.filter((p) => p?.ready).length
   const opening = Object.entries(g.state.breaches).filter(([, b]) => b.phase === 'warning')
   const watch = milestones().includes(false)
+  const wasReady = pendingStep()?.ready
   const claims = readyCount()
   const result = await g.act(action, args)
   actionCue(action, args, result)
@@ -678,6 +689,9 @@ async function act(action, args, message) {
     notify('Floraison dans la serre · 7 pour récolter')
   else if (flower !== g.state.wing.growth && g.state.wing.growth === g.catalog.wing.hours)
     notify('L’orchidée de verre a fleuri · U pour rejoindre le vivarium')
+  else if (!wasReady && pendingStep()?.ready) notify('Une lettre vous attend · F3 ou Pause')
+  else if (action === 'tick' && g.state.legacy?.next === 2)
+    notify('La cloche va sonner dans 2 h · Vérifiez la galerie')
   else if (action === 'tick' && g.state.incidents.at(-1)?.cycle > (oldLog?.cycle ?? -1))
     notify(g.state.incidents.at(-1).message)
   else if (message || readyCount() > claims) {
@@ -906,6 +920,45 @@ async function endExercise(keep) {
 }
 async function handle(command) {
   const [key, id] = command.split(':')
+  if (playing && (key === 'model-open' || key === 'model-copy')) {
+    if (g.state.expedition || g.state.journey?.mode !== 'creative') return
+    const source = key === 'model-copy' ? id : null
+    if (
+      source &&
+      (!g.registry.includes(source) ||
+        g.state.entities[source].genome.version !== g.catalog.chapters.clay.version)
+    )
+      return
+    if (!g.catalog.creatures.some((row) => g.available(row.id))) {
+      go('grimoire', 'packs')
+      return notify('Rétablissez une fiche pour utiliser le cabinet.')
+    }
+    if (!source && g.form.maquette && !g.available(g.form.maquette.family)) {
+      go('grimoire', 'packs')
+      return notify('La maquette est masquée. Rétablissez sa fiche avant de la reprendre.')
+    }
+    modelModule ??= await import('./clay.js')
+    if (g.place !== 'hall') {
+      scene.returnToHall()
+      g.record('auto')
+    }
+    scene.visit('ritual')
+    open('sculpt')
+    try {
+      easel = modelModule.sculpt({
+        scene,
+        dispatch,
+        notify,
+        source,
+        finish: (args) => manifest('imprint', args),
+      })
+    } catch (error) {
+      open('testament')
+      throw error
+    }
+    return
+  }
+  if (page === 'sculpt' && key.startsWith('model-')) return easel?.action(key, id)
   if (playing && key === 'vat-open' && page === 'alchemy') {
     if (g.state.expedition) return open('return')
     retortModule ??= await import('./retort.js')
@@ -1085,6 +1138,7 @@ async function handle(command) {
       draw(true)
       break
     case 'close':
+      if (page === 'sculpt') return open('testament')
       if (page === 'retort') {
         open('alchemy')
         $('[data-act="vat-open"]')?.focus()
@@ -1217,6 +1271,38 @@ async function handle(command) {
         scarce: $('#relief-scarce').checked,
       })
       break
+    case 'will-pick':
+      if (!playing && page === 'origins' && Object.hasOwn(g.catalog.chapters.modes, id)) {
+        g.form.will = id
+        draw(true)
+      }
+      break
+    case 'will-start':
+      if (!playing && page === 'origins') await start(null, 'journey', terms())
+      break
+    case 'will-route': {
+      if (page !== 'testament') return
+      const step = pendingStep()
+      if (step?.row && !step.ready) await follow(step.row.route, { go, open, handle })
+      break
+    }
+    case 'will-fill':
+      if (page === 'testament') {
+        await act('replenish', {}, 'Réserve complétée')
+        sound('latch')
+      }
+      break
+    case 'will-claim':
+      if (page === 'testament') {
+        await act('unseal', { index: Number(id) }, (reward) => 'Lettre ouverte · +' + reward + ' crédits')
+        sound('success')
+        $('.body').scrollTop = 0
+        ;(
+          panel.querySelector('[data-act="will-route"], [data-act^="will-claim:"]') ??
+          panel.querySelector('[data-act="close"]')
+        )?.focus({ preventScroll: true })
+      }
+      break
     case 'watch':
       await start(null, 'watch')
       break
@@ -1236,7 +1322,7 @@ async function handle(command) {
       draw(true)
       break
     case 'open':
-      if (id === 'grimoire' || id === 'portal') await initGame()
+      if (id === 'grimoire' || id === 'portal' || id === 'origins') await initGame()
       open(id)
       break
     case 'travel':
@@ -2181,6 +2267,7 @@ function shortcut(e, code) {
     KeyV: g.state.expedition ? null : 'weigh',
     KeyN: g.state.expedition ? null : e.shiftKey ? 'go:dream' : 'nursery',
     Tab: 'inventory',
+    F3: g.state.journey && !g.state.expedition ? 'open:testament' : null,
     KeyC: 'open:contracts',
     KeyP: 'go:portal',
     KeyR: 'rotate',

@@ -31,6 +31,61 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_journey_metadata_stays_outside_signed_progress(self):
+        from portable import import_world
+
+        catalog = server.catalog()
+        self.assertEqual(len(catalog["chapters"]["modes"]), 11)
+        for mode in catalog["chapters"]["modes"]:
+            self.save = None
+            args = dict(scenario="journey", mode=mode)
+            if mode == "custom":
+                args["custom"] = dict(kit="lean", period=6, story="career", origin="memory")
+            self.act("new", **args)
+            self.assertEqual(self.state["journey"]["mode"], mode)
+            self.assertEqual(len(self.state["legacy"]["progress"]), 4)
+            self.assertEqual(self.state["legacy"]["letters"], [])
+            raw = server.restore(self.key, self.save).dump()
+            self.assertNotIn("legacy", json.loads(raw))
+            self.assertEqual(import_world(raw, catalog).dump(), raw)
+            with self.assertRaises(server.ActionError):
+                self.act("new", **args)
+            if mode not in ("creative", "sandbox"):
+                with self.assertRaises(server.ActionError):
+                    self.act("replenish")
+            else:
+                self.act("replenish")
+                self.assertEqual(len(self.state["inventory"]), 384)
+            with self.assertRaises(server.ActionError):
+                self.act("unseal", index=0, progress=100)
+
+    def test_portable_sculpture_large_seed_and_single_first_letter(self):
+        from portable import import_world
+        from anatomy import resolve_extended
+        from simulation import Genome
+
+        for mode in ("classic", "custom", "sandbox", "inconnu", "nightmare"):
+            self.save = None
+            with self.assertRaises(server.ActionError):
+                self.act("new", scenario="journey", mode=mode, custom={"period": True})
+        self.act("new", scenario="journey", mode="creative")
+        g = Genome("INF-3", "biped", 2**64 - 1, 1, 11)
+        args = dict(family=g.family, anatomy=resolve_extended(g), seed=str(g.seed), number=0,
+                    temper="docile")
+        uid = self.act("imprint", **args)
+        self.assertEqual(self.state["entities"][uid]["genome"]["seed"], str(g.seed))
+        with self.assertRaises(server.ActionError):
+            self.act("imprint", **args)
+        self.assertEqual(self.act("unseal", index=0, reward=10000), 45)
+        self.assertEqual(self.state["credits"], 5045)
+        self.assertEqual(self.state["journey"]["stamps"], [0])
+        self.assertEqual(len(self.state["legacy"]["letters"]), 1)
+        self.act("load")
+        with self.assertRaises(server.ActionError):
+            self.act("unseal", index=0)
+        raw = server.restore(self.key, self.save).dump()
+        self.assertEqual(import_world(raw, server.catalog()).dump(), raw)
+
     def test_portable_four_stations_share_vial_stocks_and_revisions(self):
         def step(recipe, move, amount=None, part=None):
             revision = self.state.get("workbench", {}).get("revision", 0)

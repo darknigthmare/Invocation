@@ -147,6 +147,22 @@ Le [plan de vérification](../unreal/MANIFESTATION.md) décrit les artefacts et 
 - [ ] Importer les sons, créer et raccorder le système Niagara et les maillages dans le projet
 - [ ] Comparer les quatre phases jouées dans les deux moteurs avec la même caméra
 
+## Départs et récits en simulation · 11/11
+
+Les [onze testaments](systems/TESTAMENTS.md) correspondent aux modes cités dans la bible. Les dix récits ont été joués par [simulation](../tools/testaments.py) avec rechargement et contrôle des primes. Le mode personnalisé a été décliné en 360 combinaisons au départ. Les parcours dans le navigateur couvrent un sous-ensemble décrit dans la fiche du système.
+
+- [x] Carrière · La maison sans maître
+- [x] Bac à sable · Les clefs sous le lierre
+- [x] Créatif · Le huitième miroir et le [cabinet de sculpture](../web/clay_smoke.py)
+- [x] Cauchemar · Six heures avant l’aube
+- [x] Collectionneur · L’atlas inachevé
+- [x] Chercheur · La preuve par deux
+- [x] Confinement · Le serment du guet
+- [x] Réanimation · La chambre d’ambre
+- [x] Cosmique · Le ciel dans un puits
+- [x] Infernal · Les hôtes du brasier
+- [x] Personnalisé · [360 variantes](../prototype/test_chapters.py) et [premier acte dans le navigateur](../web/testament_smoke.py)
+
 ## Matrice qualité · 13/16
 
 La [matrice originale](systems/QA_MATRIX.md) fournit le dénominateur commun. Une coche indique un critère couvert par un contrôle reproductible à l’échelle du prototype. Les cas partiels et ceux qui nécessitent encore une relecture humaine restent ouverts.

@@ -1,0 +1,413 @@
+#veil:has(#panel[data-page='origins']) {
+  background: radial-gradient(ellipse at 68% 40%, #18253044, #030709d9 90%);
+}
+#panel:is([data-page='origins'], [data-page='testament']) {
+  width: min(982px, 95vw);
+  background: linear-gradient(110deg, #12191ffe, #081117fa 65%, #0c151dfc);
+  max-height: 96dvh;
+}
+#panel[data-page='testament'] {
+  width: min(716px, 95vw);
+}
+#panel:is([data-page='origins'], [data-page='testament']) > header {
+  padding-block: 13px 10px;
+}
+#panel:is([data-page='origins'], [data-page='testament']) .body {
+  padding-top: 14px;
+  padding-bottom: 18px;
+}
+.wills {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.34fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.will-main {
+  min-width: 0;
+  font: 500 14px/1.45 Manrope;
+}
+.will-main > .field {
+  display: none;
+}
+.will-index {
+  display: grid;
+  grid-template-rows: repeat(11, minmax(42px, 1fr));
+  border-right: 1px solid var(--rim);
+  max-height: 570px;
+  padding-right: 12px;
+}
+.will-index button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  justify-content: flex-start;
+  gap: 10px;
+  font: 500 20px/1.05 Garamond;
+  color: #c2c7c7;
+  border-bottom: 1px solid #d6bd8b16;
+  padding: 4px;
+}
+.will-index button b {
+  font: 500 12px Cinzel;
+  color: #bcaa8c;
+  text-align: center;
+  width: 28px;
+  flex-shrink: 0;
+}
+.will-index button:hover,
+.will-index button:focus-visible {
+  color: #fff1cd;
+  background: #fff1cd0a;
+}
+.will-index [aria-pressed='true'] {
+  color: #fbe2b1;
+  background: linear-gradient(90deg, #9d723236, transparent);
+  box-shadow: inset 2px 0 #e7bb78;
+}
+.will-index [aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #eac484;
+  box-shadow: 0 0 12px #f4bc6c;
+}
+.will-illustration {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 216px;
+  border: 1px solid #a48d664d;
+  background: #070e13;
+  overflow: hidden;
+}
+.will-illustration::before,
+.will-illustration::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 5px;
+  border: solid #d2b27940;
+  border-width: 1px 0;
+}
+.will-illustration::after {
+  border-width: 0 1px;
+}
+.will-illustration img {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 74%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(90deg, transparent, #0004 24%, black 70%);
+}
+.will-illustration > div {
+  width: 62%;
+  text-shadow:
+    0 1px 5px #010305,
+    0 2px 12px #010305;
+  padding: 20px 10px 20px 22px;
+}
+.will-illustration small,
+.will-call small {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #a0d4ce;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 11px;
+}
+.will-illustration h3 {
+  font: 500 clamp(26px, 3vw, 34px) / 1 Garamond;
+  letter-spacing: 0;
+  color: #ffe3ab;
+  margin: 12px 0;
+}
+.will-illustration blockquote {
+  font: 400 18px/1.2 Garamond;
+  color: #e7e8e4;
+  margin: 0;
+  max-width: 32ch;
+  text-wrap: pretty;
+}
+.will-illustration cite {
+  display: block;
+  color: #d5c098;
+  font: 500 12px/1.3 Manrope;
+  margin-top: 10px;
+}
+.will-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 19px;
+  padding: 15px 0;
+  font-size: 12px;
+  border-bottom: 1px solid var(--rim);
+  color: #ded9cc;
+}
+.will-strip span,
+.will-time,
+.will-danger {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+:is(.will-strip, .will-time, .will-log) svg {
+  flex-shrink: 0;
+  color: #d6ad70;
+  width: 17px;
+  height: 17px;
+}
+.will-tasks,
+.will-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.will-tasks,
+.will-terms,
+.will-sign,
+.will-call,
+.will-extra {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 15px;
+  align-items: center;
+}
+.will-tasks {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--rim);
+}
+.will-tasks li {
+  display: flex;
+  align-items: center;
+  font: 400 18px/1.2 Garamond;
+  color: #dfddd4;
+}
+.will-tasks li b {
+  font: 500 12px Cinzel;
+  color: var(--gold);
+  width: 30px;
+  flex-shrink: 0;
+  text-align: center;
+}
+.will-terms {
+  margin-top: 11px;
+}
+.will-main .field {
+  margin: 0;
+  min-width: 0;
+}
+.will-main select {
+  margin-top: 5px;
+  max-width: 100%;
+  height: 44px;
+  font: 500 13px Manrope;
+}
+.will-sign {
+  padding-top: 12px;
+  align-items: end;
+}
+.will-main .primary,
+.will-main .tool {
+  margin: 0;
+  min-height: 44px;
+  padding: 10px 15px;
+  font-size: 14px;
+  min-width: 0;
+  white-space: normal;
+  height: auto;
+}
+.will-notice {
+  display: block;
+  text-align: center;
+  margin-top: 9px;
+}
+.will-time {
+  margin-left: 7px;
+  padding-left: 7px;
+  border-left: 1px solid var(--rim);
+}
+.will-warn,
+.will-danger,
+.will-time.will-warn svg {
+  color: #ffb48e;
+}
+.will-ready,
+.will-ready > svg {
+  color: #b4ffed;
+}
+.will-call {
+  grid-template-columns: minmax(0, 1fr) minmax(135px, 0.56fr);
+  padding: 16px 0;
+}
+.will-call h3 {
+  margin: 4px 0;
+  font: 500 24px/1.15 Garamond;
+}
+.will-call p {
+  margin: 0;
+  font: 500 13px/1.45 Manrope;
+}
+.will-danger {
+  font-size: 13px;
+  margin-top: 9px;
+}
+.will-extra {
+  margin: 14px 0 7px;
+}
+.will-extra .tool:only-child {
+  grid-column: span 2;
+}
+.will-prize {
+  text-align: center;
+  color: var(--gold);
+  font: 500 28px Garamond;
+  padding: 14px 0;
+}
+.will-prize svg {
+  margin-right: 8px;
+}
+.will-prize small {
+  display: block;
+}
+.will-log li {
+  border-bottom: 1px solid #dabb8b22;
+  color: #bec4c8;
+}
+.will-log li:first-child {
+  border-top: 1px solid var(--rim);
+}
+.will-log li:not(.granted),
+.will-log summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.will-log li.next {
+  color: #ffe7b5;
+  background: linear-gradient(90deg, #ab743426, transparent);
+}
+.will-log summary {
+  cursor: pointer;
+  color: #acd9c9;
+}
+.will-log summary span {
+  text-decoration: dotted underline;
+  text-underline-offset: 3px;
+}
+.will-log summary:hover {
+  background: #61dac60f;
+}
+.will-log summary svg {
+  color: inherit;
+}
+.will-log p {
+  margin: 0 16px 14px 43px;
+}
+.will-log li b {
+  font-weight: 500;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.large-text :is(.wills, .will-main) :is(.field, button, small, p, li, select, blockquote) {
+  font-size: 1.04em;
+}
+.large-text .will-illustration h3 {
+  font-size: 1.95em;
+}
+.contrast .will-illustration > div {
+  background: #040b0fea;
+}
+.contrast .will-main :is(small, li, p) {
+  color: #fff3d4;
+}
+.contrast .will-index button {
+  color: white;
+}
+.contrast .will-index [aria-pressed='true'] {
+  background: #935310b0;
+}
+@media (max-width: 810px) {
+  .wills {
+    display: block;
+  }
+  .will-index {
+    display: none;
+  }
+  .will-main > .field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 10px;
+  }
+  .will-main > .field select {
+    margin: 0;
+    flex: 1;
+  }
+}
+@media (max-width: 570px) {
+  #panel:is([data-page='origins'], [data-page='testament']) > header {
+    padding-block: 8px;
+    margin-inline: 14px;
+  }
+  #panel:is([data-page='origins'], [data-page='testament']) .body {
+    padding: 10px 13px 16px;
+  }
+  #panel:is([data-page='origins'], [data-page='testament']) h2 {
+    font-size: 18px;
+  }
+  .will-sign,
+  .will-call,
+  .will-extra,
+  .will-terms,
+  .will-tasks {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .will-illustration {
+    align-items: end;
+    min-height: 210px;
+  }
+  .will-illustration > div {
+    width: 100%;
+    padding: 93px 15px 15px;
+    background: linear-gradient(#070e1300, #070e1344 48px, #070e13ea 137px);
+  }
+  .will-illustration img {
+    width: 100%;
+    height: 178px;
+    mask-image: linear-gradient(0deg, transparent, black 65%);
+  }
+  .will-illustration h3 {
+    margin: 7px 0;
+    font-size: 25px;
+  }
+  .will-illustration blockquote {
+    font-size: 17px;
+  }
+  .will-strip {
+    gap: 5px 15px;
+  }
+  .will-extra .tool:only-child {
+    grid-column: span 1;
+  }
+  .will-log li:not(.granted),
+  .will-log summary {
+    gap: 7px;
+    padding: 10px 4px;
+    font-size: 13px;
+  }
+  .will-time {
+    display: none;
+  }
+}

@@ -93,4 +93,8 @@ Cycle : incubation, naissance, croissance, maturité, mue, métamorphose, adapta
 ## Économie et progression
 Marché occulte, antiquaire, fournisseur scientifique, enchères, échanges, contrats, commandes, artisan, archives. Rangs novice, initié, alchimiste, invocateur, occultiste, conjurateur, maître des entités, architecte dimensionnel, souverain du Néant, transcendant. Automatisation progressive : distributeurs, capteurs, alertes, régulation, assistants, production, confinement. Endgame : avatars primordiaux, rituels multiples, génomes artificiels, habitats autonomes, demeure vivante, partage de seeds.
 ## Interfaces et modes
+
+Les [onze testaments](systems/TESTAMENTS.md) donnent une situation de départ, quatre objectifs et des correspondants à la demeure. Le bac à sable dispose d’un réassort libre. En Créatif, on choisit les traits d’un résident dans le cabinet de sculpture. Cauchemar et Confinement ajoutent des alertes récurrentes, même en voyage. Le départ personnalisé combine huit récits et 45 règles de maison par récit.
+
+
 Grimoire interactif : visionneuse 3D, anatomie, arbre génétique, comparateur, historique, sons, photos, recettes, rareté, notes, nommage. HUD optionnel, inventaire physique, terminal, plan, construction, alarmes. PC ZQSD/souris, E interaction, F contexte, R rotation, G déposer, Tab inventaire, J grimoire, M plan, C accroupi, Maj courir, B construction, V caméra optionnelle, Échap menu. Modes carrière, sandbox, créatif, cauchemar, collectionneur, chercheur, confinement, départ réanimation/cosmique/infernal, personnalisé. Progression indicative 0–2h initiation, 2–10h familles/atelier, 10–30h confinement/réanimation/artefacts, 30–60h hybridation/assistants/dimensions, 60–100h automatisation/primordiaux, puis libre.

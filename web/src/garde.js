@@ -1,4 +1,5 @@
 import { game as g, read, keyHint } from './game.js'
+import { willButton } from './bequest.js'
 import { rooms } from './wards.js'
 import { btn, icon } from './ui.js'
 
@@ -11,6 +12,7 @@ export function milestones() {
   return [s.sealed > 0, Object.values(s.entities).some((e) => e.meals > 0), s.claimed.includes('warden')]
 }
 export function shiftButton() {
+  if (g.state.journey) return willButton('shift-link', true)
   const flags = milestones()
   if (!flags.length) return ''
   return btn(
@@ -38,6 +40,7 @@ export function briefing() {
     <p>Trois résidents, 430 crédits et deux obsidiennes en réserve. Touchez la cellule II ou appuyez sur <kbd>${keyHint('KeyE')}</kbd>, puis choisissez « Isoler la faille ». Avec <kbd>O</kbd>, écoutez le fantôme au Salon des murmures. La partie continue après la garde.</p>
     ${read('auto') ? '<p class="overwrite">Commencer remplacera la sauvegarde automatique. Les emplacements manuels seront conservés.</p>' : ''}
     ${btn('watch', icon('Shield') + 'Prendre la garde', 'primary')}
+    ${btn('open:origins', icon('Feather') + 'Modes et récits · 11 départs', 'tool')}
     <details class="relief"><summary>Personnaliser une relève</summary>
       <p>« Deux cloches ont sonné ensemble. Je vous confie le prisme de Myr. Faites appel à son éclat avant que les vitres ne cèdent. »</p>
       <label>Failles au départ<select id="relief-count"><option value="2">Deux · garde jumelée</option><option value="3">Trois · grande veille</option></select></label>

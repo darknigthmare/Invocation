@@ -77,6 +77,7 @@ export function portraitStage(rich = true) {
     full = true,
     focus = null,
     travel = 1,
+    gauge = null,
   }) {
     const active = expressions[mood]
     const strength = mood === 4 ? 0 : mood === 0 ? 0.34 : 0.95
@@ -89,16 +90,16 @@ export function portraitStage(rich = true) {
     const aspect = w / h
     camera.aspect = aspect
     const f = Math.tan((camera.fov * Math.PI) / 360)
-    const aim = centre.y * 0.992,
-      elevation = 0.067 + tilt
-    const distance = orbitDistance(profile, aim, f, aspect, elevation) * travel
+    const aim = gauge?.aim ?? centre.y * 0.992,
+      elevation = gauge ? 0 : 0.067 + tilt
+    const distance = gauge?.distance ?? orbitDistance(profile, aim, f, aspect, elevation) * travel
     // Follow the true eye cluster on the close-up, even when the head bows.
     if (focus) attachmentPosition(focus, gaze)
     else actor.portraitFocus(gaze)
-    const weight = 1 - (1 - zoom) ** 2
+    const weight = gauge ? 0 : 1 - (1 - zoom) ** 2
     target.set(0, aim, 0).lerp(gaze, weight)
     const close = ((1.03 * size) / Math.min(aspect, 1)) * travel
-    const span = T.MathUtils.lerp(distance * f * 2, close, zoom)
+    const span = gauge?.span ?? T.MathUtils.lerp(distance * f * 2, close, zoom)
     direction.set(0, Math.sin(elevation), Math.cos(elevation))
     camera.position.copy(target).addScaledVector(direction, distance)
     camera.lookAt(target)

@@ -1,3 +1,4 @@
+import { validModel } from './clay-rules.js'
 import { validRose } from './rose-rules.js'
 import { validLoom } from './loom-rules.js'
 import { recall } from './encounter.js'
@@ -92,6 +93,7 @@ function validate(meta, state) {
     'gantryPose',
     'walk',
     'weft',
+    'maquette',
     'rosette',
     'ward',
     'orderId',
@@ -145,6 +147,7 @@ function validate(meta, state) {
     const floor = createDeck(state.wing.rooms, game.catalog.gantry)
     check(meta.place === 'gantry' && Math.abs(p.pitch) <= 1.47 && floor.contains(state.wing.at, p.x, p.z))
   }
+  if (meta.maquette != null) check(validModel(state, game.catalog, meta.maquette))
   if (meta.rosette != null) check(validRose(meta.rosette, game.catalog))
   if (meta.weft != null) check(validLoom(state, game.catalog, meta.weft))
   if (meta.walk != null) {
@@ -216,6 +219,7 @@ function metadata(file, state) {
     gantryPose,
     walk,
     weft,
+    maquette,
     rosette,
     ward,
     orderId = '',
@@ -245,6 +249,7 @@ function metadata(file, state) {
     gantryPose,
     walk,
     weft,
+    maquette,
     rosette,
     ward,
     orderId,
@@ -313,6 +318,7 @@ function summary(meta, state, save) {
   return {
     ...meta,
     scenario: state.scenario,
+    testament: state.journey ? game.catalog.chapters.stories[state.journey.story].title : undefined,
     save,
     cycles: Math.max(state.cycles, meta.cycles),
     credits: state.credits,
