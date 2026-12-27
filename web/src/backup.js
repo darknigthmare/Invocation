@@ -1,3 +1,4 @@
+import { checkpoints } from './checkpoints.js'
 import { validCareer } from './scholarship.js'
 import { validDream } from './dream-rules.js'
 import { validTide } from './tide-rules.js'
@@ -14,7 +15,10 @@ const edition = standalone ? 'standalone' : 'server'
 const invalid = 'Fichier incompatible ou endommagé. Aucune sauvegarde modifiée.'
 const slotName = (s) => ({ auto: 'Automatique', previous: 'État précédent' })[s] || 'Emplacement ' + s.at(-1)
 const date = (n) => new Date(n).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
-let preview
+let preview, checks
+export function forgetBackups() {
+  preview = checks = null
+}
 
 function check(ok, message = invalid) {
   if (!ok) throw Error(message)
@@ -173,12 +177,7 @@ async function load(save) {
   check(result?.state, standalone ? invalid : 'Cette partie est invalide ou provient d’un autre serveur.')
   return result
 }
-async function download(slot) {
-  check(slots.includes(slot))
-  const file = read(slot)
-  check(file, 'Cet emplacement est vide.')
-  await game.init()
-  const { state, save } = await load(file.save)
+function metadata(file, state) {
   const {
     time,
     uid,
@@ -228,6 +227,14 @@ async function download(slot) {
     cycles,
   }
   validate(meta, state)
+  return meta
+}
+async function download(slot, file = read(slot)) {
+  check(slots.includes(slot) || slot === 'secours')
+  check(file, 'Cet emplacement est vide.')
+  await game.init()
+  const { state, save } = await load(file.save)
+  const meta = metadata(file, state)
   // The HTTP edition only accepts its own authenticated saves.
   const world = standalone ? (await request({ action: 'export_world', save })).world : save
   check(typeof world === 'string')
@@ -271,11 +278,14 @@ async function inspect(file) {
     : await load(data.world)
   check(state && save)
   validate(data.meta, state)
+  return summary(data.meta, state, save)
+}
+function summary(meta, state, save) {
   return {
-    ...data.meta,
+    ...meta,
     scenario: state.scenario,
     save,
-    cycles: Math.max(state.cycles, data.meta.cycles),
+    cycles: Math.max(state.cycles, meta.cycles),
     credits: state.credits,
     total: Object.keys(state.entities).filter((uid) => state.plates?.[uid]?.departed == null).length,
     destination: state.expedition?.theme,
@@ -283,7 +293,76 @@ async function inspect(file) {
   }
 }
 
+// Verify the signed world and the complete client draft before suggesting
+// a copy. Nothing is written during this scan. Keep the chosen bytes even
+// if a second tab modifies a slot between scanning and confirmation.
+async function scan() {
+  await game.init()
+  const copies = await checkpoints()
+  const names = { latest: 'Secours', spare: 'Secours précédent' }
+  const found = [],
+    unreadable = []
+  for (const key of ['auto', 'latest', 'previous', 'spare', ...manual]) {
+    const label = names[key] || slotName(key)
+    const file = names[key] ? copies?.[key] : read(key)
+    if (!file) {
+      if (!names[key] && localStorage.getItem('abyssarium.1.' + key) !== null) unreadable.push(label)
+      continue
+    }
+    let world
+    try {
+      world = await load(file.save)
+    } catch (error) {
+      // Invalid slots do not prevent verification of the others. A network
+      // failure is not evidence that a save was damaged.
+      if (error.message.startsWith('Serveur') || error.message.startsWith('Moteur')) throw error
+      unreadable.push(label)
+      continue
+    }
+    try {
+      const { state, save } = world
+      const copy = summary(metadata(file, state), state, save)
+      const same = found.find((row) => row.file.save === save && row.file.time === copy.time)
+      if (same) {
+        same.label += ' + ' + label
+        continue
+      }
+      found.push({
+        label,
+        file: copy,
+        cycle: state.cycles,
+        stock: state.inventory['MIN-002'] || 0,
+        clock: state.clock,
+      })
+    } catch {
+      unreadable.push(label)
+    }
+  }
+  found.sort((a, b) => b.file.time - a.file.time)
+  return { found, unreadable, available: !!copies }
+}
+
+function results() {
+  const { found, unreadable, available } = checks
+  return `<article class="backup recover">
+    <h4>Versions vérifiées</h4>
+    <small role="status">${found.length ? 'Du plus récent au plus ancien. Sélectionnez une version pour en faire une copie.' : 'Aucune version lisible.'}</small>
+    ${!available ? '<small>Stockage de secours indisponible sur ce navigateur.</small>' : ''}
+    ${unreadable.length ? `<small>Lecture impossible · ${unreadable.join(', ')}</small>` : ''}
+    ${found
+      .map(
+        ({ label, file, cycle, stock, clock }, index) => `<section class="recovery-row">
+      <b>${label}</b><small>${escape(date(file.time))} · Cycle ${cycle}<br>Jour ${clock.day} à ${clock.hour} h · ${file.credits} crédits · ${stock} ${stock === 1 ? 'cristal' : 'cristaux'}</small>
+      <div class="duo">${btn('backup-rescue:' + index, 'Copier', index === 0 ? 'primary' : 'tool')}${btn('backup-extract:' + index, 'Exporter', 'tool')}</div>
+    </section>`,
+      )
+      .join('')}
+    ${btn('backup-cancel', 'Revenir aux sauvegardes', 'tool')}
+    <small role="status" id="backup-status"></small></article>`
+}
+
 export function backupTools() {
+  if (checks && !preview) return results()
   const sources = slots.filter(read).map((slot) => [slot, slotName(slot)])
   const firstFree = manual.find((s) => !read(s))
   if (preview) {
@@ -316,6 +395,8 @@ export function backupTools() {
     <small>${standalone ? 'Entre éditions autonomes, même sur un autre appareil.' : 'Sur le même serveur avec sa clé d’origine.'} Importez uniquement vos propres fichiers. Ils contiennent vos notes de jeu.</small>
     ${sources.length ? `<div class="backup-row"><select id="backup-source" aria-label="Sauvegarde à exporter">${options(sources, sources[0][0])}</select>${btn('backup-export', 'Exporter', 'tool')}</div>` : ''}
     ${btn('backup-import', 'Ouvrir un fichier de partie', 'tool')}
+    ${btn('backup-check', 'Vérifier et récupérer une partie', 'tool')}
+    <small>Deux versions de secours sont conservées sur ce navigateur lorsque son stockage le permet. Exportez vos parties importantes.</small>
     <small role="status" aria-live="polite" id="backup-status"></small></article>`
 }
 function choose() {
@@ -331,7 +412,24 @@ function choose() {
 export async function backupAction(key, id, draw, notify) {
   const status = $('#backup-status')
   try {
-    if (key === 'backup-export') {
+    if (key === 'backup-check') {
+      status.textContent = 'Vérification des versions locales…'
+      checks = await scan()
+      draw()
+      $('#panel .body').scrollTop = 0
+      $('#panel .recover button')?.focus()
+    } else if (key === 'backup-rescue') {
+      const row = checks?.found[Number(id)]
+      check(row)
+      preview = row.file
+      draw()
+      $('#backup-target')?.focus()
+    } else if (key === 'backup-extract') {
+      const row = checks?.found[Number(id)]
+      check(row)
+      await download('secours', row.file)
+      status.textContent = 'Version vérifiée exportée.'
+    } else if (key === 'backup-export') {
       status.textContent = 'Préparation du fichier…'
       await download($('#backup-source').value)
       status.textContent = 'Fichier prêt. Consultez les téléchargements de votre navigateur.'
@@ -343,9 +441,10 @@ export async function backupAction(key, id, draw, notify) {
       draw()
       $('#backup-target')?.focus()
     } else if (key === 'backup-cancel') {
+      if (!preview) checks = null
       preview = null
       draw()
-      $('[data-act="backup-import"]')?.focus()
+      $('#panel .backup button')?.focus()
     } else if (key === 'backup-confirm') {
       const target = $('#backup-target').value
       check(preview && manual.includes(target))
@@ -364,7 +463,7 @@ export async function backupAction(key, id, draw, notify) {
         'Cet emplacement a changé. Vérifiez votre sélection.',
       )
       check(store(target, preview), 'Import impossible. Vérifiez l’espace de stockage disponible.')
-      preview = null
+      forgetBackups()
       draw()
       notify('Copie importée · ' + slotName(target))
       $('[data-act="load:' + target + '"]')?.focus()

@@ -40,6 +40,7 @@ Le [bilan jouable](ETAT_DU_JEU.md) répertorie ce qui fonctionne déjà. Chaque 
 
 ## Les voix de verre
 
+- **J06.** Les [quatre arrêts de processus](../web/crash_smoke.py) préservent un état complet après transfert entre deux profils sur deux origines. [F2](../web/recovery_smoke.py) restaure un secours même avec deux emplacements illisibles. Une interruption d’alimentation réelle reste à vérifier.
 - **J07.** [Deux incidents dans la même travée](../prototype/test_witnesses.py) donnent une apparition. Une alerte isolée à temps ou une cellule évacuée ne donnent aucun témoin. Une [réponse commencée](../web/voices_smoke.py) reprend au deuxième signe et ne modifie aucune faille.
 - **J09.** Le [mortier](../web/mortar_smoke.py) reprend une course interrompue, permet de restituer un chargement et donne les mêmes quantités que la recette rapide. Les [tests du plateau](../prototype/test_mortar.py) interrompent la course aux 400 positions et vérifient les trois quantités.
 - **J13.** [Le départ d’un résident](../prototype/test_reliquary.py) libère sa cellule. Le [transfert entre profils](../web/amber_smoke.py) conserve l’ambre, le choix de l’empreinte et le lien de filiation. L’écho repart avec une mémoire vierge.

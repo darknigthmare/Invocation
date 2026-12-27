@@ -218,7 +218,7 @@ export function conference(host, { refresh, notify, act, react, sound }) {
     <div class="dx-play">
       <div class="dx-kicker">${host ? 'J1 · Le talisman' : 'J2 · Le besoin'} <b>${value ? 'Nº ' + mark(value.id) : ''}</b></div>
       <div class="dx-sigil ${value?.kind === 'receipt' ? 'lit' : ''}">${icon(host ? 'Moon' : 'Sun')}</div>
-      <small>${stock === undefined ? 'Salon des murmures' : 'Réserve de J1 · ' + stock + ' cristal' + (stock === 1 ? '' : 's')}</small>
+      <small>${stock === undefined ? 'Salon des murmures' : 'Réserve de J1 · ' + stock + (stock === 1 ? ' cristal' : ' cristaux')}</small>
       ${value?.kind === 'receipt' ? receipt(value) : host ? hostView() : guestView()}
     </div>
     <div class="dx-link">

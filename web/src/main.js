@@ -13,7 +13,7 @@ import './feedback.css'
 import { actionCue, cue, clearCaption, hasSpecificSound } from './feedback.js'
 import { counter, deliveryHud, selectedParcel } from './delivery.js'
 import { beginMeasure, measureHud, weigh } from './weighing.js'
-import { backupAction } from './backup.js'
+import { backupAction, forgetBackups } from './backup.js'
 import { echoHud, reliquary } from './echo.js'
 import { eggType } from './nursery.js'
 import { standalone } from './transport.js'
@@ -354,6 +354,7 @@ function draw(keep = false) {
   if (!keep) panel.querySelector('button').focus({ preventScroll: true })
 }
 function open(id, section = id) {
+  if (page === 'saves') forgetBackups()
   call?.dispose()
   call = null
   if (id === 'duplex') {
@@ -387,6 +388,7 @@ function open(id, section = id) {
   draw()
 }
 function close() {
+  if (page === 'saves') forgetBackups()
   call?.dispose()
   call = null
   if (page === 'myr') scene.inspectMyr(false)

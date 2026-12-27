@@ -31,3 +31,17 @@ article.backup {
 .backup #backup-status:empty {
   display: none;
 }
+.recovery-row {
+  border-top: 1px solid var(--rim);
+  padding-block: 10px 6px;
+}
+.recovery-row b {
+  color: var(--gold);
+}
+.recovery-row .duo {
+  margin-top: 8px;
+}
+.recovery-row .duo button {
+  min-height: 44px;
+  margin: 0;
+}

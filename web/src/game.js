@@ -1,3 +1,4 @@
+import { checkpoint } from './checkpoints.js'
 import { keepPage } from './folio.js'
 import { keyLabel, normalizeBindings } from './controls.js'
 import { dreamDraft, validDream } from './dream-rules.js'
@@ -152,9 +153,9 @@ export const game = {
     this.props = Object.fromEntries(c.profiles.map((r) => [r.id, r.properties]))
     this.reset()
   },
-  record(slot) {
+  snapshot() {
     const { archetype, seed, glyphs, path, partial } = this.form
-    const snapshot = {
+    return {
       save: this.save,
       studies: this.studies,
       career: this.career,
@@ -184,6 +185,8 @@ export const game = {
       credits: this.state.credits,
       journal: this.journal,
     }
+  },
+  record(slot, snapshot = this.snapshot()) {
     // Rotate only after a change of signed world. Typing, turning, and
     // opening a menu must never push a recoverable state out of the ring.
     const auto = slot === 'auto'
@@ -388,7 +391,11 @@ export const game = {
       }
       if (this.held && !this.state.inventory[this.held]) this.held = null
       this.dose = Math.max(1, Math.min(this.dose, this.remaining))
-      this.record('auto')
+      const snapshot = this.snapshot()
+      this.record('auto', snapshot)
+      // Independent from localStorage quota and writeback. A blocked or
+      // disabled IndexedDB must never make the game unplayable.
+      this.checkpointReady = !!(await checkpoint(snapshot))
       return data.result
     } finally {
       this.pending = false
