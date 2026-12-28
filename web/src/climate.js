@@ -103,3 +103,15 @@ export function chooseDirection(settings) {
     ${button('abyss', 'Abîme', 'Sombre et réaliste', active)}</div>
     <p class="art-detail">${active ? 'Pierre humide, métal oxydé et lumière des bougies.' : 'Vitraux lumineux et couleurs de la version originale.'} Vous pouvez changer de style à tout moment.</p>`
 }
+
+// One broad brightening followed by a distant roll. Camera freezes,
+// reduced motion and reduced flashes receive no light transient.
+export function distantStorm(air, seconds, options) {
+  if (air?.id !== 'storm' || !options.motion || options.freeze) return null
+  const cycle = Math.floor(seconds / 25.6)
+  const offset = seconds - cycle * 25.6 - 6.64 - 3.13 * Math.sin(cycle * 73.31)
+  return {
+    illumination: options.softFlashes ? 0 : Math.exp(-((offset / 0.52) ** 2)) * 0.29 * air.rain,
+    roll: offset >= 1.36 && offset < 1.83 ? cycle : -1,
+  }
+}

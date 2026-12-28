@@ -7,7 +7,8 @@ import { createGallery } from './gallery-view.js'
 import { createEgg } from './egg.js'
 import { createRelic } from './relics.js'
 import { createStudio } from './studio.js'
-import { manifestationClock } from './feedback.js'
+import { distantStorm, weather } from './climate.js'
+import { manifestationClock, weatherCaption } from './feedback.js'
 import { ritualFamily } from './ritual-clock.js'
 import { createManifestation } from './manifestation.js'
 import { createOffering } from './offering.js'
@@ -25,7 +26,7 @@ import { game, settings } from './game.js'
 import { logical, runningMode } from './controls.js'
 import { createRenderProbe } from './render-profile.js'
 import { adaptiveDetail, profile } from './performance.js'
-import { ambience, sound, heartbeat, acousticFrame } from './sound.js'
+import { ambience, sound, heartbeat, acousticFrame, weatherSound } from './sound.js'
 
 export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, onWard, dispatch) {
   const { art, prepare } = roomLoader()
@@ -35,19 +36,42 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(62, 1, 0.04, 80)
   camera.rotation.order = 'YXZ'
+  const currentPlace = () =>
+    dial?.scene
+      ? 'instrument'
+      : studio
+        ? 'studio'
+        : rift
+          ? 'rift'
+          : inGallery() && gallery.walking
+            ? 'confluence'
+            : game.place
+  let front,
+    climate,
+    direction,
+    lastRain = '',
+    roll = -1
+  function forecast() {
+    const at = game.state?.clock
+    if (
+      !front ||
+      front.day !== at?.day ||
+      front.hour !== at?.hour ||
+      settings.weather !== climate ||
+      settings.artDirection !== direction
+    ) {
+      climate = settings.weather
+      direction = settings.artDirection
+      front = weather(at, settings)
+    }
+    return front
+  }
   const optics = createOptics(
     renderer,
     () => ({
       clock: game.state?.clock,
-      place: dial?.scene
-        ? 'instrument'
-        : studio
-          ? 'studio'
-          : rift
-            ? 'rift'
-            : inGallery() && gallery.walking
-              ? 'confluence'
-              : game.place,
+      place: currentPlace(),
+      air: forecast(),
       time: settings.motion ? t : 0,
       paused,
     }),
@@ -994,6 +1018,29 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   const emitter = new T.Vector3()
   let restoreDetail
   function renderWorld(photo = false) {
+    if (!photo) {
+      const room = currentPlace()
+      const sky = forecast()
+      const soundRoll = paused ? -1 : (distantStorm(sky, t, settings)?.roll ?? -1)
+      weatherSound(room, sky, camera.rotation.y, settings.spatialAudio, soundRoll)
+      const drops =
+        sky.rain > 0.07
+          ? room === 'garden'
+            ? 'Pluie sur la verrière'
+            : room === 'gantry' || room === 'confluence' || room === 'crucible'
+              ? 'Pluie battante'
+              : 'Pluie au loin'
+          : sky.snow > 0.1
+            ? 'Vent dans la neige'
+            : ''
+      if (!paused) {
+        if (soundRoll >= 0 && soundRoll !== roll) {
+          roll = soundRoll
+          weatherCaption('Roulement de tonnerre')
+        } else if (drops && lastRain !== drops) weatherCaption(drops)
+        lastRain = drops
+      }
+    }
     if (photo || paused || !settings.performanceHUD || !costs) return renderPasses(photo)
     const frame = costs.measure(renderPasses)
     for (const k of Object.keys(measuredPasses)) delete measuredPasses[k]
@@ -1561,6 +1608,8 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       crypt?.dispose()
       crypt = cryptScene = null
       optics.release()
+      weatherSound()
+      lastRain = ''
       ambience()
       cancelAnimationFrame(nextFrame)
       clear()

@@ -17,7 +17,7 @@ def serve(route):
     path = urlparse(route.request.url).path
     if path == "/":
         return route.fulfill(body="<title>Audio</title>", content_type="text/html")
-    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js", "/src/resident-voice.js", "/src/impacts.js", "/src/glass-sound.js", "/src/chime-sound.js", "/src/retort-sound.js", "/src/dial-sound.js", "/src/parallax-sound.js", "/src/turbine-sound.js", "/src/current-sound.js"):
+    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js", "/src/resident-voice.js", "/src/impacts.js", "/src/glass-sound.js", "/src/chime-sound.js", "/src/retort-sound.js", "/src/dial-sound.js", "/src/parallax-sound.js", "/src/turbine-sound.js", "/src/current-sound.js", "/src/weather-sound.js"):
         return route.fulfill(path=ROOT / path[1:], content_type="application/javascript")
     return route.abort()
 
@@ -66,7 +66,19 @@ RENDER = """async demo => {
       check(m.residentVoice(who,'greet',source),'missing glass response')
     })
   }
-  if (demo === 'pearl') {
+  if (demo === 'weather') {
+    m.levels(100,0,100,true)
+    const storm={rain:1,wind:.97}
+    const snow={snow:.86,wind:.45}
+    m.weatherSound('crypt',storm)
+    at(3,()=>m.weatherSound('garden',storm,1.14))
+    at(6,()=>m.weatherSound('garden',storm,-1.14))
+    at(9,()=>m.weatherSound('confluence',storm))
+    at(12,()=>m.weatherSound('confluence',storm,0,true,17))
+    at(15.7,()=>m.weatherSound('gantry',snow))
+    at(18.3,()=>m.weatherSound('confluence',storm,0,false))
+    at(20.3,()=>m.levels(100,100,0))
+  } else if (demo === 'pearl') {
     m.levels(100,100,0,true)
     m.ambience('hall')
     const fx=(t,...args)=>at(t,()=>m.pearlNoise(...args))
@@ -357,6 +369,14 @@ RENDER = """async demo => {
   let peak=0
   for(const c of channels) for(const v of c) peak=Math.max(peak,Math.abs(v))
   check(peak>0.01 && peak<0.85,'missing audio, nonfinite sample or clipping')
+  if(demo==='weather'){
+    const [closed,east,west,rain,thunder,snow,mono]=[[1.5,2.9],[4.4,5.9],[7.38,8.94],[10.49,11.8],[12.25,12.77],[16.9,18.16],[19.65,20.22]].map(args=>rms(...args))
+    check(rain[0]>closed[0]*1.55 && rain[0]>snow[0]*1.4,'unfiltered shelter or snow '+[closed,rain,snow])
+    check(east[0]>east[1]*1.025 && west[1]>west[0]*1.025,'raindrops do not follow the roof '+[east,west])
+    check(thunder[0]>rain[0]*1.07,'missing thunder '+[rain,thunder])
+    check(Math.abs(mono[0]/mono[1]-1)<.01,'mono not centred')
+    check(rms(20.51,22).every(n=>n===0),'atmosphere mute')
+  }
   if(demo==='pearl'){
     const moments=[.18,1.13,2.07,2.87,3.68,4.21,5.23,6.11,7.21,...Array.from({length:28},(_,i)=>9.03+i*1.45)]
     for(const t of moments)check(rms(t,t+.42).every(n=>n>.0002),'silent cue at '+t)
@@ -452,6 +472,7 @@ def main():
     parser.add_argument("--sky",type=Path,help="Render all five lens cues and the fourteen visiting voices")
     parser.add_argument("--line",type=Path,help="Render a call with the original mechanical exchange")
     parser.add_argument("--cabaret",type=Path,help="Listen to the fifteen clockworks in catalogue order")
+    parser.add_argument("--weather",type=Path,help="Render rain, glass, thunder, snow and mono")
     args = parser.parse_args()
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=which("chromium"))
@@ -459,7 +480,7 @@ def main():
         page.route("**/*", serve)
         page.goto("http://127.0.0.1/")
         print(dumps(page.evaluate(RENDER, False)), flush=True)
-        for kind, path in (("rooms", args.wav), ("voices", args.voices), ("frames", args.frames), ("glass", args.glass), ("instruments", args.instruments), ("sky",args.sky), ("copper",args.copper), ("pearl",args.pearl), ("line",args.line), ("cabaret",args.cabaret)):
+        for kind, path in (("weather",args.weather), ("rooms", args.wav), ("voices", args.voices), ("frames", args.frames), ("glass", args.glass), ("instruments", args.instruments), ("sky",args.sky), ("copper",args.copper), ("pearl",args.pearl), ("line",args.line), ("cabaret",args.cabaret)):
             if not path:
                 continue
             result = page.evaluate(RENDER, kind)

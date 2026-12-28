@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
-import { forecast, outdoors, weather } from './src/climate.js'
+import { forecast, outdoors, weather, distantStorm } from './src/climate.js'
 import { binder } from './src/abyss-engine.js'
 import { cloudBudget } from './src/cumulus.js'
 import { direction } from './src/direction.js'
@@ -233,4 +233,23 @@ test('La pose reprojectée suit la caméra, y compris le décentrement de l’ob
   assert.equal(update(316, { ...settings, motion: false }), false)
   assert.equal(update(332, settings, 0.55), false)
   assert.equal(sensor.uniforms.exposureTime.value, 0)
+})
+
+test('Un seul grondement après la lueur lointaine, aucune variation en photo ou avec les flashs réduits', () => {
+  const seconds = 6.64
+  assert.equal(distantStorm(storm, seconds, { ...settings, motion: false }), null)
+  assert.equal(distantStorm(storm, seconds, { ...settings, freeze: true }), null)
+  assert.equal(distantStorm(sky(7), seconds, settings), null)
+  assert.equal(distantStorm(storm, seconds, settings).illumination, 0.29)
+  assert.equal(distantStorm(storm, seconds, settings).roll, -1)
+  assert.equal(distantStorm(storm, seconds, { ...settings, softFlashes: true }).illumination, 0)
+  const rolls = new Set()
+  for (let i = 0; i < 60 * 256; i++) {
+    const { illumination, roll } = distantStorm(storm, i / 60, settings)
+    if (roll !== -1) {
+      assert.ok(illumination < 0.001)
+      rolls.add(roll)
+    }
+  }
+  assert.equal(rolls.size, 10)
 })

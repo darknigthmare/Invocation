@@ -1,7 +1,7 @@
 import { precipitation } from './precipitation.js'
 import { cumulus } from './cumulus.js'
 import * as T from 'three'
-import { weather } from './climate.js'
+import { weather, distantStorm } from './climate.js'
 import { atmosphereMaps } from './abyss-atlas.js'
 import { engrave } from './patina.js'
 
@@ -79,7 +79,7 @@ export async function environment(renderer, dark, quality, signal) {
   const glint = new T.Color(),
     lightSource = {}
   const outside = new Set(['garden', 'confluence', 'gantry', 'crucible', 'tide', 'dream', 'rift'])
-  function lamp(node, air, exposed) {
+  function lamp(node, air, exposed, flash) {
     const orig = (lamps[patches.length] ??= { color: new T.Color() })
     orig.color.copy(node.color)
     orig.intensity = node.intensity
@@ -97,13 +97,15 @@ export async function environment(renderer, dark, quality, signal) {
       node.color.lerp(warm ? candle : cooler, 0.22)
       node.intensity *= warm ? 1.12 : 0.84
     }
-    if (exposed) node.intensity *= 0.7 + 0.3 * air.light
+    if (exposed) node.intensity *= 0.7 + 0.3 * air.light + flash
   }
   function visit(scene, view, options, q, sun, cinema, context) {
     const { clock, place = 'portrait' } = context
-    const air = weather(clock, options)
+    const air = context.air || weather(clock, options)
+    const flash = distantStorm(air, context.time || 0, options)?.illumination || 0
     const exposed = outside.has(place)
     clouds.update(cinema ? q : 0, options, air, context.time || 0)
+    uniforms.skyFlash.value = flash
     uniforms.squall.value.set(air.wet, air.cloud, air.mist, air.wind)
     uniforms.season.value.set(air.light, air.low, air.rain, air.snow)
     const oldEnv = scene.environment,
@@ -116,7 +118,7 @@ export async function environment(renderer, dark, quality, signal) {
     }
     let sky = false
     scene.traverseVisible((node) => {
-      if (dark && node.isLight) lamp(node, air, exposed)
+      if (dark && node.isLight) lamp(node, air, exposed, flash)
       const m = node.material
       if (m?.fragmentShader?.includes('ABYSS_WEATHER')) sky = true
       if (m) Array.isArray(m) ? m.forEach(bank.attach) : bank.attach(m)
@@ -136,7 +138,7 @@ export async function environment(renderer, dark, quality, signal) {
       lightSource.tint = glint.copy(sun.tint)
       lightSource.tint.lerp(cooler, dark ? 0.61 : 0.18)
       lightSource.density = sun.density * (1 + air.mist * (exposed ? 1.34 : 0.48))
-      lightSource.power = sun.power * (dark ? 0.61 : 0.97) * (1 - air.cloud * 0.24)
+      lightSource.power = sun.power * (dark ? 0.61 : 0.97) * (1 - air.cloud * 0.24 + flash)
     }
     return {
       dark,

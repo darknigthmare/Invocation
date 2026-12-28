@@ -6,7 +6,7 @@
 
 ## Heure, climat et options d’affichage
 
-L’horloge de la partie règle l’altitude du soleil et la couleur du ciel. Dans **Météo**, le réglage initial laisse Lueurs intact et active les fronts variables dans Abîme. Un même cycle donne le même temps après rechargement. L’horloge affiche la situation du moment et la prévision à cinq heures. On peut aussi imposer un ciel dégagé, de la brume, de la pluie, un orage ou de la neige dans les deux styles. La météo reste visuelle, sans conséquence sur l’économie.
+L’horloge de la partie règle l’altitude du soleil et la couleur du ciel. Dans **Météo**, le réglage initial laisse Lueurs intact et active les fronts variables dans Abîme. Un même cycle donne le même temps après rechargement. L’horloge affiche la situation du moment et la prévision à cinq heures. On peut aussi imposer un ciel dégagé, de la brume, de la pluie, un orage ou de la neige dans les deux styles. La météo reste visuelle et sonore, sans conséquence sur l’économie.
 
 | Effet | Fonctionnement et limites |
 |---|---|
@@ -32,3 +32,11 @@ Les [autres passes du moteur](LIGHTING.md) incluent ombres de contact, lumière 
 Les [relevés CC0 de Poly Haven](../../web/public/abime/CREDITS.txt) sont livrés avec le client. Aucune requête au fournisseur pendant le jeu. Pour les reconvertir depuis les fichiers 1K, installer ImageMagick, puis lancer `node web/bake-abime.mjs DOSSIER_SOURCE web/public/abime`. Pour chaque matière conserver les fichiers `diff`, `nor_gl`, `arm` et `disp` au format JPG et les trois panoramas au format Radiance HDR.
 
 Depuis `web`, lancer `node --test test_abime.js test_lighting.js` puis `npm run build` et `python -B abyss_smoke.py` avec Chromium et Playwright. Le contrôle teste quatre dimensions de fenêtre et compare les octets du PNG et de la sauvegarde du sanctuaire à l’aller et au retour. Le 28 décembre 2026, l’aller-retour sous Chromium avec SwiftShader a conservé le même PNG et la même partie. Ce test ne mesure pas un téléphone physique.
+
+## Écouter l’orage
+
+La pluie se règle avec le volume d’ambiance. Deux nappes de bruit filtré et 657 impacts synthétisés sur une boucle irrégulière distinguent le métal, les vitres et la pierre. Dans la serre, la direction du regard modifie la position des gouttes. Les sons restent plus sourds dans la crypte qu’au bord de l’eau. La désactivation de la spatialisation recentre les deux canaux.
+
+L’orage produit une variation lente de la lumière puis un grondement après 1,36 seconde. **Flashs atténués** supprime cette variation lumineuse. Le réglage sans mouvement et le mode Photo figent la lumière. Une légende d’ambiance laisse toujours la priorité aux indications d’action et de dialogue.
+
+Depuis `web`, `python -B audio_smoke.py --weather Tempete.wav` produit un essai stéréo de 22 secondes à 48 kHz. Le contrôle compare les deux canaux à gauche et à droite, la pluie en extérieur et à couvert, le tonnerre, la neige et la coupure du volume d’ambiance.

@@ -123,6 +123,17 @@ export function clearCaption() {
   document.querySelector('#audio-caption').hidden = true
 }
 
+// Never overwrite a spoken cue or a puzzle hint with weather.
+export function weatherCaption(text) {
+  if (!settings.captions || document.hidden) return
+  const caption = document.querySelector('#audio-caption')
+  if (!caption.hidden) return
+  clearCaption()
+  caption.textContent = text
+  caption.hidden = false
+  timeout = setTimeout(clearCaption, 2000)
+}
+
 // Captions are independent from Web Audio support, gesture unlock and mute.
 export function cue(id, pan = 0, entity, reaction = id, origin) {
   if (document.hidden) return

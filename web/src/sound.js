@@ -1,4 +1,5 @@
 // Original sound effects. No audio files or external requests.
+import { skyMix } from './weather-sound.js'
 import { droplets } from './current-sound.js'
 import { winding } from './turbine-sound.js'
 import { lensNoise } from './parallax-sound.js'
@@ -79,6 +80,7 @@ export function createMixer(ctx) {
   wind.connect(filter).connect(room).connect(background)
   wind.start()
   const stage = createStage(ctx, effects)
+  const weatherSound = skyMix(ctx, noise, background)
   const air = airMotion(ctx, wind, filter, background)
   let theme = 'hall',
     daylight = 1,
@@ -334,6 +336,7 @@ export function createMixer(ctx) {
   return {
     levels,
     ambience,
+    weatherSound,
     playCue,
     sound,
     pearlNoise(...args) {
@@ -384,6 +387,9 @@ export function volume(level, effects = 100, ambienceLevel = 100, spatialAudio =
   }
   mixer?.levels(level, effects, ambienceLevel, spatialAudio)
   if (level && !quiet && ctx?.state === 'suspended') ctx.resume().catch(() => {})
+}
+export function weatherSound(...args) {
+  mixer?.weatherSound(...args)
 }
 export function ambience(theme = 'hall') {
   place = theme

@@ -11,6 +11,7 @@ export const atmosphere = `
   uniform vec4 cloudState;
   uniform vec3 sunVector;
   uniform int cloudSteps;
+  uniform float skyFlash;
   #ifndef ABYSS_SURFACE
     uniform vec4 squall,season;
   #endif
@@ -86,6 +87,7 @@ export const atmosphere = `
       c=mix(c,c*through+energy,smoothstep(.015,.15,d.y)*density);
     }
     vec3 veil=mix(vec3(.025,.056,.069),vec3(.29,.335,.37),light);
+    c+=skyFlash*horizon*vec3(.17,.28,.41);
     return mix(c,veil,squall.z*.43*exp(-abs(d.y)*3.3)*density);
   }
 `
@@ -103,6 +105,7 @@ export function cumulus(maps) {
     cloudState: { value: new T.Vector4() },
     sunVector: { value: new T.Vector3() },
     cloudSteps: { value: 0 },
+    skyFlash: { value: 0 },
   }
   return {
     uniforms,

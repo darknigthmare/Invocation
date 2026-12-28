@@ -170,8 +170,15 @@ body[data-look='abyss']:not(.contrast) .pearl-panel {
 @media (max-aspect-ratio: 1/1) {
   body[data-look='abyss'] #title {
     background-image:
-      linear-gradient(0deg, #020605 3%, #05100fcc 42%, #080b1328 81%), url('./abyss-title.webp');
-    background-position: 73% top;
+      linear-gradient(0deg, #030706 0%, #030706 35%, #030706b5 63%, #080b1324 85%), url('./abyss-title.webp');
+    background-color: #030706;
+    background-repeat: no-repeat;
+    background-size:
+      cover,
+      auto 82%;
+    background-position:
+      center,
+      62% -14vh;
   }
 }
 @media (max-width: 410px) {
