@@ -18,6 +18,7 @@ from estate import (
 )
 from habitats import validate
 from packs import manifest
+from metamorphosis import VERSION as PEARL
 from world import CONTRACTS, REALMS, World
 
 
@@ -64,7 +65,7 @@ def safe_tree(value, depth=0):
 def specimen(entity, rigs, rooms):
     g = entity.genome
     check(rigs[g.family] == g.rig and count(g.seed, 2**64 - 1))
-    check(count(g.version, 11) and g.version and type(g.stability) in (int, float) and 0 <= g.stability <= 1)
+    check(count(g.version, PEARL) and g.version and type(g.stability) in (int, float) and 0 <= g.stability <= 1)
     check(entity.habitat is None or g.rig in rooms[entity.habitat])
     check(type(entity.escaped) is bool and not (entity.escaped and entity.habitat))
     check(re.fullmatch(r"[\w ’'-]{0,32}", entity.name))
@@ -156,7 +157,7 @@ def validate_world(w, catalog):
             check(e.habitat not in occupied)
             occupied.add(e.habitat)
         choices(e.parents, w.entities)
-        check(len(e.parents) in (0, 2))
+        check(len(e.parents) in (0, 2) or (len(e.parents) == 1 and e.genome.version == PEARL))
         ancestry.add(key, *e.parents)
         if e.echo_of is not None:
             source = w.entities[e.echo_of]

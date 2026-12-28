@@ -31,6 +31,73 @@ class SimulationTests(unittest.TestCase):
     def summon(self, archetype="INF-3", seed=42):
         return self.act("summon", archetype=archetype, ingredients={"MIN-001": 1}, seed=seed)
 
+    def test_pearls_across_profiles_two_generations_a_shared_current_and_an_echo(self):
+        from portable import import_world
+
+        catalog = server.catalog()
+
+        def move(action="pearl_step", **args):
+            revision = self.state["nacre"]["revision"]
+            result = self.act(action, revision=revision, **args)
+            with self.assertRaises(server.ActionError):
+                self.act(action, revision=revision, **args)
+            raw = server.restore(self.key, self.save).dump()
+            w = import_world(raw, catalog)
+            self.assertEqual(raw, w.dump())
+            self.key = secrets.token_bytes(32)
+            self.save = server.snapshot(self.key, w, None)["save"]
+            before = self.state
+            self.act("load")
+            self.assertEqual(self.state, before)
+            return result
+
+        def journey(kind, members, choice, course):
+            move("pearl_begin", kind=kind, members=members, choice=choice, course=course)
+            trial = self.state["nacre"]["trial"]
+            projected = trial["preview"]
+            for i in range(trial["min"]):
+                move(move="surge", value=trial["hint"])
+                if i == 0 and kind == "fuse":
+                    self.act("mask_family", family=choice, hidden=True)
+                    self.assertEqual(self.state["nacre"]["trial"], {"blocked": "hidden"})
+                    self.act("mask_family", family=choice, hidden=False)
+                trial = self.state["nacre"]["trial"]
+            self.assertTrue(trial["ready"])
+            result = move(move="finish")
+            for uid, expected in zip(result, projected):
+                e = self.state["entities"][uid]
+                self.assertEqual(e["parents"], members)
+                self.assertEqual(e["anatomy"], expected["anatomy"])
+                self.assertEqual(e["genome"], expected["genome"])
+            return result
+
+        a, b = self.summon(), self.summon("SPE-1")
+        self.act("transfer", uid=a, habitat="physical")
+        self.act("transfer", uid=b, habitat="spectral")
+        c, = journey("fuse", [a,b], "MUT-111", 0)
+        self.act("build_habitat", name="Récif", rig="amorphous")
+        self.act("transfer", uid=c, habitat="Récif")
+        d, sibling = journey("split", [c], "eyes", 1)
+        self.act("build_habitat", name="Anse", rig="amorphous")
+        self.act("transfer", uid=d, habitat="Anse")
+        before = self.state["entities"][c]["anatomy"]["eyes"]
+        journey("borrow", [c,d], "eyes", 2)
+        self.assertNotEqual(before, self.state["entities"][c]["anatomy"]["eyes"])
+        self.assertEqual(self.state["entities"][d]["anatomy"]["eyes"],
+                         self.state["entities"][c]["anatomy"]["eyes"])
+        journey("link", [b,d], "current", 3)
+        self.act("tick", count=4)
+        self.assertEqual(self.state["nacre"]["history"][-1]["tie"]["pulses"], 1)
+        self.act("attune", uid=c)
+        for ring,count in enumerate(self.state["crypt"]["target"]):
+            for _ in range(count):
+                self.act("turn_ring", ring=ring, step=1)
+        echo = self.act("restore_echo")
+        self.assertEqual(self.state["entities"][echo]["echo_of"], c)
+        move(move="untie", value=3)
+        self.assertFalse(self.state["nacre"]["paired"])
+        self.assertEqual(self.state["entities"][sibling]["parents"], [c])
+
     def test_foundry_remembers_modules_between_profiles_and_filters(self):
         from portable import import_world
 
@@ -1063,6 +1130,14 @@ class SimulationTests(unittest.TestCase):
                     return {s["entities"][uid]["habitat"]: hint for uid, hint in s["walkers"].items()}
                 self.assertEqual(by_room(self.state), by_room(expected))
                 self.assertEqual(set(by_room(self.state)), {"physical", pen})
+            elif field == "nacre":
+                def tide_by_room(s):
+                    roster = s[field]["available"]
+                    self.assertEqual(roster.keys(), s["entities"].keys())
+                    by_habitat = {s["entities"][uid]["habitat"]: why for uid, why in roster.items()}
+                    self.assertEqual(by_habitat, {"physical": "", pen: "", "spectral": "shelter"})
+                    return {**s[field], "available": by_habitat}
+                self.assertEqual(tide_by_room(self.state), tide_by_room(expected))
             elif field != "scenario":
                 self.assertEqual(self.state[field], value, field)
 

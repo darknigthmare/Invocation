@@ -41,3 +41,7 @@ La trame inachevée voyage avec le fichier F2. La simulation vérifie à nouveau
 
 - [Tests du moteur](../../prototype/test_loom.py) et [de l’aperçu](../../web/test_loom.js) sur les huit morphologies. Les huit couples retenus donnent 440 combinaisons de fils et de parent principal.
 - [Essai dans Chromium](../../web/loom_smoke.py) avec deux parents ailés, glisser, annulation et clavier. Export d’une trame partielle, reprise à 320 pixels et texte à 130 %, contrôle à 667 × 320 et 390 × 844, naissance, nouveau chargement et consultation du registre. Les dimensions sont simulées.
+
+## Les courants de nacre · génomes de version 12
+
+La [Chambre de nacre](NACRE.md) introduit une ascendance à un seul parent pour les divisions et garde les deux donneurs d’une fusion en vie. L’assimilation s’inscrit dans l’historique des mutations du receveur. La symbiose lie les cellules sans modifier les génomes. L’arbre, la projection et le registre permettent de distinguer origine, anatomie à la naissance et changements ultérieurs. Les anciennes sauvegardes peuvent rester sans registre jusqu’à la première tentative.

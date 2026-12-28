@@ -1,6 +1,12 @@
 # Bible de jeu — ABYSSARIUM
 La bible décrit la direction du jeu. Le [bilan de l’édition web](ETAT_DU_JEU.md) distingue les systèmes jouables, les limites des prototypes et les fonctionnalités à commencer.
 
+## Les voix de verre · 0.19.0
+
+Dans la [Chambre de nacre](systems/NACRE.md), Ambre et Écume guident deux perles jusqu’aux portes d’une table de marée. La trajectoire révèle le prochain descendant avant toute dépense. Le joueur peut unir deux formes, diviser une colonie, transmettre un trait ou faire circuler l’énergie entre deux cellules. La même table sert à s’entraîner sans engager de résident.
+
+La [Forge des orages](systems/FORGE.md) propose trois plans par machine Cyber. La [Nef des parallaxes](systems/PARALLAXES.md) reçoit les voyageurs d’autres époques. Dans la [galerie](systems/AUDIO_VFX.md), les voix changent selon la position des résidents, le mouvement de la tête et l’état des vitres.
+
 ## Les eaux du Trèfle · 0.18.0
 
 Une fiole de 100 ml, trois boucles tracées d’un geste continu et une nouvelle pièce de la demeure relient les [Marées](systems/TIDE.md) à [l’aile de verre](systems/WING.md). L’ichor renversé manque au mélange suivant. Deux commandes peuvent faire le trajet ensemble dans une [caisse](systems/DELIVERY.md). Avant de remanier les ponts, le joueur doit s’assurer que Myr peut encore regagner le sas.

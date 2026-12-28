@@ -1,4 +1,5 @@
 // Original sound effects. No audio files or external requests.
+import { droplets } from './current-sound.js'
 import { winding } from './turbine-sound.js'
 import { lensNoise } from './parallax-sound.js'
 import { lineNoise } from './dial-sound.js'
@@ -335,6 +336,9 @@ export function createMixer(ctx) {
     ambience,
     playCue,
     sound,
+    pearlNoise(...args) {
+      if (audible) droplets(...voiceMaker(ctx.currentTime, 0), ...args)
+    },
     windingNoise(...args) {
       if (audible) winding(...voiceMaker(ctx.currentTime, 0), ...args)
     },
@@ -407,6 +411,9 @@ export function stopCues() {
 
 export function residentVoice(entity, reaction, origin) {
   return mixer?.residentVoice(entity, reaction, origin) ?? false
+}
+export function pearlNoise(...args) {
+  mixer?.pearlNoise(...args)
 }
 export function windingNoise(...args) {
   mixer?.windingNoise(...args)

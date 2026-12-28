@@ -17,7 +17,7 @@ def serve(route):
     path = urlparse(route.request.url).path
     if path == "/":
         return route.fulfill(body="<title>Audio</title>", content_type="text/html")
-    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js", "/src/resident-voice.js", "/src/impacts.js", "/src/glass-sound.js", "/src/chime-sound.js", "/src/retort-sound.js", "/src/dial-sound.js", "/src/parallax-sound.js", "/src/turbine-sound.js"):
+    if path in ("/src/foley.js", "/src/sound.js", "/src/acoustics.js", "/src/resident-voice.js", "/src/impacts.js", "/src/glass-sound.js", "/src/chime-sound.js", "/src/retort-sound.js", "/src/dial-sound.js", "/src/parallax-sound.js", "/src/turbine-sound.js", "/src/current-sound.js"):
         return route.fulfill(path=ROOT / path[1:], content_type="application/javascript")
     return route.abort()
 
@@ -25,7 +25,7 @@ def serve(route):
 RENDER = """async demo => {
   const {createMixer} = await import('/src/sound.js')
   const rate = demo ? 48000 : 24000
-  const seconds = demo === 'copper' ? 32 : demo === 'sky' ? 30 : demo === 'cabaret' ? 24 : demo === 'line' ? 14 : demo === 'instruments' ? 18 : demo === 'glass' ? 14 : demo === 'frames' ? 14 : demo === 'voices' ? 24 : demo ? 22 : 46
+  const seconds = demo === 'pearl' ? 51 : demo === 'copper' ? 32 : demo === 'sky' ? 30 : demo === 'cabaret' ? 24 : demo === 'line' ? 14 : demo === 'instruments' ? 18 : demo === 'glass' ? 14 : demo === 'frames' ? 14 : demo === 'voices' ? 24 : demo ? 22 : 46
   const ctx = new OfflineAudioContext(2, seconds * rate, rate)
   const m = createMixer(ctx)
   const camera = yaw => ({
@@ -66,7 +66,28 @@ RENDER = """async demo => {
       check(m.residentVoice(who,'greet',source),'missing glass response')
     })
   }
-  if (demo === 'copper') {
+  if (demo === 'pearl') {
+    m.levels(100,100,0,true)
+    m.ambience('hall')
+    const fx=(t,...args)=>at(t,()=>m.pearlNoise(...args))
+    fx(.18,'gold',-.62)
+    fx(1.13,'blue',.62)
+    fx(2.07,'begin')
+    fx(2.87,'surge',-.6,.57,.386,false)
+    fx(3.68,'undo')
+    fx(4.21,'surge',.57,-.523,.386,true)
+    fx(5.23,'reset')
+    fx(6.11,'surge',-.42,0,.32,true)
+    fx(7.21,'finish')
+    const families=[
+      ...Array.from({length:4},(_,i)=>'MUT-'+(i+1)),
+      ...Array.from({length:12},(_,i)=>'MUT-'+(101+i)),
+      ...[...'AB'].flatMap(a=>[1,2,3,4,5,6].map(b=>'DLC03-'+a+b))
+    ]
+    families.forEach((family,i)=>at(9.03+i*1.45,()=>check(
+        m.residentVoice(resident('amorphous',family,'42'),'greet'),'no welcome '+family)))
+    at(50.12,()=>{m.levels(0);m.pearlNoise('blue',-.4)})
+  } else if (demo === 'copper') {
     m.levels(100,100,0,true)
     m.ambience('hall')
     const fx=(t,...args)=>at(t,()=>m.windingNoise(...args))
@@ -336,6 +357,17 @@ RENDER = """async demo => {
   let peak=0
   for(const c of channels) for(const v of c) peak=Math.max(peak,Math.abs(v))
   check(peak>0.01 && peak<0.85,'missing audio, nonfinite sample or clipping')
+  if(demo==='pearl'){
+    const moments=[.18,1.13,2.07,2.87,3.68,4.21,5.23,6.11,7.21,...Array.from({length:28},(_,i)=>9.03+i*1.45)]
+    for(const t of moments)check(rms(t,t+.42).every(n=>n>.0002),'silent cue at '+t)
+    const left=rms(.18,.75),right=rms(1.13,1.72)
+    check(left[0]>left[1]*1.3 && right[1]>right[0]*1.3,'misplaced keepers')
+    for(const [t,i] of [[2.87,0],[4.21,1]]){
+      const start=rms(t,t+.07), end=rms(t+.4,t+.51)
+      check(start[i]>start[1-i] && end[1-i]>end[i],'bead direction')
+    }
+    check(rms(50.45,51).every(v=>v===0),'mute after pearl')
+  }
   if(demo==='copper'){
     const times=[.18,.91,1.58,2.27,3.12,3.82,4.53,5.31,...Array.from({length:15},(_,i)=>6.76+i*1.6)]
     const readings=times.map(t=>rms(t,t+.42))
@@ -415,6 +447,7 @@ def main():
     parser.add_argument("--frames", type=Path, help="Render 14 seconds of collapse, repairs and hall occlusion")
     parser.add_argument("--glass", type=Path, help="Render 14 seconds of calls, a collapse and the repair")
     parser.add_argument("--instruments", type=Path, help="Render the laboratory controls and three bell impacts")
+    parser.add_argument("--pearl",type=Path,help="Render the two keepers, tidal table and 28 colony greetings")
     parser.add_argument("--copper",type=Path,help="Render all four winding gestures and fifteen Cyber voices")
     parser.add_argument("--sky",type=Path,help="Render all five lens cues and the fourteen visiting voices")
     parser.add_argument("--line",type=Path,help="Render a call with the original mechanical exchange")
@@ -426,7 +459,7 @@ def main():
         page.route("**/*", serve)
         page.goto("http://127.0.0.1/")
         print(dumps(page.evaluate(RENDER, False)), flush=True)
-        for kind, path in (("rooms", args.wav), ("voices", args.voices), ("frames", args.frames), ("glass", args.glass), ("instruments", args.instruments), ("sky",args.sky), ("copper",args.copper), ("line",args.line), ("cabaret",args.cabaret)):
+        for kind, path in (("rooms", args.wav), ("voices", args.voices), ("frames", args.frames), ("glass", args.glass), ("instruments", args.instruments), ("sky",args.sky), ("copper",args.copper), ("pearl",args.pearl), ("line",args.line), ("cabaret",args.cabaret)):
             if not path:
                 continue
             result = page.evaluate(RENDER, kind)

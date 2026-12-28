@@ -29,6 +29,7 @@ function seal(rig) {
 
 function origin(e) {
   if (e.echo_of) return 'Écho'
+  if (e.genome.version === g.catalog.nacre?.version) return e.parents.length === 1 ? 'Division' : 'Fusion'
   if (e.parents.length) return 'Hybridation'
   if (e.egg_seed != null) return 'Éclosion'
   return 'Invocation'
@@ -81,6 +82,50 @@ function transmissions(uid, subject, active, name, traits, values) {
     for (const [k, m] of Object.entries(birth.traits)) {
       rows.push(`<div class="row"><span>${escape(traits[k] ?? k)} · ${label(original[k])}</span>
         <small>${m === 3 ? 'Les deux parents' : donors[m - 1]}</small></div>`)
+    }
+  } else if (subject.genome.version === g.catalog.nacre?.version && !subject.echo_of) {
+    const entry = g.state.nacre.history.find((r) => r.children.includes(uid))
+    if (entry) {
+      const { choice, kind, course } = entry.plan
+      const other = entry.children.find((k) => k !== uid)
+      const original = { ...subject.anatomy }
+      for (const m of [...subject.mutations].reverse()) original[m.trait] = m.before
+      rows.push(`<h3>Chambre de nacre · Cycle ${entry.cycle}</h3>
+        <p>Parcours ${course + 1} · ${entry.moves} poussées</p>`)
+      if (kind === 'split') {
+        rows.push(
+          `<p>Division · ${escape(traits[choice])} · ${label(original[choice])} · ${original.scale_percent} %</p>`,
+        )
+        if (active.has(other))
+          rows.push(
+            btn(
+              'lineage:' + other,
+              'Autre descendant · ' + escape(name(other)) + ' · ' + escape(other.slice(0, 6)),
+              'tool',
+            ),
+          )
+      } else {
+        rows.push(`<p>Fusion · Tempérament de ${escape(name(parents[0]))}</p>`)
+        const bodies = parents.map((id, i) => {
+          const e = g.state.entities[id],
+            a = { ...e.anatomy }
+          for (const m of e.mutations.slice(entry.plan.edits[i]).reverse()) a[m.trait] = m.before
+          return a
+        })
+        for (const [k, i] of [
+          ['palette', 0],
+          ['head', 0],
+          ['eyes', 0],
+          ['surface', 1],
+          ['arms', 1],
+          ['tail', 1],
+        ]) {
+          const from = original[k] === bodies[i][k] ? escape(name(parents[i])) : 'Colonie'
+          rows.push(
+            `<div class="row"><span>${escape(traits[k])} · ${label(original[k])}</span><small>${from}</small></div>`,
+          )
+        }
+      }
     }
   } else if (parents.length) {
     rows.push('<p>La partie ne contient pas le relevé de naissance de cet hybride.</p>')

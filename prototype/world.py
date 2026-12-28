@@ -26,6 +26,7 @@ import recital
 import telephone
 import observatory
 import armature
+import nacre as pearls
 import mirror as doubles
 from packs import active_families, effective_packs, filter_change, mask_change, preset, valid_filters, valid_masks
 from wing import PRIORITIES, ROOMS, WING, adjacent, connected, new_scout, new_spark, new_wing, patrol_step, relocate, valid_wing, yield_quantity
@@ -252,6 +253,7 @@ class World:
     exchange: dict | None = None
     observatory: dict | None = None
     armature: dict | None = None
+    nacre: dict | None = None
     laurels: dict = field(default_factory=dict)
 
     def _record(self, event_type, message, **context):
@@ -659,7 +661,7 @@ class World:
             "feeding": sum(e.meals for e in entities),
             "raising": len({e.genome.family for e in entities if e.resident_cycles >= 10}),
             "mutation": sum(len(e.mutations) for e in entities),
-            "hybrid": sum(bool(e.parents) for e in entities),
+            "hybrid": sum(len(e.parents) == 2 and e.genome.version != pearls.VERSION for e in entities),
             "expedition": sum(self.expeditions.values()),
             "exploration": sum(n > 0 for n in self.expeditions.values()),
             "garden": sum(self.harvests.values()),
@@ -1640,6 +1642,7 @@ class World:
         if self.journey:
             chapters.pulse(self)
         telephone.pulse(self)
+        pearls.pulse(self)
 
     def care(self, uid):
         entity = self.entities[uid]
@@ -1708,6 +1711,8 @@ class World:
             del data["masked_families"]
         if not self.content_filters:
             del data["content_filters"]
+        if self.nacre is None:
+            del data["nacre"]
         if self.armature is None:
             del data["armature"]
         if self.observatory is None:
@@ -1790,6 +1795,7 @@ class World:
         telephone.validate(world)
         observatory.validate(world)
         armature.validate(world)
+        pearls.validate(world)
         doubles.validate(world)
         reliquary.validate(world)
         witnesses.validate(world)

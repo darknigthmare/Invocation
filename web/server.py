@@ -48,6 +48,7 @@ import recital
 import telephone
 import observatory
 import armature
+import nacre
 from world import BYPRODUCTS, EXPEDITION_BONUS, REALMS, World
 
 STARTER = {
@@ -84,6 +85,7 @@ def catalog():
         "carillon": recital.rules(),
         "telephone": telephone.rules(),
         "observatory": observatory.rules(),
+        "nacre": nacre.rules(),
         "armature": armature.rules(),
         "gantry": gantry.METRICS,
         "market": market_offers(),
@@ -167,6 +169,7 @@ def snapshot(key, world, result):
     if world.journey:
         state["legacy"] = chapters.report(world, state["contracts"])
     state["walkers"] = companions.paths(world)
+    state["nacre"] = nacre.view(world)
     state.pop("armature", None)
     forge = armature.view(world)
     if forge is not None:
@@ -228,6 +231,15 @@ ERRORS = {
     "Invalid card mask": "Vérifiez la fiche à masquer.",
     "Foundry closed": "Ce plan est masqué. Rétablissez sa fiche ou choisissez un autre assemblage.",
     "Stale winding": "Le montage a changé. Vérifiez la position des pièces.",
+    "Still waters": "Vérifiez les cellules, les fiches et le repos de chaque résident.",
+    "Stale tide": "La chambre a changé. Vérifiez le dernier mouvement.",
+    "Invalid surge": "Le passage est bloqué. Modifiez la direction ou la goutte.",
+    "Invalid pearl record": "Les courants de cette chambre sont incompatibles.",
+    "Changed pearl imprint": "Un résident a changé. Reprenez l’empreinte au début.",
+    "Unavailable current": "Ce couple de formes ne permet pas cette transformation.",
+    "Tide table busy": "Achevez ou quittez le courant en cours.",
+    "Pearl gates closed": "Guidez chaque goutte à sa destination.",
+    "Pearl fee": "Certains ingrédients de la chambre manquent en réserve.",
     "Invalid armature": "Vérifiez le module et l’emplacement choisis.",
     "Incomplete winding": "Le courant doit traverser les quatre pièces.",
     "Invalid observatory": "Vérifiez les réglages de la lunette et les empreintes choisies.",
@@ -467,6 +479,11 @@ def perform(world, action, args):
         return chapters.replenish(world)
     if action == "imprint":
         return chapters.imprint(world, args)
+    if action == "pearl_begin":
+        return nacre.start(world, args["revision"], args["kind"], args["members"],
+                           args["choice"], args["course"])
+    if action == "pearl_step":
+        return nacre.act(world, args["revision"], args["move"], args.get("value"))
     if action == "fit_machine":
         return armature.operate(world, args["revision"], args["move"], args["value"])
     if action == "ignite_machine":

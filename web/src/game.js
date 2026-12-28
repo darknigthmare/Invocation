@@ -410,6 +410,17 @@ export const game = {
       }
       if (action === 'weave' || !validLoom(this.state, this.catalog, this.form.weft)) this.form.weft = null
       if (action === 'restore_echo') this.place = 'hall'
+      if (action === 'pearl_step' && args.move === 'finish' && data.result?.length) {
+        this.uid = data.result[0]
+        this.form.rig = this.entity.genome.rig
+        this.journal.unshift(
+          ...data.result.map((uid) => {
+            const { seed, family: archetype } = this.state.entities[uid].genome
+            return { uid, cycle: this.cycles, args: { seed, archetype } }
+          }),
+        )
+        this.journal.length = Math.min(100, this.journal.length)
+      }
       const bornFromRose = action === 'rose_step' && args.move === 'finish'
       if (
         bornFromRose ||

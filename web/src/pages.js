@@ -517,7 +517,18 @@ const comparison = () =>
     ? tool('compare', 'Comparer en 3D', 'GitCompare')
     : note('Le comparateur 3D requiert deux spécimens issus de packs actifs.')
 function profile(e) {
-  const events = { fed: 'Repas', played: 'Jeu', slept: 'Repos', care_received: 'Soin reçu', ...powers }
+  const events = {
+    fuse: 'Fusion',
+    split: 'Division',
+    borrow: 'Assimilation',
+    link: 'Lien de nacre',
+    symbiosis: 'Pulsation',
+    fed: 'Repas',
+    played: 'Jeu',
+    slept: 'Repos',
+    care_received: 'Soin reçu',
+    ...powers,
+  }
   const record = e.memory
     .slice(-8)
     .reverse()
@@ -544,6 +555,13 @@ function profile(e) {
     <textarea id="field-note" rows="4" maxlength="500" placeholder="Habitudes, observations, pistes de recherche…">${escape(e.note || '')}</textarea>
   </label>${tool('annotate', 'Enregistrer la note', 'NotebookPen')}`
 }
+function pearlDoor() {
+  return tool(
+    'pearl-open',
+    'Chambre de nacre · ' + (g.state.nacre.trial ? 'Reprendre les courants' : 'Fusion et symbiose'),
+    'Waves',
+  )
+}
 function evolution(e) {
   const { catalog: c, form: f } = g
   const allowed = c.modules[e.genome.rig]
@@ -559,6 +577,7 @@ function evolution(e) {
   const weaving = resume ? tool('loom-resume', 'Reprendre le métier · ' + draft.seed, 'Dna') : ''
   return (
     dataRow('Gel morphogène', g.state.inventory['LIQ-003'] || 0) +
+    (g.state.nacre ? pearlDoor() : '') +
     weaving +
     heading('Mutation') +
     duo(
@@ -946,15 +965,16 @@ export function grimoire(tab, playing) {
               const e = g.state.entities[uid]
               if (!g.shown(e)) return ''
               const rose = g.state.figures?.[uid]
+              const pearl = e.genome.version === g.catalog.nacre?.version && !e.echo_of
               const shaped = e.genome.version === g.catalog.chapters.clay.version && !e.echo_of
               return `<article><h4>${e.name ? escape(e.name) + ' · ' : ''}${name(e.genome.family)}</h4>${small('Cycle ' + cycle + ' · ' + uid.slice(0, 6) + (e.echo_of ? ' · Écho' : ' · Graine ' + escape(args.seed)))}
-      ${note(shaped ? 'Cabinet de sculpture · Forme libre' : rose ? 'Rose des liens · ' + ingredientList(amounts(rose.plan)) + ' · ' + rose.beats.map((n) => (n ? 'Braise' : 'Givre')).join(' → ') : e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.dream ? dreamDescription(e.dream) : e.tide ? tideDescription(e.tide) : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
+      ${note(pearl ? 'Chambre de nacre · ' + (e.parents.length === 2 ? 'Fusion' : 'Division') : shaped ? 'Cabinet de sculpture · Forme libre' : rose ? 'Rose des liens · ' + ingredientList(amounts(rose.plan)) + ' · ' + rose.beats.map((n) => (n ? 'Braise' : 'Givre')).join(' → ') : e.echo_of ? 'Crypte · Empreinte de ' + e.echo_of.slice(0, 6) : e.egg_seed != null ? 'Éclosion · Nurserie' : e.dream ? dreamDescription(e.dream) : e.tide ? tideDescription(e.tide) : e.astral ? name(e.astral.liquid) + ' · ' + e.astral.dose + ' ml · ' + (e.astral.direction === 'forward' ? 'Gauche → droite' : 'Droite → gauche') + ' · ' + e.astral.score + ' / 100' : args.ingredients ? ingredientList(args.ingredients) : 'Parents · ' + e.parents.map((id) => id.slice(0, 6)).join(' + '))}
       ${rose ? roseSketch(rose) : e.dream ? small('Graine ' + escape(e.dream.seed)) : e.tide ? `<svg class="stroke" role="img" aria-label="Sceau des marées" viewBox="0 0 1000 1000"><polyline stroke-linecap="round" stroke-linejoin="round" points="${escape(e.tide.path.join(' '))}"/></svg>` : e.astral ? crownSketch(e.astral) : sketch(args.path)}${dataRow('Génome v' + e.genome.version, e.genome.seed)}
       ${meter('Stabilité', e.genome.stability * 100)}
       ${list(Object.entries(e.anatomy).map(([k, v]) => dataRow(traits[k], values[v] || v)))}
       ${note(e.powers.map(name).join(' · '))}
       ${small(e.mutations.length + ' mutation(s) · ' + e.age + ' cycles')}
-      ${duo(tool('track:' + uid, 'Observer', 'Eye'), shaped ? tool('model-copy:' + uid, 'Remodeler', 'Dna') : rose ? tool('rose-copy:' + uid, 'Reproduire', 'Orbit') : e.dream ? tool('dream-copy:' + uid, 'Reproduire', 'Sparkles') : e.tide ? tool('tide-copy:' + uid, 'Reproduire', 'Waves') : e.astral ? tool('remake:' + uid, 'Reproduire', 'RotateCcw') : args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
+      ${duo(tool('track:' + uid, 'Observer', 'Eye'), pearl ? tool('family:' + uid, 'Lignée', 'Network') : shaped ? tool('model-copy:' + uid, 'Remodeler', 'Dna') : rose ? tool('rose-copy:' + uid, 'Reproduire', 'Orbit') : e.dream ? tool('dream-copy:' + uid, 'Reproduire', 'Sparkles') : e.tide ? tool('tide-copy:' + uid, 'Reproduire', 'Waves') : e.astral ? tool('remake:' + uid, 'Reproduire', 'RotateCcw') : args.ingredients ? tool('repeat:' + uid, 'Reproduire', 'RotateCcw') : tool('family:' + uid, 'Lignée', 'Network'))}</article>`
             }),
           ))
     )
@@ -1055,6 +1075,7 @@ export function other(page, playing) {
     case 'pause':
       return (
         primary('close', 'Reprendre') +
+        (g.state.nacre && !g.state.expedition ? pearlDoor() : '') +
         (g.state.observatory && !g.state.expedition
           ? tool('sky-open', 'Musée du multivers', 'Telescope')
           : '') +
@@ -1263,6 +1284,7 @@ export const titles = {
   lab: 'Carnet d’essais',
   cabinet: 'Atelier des portraits',
   retort: 'Laboratoire de la Verrière',
+  pearl: 'Chambre de nacre',
   turbine: 'Forge des orages',
   observatory: 'Le musée du multivers',
   central: 'Le standard des curiosités',

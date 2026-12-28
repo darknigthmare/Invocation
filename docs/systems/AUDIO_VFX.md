@@ -132,3 +132,9 @@ Le [verre](../../web/src/retort-glass.js) borne le trajet réfracté entre deux 
 Le [standard](STANDARD.md) combine deux timbres de sonnerie, deux crochets, un bruit de ligne et les retours du cadran. Le zéro produit dix impulsions. Le relais occupé vient de la droite et la sonnerie de la gauche. Les indices restent à l’écran. Les dix incidents ont chacun une série de figurines instanciées. Les particules suivent le fil puis montent autour du socle, avec 630 points en détail élevé, 192 au niveau économique et aucun en mouvements réduits.
 
 Sous Chromium, `python -B audio_smoke.py --line /tmp/standard.wav --cabaret /tmp/cabaret.wav` a rendu respectivement 14 et 24 secondes de son stéréo à 48 kHz. Crêtes observées de 0,396 et 0,461 sur 1. Le premier extrait fait entendre une erreur puis un raccordement. Le second présente les quinze voix dans l’ordre du registre. Les deux contrôles vérifient le silence après coupure.
+
+## Les voix de la Chambre de nacre
+
+Ambre répond en quatre bulles serrées, Écume par un roulement plus grave de cinq bulles. Pendant une poussée, le son part de la colonne quittée et rejoint la colonne d’arrivée. La durée suit la distance de glisse. Un tintement supplémentaire signale la bonne cible. Le contre-courant, la vidange et l’ouverture de la coquille ont chacun leur enveloppe. Les sous-titres précisent la perle, la nature du choc et les appels.
+
+`python -B web/audio_smoke.py --pearl /tmp/Nacre.wav` restitue 51 secondes en stéréo à 48 kHz. Les deux gardiennes ouvrent le montage, suivies de sept gestes et des salutations des 16 colonies MUT puis des 12 fiches DLC03. Le test vérifie les niveaux des 37 départs, la position des deux gardiennes, deux déplacements en sens contraires et le silence final. Crête mesurée de 0,3294 sur 1 dans Chromium. Les neuf réactions de chaque colonie font aussi l’objet de [tests de voix](../../web/test_tidepool.js).

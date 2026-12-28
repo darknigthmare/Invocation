@@ -74,6 +74,8 @@ let call,
   standard,
   skyModule,
   museum,
+  pearlModule,
+  grotto,
   forgeModule,
   foundryDesk,
   chimeModule,
@@ -380,6 +382,7 @@ function draw(keep = false) {
     origins,
     testament,
     sculpt: () => modelModule.template(),
+    pearl: () => pearlModule.template(),
     turbine: () => forgeModule.template(),
     observatory: () => skyModule.template(),
     central: () => lineModule.template(),
@@ -422,6 +425,8 @@ function draw(keep = false) {
 function leavePortraits() {
   easel?.dispose()
   easel = null
+  grotto?.dispose()
+  grotto = null
   foundryDesk?.dispose()
   foundryDesk = null
   museum?.dispose()
@@ -1006,6 +1011,25 @@ async function handle(command) {
     return
   }
   if (page === 'sculpt' && key.startsWith('model-')) return easel?.action(key, id)
+  if (playing && key === 'pearl-open' && g.state.nacre) {
+    if (g.state.expedition) return open('return')
+    pearlModule ??= await import('./pearl.js')
+    const origin = [page, tab]
+    open('pearl')
+    try {
+      grotto = pearlModule.chamber({ scene, dispatch, notify, origin })
+    } catch (error) {
+      if (origin[0]) open(...origin)
+      else close()
+      throw error
+    }
+    return
+  }
+  if (page === 'pearl' && key === 'pearl-home' && g.registry.includes(id)) {
+    selectUid(id)
+    return go('habitat')
+  }
+  if (page === 'pearl' && key.startsWith('pearl-')) return grotto?.action(key, id)
   if (playing && key === 'dynamo-open' && g.state.armature) {
     if (g.state.expedition) return open('return')
     forgeModule ??= await import('./turbine.js')
@@ -1266,6 +1290,11 @@ async function handle(command) {
       break
     case 'close':
       if (page === 'sculpt') return open('testament')
+      if (page === 'pearl' && grotto?.origin[0]) {
+        open(...grotto.origin)
+        $('[data-act="pearl-open"]')?.focus()
+        return
+      }
       if (page === 'turbine' && foundryDesk?.origin[0]) {
         open(...foundryDesk.origin)
         $('[data-act="dynamo-open"]')?.focus()
