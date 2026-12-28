@@ -73,3 +73,9 @@ Le [chargement par zones](../../web/src/sectors.js) sépare trois décisions.
 Le navigateur fournit les fichiers à la demande. Les zones ne téléchargent aucune texture supplémentaire à chaque mouvement. Pour une nouvelle salle, déclarer les volumes dans le constructeur de décor, choisir la hauteur du miroir éventuel, puis enregistrer le constructeur dans [le moteur de style](../../web/src/abyss-engine.js). Le relevé de performances distingue zones visibles, résidentes, détaillées et nombre d’objets proposés au rendu. Le pilote peut encore écarter des lots entiers.
 
 Les [tests des zones](../../web/test_sectors.js) simulent un demi-tour, un objet visible uniquement dans l’eau et l’éviction après sortie du champ. Ils vérifient les matrices d’instance, la géométrie des deux niveaux et la profondeur du décor de la Chambre de nacre.
+
+### Peau, cornée et lumière parasite
+
+Le [registre de matériaux](../../web/src/abyss-engine.js) reconnaît aussi les cornées et les halos d’un résident apparu pendant la partie. Les yeux lisent la voûte dans la direction du reflet. La pupille, les paupières et le décalage d’attention restent liés à la pose du résident. La lueur additive près de l’œil passe à 9,3 % de son opacité. Sur la peau, le motif de lignée colore de petites marbrures attachées à la surface au repos. Sur les nouveaux quadrupèdes à peau organique, chaque écaille assombrit ses bords, incline sa normale et polit son centre. Le relief disparaît progressivement sous le seuil d’échantillonnage.
+
+Les [tests des reptiles](../../web/test_reptiles.js) vérifient la restauration des programmes de peau, cornée et halo. Les portraits gardent leurs formes et leur comportement en passant d’une direction artistique à l’autre. La mise au point et les sources sont communes. Le réalisme des proportions, de la peau et de l’éclairage s’apprécie sur images dans chaque scène.

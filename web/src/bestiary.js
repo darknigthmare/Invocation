@@ -1,0 +1,17 @@
+import { reptiles, reptile } from './reptiles.js'
+
+// Keep the family and rig guard together. Historical saves and optional
+// packs may still pass an unknown identity, which uses the generic rig.
+const book = new Map()
+function register(rig, builder, species) {
+  for (const [id, [kind, skin, plate, light, shape]] of Object.entries(species)) {
+    if (book.has(id)) throw new Error('Anatomie en double ' + id)
+    book.set(id, { rig, kind, skin, plate, light, shape, builder })
+  }
+}
+register('quadruped', reptile, reptiles)
+
+export function lookupBody(id, rig) {
+  const anatomy = book.get(id)
+  return anatomy && anatomy.rig === rig ? anatomy : null
+}

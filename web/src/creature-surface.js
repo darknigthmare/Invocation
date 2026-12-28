@@ -45,7 +45,19 @@ export function paintMark(shader, mark) {
         float aa=clamp(fwidth(d),.004,.26);
         float coverage=(1.-smoothstep(-aa,aa,d))*(1.-smoothstep(.2,.8,max(fwidth(cell.x),fwidth(cell.y))));
         vec3 pigment=diffuseColor.rgb*.38+lineageInk*(.57+.27*grain);
-        diffuseColor.rgb=mix(diffuseColor.rgb,pigment,.81*coverage);
+        #ifdef ABYSS_SURFACE
+          // The same lineage influences the pigmentation. Carry it across
+          // seams in bind space, without a repeated printed motif per UV tile.
+          vec3 terrain=oldMapPosition*vec3(16.,21.,17.);
+          float patchNoise=(.53+.47*sin(terrain.x+1.11*sin(terrain.z)+lineageShape.w))
+                        *(.56+.44*cos(terrain.z+sin(terrain.y)));
+          float mottling=smoothstep(.35,.68,patchNoise+.24*grain);
+          vec3 mutedInk=lineageInk*(.092+.048*grain);
+          diffuseColor.rgb*=.79+.18*mottling+.11*coverage;
+          diffuseColor.rgb=mix(diffuseColor.rgb,mutedInk,.092*coverage+.269*mottling);
+        #else
+          diffuseColor.rgb=mix(diffuseColor.rgb,pigment,.81*coverage);
+        #endif
       }
       diffuseColor.rgb = saturate(diffuseColor.rgb);
     `,
@@ -134,6 +146,18 @@ export function cornea(shader) {
         vec3 wet=vec3(.69,.85,1.)*(.23*fresnel+.33*water+.57*fill);
         float edgeLight=exp(-26.*abs(upper-.72))*arch;
         vec3 liquid=wet+eyeTint*(3.25*key+.56*window+.33*edgeLight)+vec3(.3,.4,.52)*apertureLight;
+        #ifdef ABYSS_SURFACE
+          // Pigment behind a wet cornea. Preserve the gaze and the blink,
+          // including old familiars using the round-eye atlas.
+          float radial=smoothstep(.238,.457,radius);
+          vec3 pigment=mix(vec3(.103,.061,.029),outgoingLight*.269,.43);
+          vec3 crypts=pigment*(.47+.41*lace+.38*fibres+.064*cos(32.*grove));
+          vec3 limbal=mix(pigment+.62*crypts,pigment*.173,radial);
+          vec3 inner=mix(vec3(.002,.003,.004),limbal,smoothstep(.21,.252,pupil));
+          vec3 bed=mix(inner,vec3(.039,.032,.029),smoothstep(.415,.523,radius));
+          vec3 flash=vaultReflection(reflected)*(.012+.054*fresnel);
+          outgoingLight=lid*(bed+wet*.59+flash+eyeTint*(.81*key+.46*window+.37*edgeLight)+vec3(.31)*apertureLight);
+        #else
         if (bead) {
           float glint=1.-smoothstep(.133,.161,length(spot-vec2(-.26,.33)));
           glint+=1.-smoothstep(.054,.077,length(spot-vec2(.07,.53)));
@@ -143,6 +167,7 @@ export function cornea(shader) {
           float closeEye=max(blink,irisState.z);
           outgoingLight=vec3(.006,.004,.012)+eyelash*enamel*(1.-smoothstep(.59,.87,closeEye));
         } else outgoingLight = lid*(glow+liquid);
+        #endif
       }
       #include <opaque_fragment>
     `,

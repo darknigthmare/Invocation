@@ -106,6 +106,22 @@ export function paintDermis(shader) {
      fibre.x+=.56*cos(6.283*f)*show;
      fibre.y*=.36;
    }
+   #if defined(ABYSS_SURFACE) && defined(REPTILE)
+     // Overlapping shields. Taper each course before it undersamples. The
+     // recessed lip is also less glossy than its polished central ridge.
+     vec2 grid=st*vec2(32.,17.);
+     grid+=.129*vec2(sin(grid.y*.98),cos(grid.x*.763))+.114*(grain-.5);
+     float show=(1.-smoothstep(.13,.74,max(fwidth(grid.x),fwidth(grid.y))))*(1.-step(.5,lane));
+     grid.x+=.5*mod(floor(grid.y),2.);
+     vec2 cell=fract(grid)-.5;
+     float rim=length(cell*vec2(1.,.884));
+     float marginal=smoothstep(.336,.479,rim);
+     float seam=sin(3.14159*smoothstep(.269,.5,rim));
+     float polish=1.-marginal;
+     fibre=fibre*.8+cell*(.27+.79*seam)*show;
+     roughnessFactor=clamp(roughnessFactor+show*(.16*marginal-.13*polish),.16,.74);
+     diffuseColor.rgb*=1.+show*(.186*polish-.565*marginal);
+   #endif
    normal=normalize(tbn*vec3(fibre,sqrt(max(.05,1.-dot(fibre,fibre)))));
  `,
     )

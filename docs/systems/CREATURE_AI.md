@@ -152,3 +152,20 @@ Les seize mimétiques du noyau et les douze mutations de DLC03 partagent une clo
 Les premiers portraits laissaient parfois une bulle ou une lamelle passer devant le regard. Le [contrôle](../../web/gaze-audit.mjs) place l’observateur dans l’axe anatomique de la tête et interroge le premier triangle rencontré sur chaque rayon. Le premier échantillon comptait 46 occultations sur 2 688. Après correction des trajectoires de quatre colonies, les 21 504 rayons touchent la cornée sur 5 376 poses. Cette mesure ne garantit pas la visibilité d’un œil vu de profil.
 
 Depuis `web`, lancer `EYE_FRAMES=96 node gaze-audit.mjs` et `node --test test_tidepool.js`. Les 252 vocalisations ont des légendes distinctes. Les combinaisons essayées atteignent au plus 59 maillages visibles et 61 238 triangles. Le [banc d’ancrage](../../web/rig-audit.mjs) couvre les 28 familles à 75 et 150 %, soit 5 010 vérifications dont 1 670 sur le maillage actif. Le contrôle dans le hall et la galerie couvre 48 384 poses et 855 895 896 sommets transformés, sans franchissement des parois. Ces organismes en suspension ne posent pas de pieds au sol.
+
+## Écailles et carapaces
+
+Les [sept reptiles quadrupèdes](../../web/src/reptiles.js) du noyau ont des membres liés à quatre appuis, des mâchoires articulées et des queues qui se replient dans le hall et la galerie. Le basilic ouvre sa collerette, le varan sort une langue bifide, le crocodile découvre ses dents, le gecko écarte ses doigts à pelotes, la tortue porte un dôme de plaques, le caméléon oriente séparément ses yeux et l’iguane déploie son fanon. Le génome commande les crânes, les yeux et les variantes. Dans la combinaison à trois têtes et deux yeux, les museaux latéraux reniflent sans cornée. La nourriture suit la mâchoire centrale.
+
+Le [registre](../../web/src/bestiary.js) associe chaque anatomie à un identifiant et au type de corps attendu. Un ancien génome dont le type diffère conserve son corps de repli. Les [sections de volume et les plaques](../../web/src/morphology.js) partagent le regroupement des maillages et la réduction des détails du jeu.
+
+Les [trois tests](../../web/test_reptiles.js) vérifient les sept formes, 63 réactions, les appuis, les regards, les variations de détail et le changement de direction artistique. Le maximum observé pour les variantes testées est de 33 maillages et 47 838 triangles en portrait. Sur les quatorze génomes de 75 et 150 %, les bancs ont relevé 1 596 positions, examiné 532 contacts et parcouru 142 079 184 sommets sur 12 096 poses. Aucune sortie du cadre, traversée du sol ou perte d’appui attendue. Le [contrôle de visibilité](../../web/gaze-audit.mjs) suit l’axe de chaque tête sur 2 688 poses. Les 10 752 rayons rencontrent d’abord une cornée. Ce test ne couvre pas une vue de dos.
+
+Depuis `web`, reproduire ces essais avec les commandes suivantes.
+
+```sh
+ids=REP-101,REP-102,REP-104,REP-105,REP-106,REP-107,REP-108
+node rig-audit.mjs --only="$ids"
+node contact-audit.mjs --only="$ids" --dense
+EYE_FRAMES=96 node gaze-audit.mjs REP-101 REP-102 REP-104 REP-105 REP-106 REP-107 REP-108
+```

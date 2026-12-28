@@ -111,6 +111,15 @@ export function engrave(shader, uniforms, material, dark = true) {
     shader.fragmentShader = atmosphere + shader.fragmentShader
   if (!dark) return
   let source = shader.fragmentShader
+  if (material.userData.rock === 'halo') {
+    // Sprites bypass tone mapping. Keep a little breathing light on the
+    // lash and let the environment light the eye itself.
+    shader.fragmentShader = source.replace(
+      '#include <opaque_fragment>',
+      'diffuseColor.a*=.093;\n#include <opaque_fragment>',
+    )
+    return
+  }
   const pbr =
     material.isMeshStandardMaterial &&
     source.includes('#include <lights_physical_fragment>') &&

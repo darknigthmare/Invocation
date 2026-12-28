@@ -15,6 +15,13 @@ const throats = {
 // The first portrait for each silhouette has a dedicated throat. Keep the
 // rig guard so that an echo from an older catalogue retains a valid register.
 const organs = {
+  'REP-101': ['quadruped', 'Sifflement de jade', 532, 1507, 3885, 0.884, 15, 0.31, 1.083],
+  'REP-102': ['quadruped', 'Râle de fournaise', 89, 445, 1248, 0.815, 22, 0.58, 0.896],
+  'REP-104': ['quadruped', 'Claquement d’obsidienne', 63, 307, 1152, 0.39, 19, 0.912, 0.681],
+  'REP-105': ['quadruped', 'Hoquet des ombres', 467, 1758, 3019, 0.26, 6, 0.942, 0.523],
+  'REP-106': ['quadruped', 'Résonance de carapace', 137, 312, 784, 0.473, 4, 0.486, 1.239],
+  'REP-107': ['quadruped', 'Écho de deux mondes', 267, 891, 2264, 0.61, 9, 0.731, 0.954],
+  'REP-108': ['quadruped', 'Frémissement du fanon', 174, 643, 1456, 0.91, 38, 0.591, 0.788],
   'MUT-1': ['amorphous', 'Clapotis d’emprunt', 254, 811, 1967, 0.42, 7, 0.834, 1.08],
   'MUT-2': ['amorphous', 'Succion de ventouse', 166, 617, 936, 0.381, 19, 0.961, 0.84],
   'MUT-3': ['amorphous', 'Chœur du récif', 317, 961, 2146, 0.72, 32, 0.756, 1.071],

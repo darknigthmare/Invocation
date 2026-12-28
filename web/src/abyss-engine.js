@@ -20,7 +20,8 @@ export function binder(uniforms, dark) {
       !(
         material.isMeshStandardMaterial ||
         material.isShaderMaterial ||
-        (material.isMeshBasicMaterial && material.toneMapped)
+        (material.isMeshBasicMaterial && (material.toneMapped || material.userData.rock === 'cornea')) ||
+        (material.isSpriteMaterial && material.userData.rock === 'halo')
       )
     )
       return

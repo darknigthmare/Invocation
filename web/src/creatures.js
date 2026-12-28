@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { lookupBody } from './bestiary.js'
 import { littoral, pearlFinish } from './nacre.js'
 import { colony } from './tidepool.js'
 import { machineFor, inductor } from './machine-finish.js'
@@ -111,6 +112,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const flower = family === 'VEG-102' && rig === 'amorphous'
   const machine = machineFor(family, rig)
   const colonyPlan = rig === 'amorphous' && Object.hasOwn(littoral, family) ? littoral[family] : null
+  const specimen = lookupBody(family, rig)
   const toy = patternFor(family, rig)
   const curio = rig === 'articulated_object' && Object.hasOwn(company, family) ? company[family] : null
   const visitor = rig === 'biped' && Object.hasOwn(visitors, family) ? visitors[family] : null
@@ -130,6 +132,15 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     arms = new Map(),
     wingsAt = new Set()
   const palette =
+    (specimen
+      ? [
+          new T.Color(specimen.skin)
+            .lerp(new T.Color(palettes[anatomy.palette]?.[0] ?? specimen.skin), 0.26)
+            .getHex(),
+          specimen.plate,
+          specimen.light,
+        ]
+      : null) ??
     (colonyPlan
       ? [
           new T.Color(colonyPlan[1])
@@ -182,7 +193,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       ? palettes.verdigris
       : [palettes.ember, palettes.ash, palettes.obsidian, palettes.violet][Math.floor(random() * 4)])
   const [hide, plate, flare] = palette
-  const fire = spectral ? 0x5affea : flare
+  const fire = spectral && !specimen ? 0x5affea : flare
   const bone = 0xdec89e,
     brass = 0xc98e4c,
     black = 0x100b13
@@ -195,7 +206,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   bump.minFilter = T.LinearMipMapLinearFilter
   bump.generateMipmaps = true
   bump.needsUpdate = true
-  const scaled = anatomy.surface === 'scaled' || anatomy.surface === 'chitin'
+  const scaled =
+    (specimen && rig === 'quadruped' && !anatomy.surface) ||
+    anatomy.surface === 'scaled' ||
+    anatomy.surface === 'chitin'
   const translucent = spectral || anatomy.surface === 'crystal' || anatomy.surface === 'spectral'
   const rim = new T.Color(fire).lerp(new T.Color(0x82c9f8), 0.64).multiplyScalar(translucent ? 0.91 : 0.39)
   // The reliquary projects the original rig. A weaker rim remains on a
@@ -310,6 +324,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   if (toy) surface.defines.WOVEN = 1
   if (guard) surface.defines.WATCH = 1
   if (mark) surface.defines.SPECIES_INK = 1
+  if (specimen && rig === 'quadruped' && !metallic) surface.defines.REPTILE = 1
   const lit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide })
   // Emissive tiles separate the corneas of the central and side heads.
   // Three blink clocks still share the same material and draw per joint.
@@ -325,6 +340,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     shader.uniforms.expression = expressionState
     cornea(shader)
   }
+  lit.userData.rock = 'cornea'
   const gradient = falloff()
   const aura = new T.SpriteMaterial({
     map: gradient,
@@ -334,6 +350,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     transparent: true,
     toneMapped: false,
   })
+  aura.userData.rock = 'halo'
   const group = new T.Group()
   group.name = 'Creature:' + rig
   if (mark) {
@@ -2005,7 +2022,44 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     : null
   const equipment = machine && rig !== 'articulated_object' ? machineTools : null
   let mantle
-  if (machine && !equipment) {
+  if (specimen) {
+    group.name = 'Creature:' + family
+    ornament = true
+    feedingAnchor = specimen.builder({
+      ...specimen,
+      family,
+      heads,
+      anatomy,
+      body,
+      pose,
+      moves,
+      gaze,
+      joint,
+      bake,
+      panel,
+      orb,
+      jewel,
+      glint,
+      brooch,
+      ring,
+      sweep,
+      spine,
+      scaleBlade,
+      paws,
+      legs,
+      eye,
+      hide,
+      plate,
+      fire,
+      brass,
+      bone,
+      black,
+      random,
+      enclosure: () => boundary.room,
+      live: (chest) => torsos.set(chest, rig === 'quadruped'),
+    })
+    ornament = false
+  } else if (machine && !equipment) {
     group.name = 'Creature:' + family
     feedingAnchor = dynamo(machineTools)
     for (let i = 0; i < 12; i++) wind(i, (i * PI) / 6, anatomy.legs ?? 4)
@@ -2204,7 +2258,14 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     })
   } else build[rig]()
 
-  if (!toy && !puppet && !flower && !colonyPlan && ['cable', 'mist', 'tendril'].includes(anatomy.tail)) {
+  if (
+    !specimen &&
+    !toy &&
+    !puppet &&
+    !flower &&
+    !colonyPlan &&
+    ['cable', 'mist', 'tendril'].includes(anatomy.tail)
+  ) {
     const stalk = joint(body, 0, 1.207, -0.294)
     stalk.name = 'Tail mount'
     const cable = anatomy.tail === 'cable'
@@ -2232,6 +2293,11 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   if (form) {
     const head = group.getObjectByName('Head')
     mount = ['amorphous', 'articulated_object', 'arachnid'].includes(rig) ? body : head
+    if (specimen) {
+      const [x, y, z, size] = head.userData.crestMount
+      mount = joint(head, x, y, z)
+      mount.scale.setScalar(size)
+    }
     if (toy) {
       // A small live crest peeks out just behind the cap.
       mount = joint(head, 0, head.userData.bonnet, -0.104)
@@ -2570,7 +2636,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const focusPoint = new T.Vector3()
   function portraitFocus(out) {
     const head = group.getObjectByName('Head')
-    const pair = pupils.filter(({ g }) => g === head || (toy && g.parent === head))
+    const pair = pupils.filter(({ g }) => g === head || ((toy || specimen) && g.parent === head))
     const points = pair.length ? pair : pupils
     if (!points.length) {
       if (head) return head.getWorldPosition(out)
