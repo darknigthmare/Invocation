@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bristles } from './bristles.js'
 import { loft, scute } from './morphology.js'
 import { markMembrane } from './subsurface.js'
 import { carapace } from './elytra.js'
@@ -188,8 +189,36 @@ function legsFor(c) {
       shin[2][0] += s * 0.064
       // Two tangent curves share a hard patella. A separate terminal pad is
       // weighted to the ankle, keeping the claws off the stone in mid-stride.
-      const femur = sweep(leg, hide, thigh, [muscle * 1.204, muscle * 1.109, muscle * 0.846, muscle * 0.882])
-      const tibia = sweep(leg, plate, shin, [muscle * 0.868, muscle * 0.794, muscle * 0.471, 0.009])
+      const hairs = (tibia) =>
+        limb === 'hair'
+          ? (skin) =>
+              bristles(c, leg, skin, {
+                count: tibia ? 274 : 211,
+                length: kind === 'tarantula' ? 0.112 : 0.068,
+                breadth: 0.0053,
+                flow: tibia ? [s * 0.164, -0.912, 0.014] : [s * 0.67, 0.452, 0],
+                color: tibia ? 0x63535b : 0x8c6b5d,
+                filter: (root) => root.y > 0.197,
+              })
+          : undefined
+      const femur = sweep(
+        leg,
+        hide,
+        thigh,
+        [muscle * 1.204, muscle * 1.109, muscle * 0.846, muscle * 0.882],
+        false,
+        false,
+        hairs(false),
+      )
+      const tibia = sweep(
+        leg,
+        plate,
+        shin,
+        [muscle * 0.868, muscle * 0.794, muscle * 0.471, 0.009],
+        false,
+        false,
+        hairs(true),
+      )
       orb(leg, hide, ...bend, muscle * 1.27, muscle * 1.217, muscle * 1.307)
       orb(leg, plate, ...foot, 0.034, 0.017, 0.041)
       for (const delta of [-1, 1]) {
@@ -211,26 +240,6 @@ function legsFor(c) {
         // Emissive studs ride the exact same knee bone used by the skin.
         orb(leg, fire, bend[0] + muscle * s * 1.41, bend[1], bend[2], 0.024, 0.036, 0.034, 0, true)
       } else if (limb === 'hair') {
-        for (const [path, count] of [
-          [femur, 41],
-          [tibia, 62],
-        ]) {
-          for (let j = 0; j < count; j++) {
-            const t = 0.112 + (0.806 * j) / count
-            const a = j * 2.39996 + i
-            const p = path.getPointAt(t),
-              r = muscle * (path === tibia ? 1 - 0.734 * t : 1)
-            const x = cos(a) * r,
-              z = sin(a) * r
-            const length = (kind === 'tarantula' ? 0.121 : 0.083) * (0.6 + c.random() * 0.457)
-            const brush = c.panel(2, 3, (u, v) => [
-              p.x + x + length * cos(a) * v + (u - 0.5) * 0.043 * (1 - v),
-              p.y + v * length * (path === tibia ? -0.741 : 0.643),
-              p.z + z + length * sin(a) * v,
-            ])
-            bake(leg, brush, j % 3 === 0 ? 0xad7c62 : hide)
-          }
-        }
         cuff(tibia, 0.211, muscle * 0.797, bone)
       } else if (limb === 'glass' || limb === 'leaf') {
         for (let j = 0; j < 3; j++) {

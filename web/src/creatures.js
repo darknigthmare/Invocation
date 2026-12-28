@@ -509,7 +509,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   }
   // Sweep a tapered profile along an anatomical centerline. Rings at the
   // bases of the horns taper off towards the tips.
-  function sweep(parent, color, points, radii, ridged = false, glow = false) {
+  function sweep(parent, color, points, radii, ridged = false, glow = false, finish) {
     const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
     const carved = specimen && rig !== 'quadruped' && radii[0] > 0.057
     const steps = ridged ? 42 : points.length * (carved ? 4 : ornament ? 2 : points.length <= 3 ? 3 : 6)
@@ -536,6 +536,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     }
     geo.computeVertexNormals()
     bake(parent, geo, color, glow)
+    finish?.(geo)
     return path
   }
   const spine = (g, c, base, mid, end, size) => sweep(g, c, [base, mid, end], [size, size * 0.5, 0])

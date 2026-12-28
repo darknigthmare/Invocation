@@ -94,3 +94,37 @@ test('Les huit articulations restent reliées aux appuis pour les formes à deux
   console.log('Carapaces', max, tris)
   assert.ok(max <= 50 && tris <= 54000)
 })
+
+test('Les soies suivent les huit jambes et les poils de garde survivent à la réduction de détail', () => {
+  const camera = new T.PerspectiveCamera(42, 1.3, 0.01, 40)
+  camera.position.set(0, 1.37, 4)
+  camera.updateMatrixWorld()
+  for (const id of ['ARA-106', 'ARA-108']) {
+    const actor = createCreature('arachnid', 42, { arms: 2, legs: 8, eyes: 6 }, id)
+    const counts = []
+    for (const q of [1, 0.75, 0.55, 1]) {
+      actor.detail(camera, q, q === 1)
+      let legs = 0,
+        tufts = 0
+      actor.group.traverse((g) => {
+        if (!g.isMesh) return
+        const { uv, skinWeight } = g.geometry.attributes
+        if (!uv) return
+        let n = 0
+        for (let i = 0; i < uv.count; i++) {
+          if (uv.getY(i) < 4) continue
+          n++
+          if (skinWeight)
+            assert.ok(Math.abs(skinWeight.getX(i) + skinWeight.getY(i) + skinWeight.getZ(i) - 1) < 1e-5)
+        }
+        if (n && skinWeight) legs++
+        assert.equal(n % 5, 0)
+        tufts += n / 5
+      })
+      assert.equal(legs, 8)
+      counts.push(tufts)
+    }
+    assert.deepEqual(counts, [5655, 1528, 1528, 5655])
+    actor.dispose()
+  }
+})

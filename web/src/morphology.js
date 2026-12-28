@@ -35,6 +35,7 @@ export function loft(
     return emboss ? emboss(point, a, v) : point
   })
   ctx.bake(joint, geometry, tint, glow, lane)
+  return geometry
 }
 
 // Closed tapered plates with a raised midrib. Less geometry than one sphere,

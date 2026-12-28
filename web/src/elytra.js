@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { bristles } from './bristles.js'
 import { loft, scute } from './morphology.js'
 import { markMembrane } from './subsurface.js'
 
@@ -194,7 +195,7 @@ export function carapace(c, base) {
   const h = w * (kind === 'mite' ? 1.017 : 0.892)
   const shell = ['scarab', 'sphinx', 'cicada', 'mantis'].includes(kind)
   const solid = ['titan', 'watcher', 'warden', 'basalt', 'fluorite'].includes(kind)
-  loft(
+  const abdomen = loft(
     c,
     base,
     shell ? plate : hide,
@@ -277,19 +278,14 @@ export function carapace(c, base) {
       }
     }
   } else if (kind === 'tarantula' || kind === 'solifuge') {
-    for (let j = 0; j < 12; j++) {
-      const z = d * (0.84 - j * 0.15),
-        r = Math.sqrt(1 - (z / d) ** 2)
-      for (let i = 0; i < 37; i++) {
-        const a = (i / 37) * PI * 1.391 - 2.14 + j * 0.041
-        const len = 0.096 + 0.124 * c.random()
-        const hair = panel(2, 4, (u, v) => {
-          const t = a + (u - 0.5) * 0.133 * (1 - v)
-          return [sin(t) * (w * r + v * len), cos(t) * (h * r + v * len), z - 0.188 * v * v]
-        })
-        bake(base, hair, i % 5 === 0 ? 0xc28762 : j % 2 ? plate : hide)
-      }
-    }
+    bristles(c, base, abdomen, {
+      count: 1775,
+      length: 0.183,
+      breadth: 0.0071,
+      flow: [0, 0.178, -0.963],
+      color: kind === 'tarantula' ? 0x886354 : 0xa5744f,
+      filter: (root) => root.y > -0.11,
+    })
   } else if (kind === 'twig') {
     for (const s of sides)
       for (let i = 0; i < 7; i++) {
