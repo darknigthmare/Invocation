@@ -1,3 +1,5 @@
+import { shutter, developMotion } from './shutter.js'
+import { direction, emulsion } from './direction.js'
 import { createTemporal, grain, temporalBudget } from './temporal.js'
 import { createBounce, gatherBounce } from './bounce.js'
 import { createPlanar } from './planar.js'
@@ -8,7 +10,16 @@ import { scatterPass, incidentLight } from './scattering.js'
 // Keep the scene in linear light until the final display transform. The
 // four smaller images retain only luminous areas, not a second copy of the
 // full image. Reuse buffers on every frame, including still photographs.
-export function createOptics(renderer) {
+export function createOptics(renderer, context, changed) {
+  const speed = shutter()
+  const resetHistory = () => {
+    speed.reset()
+    temporal.reset()
+  }
+  const lens = direction(renderer, context, (state) => {
+    resetHistory()
+    changed?.(state)
+  })
   const supported = renderer.extensions.has('EXT_color_buffer_float')
   const camera = new T.Camera()
   const plane = new T.PlaneGeometry(2, 2)
@@ -56,6 +67,8 @@ export function createOptics(renderer) {
     {
       ...field.uniforms,
       ...bounce.uniforms,
+      ...speed.uniforms,
+      printAbyss: { value: false },
       useAO: { value: false },
       toCanvas: { value: true },
       screenFocal: { value: 0 },
@@ -67,12 +80,15 @@ export function createOptics(renderer) {
       strength: { value: 0 },
     },
     `
+    ${emulsion}
+    uniform bool printAbyss;
     ${incidentLight}
     ${gatherBounce}
     uniform sampler2D colorImage,nearGlow,midGlow,farGlow;
     uniform vec2 stepSize;
     uniform float strength;
     uniform bool toCanvas;
+    ${developMotion}
     void main(){
       vec2 x=vec2(stepSize.x,0.), y=vec2(0.,stepSize.y);
       vec3 mid=texture2D(colorImage,st).rgb;
@@ -80,10 +96,12 @@ export function createOptics(renderer) {
                   texture2D(colorImage,st+y).rgb+texture2D(colorImage,st-y).rgb)*.25;
       // Preserve silhouettes where a hot light meets a dark foreground.
       vec3 c=mid+clamp(.24*(mid-local),-.09*mid,.09*mid);
+      c=exposeFrame(c);
       vec3 halo=.26*texture2D(nearGlow,st).rgb+.39*texture2D(midGlow,st).rgb+.35*texture2D(farGlow,st).rgb;
       c=illuminate(c+gather(st))+strength*halo;
       float luma=dot(c,vec3(.2126,.7152,.0722));
-      c*=mix(vec3(.94,1.,1.068),vec3(1.05,1.016,.972),smoothstep(.012,.55,luma));
+      if(printAbyss)c=abyssPrint(c);
+      else c*=mix(vec3(.94,1.,1.068),vec3(1.05,1.016,.972),smoothstep(.012,.55,luma));
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -91,7 +109,8 @@ export function createOptics(renderer) {
     }`,
   )
   let targets = []
-  function release() {
+  function dropTargets() {
+    speed.reset()
     temporal.release()
     bounce.release()
     mirror.release()
@@ -104,10 +123,33 @@ export function createOptics(renderer) {
     return options.cinema && quality > 0.55 && supported && size.x * size.y <= 4500000
   }
   function render(scene, view, strength, quality, options, sun) {
+    const style = lens.frame(scene, view, options, quality, sun, available(quality, options))
+    if (style) {
+      passes.weather = style.air.id
+      passes.artDirection = style.dark ? 'abyss' : 'legacy'
+      passes.materials = style.materials
+      passes.cloudSteps = style.cloudSteps
+      passes.precipitation = style.drops
+    } else if (passes.artDirection) {
+      delete passes.weather
+      delete passes.artDirection
+      delete passes.materials
+      delete passes.cloudSteps
+      delete passes.precipitation
+    }
+    delete passes.shutter
+    display.uniforms.printAbyss.value = !!style?.dark
+    try {
+      return paint(scene, view, strength, quality, options, style?.sun || sun)
+    } finally {
+      style?.restore()
+    }
+  }
+  function paint(scene, view, strength, quality, options, sun) {
     passes.temporal = false
     passes.traceSteps = passes.diffuseSamples = 0
     if (!available(quality, options)) {
-      if (targets.length) release()
+      if (targets.length) dropTargets()
       renderer.render(scene, view)
       return
     }
@@ -125,6 +167,7 @@ export function createOptics(renderer) {
     }
     for (const [i, target] of targets.entries())
       target.setSize(Math.max(1, size.x >> i), Math.max(1, size.y >> i))
+    if (speed.update(scene, view, size, quality, options)) passes.shutter = true
     const accumulate = temporalBudget(size, quality, options, !options.freeze)
     if (!accumulate && temporal.surface) temporal.release()
     let finished = false,
@@ -138,7 +181,8 @@ export function createOptics(renderer) {
           8 * !!options.shadows +
           16 * (options.reflections !== false) +
           32 * !!options.indirect +
-          64 * !!options.glossy
+          64 * !!options.glossy +
+          128 * Number(display.uniforms.printAbyss.value)
         frame = temporal.begin(scene, view, size, quality, revision)
       }
       compose(scene, view, strength, quality, options, sun, accumulate, frame)
@@ -176,7 +220,7 @@ export function createOptics(renderer) {
     }
     const u = display.uniforms
     u.useAO.value = !!options.ao
-    if (u.useAO.value || u.useReturn.value) {
+    if (u.useAO.value || u.useReturn.value || u.exposureTime.value > 0) {
       u.eyeDepth.value = full.depthTexture
       u.worldFromClip.value.multiplyMatrices(view.matrixWorld, view.projectionMatrixInverse)
       u.eyePosition.value.setFromMatrixPosition(view.matrixWorld)
@@ -195,5 +239,9 @@ export function createOptics(renderer) {
     if (accumulate) temporal.present(renderer, draw, camera, full.depthTexture)
     passes.temporal = accumulate
   }
-  return { render, release, available, resetHistory: temporal.reset, passes }
+  function release() {
+    lens.release()
+    dropTargets()
+  }
+  return { render, prepare: lens.prepare, release, available, resetHistory, passes }
 }

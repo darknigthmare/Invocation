@@ -1,3 +1,5 @@
+import { version } from '../package.json'
+import { chooseDirection, weatherNames } from './climate.js'
 import { sign as insignia } from './gift-seals.js'
 import { chord, amounts } from './rose-rules.js'
 import { packShelf } from './veils.js'
@@ -1010,6 +1012,7 @@ export function preferences(lightingAvailable) {
       ${icon(glyph)}${label}<i aria-hidden="true"></i>
     </button>`
   return (
+    chooseDirection(settings) +
     duo(
       range('volume', 'Volume', settings.volume),
       range('sensitivity', 'Sensibilité', settings.sensitivity, 10, 100),
@@ -1019,6 +1022,7 @@ export function preferences(lightingAvailable) {
     toggle('contrast', 'Contraste renforcé', 'Eye') +
     tool('open:bindings', 'Souris, clavier et manette', 'Mouse') +
     '<h3 class="pref-group">Affichage</h3>' +
+    field('Météo', 'weather', options(Object.entries(weatherNames), settings.weather)) +
     field(
       'Qualité graphique',
       'quality',
@@ -1043,6 +1047,7 @@ export function preferences(lightingAvailable) {
       ${toggle('glossy', 'Reflets de proximité', 'Sparkles', suspended || Number(settings.quality) < 1)}
       ${toggle('reflections', 'Reflets plans', 'Waves', suspended || Number(settings.quality) < 1)}
       ${toggle('bloom', 'Halo des sources lumineuses', 'Sparkles', suspended)}
+      ${toggle('motionBlur', 'Flou de mouvement', 'Waves', suspended || !settings.motion || Number(settings.quality) < 0.8)}
       <small>${hint}</small>
     </div>` +
     toggle('meshLOD', 'Détail des résidents selon la distance', 'Eye') +
@@ -1264,7 +1269,7 @@ export function other(page, playing) {
         primary('close', 'Compris')
       )
     case 'credits':
-      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version 0.11.0 · Prototype jouable')}</div>`
+      return `<div class="credits"><img src="/seal.svg" alt=""><h2>Abyssarium</h2>${small('Demonic Invocation Games')}${heading('Univers et conception')}${note('darknigthmare · Invocation')}${heading('Édition web')}${note('Développement et illustration assistés par IA avec Codex. Simulation Python, rendu Three.js et WebGL 2.')}${heading('Ciel et matières')}${note('Panoramas et relevés de surface de Poly Haven sous CC0.')}<a href="/abime/CREDITS.txt" target="_blank" rel="noopener">Auteurs et sources des photographies</a>${heading('Typographie et icônes')}${note('Cinzel, EB Garamond, Manrope et Lucide.')}${standalone ? note('Moteur autonome · Python sur WebAssembly avec Pyodide 0.27.7 (MPL 2.0).') : ''}${small('Version ' + version + ' · Prototype jouable')}</div>`
   }
 }
 export const pages = { ritual, market, alchemy, habitat, grimoire }

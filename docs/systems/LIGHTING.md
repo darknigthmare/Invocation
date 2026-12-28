@@ -183,3 +183,7 @@ Depuis la passerelle du sas, regarder le lac entre les barreaux du garde-corps. 
 En mode cinéma à partir de la qualité 1, **Reflets** active la caméra symétrique. Sur une même vue inclinée vers l’eau en 944 × 602, restreindre cette vue ramène le total de 512 846 à 339 280 triangles soumis sur l’image, ombres et composition comprises. Les fenêtres sont visibles dans l’eau à travers la rambarde. Sur le même pont en 406 × 700, qualité 0,55 et sans la caisse, la réduction des maillages passe de 205 876 à 107 964 triangles pour 28 appels. Le lac conserve alors ses vagues et son éclat lunaire sans deuxième caméra.
 
 Les [contrôles](../../web/test_gantry.js) vérifient le masque de réflexion, le retour au détail complet et les matrices des 155 instances. Les mesures de rendu proviennent de Chromium avec SwiftShader. Elles ne préjugent pas du débit d’un appareil mobile.
+
+## Deux directions artistiques
+
+Depuis les paramètres, choisir **Lueurs** ou **Abîme**. Le [guide des deux rendus](ABIME.md) décrit les matières PBR, la météo, la diffusion atmosphérique, le ciel HDR, les options de caméra et les contrôles de réversibilité.

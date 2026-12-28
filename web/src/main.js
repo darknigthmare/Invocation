@@ -1,3 +1,4 @@
+import './abime.css'
 import { loomDraft, validLoom } from './loom-rules.js'
 import { version } from '../package.json'
 import { mountDream, dreamAction, endDream } from './dream.js'
@@ -105,6 +106,7 @@ function notify(text) {
   toastTimer = setTimeout(() => ($('#toast').hidden = true), 3600)
 }
 function utilities() {
+  document.body.dataset.look = settings.artDirection
   applyReading(settings)
   document.body.classList.toggle('still', !settings.motion)
   $('#utilities').innerHTML =
@@ -627,6 +629,7 @@ async function start(slot, scenario = 'classic', rules = {}) {
     }
     duet.reset()
     await g.act(slot ? 'load' : 'new', slot ? {} : { ...rules, scenario }, slot, scene.prepare)
+    await scene.prepareLight()
     title.hidden = true
     play.hidden = false
     playing = true
@@ -652,6 +655,9 @@ function markSettings(k, v) {
   if (k === 'manualClock') time = 0
   settingsChanged()
   const visual = [
+    'artDirection',
+    'weather',
+    'motionBlur',
     'quality',
     'cinema',
     'shadows',
@@ -667,6 +673,10 @@ function markSettings(k, v) {
   ].includes(k)
   if (k === 'performanceHUD' || visual) scene?.resetProfile()
   if (visual) scene?.resize()
+  if (playing && ['artDirection', 'weather', 'quality'].includes(k)) {
+    scene.prepareLight()
+    updateHUD()
+  }
 }
 window.addEventListener('resize', () => {
   // Read the new drawing buffer after the renderer has resized it.
@@ -1283,6 +1293,12 @@ async function handle(command) {
       settings.bindings = normalizeBindings()
       markSettings('toggleSprint', false)
       draw(true)
+      break
+    case 'look':
+      if (id === 'legacy' || id === 'abyss') {
+        markSettings('artDirection', id)
+        draw(true)
+      }
       break
     case 'toggle':
       markSettings(id, !settings[id])
@@ -2268,7 +2284,7 @@ panel.addEventListener('change', (e) => {
   }
   if (!field) return
   const v = e.target.value
-  if (field === 'quality' || field === 'textSize') markSettings(field, v)
+  if (['quality', 'textSize', 'weather'].includes(field)) markSettings(field, v)
   else if (field === 'uid') selectUid(v)
   else g.form[field] = field === 'value' && /^\d+$/.test(v) ? Number(v) : v
   if (field === 'folio' || field === 'yieldId') {

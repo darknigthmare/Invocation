@@ -64,7 +64,10 @@ export function night(root, uniforms, billboard, rand) {
         float marks=smoothstep(.053,.06,abs(fract(angle*15.2789)-.5));
         arc+=(1.-marks)*(1.-smoothstep(.023,.037,abs(r-1.174)));
         color+=arc*vec3(.41,.451,.401);
-        gl_FragColor=vec4(color,1.);
+        #ifdef ABYSS_WEATHER
+        color=airColumn(color,dir,.53);
+      #endif
+      gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

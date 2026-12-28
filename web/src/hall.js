@@ -75,6 +75,14 @@ export function createHall(scene) {
       ...options,
     })
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), material)
+    material.userData.rock =
+      options.blending === T.AdditiveBlending
+        ? 'seal'
+        : w > 3 || h === 3.06
+          ? 'rose'
+          : h > 3
+            ? 'cloth'
+            : 'paper'
     material.forceSinglePass = true
     mesh.position.set(x, y, z)
     mesh.rotation.set(...rot)

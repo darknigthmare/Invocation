@@ -39,6 +39,9 @@ function sky(scene, uniforms) {
         vec3 sunColor=mix(vec3(.45,.86,1.),vec3(1.,.71,.38),day);
         sky*=.27+clouds+.63*wisps;
         sky+=sunColor*(.16*pow(angle,8.)+.77*pow(angle,110.)+1.23*smoothstep(.997,.9975,angle));
+        #ifdef ABYSS_WEATHER
+          sky=airColumn(sky,dir,1.);
+        #endif
         // Wrap the height profile around the horizon. Finer ridges fade
         // into a bank of illuminated cloud behind the glass.
         float a=atan(dir.x,dir.z)/6.2831853;
@@ -92,11 +95,19 @@ const walls =
     vec2 delta=(grain.gb-.5)*(metal?.18:(ground?.29:.38));
     vec3 n=normalize(N+vec3(delta.x,delta.y,delta.y));
     if(leaves && dot(n,V)<0.)n=-n;
+    #ifdef ABYSS_SURFACE
+      vec2 cut=uv*(metal?1.32:bark?.83:leaves?1.78:.49);
+      Quarry scan=specimen(cut,ground?0.:metal?2.:bark?5.:leaves?4.:1.);
+      n=normalize(n+toolMark(n,P,cut,scan.slope)*(leaves?.24:.59));
+    #endif
     float rim=max(0.,1.-abs(dot(V,n)));
     vec3 point=vec3(0.,3.84,-7.95)-P;
     float dist=length(point);
     float skyD=.62+.31*n.y-.19*n.z;
     vec3 skylight=mix(vec3(.11,.29,.43),vec3(.68,.77,.71),day);
+    #ifdef ABYSS_SURFACE
+      skylight*=vec3(.59,.62,.56)*(.83+.51*season.x-.245*squall.y);
+    #endif
     vec3 light=skylight*skyD;
     light+=moon*(.28+max(0.,dot(n,normalize(point))))*10./(.6+dist*dist);
     vec3 icon=vec3(sign(P.x)*4.65,2.52,round((P.z-1.3)/4.)*4.+1.3);
@@ -117,6 +128,17 @@ const walls =
     }
     float vein=exp(-abs(cloud+.29*grain.r-.65)*106.);
     vec3 base=C*(.52+.42*cloud+.5*grain.r-.19*vein);
+    #ifdef ABYSS_SURFACE
+      if(metal)base=mix(tarnish(base,.37),scan.base,.42)*.68;
+      if(bark)base=mix(base,scan.base*1.72,.54);
+      if(ground)base=mix(base,tarnish(scan.base,.81),.47);
+      if(leaves){
+        float frost=smoothstep(.71,.95,n.y*scan.occlusion)*season.w;
+        base*=vec3(.78,.87,.61)*(.59+.77*scan.height);
+        base=mix(base,vec3(.46,.51,.5),frost*.61);
+      }
+      base*=clamp(scan.occlusion*1.36-.36,.16,1.);
+    #endif
     vec3 color=base*light;
     if(metal){
       vec3 reflected=reflect(-V,n);
@@ -152,6 +174,10 @@ const walls =
       color+=fire*exp(-abs(nearBed-.92)*3.)*.075;
     }
     if(kind==5. || kind>=8.)color=C;
+    #ifdef ABYSS_SURFACE
+      if(metal)color+=vaultReflection(reflect(-V,n))*base*.24;
+      if(kind==5.)color*=.7+.3*scan.height;
+    #endif
     if(kind==7.){
       // Restless surface of the fertile soil.
       float q=texture2D(field,uv*2.7).r;
@@ -165,6 +191,10 @@ const walls =
     float d=distance(P,cameraPosition);
     float fog=1.-exp(-.00168*d*d);
     vec3 haze=mix(vec3(.009,.058,.078),vec3(.17,.21,.23),day);
+    #ifdef ABYSS_SURFACE
+      haze*=vec3(.36,.52,.47)*(.7+.4*squall.z);
+      color*=.81+.28*season.x;
+    #endif
     color=mix(color,haze,fog);
     gl_FragColor=vec4(color,1.);
         #ifndef TONE_MAPPING

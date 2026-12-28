@@ -1,0 +1,35 @@
+Abyssarium · Photographies d’environnement et relevés de surface
+
+Originaux Poly Haven sous CC0 1.0.
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Matières (numéro des fichiers WebP, auteur et fiche source)
+
+0   Amal Kumar
+    https://polyhaven.com/a/dark_rock_02
+1   Dario Barresi, Rico Cilliers
+    https://polyhaven.com/a/rock_face_03
+2   Dimitrios Savva, Rico Cilliers
+    https://polyhaven.com/a/rust_coarse_01
+3   Dario Barresi, Dimitrios Savva, Rico Cilliers
+    https://polyhaven.com/a/dark_wood
+4   Rob Tuytel
+    https://polyhaven.com/a/brown_leather
+5   Rico Cilliers
+    https://polyhaven.com/a/lichen_rock
+
+Panoramas (nom dans le jeu, auteur et fiche source)
+
+vault.hdr   Sergej Majboroda
+            https://polyhaven.com/a/gothic_manor_02
+sky.hdr     Greg Zaal
+            https://polyhaven.com/a/kloofendal_overcast_puresky
+moon.hdr    Greg Zaal, Jarod Guest
+            https://polyhaven.com/a/qwantani_moonrise_puresky
+
+Les fichiers distribués sont des adaptations pour le jeu. Les prises de vue
+ont été redimensionnées en lumière linéaire et réencodées en Radiance RGBE.
+Les tuiles ont été réduites et compressées. Les canaux rouge, vert et bleu
+des fichiers « relief » codent l’occlusion ambiante, la rugosité et la hauteur.
+Conversion reproductible avec web/bake-abime.mjs et les sources 1K.

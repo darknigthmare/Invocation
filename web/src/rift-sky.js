@@ -156,7 +156,11 @@ export function addSky(scene, uniforms, random) {
 
       void main(){
         vec3 d=normalize(ray);
-        gl_FragColor=vec4(planet(firmament(d),d),1.);
+        #ifdef ABYSS_WEATHER
+          gl_FragColor=vec4(planet(airColumn(firmament(d),d,.38),d),1.);
+        #else
+          gl_FragColor=vec4(planet(firmament(d),d),1.);
+        #endif
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

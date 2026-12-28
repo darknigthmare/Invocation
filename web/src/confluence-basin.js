@@ -32,6 +32,17 @@ export function basin(scene, time) {
         vec2 q=vWorld.xz;
         float shore=length(q)-6.29;
         vec3 rip=ripples(.59*q,time*.82);
+        #ifdef ABYSS_SURFACE
+          // Short concentric ripples where the squall hits the lake.
+          vec2 pos=q*2.35;
+          vec2 cell=floor(pos);
+          float seed=fract(sin(dot(cell,vec2(17.823,237.36)))*6724.21);
+          float phase=fract(time*1.68+seed);
+          vec2 p=fract(pos)-.5+.23*(vec2(seed,fract(seed*57.))-.5);
+          float d=length(p);
+          float f=(d-.33*phase)*61.;
+          rip.xy+=p/(d+.001)*sin(f)*(1.-smoothstep(.0,5.,abs(f)))*(1.-phase)*1.48*season.z;
+        #endif
         vec3 n=normalize(vec3(.095*rip.x,1.,.095*rip.y));
         float angle=max(0.,dot(n,eye));
         float fresnel=.058+.942*pow(1.-angle,5.);
@@ -44,6 +55,10 @@ export function basin(scene, time) {
         vec3 c=specularPlane(mix(deep,sky,fresnel),vWorld,rip.xy*.016,.46,.32+.61*fresnel);
         c+=vec3(.76,1.3,1.73)*pow(max(0.,dot(reflection,light)),175.);
         c=mix(c,vec3(.121,.278,.363),smoothstep(8.,46.,length(cameraPosition-vWorld)));
+        #ifdef ABYSS_SURFACE
+        c*=vec3(.32,.23,.21)*(.68+.74*season.x);
+        c+=vec3(.024,.031,.023)*foam;
+        #endif
         gl_FragColor=vec4(c,1.);
         ${display}
       }`,
@@ -142,7 +157,10 @@ export function horizon(scene, time, rand) {
      float disc=1.-smoothstep(.079,.081,d);
      float shade=smoothstep(.077,.079,eclipse);
      c=mix(c,vec3(.062,.185,.338)+halo*.46+vec3(.92,1.16,1.35)*shade*2.,disc);
-     gl_FragColor=vec4(c,1.);
+     #ifdef ABYSS_WEATHER
+        c=airColumn(c,v,.84);
+      #endif
+      gl_FragColor=vec4(c,1.);
      ${display}
    }`,
     }),
@@ -205,7 +223,7 @@ export function horizon(scene, time, rand) {
         'varying float level;\n' +
         shader.fragmentShader.replace(
           '#include <opaque_fragment>',
-          'outgoingLight=mix(outgoingLight,vec3(.11,.29,.37),.68*exp(-abs(level)*.87));\n#include <opaque_fragment>',
+          'outgoingLight=mix(outgoingLight,vec3(.11,.29,.37),.68*exp(-abs(level)*.87));\n#ifdef ABYSS_SURFACE\n outgoingLight*=vec3(.39,.35,.32);\n#endif\n#include <opaque_fragment>',
         )
     }
     const land = new T.Mesh(geo, cliffs)

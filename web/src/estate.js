@@ -1,3 +1,4 @@
+import { forecast, weather } from './climate.js'
 import { readyDreams } from './dream-rules.js'
 import { rooms, breachLabel } from './wards.js'
 import { game as g, settings, read, keyHint } from './game.js'
@@ -46,9 +47,11 @@ const timeUntil = (target, current) => (target - current + 24) % 24 || 24
 export function timeButton() {
   const { hour, day } = g.state.clock
   const [symbol, phase] = timeInfo(hour)
+  const front = weather(g.state.clock, settings)
+  const outside = front.id === 'off' ? '' : `<span class="time-weather"> · ${front.label}</span>`
   return btn(
     'open:clock',
-    icon(symbol) + `<span>Jour ${day} · ${hourLabel(hour)}</span>`,
+    icon(symbol) + `<span>Jour ${day} · ${hourLabel(hour)}${outside}</span>`,
     'time-button',
     false,
     phase + ' · Avancer le temps',
@@ -193,6 +196,7 @@ export function clock() {
   const times = [1, 3, 6, 12]
   const wait = (n, title) => btn('tick:' + n, title + ' · +' + n + ' h', 'tool')
   return `<div class="timepiece"><div class="sundial" style="--angle:${(hour - 12) * 15}deg"><i></i>${icon(symbol)}<strong>${hourLabel(hour)}</strong><small>${phase} · Jour ${day}</small></div>
+  ${forecast(g.state.clock, settings)}
   <div class="tabs">${times.map((n) => btn('tick:' + n, '+' + n + ' h')).join('')}</div>
   <div class="duo">${wait(next(6), 'Aube')}${wait(next(18), 'Soir')}</div>
   ${g.state.wing.growth !== null ? chip('go:wing', 'Sprout', 'Orchidée de verre · ' + (orchids() ? 'Prête' : g.state.wing.power ? 'Encore ' + (g.catalog.wing.hours - g.state.wing.growth) + ' h' : 'Courant coupé')) : ''}

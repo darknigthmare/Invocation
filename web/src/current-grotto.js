@@ -49,6 +49,7 @@ function scallop() {
 }
 function tideSkin(phase, hue, metallic, roughness, glow, ripples) {
   const m = new T.MeshStandardMaterial({ color: hue, metalness: metallic, roughness })
+  m.userData.rock = 'shell'
   m.onBeforeCompile = (shader) => {
     shader.uniforms.flowTime = phase
     shader.uniforms.poolGlint = { value: new T.Color(glow) }
@@ -103,7 +104,11 @@ function tideSkin(phase, hue, metallic, roughness, glow, ripples) {
         '#include <opaque_fragment>',
         `
        float fresnel=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.);
+       #ifdef ABYSS_SURFACE
+       outgoingLight=outgoingLight*.61+poolGlint*(.076*fresnel+.255*iceTrace);
+       #else
        outgoingLight+=poolGlint*(.226*fresnel+.53*iceTrace);
+       #endif
        #include <opaque_fragment>`,
       )
     polish(shader)

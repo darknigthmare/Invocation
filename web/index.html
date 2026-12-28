@@ -6,10 +6,17 @@
     <meta name="theme-color" content="#070a0f" />
     <title>Abyssarium — Demonic Invocation</title>
     <link rel="icon" href="/seal.svg" />
-    <link rel="preload" as="image" href="/abyssarium.webp" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
+    <script>
+      // Choose the saved backdrop before the first paint. The full settings
+      // loader below also handles unavailable or corrupt local storage.
+      try {
+        if (JSON.parse(localStorage.getItem('abyssarium.1.settings'))?.artDirection === 'abyss')
+          document.body.dataset.look = 'abyss'
+      } catch {}
+    </script>
     <main id="title">
       <div class="ashes" aria-hidden="true"></div>
       <div class="front">

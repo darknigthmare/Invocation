@@ -1,3 +1,4 @@
+import { weatherNames } from './climate.js'
 import { validModel } from './clay-rules.js'
 import { validRose } from './rose-rules.js'
 import { validLoom } from './loom-rules.js'
@@ -42,6 +43,9 @@ export const settings = {
   diagnostics: false,
   softFlashes: matchMedia('(prefers-reduced-motion: reduce)').matches,
   quality: 'auto',
+  artDirection: 'legacy',
+  weather: 'house',
+  motionBlur: false,
   sensitivity: 50,
   motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
   hints: true,
@@ -57,6 +61,8 @@ export const settings = {
   atmosphere: true,
   ...read('settings'),
 }
+if (settings.artDirection !== 'abyss') settings.artDirection = 'legacy'
+if (!Object.hasOwn(weatherNames, settings.weather)) settings.weather = 'house'
 settings.bindings = normalizeBindings(settings.bindings)
 export const keyHint = (code) => keyLabel(settings.bindings.key[code] ?? code)
 export const game = {

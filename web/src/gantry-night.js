@@ -89,6 +89,9 @@ export function highLake(scene, rand) {
       }
       float mist=smoothstep(.469,.727,vapor)*.55*smoothstep(-.02,.16,d.y);
       color=mix(color,vec3(.019,.052,.098)+vec3(.093,.1,.132)*horizon,mist);
+      #ifdef ABYSS_WEATHER
+        color=airColumn(color,d,1.);
+      #endif
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

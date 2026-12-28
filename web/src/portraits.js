@@ -76,7 +76,13 @@ export function cabinet({ select, settings, voice, notify }) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.outputColorSpace = T.SRGBColorSpace
-  const optics = createOptics(renderer)
+  const optics = createOptics(
+    renderer,
+    () => ({ place: 'portrait', time: pose.time }),
+    () => {
+      dirty = true
+    },
+  )
   const quality = settings.quality === 'auto' ? (innerWidth < 740 ? 0.8 : 1) : Number(settings.quality)
   const view = portraitStage(settings.cinema && quality >= 0.8)
   const { scene, camera } = view

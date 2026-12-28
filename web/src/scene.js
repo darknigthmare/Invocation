@@ -35,7 +35,29 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(62, 1, 0.04, 80)
   camera.rotation.order = 'YXZ'
-  const optics = createOptics(renderer)
+  const optics = createOptics(
+    renderer,
+    () => ({
+      clock: game.state?.clock,
+      place: dial?.scene
+        ? 'instrument'
+        : studio
+          ? 'studio'
+          : rift
+            ? 'rift'
+            : inGallery() && gallery.walking
+              ? 'confluence'
+              : game.place,
+      time: settings.motion ? t : 0,
+      paused,
+    }),
+    (state) => {
+      dirty = true
+      document.body.dataset.lens = state
+      if (state === 'fallback')
+        onError('Les matières détaillées n’ont pas pu être chargées. Le rendu d’origine reste disponible.')
+    },
+  )
   const hall = createHall(scene)
   const sources = createSources()
   sources.hall.glass = hall.glass
@@ -340,8 +362,11 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
         'bloom',
         'reflections',
         'motion',
+        'motionBlur',
       ].map((k) => [k, !!settings[k]]),
     )
+    report.settings.artDirection = settings.artDirection
+    report.settings.weather = settings.weather
     report.cinematic = lightingAvailable()
     report.passes = { ...measuredPasses }
     const download = document.createElement('a')
@@ -971,6 +996,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
   function renderWorld(photo = false) {
     if (photo || paused || !settings.performanceHUD || !costs) return renderPasses(photo)
     const frame = costs.measure(renderPasses)
+    for (const k of Object.keys(measuredPasses)) delete measuredPasses[k]
     Object.assign(measuredPasses, optics.passes)
     return frame
   }
@@ -1348,6 +1374,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
     lightingAvailable,
     photograph,
     prepare,
+    prepareLight: () => optics.prepare(settings, quality()),
     enterGarden,
     visitBed,
     returnToHall,

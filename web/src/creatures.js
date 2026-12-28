@@ -223,6 +223,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     }
   }
   // Preserve the silhouette against dark walls even away from the braziers.
+  surface.userData.rock = metallic ? 'frame' : 'skin'
   surface.onBeforeCompile = (shader) => {
     shader.uniforms.resonance = resonance
     shader.uniforms.phaseLight = phaseLight
@@ -265,7 +266,17 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
         '#include <opaque_fragment>',
         `
       float edge = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
-      ${guard ? watchRim : 'outgoingLight += diffuseColor.rgb * 0.25 + rimTint * edge;'}
+      #ifdef ABYSS_SURFACE
+        // Diffuse wrap from the nearest lantern. Preserve the dark value
+        // range of the scales while separating the jaw from the throat.
+        float wrap=clamp(.31+.69*dot(normal,vec3(-.51,.71,.47)),0.,1.);
+        vec3 hue=sqrt(max(diffuseColor.rgb,vec3(.0005)));
+        vec3 warm=hue*vec3(.273,.183,.113)*wrap;
+        outgoingLight+=rimTint*vec3(.47,.67,.59)*edge*.65+warm+diffuseColor.rgb*.146;
+        outgoingLight+=vec3(.029,.054,.072)*pow(max(0.,dot(normal,vec3(.83,.39,.39))),2.);
+      #else
+        ${guard ? watchRim : 'outgoingLight += diffuseColor.rgb * 0.25 + rimTint * edge;'}
+      #endif
       if(resonance>0.){
         float wave=sin(10.*vViewPosition.y+phaseLight*2.+4.*grain);
         float thread=smoothstep(.95,1.,wave);

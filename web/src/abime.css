@@ -1,0 +1,193 @@
+body[data-look='abyss'] {
+  --gold: #e4c59c;
+  --paper: #f0ede0;
+  --red: #ec9576;
+  --muted: #b9c9c8;
+  --rim: #cdbb932e;
+  --line: linear-gradient(90deg, transparent, #93704b, #edd8ae, #93704b, transparent);
+}
+body[data-look='abyss'] #title {
+  background-image:
+    linear-gradient(90deg, #0308067a, transparent 58%), linear-gradient(0deg, #020403a6, transparent 24%),
+    url('./abyss-title.webp');
+}
+body[data-look='abyss'] #title::before {
+  background: radial-gradient(ellipse at 22% 52%, #030908ad, transparent 44%);
+}
+body[data-look='abyss'] .ashes i {
+  width: 1px;
+  height: clamp(12px, 2.1vh, 18px);
+  background: linear-gradient(transparent, #cededb87);
+  box-shadow: none;
+  animation-name: stormglass;
+  animation-duration: 1.75s !important;
+}
+body[data-look='abyss'].still .ashes {
+  display: none;
+}
+@keyframes stormglass {
+  0% {
+    transform: translate(7vw, -115vh) rotate(9deg);
+    opacity: 0;
+  }
+  39% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate(-5vw, 7vh) rotate(9deg);
+    opacity: 0;
+  }
+}
+body[data-look='abyss'] .vignette {
+  background: linear-gradient(#0308039c, transparent 20%, transparent 73%, #080502ad);
+  box-shadow: inset 0 0 14vh 1vh #02080678;
+}
+body[data-look='abyss']:not(.contrast) #hud .stationbar {
+  background: #060b09bf;
+}
+body[data-look='abyss']:not(.contrast) #hud :is(.time-button, .goal, .guide, .currency) {
+  color: #e4d7b9;
+}
+body[data-look='abyss']:not(.contrast) #hud :is(.companion, .square) {
+  border-color: #c8b28560;
+  background-color: #0a100eed;
+}
+body[data-look='abyss'] #hud .location {
+  text-shadow:
+    0 1px 5px #000,
+    0 0 22px #132420;
+}
+body[data-look='abyss']:not(.contrast) #panel[data-page='settings'],
+body[data-look='abyss']:not(.contrast) #panel[data-page='pause'] {
+  background: radial-gradient(ellipse at 42% 0, #22312b7a, transparent 60%), #080f0dfc;
+  border-color: #897755;
+}
+body[data-look='abyss']:not(.contrast) .pearl-panel {
+  background: linear-gradient(148deg, #22322d, #0c1616 53%, #161614fa);
+  --surf: #c1d9cb;
+  --gold: #e2c89d;
+  border-color: #b396664d;
+}
+@media (max-width: 820px) {
+  #hud .time-button .time-weather {
+    display: none;
+  }
+}
+.art-looks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.art-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  text-align: left;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 122px;
+  padding: 44px 13px 10px;
+  gap: 2px;
+  border: 1px solid #71817e80;
+  color: #eee;
+  background: #121617;
+}
+.art-option::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #040909 2%, #0709067e 49%, transparent 85%),
+    url(/abyssarium.webp) 90% 30% / cover;
+  filter: saturate(0.6);
+}
+.art-option[data-act='look:abyss']::before {
+  background-image:
+    linear-gradient(0deg, #050808 0%, #0307057d 55%, transparent 99%), url('./abyss-title.webp');
+}
+.art-option[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.art-option[aria-pressed='true']::before,
+.art-option:hover::before {
+  filter: none;
+}
+.art-option[aria-pressed='true']::after {
+  position: absolute;
+  content: '✓';
+  display: grid;
+  place-items: center;
+  top: 7px;
+  right: 7px;
+  width: 22px;
+  height: 22px;
+  font:
+    700 15px/1 Manrope,
+    sans-serif;
+  color: #1e150a;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.art-option strong {
+  font:
+    600 1.22em/1.26 Cinzel,
+    serif;
+  letter-spacing: 0.04em;
+}
+.art-option span {
+  font:
+    500 0.84em/1.4 Manrope,
+    sans-serif;
+  color: #e9e9df;
+}
+#panel p.art-detail {
+  font:
+    500 calc(13px * var(--reading, 1)) / 1.55 Manrope,
+    sans-serif;
+  color: var(--muted);
+  margin: 10px 0 16px;
+}
+#panel .weather-bulletin {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  font:
+    500 14px/1.45 Manrope,
+    sans-serif;
+  color: var(--muted);
+  border-block: 1px solid var(--rim);
+}
+.weather-bulletin b {
+  color: var(--paper);
+  margin-left: 0.3em;
+}
+@media (max-aspect-ratio: 1/1) {
+  body[data-look='abyss'] #title {
+    background-image:
+      linear-gradient(0deg, #020605 3%, #05100fcc 42%, #080b1328 81%), url('./abyss-title.webp');
+    background-position: 73% top;
+  }
+}
+@media (max-width: 410px) {
+  .art-looks {
+    gap: 7px;
+  }
+  .art-option {
+    padding: 42px 8px 9px;
+    min-height: 110px;
+  }
+  .art-option strong {
+    font-size: 1.07em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-look='abyss'] .ashes i {
+    animation: none !important;
+  }
+}

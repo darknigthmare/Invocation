@@ -180,6 +180,23 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
           float cavity=orm.r*(.81+.19*smoothstep(.0,.32,orm.a));
           vec3 moonlight=mix(vec3(.16,.53,1.),vec3(.76,.97,1.),daylight);
           vec3 firelight=vec3(1.,.43,.13);
+          #ifdef ABYSS_SURFACE
+            vec2 cut=uv*(metal?1.63:timber?.87:leather?2.16:.51);
+            vec2 drift=normalize(eye).xy*.007;
+            float layer=metal?2.:timber?3.:leather?4.:floorTile?0.:1.;
+            vec4 brim=texture(pigmentBank,vec3(cut,layer));
+            Quarry scan=specimen(cut+(brim.a-.5)*drift,layer);
+            Quarry scale=specimen(uv*.33+stonework.rg*.11,5.);
+            float pool=smoothstep(.33,.66,.42*scan.height+.58*stonework.b);
+            float wetness=clamp(.19+pool*.34+squall.x*(floorTile?.51:.16),0.,1.);
+            float mould=smoothstep(.23,.66,scale.height*.49+detail.g*.36+(.8-scale.occlusion)*.76);
+            mould*=.77*exp(-abs(pos.y-.24)*.67)+.21*bevel;
+            normal=normalize(normal+toolMark(normal,pos,cut,scan.slope)*(metal?.54:floorTile?.61:.85));
+            orm.g=clamp(scan.rough*(metal?.38:timber?.73:1.)-wetness*.32+.081,.12,.98);
+            cavity*=clamp(1.43*scan.occlusion-.44,.17,1.);
+            moonlight=mix(vec3(.23,.48,.56),vec3(.73,.88,.87),daylight);
+            firelight=vec3(1.,.495,.19);
+          #endif
           vec3 magiclight=vec3(1.,.055,.009);
           float flicker=.96+.025*sin(4.5*time)+.015*cos(13.*time);
           vec3 radiant=light*vec3(.58*flicker,.59+.08*flicker,.81);
@@ -199,6 +216,25 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
           }
 
           vec3 albedo=base.rgb*max(.16,grain*1.43-.12);
+          #ifdef ABYSS_SURFACE
+            // Darker away from openings, with warm falloff around actual votives.
+            radiant*=vec3(.51,.56,.58)*(.81+.24*season.x);
+            if(kind==0||block||floorTile){
+              float tonal=clamp(dot(scan.base,vec3(.96,2.4,.36)),.18,1.3);
+              vec3 fleck=tarnish(scan.base,.74)*vec3(.83,.94,.88);
+              albedo=mix(tarnish(albedo,.81)*(.31+tonal),fleck,block?.33:floorTile?.48:.12);
+              if(floorTile)albedo*=1.33-pool*.53;
+              albedo=mix(albedo,tarnish(scale.base,.3)*vec3(.33,.53,.27),mould*.77);
+            }
+            if(timber||leather)albedo=albedo*.23+tarnish(scan.base,.38)*.44;
+            if(metal){
+              float green=smoothstep(.32,.68,.44*(1.-scan.height)+.83*(1.-scan.occlusion)+.17*detail.b);
+              vec3 oxide=mix(vec3(.059,.124,.091),scan.base,.28);
+              albedo=mix(vec3(.27,.161,.077)*(.58+scan.height),oxide,green*.79);
+              orm.b=clamp(.82-green,.11,.99);
+              orm.g+=green*.28;
+            }
+          #endif
           if(kind==LABEL) {
             vec2 stamp=vec2(fract(4.*panel.x+.5),panel.y)-.5;
             float seal=1.-smoothstep(.035,.075,abs(length(stamp)-.235));
@@ -238,6 +274,12 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
             finalColor+=moonlight*finishLobe(normal,eye,normalize(vec3(0.,4.1,-6.)-pos),albedo,orm,metal)*.59;
             finalColor+=firelight*finishLobe(normal,eye,normalize(left*vec3(2.46,1.31,sign(pos.z)*2.02)-pos),albedo,orm,metal)*.57;
           }
+          #ifdef ABYSS_SURFACE
+            vec3 env=vaultReflection(reflected);
+            float glimmer=metal?.22:(floorTile?.084*(.27+wetness):.012);
+            finalColor+=(.18+.82*fresnel)*env*glimmer*scan.occlusion;
+            if(metal)finalColor*=.69;
+          #endif
           if(metal || vial) {
             // Dark ribs against the cool vault, warm bands at candle level.
             float y=reflected.y;
@@ -246,6 +288,9 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
             vec3 hall=moonlight*vault*ribs*(.92+daylight*1.15)
                     +firelight*(.14+1.6*exp(-abs(y+.12)*14.));
             vec3 coat=metal ? albedo+.027 : vec3(.12);
+            #ifdef ABYSS_SURFACE
+              hall*=.36+.5*scan.height;
+            #endif
             finalColor+=hall*(coat+fresnel*.21);
             finalColor+=bevel*.12*firelight;
             if(vial) finalColor+=albedo*(.62+fresnel*1.1);
@@ -256,6 +301,9 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
             vec2 hit=pos.xy-vec2(0.,4.04)+(6.02+pos.z)*reflected.xy/max(.12,-reflected.z);
             vec3 reflection=throughRose(hit,4.7);
             float wet=clamp(grain*grain+.13,.08,.92);
+            #ifdef ABYSS_SURFACE
+              wet=wetness*(.38+.61*pool);
+            #endif
             finalColor+=reflection*(mirrorActive?.23:1.)*wet*(floorTile ? .44 : .095)*(.45+daylight+fresnel);
             if(floorTile){
               float glossiness=smoothstep(.18,.75,wet)*(1.23-.63*orm.g);
@@ -283,6 +331,11 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
           float joint=block ? .061 : (floorTile ? .033 : .006);
           finalColor*=.45+.55*smoothstep(.001,joint,seam);
           float mist=1.-exp(-.00175*dist*dist);
+          #ifdef ABYSS_SURFACE
+            mist*=.58+.21*squall.z;
+            if(kind==WAX)finalColor*=vec3(.76,.67,.59);
+            if(kind==CRYSTAL)finalColor*=.46;
+          #endif
           gl_FragColor=vec4(mix(finalColor,moonlight*(.046+.043*daylight),mist),1.);
           #ifndef TONE_MAPPING
             // The pavement already has a true mirrored camera. Reserve
@@ -403,7 +456,12 @@ export function atmospherics(scene, map, rand, time, magic) {
             vec2 p=vec2((tex.x-.5)*(1.36+tex.y*2.8),tex.y*2.-.93);
             alpha=1.-smoothstep(.20,1.,length(p));
           }
-          gl_FragColor=vec4(shade,alpha);
+          #ifdef ABYSS_SURFACE
+            vec3 dim=flame>.5?vec3(1.6,1.1,.68):vec3(.49,.51,.42);
+            gl_FragColor=vec4(shade*dim,alpha);
+          #else
+            gl_FragColor=vec4(shade,alpha);
+          #endif
         }`,
     })
     const sprites = new T.Mesh(geo, material)

@@ -1,0 +1,34 @@
+# Deux lumières pour la même demeure
+
+**Lueurs** conserve la direction d’origine. Pour explorer **Abîme**, ouvrir les paramètres depuis le titre ou la pause et choisir la seconde vignette. Le choix reste dans le navigateur. Les habitants, les résultats des recettes, les positions et les parties exportées sont indépendants du rendu.
+
+**Abîme** propose un traitement photographique sombre de la pierre humide, des vitraux ternis, de la rouille et de la peau. La composition de chaque salle et les signes nécessaires aux énigmes restent reconnaissables. La scène est calculée en 3D pendant le jeu. L’illustration d’accueil ne sert jamais de substitut à une capture de jeu.
+
+## Heure, climat et options d’affichage
+
+L’horloge de la partie règle l’altitude du soleil et la couleur du ciel. Dans **Météo**, le réglage initial laisse Lueurs intact et active les fronts variables dans Abîme. Un même cycle donne le même temps après rechargement. L’horloge affiche la situation du moment et la prévision à cinq heures. On peut aussi imposer un ciel dégagé, de la brume, de la pluie, un orage ou de la neige dans les deux styles. La météo reste visuelle, sans conséquence sur l’économie.
+
+| Effet | Fonctionnement et limites |
+|---|---|
+| Ciel | Deux panoramas HDR de jour et de nuit, diffusion de Rayleigh et de Mie, soleil et nuages. Les éclipses et les reliefs propres à chaque lieu restent visibles. |
+| Nuages | Intégration dans une couche de bruit 3D entre 1,42 et 2,77 km. 7, 13 ou 22 échantillons selon la qualité, ombres internes dès 13. Le mode économique conserve le ciel simple. |
+| Précipitations | Un lot de 1 152 à 8 192 particules au maximum selon la qualité. Le GPU détermine la position, la trajectoire, la turbulence, la taille et la transparence. Les salles fermées restent au sec. L’eau suit les vitres de la serre et ride la surface du bassin. |
+| Matières | Six familles de surfaces, deux tableaux de textures et des cartes de relief indépendantes de la couleur. Les images font 256, 512 ou 768 pixels de côté en mémoire. La voûte, le jour et la nuit utilisent des panoramas à grande dynamique de 512 × 256 pixels. |
+| Étalonnage | Transformation en lumière linéaire avant la courbe ACES. Les hautes lumières des bougies restent chaudes, les ombres prennent une teinte froide. |
+| Flou de mouvement | Désactivé au départ. Six lectures guidées par la profondeur reproduisent le mouvement de caméra, dans une limite de 13 pixels. Le flou est coupé sur les photos, en pause, sans animations, après un changement de vue ou de taille et au-delà de quatre millions de pixels. Il ne suit pas le déplacement individuel des membres. |
+
+Les [autres passes du moteur](LIGHTING.md) incluent ombres de contact, lumière volumique, halo des sources émissives, reflets plans, reflets de proximité et rebond diffus en espace écran. Les limites de résolution, les matériaux et la présence d’un plan d’eau déterminent les passes utiles à une image.
+
+## Intégrer la prochaine salle
+
+1. Passer par [la même optique](../../web/src/optics.js) pour le jeu, les portraits et les instruments. [Le gestionnaire](../../web/src/direction.js) garde le rendu d’origine pendant un chargement ou après une erreur. Au changement de style il annule la requête précédente.
+2. Employer des matériaux physiques standard. [Le registre](../../web/src/abyss-engine.js) voit les nouveaux objets à leur première visite et conserve leurs programmes de peau, d’expression et de déformation. Le champ facultatif `material.userData.rock` distingue `stone`, `frame`, `wood`, `skin`, `bone` et `shell`. Pour préserver un indicateur graphique, utiliser `material.userData.untouched = true`.
+3. Les programmes spécialisés peuvent réserver un bloc `#ifdef ABYSS_SURFACE` pour les cartes et `#ifdef ABYSS_WEATHER` pour le ciel. Garder la branche originale inchangée. Les bâtiments fermés n’accueillent aucune précipitation par défaut. Définir les abris et les zones extérieures de la nouvelle salle dans [le champ de particules](../../web/src/precipitation.js).
+4. Utiliser [le chargement par destination](../../web/src/room-loader.js), les instances pour les éléments répétés et des volumes englobants adaptés au cadrage. Conserver les sources du reflet jusqu’à la fin des deux vues.
+5. Contrôler une nouvelle scène à la lumière du jour et de nuit, puis comparer deux photos F8 à pose constante avant et après un aller-retour entre les deux styles. Vérifier la lisibilité des cibles, des textes et des couleurs indispensables au jeu.
+
+## Fichiers et vérification
+
+Les [relevés CC0 de Poly Haven](../../web/public/abime/CREDITS.txt) sont livrés avec le client. Aucune requête au fournisseur pendant le jeu. Pour les reconvertir depuis les fichiers 1K, installer ImageMagick, puis lancer `node web/bake-abime.mjs DOSSIER_SOURCE web/public/abime`. Pour chaque matière conserver les fichiers `diff`, `nor_gl`, `arm` et `disp` au format JPG et les trois panoramas au format Radiance HDR.
+
+Depuis `web`, lancer `node --test test_abime.js test_lighting.js` puis `npm run build` et `python -B abyss_smoke.py` avec Chromium et Playwright. Le contrôle teste quatre dimensions de fenêtre et compare les octets du PNG et de la sauvegarde du sanctuaire à l’aller et au retour. Le 28 décembre 2026, l’aller-retour sous Chromium avec SwiftShader a conservé le même PNG et la même partie. Ce test ne mesure pas un téléphone physique.

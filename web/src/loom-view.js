@@ -8,7 +8,13 @@ export function loomView(canvas, settings, shuttle, notify) {
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.outputColorSpace = T.SRGBColorSpace
   const quality = settings.quality === 'auto' ? (innerWidth < 740 ? 0.8 : 1) : Number(settings.quality)
-  const optics = createOptics(renderer),
+  const optics = createOptics(
+      renderer,
+      () => ({ place: 'portrait', time: pose.time }),
+      () => {
+        dirty = true
+      },
+    ),
     view = portraitStage(settings.cinema && quality >= 0.8)
   const kit = instruments(view)
   const pose = {
