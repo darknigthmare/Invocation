@@ -23,6 +23,16 @@ const finishes = {
 export function surfaces(scene, rand, time, magic, daylight, slope) {
   const sources = [],
     solid = new Map()
+  scene.userData.diffusion = {
+    lower: [-9.17, 0, -6.37],
+    upper: [9.17, 8.85, 6.37],
+    blocks: [
+      [-9.17, 0, -0.12, -4.82, 5.97, 0.12],
+      [4.82, 0, -0.12, 9.17, 5.97, 0.12],
+    ],
+    wall: [0.47, 0.38, 0.31],
+    fixtures: sources,
+  }
   function light(x, y, z, color, intensity, reach) {
     sources.push({ x, y, z, tint: new T.Color(color).multiplyScalar(intensity), reach2: reach * reach })
   }
@@ -333,6 +343,11 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
           float mist=1.-exp(-.00175*dist*dist);
           #ifdef ABYSS_SURFACE
             mist*=.58+.21*squall.z;
+            vec4 bounced=bounceAt(pos,normal);
+            if(kind!=CRYSTAL&&kind!=WAX) {
+              finalColor*=bounced.a;
+              finalColor+=bounced.rgb*(.033+.86*albedo)*(metal?.43:1.);
+            }
             if(kind==WAX)finalColor*=vec3(.76,.67,.59);
             if(kind==CRYSTAL)finalColor*=.46;
           #endif

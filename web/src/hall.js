@@ -196,6 +196,7 @@ export function createHall(scene) {
     }
   }
   function pier(x, z) {
+    scene.userData.diffusion.blocks.push([x - 0.396, 0, z - 0.396, x + 0.396, 4.6, z + 0.396])
     column(x, 2.2, z, 0.49, 4.4, dark, 0.415, 12)
     for (let i = 0; i < 8; i++) {
       const a = (i * pi) / 4

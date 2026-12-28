@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { createHall } from './src/hall.js'
+import { lightCache } from './src/radiosity.js'
 import { polish } from './src/polish.js'
 import { createOptics } from './src/optics.js'
 
@@ -78,6 +80,17 @@ export function measure() {
   camera.position.x = 0
   for (let i = 0; i < 5; i++) frame(true)
   const photo = difference(single, frame(true, 1, true))
+  const settings = { cinema: true, bloom: false, motion: true, motionBlur: true, temporal: false }
+  // Start centred, then pan without a readback stall between the two frames.
+  camera.position.x = -0.106
+  optics.render(scene, camera, 0, 1, settings)
+  camera.position.x = 0
+  optics.render(scene, camera, 0, 1, settings)
+  const exposed = new Uint8Array(width * height * 4)
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, exposed)
+  const shutter = difference(single, exposed)
+  optics.render(scene, camera, 0, 1, { ...settings, freeze: true })
+  const frozenShutter = !!optics.passes.shutter
   card.material = new T.MeshBasicMaterial({ color: 0x197c93 })
   const backdrop = frame()
   cover.visible = true
@@ -94,6 +107,9 @@ export function measure() {
   const webgl = gl.getError()
   renderer.dispose()
   return {
+    grids: measureHall(),
+    shutter,
+    frozenShutter,
     lights,
     moving: rms(panning, movingRef, 4),
     movingSingle: rms(movingSingle, movingRef, 4),
@@ -168,4 +184,51 @@ function lightTest(renderer, optics, gl) {
   panel.visible = false
   const empty = gain(sample(false, false), sample(true, true))
   return { bounced, reflected, both, low, matte, empty }
+}
+
+// Use the actual fixtures, partitions and pillars. A view change is free,
+// a change in ritual strength updates the same resident texture.
+function measureHall() {
+  const scene = new T.Scene()
+  const hall = createHall(scene)
+  const lamps = scene.children.filter((n) => n.isLight)
+  return [1, 1.25].map((q) => {
+    const cache = lightCache()
+    const pulse = (time, power) => {
+      hall.update(time, 0, power, 0.5)
+      const now = performance.now()
+      const cells = cache.update(scene, lamps, { indirect: true }, q, true, time)
+      const elapsed = performance.now() - now
+      return { elapsed, cells }
+    }
+    const { cells, elapsed } = pulse(0, 0)
+    const tex = cache.uniforms.roomEnergy.value
+    const version = tex.version
+    const { width: w, depth: d, data } = tex.image
+    const red = () => data[4 * (Math.floor(w / 2) + w * tex.image.height * Math.floor(d / 2))]
+    const rest = red()
+    const idle = pulse(0, 0).elapsed
+    const stable = version === tex.version
+    const readings = []
+    for (let i = 1; i <= 29; i++) {
+      const ms = pulse(i / 5, i % 2).elapsed
+      if (i > 4) readings.push(ms)
+    }
+    const warm = red()
+    readings.sort((a, b) => a - b)
+    cache.dispose()
+    return {
+      q,
+      fixtures: scene.userData.diffusion.fixtures.length,
+      cells,
+      bytes: data.byteLength,
+      elapsed,
+      idle,
+      stable,
+      rest,
+      warm,
+      median: readings[12],
+      p95: readings[23],
+    }
+  })
 }

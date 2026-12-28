@@ -1,8 +1,10 @@
+import { reflectedRoom, reflectedSkin } from './radiosity.js'
 import { atmosphere } from './cumulus.js'
 import { emulsion } from './direction.js'
 
 // Store micro-height separately, so a change of exposure cannot flatten a carving.
 const scans = `
+  ${reflectedRoom}
   uniform highp sampler2DArray pigmentBank,reliefBank;
   uniform vec4 squall,season;
   uniform sampler2D oldVault;
@@ -129,6 +131,7 @@ export function engrave(shader, uniforms, material, dark = true) {
         #endif
         #include <project_vertex>`,
       )}`
+    source = source.replace('#include <lights_fragment_end>', reflectedSkin)
     source =
       strata +
       source.replace('#include <lights_physical_fragment>', stain + '\n#include <lights_physical_fragment>')

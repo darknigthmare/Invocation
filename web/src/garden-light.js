@@ -194,6 +194,8 @@ const walls =
     #ifdef ABYSS_SURFACE
       haze*=vec3(.36,.52,.47)*(.7+.4*squall.z);
       color*=.81+.28*season.x;
+      vec4 bounced=bounceAt(P,n);
+      color=color*bounced.a+bounced.rgb*(.058+base);
     #endif
     color=mix(color,haze,fog);
     gl_FragColor=vec4(color,1.);

@@ -16,10 +16,10 @@ def local(route):
             content_type="text/html",
             body="""<!doctype html>
         <meta charset="utf-8"><script type="importmap">
-        {"imports":{"three":"/node_modules/three/build/three.module.js"}}
+        {"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}
         </script>""",
         )
-    if ".." in path or not path.startswith(("node_modules/three/build/", "src/", "optics-lab.mjs")):
+    if ".." in path or not path.startswith(("node_modules/three/build/", "node_modules/three/examples/jsm/", "src/", "optics-lab.mjs")):
         return route.abort()
     return route.fulfill(path=ROOT / path, content_type="text/javascript")
 
@@ -46,6 +46,10 @@ def run():
             browser.close()
             assert not errors, errors
     print(json.dumps(result, ensure_ascii=False))
+    for grid in result["grids"]:
+        assert grid["cells"] > 1000 and grid["warm"] > grid["rest"]
+        assert grid["stable"] and grid["bytes"] == grid["cells"] * 4
+    assert result["shutter"] > 5 and not result["frozenShutter"]
     light = result["lights"]
     assert light["bounced"]["r"] > light["bounced"]["b"] * 5 + 2
     assert light["reflected"]["r"] > light["reflected"]["b"] * 5 + 12

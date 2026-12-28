@@ -1,3 +1,4 @@
+import { diffuseLayout, lightCache } from './src/radiosity.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -252,4 +253,94 @@ test('Un seul grondement après la lueur lointaine, aucune variation en photo ou
     }
   }
   assert.equal(rolls.size, 10)
+})
+
+test('Le rebond atteint le sol même hors cadre mais ne traverse pas une séparation fermée', () => {
+  const plan = { lower: [-4, 0, -3], upper: [4, 4, 3], open: true, blocks: [[-0.02, 0, -3, 0.02, 4, 3]] }
+  const source = { x: -1.37, y: 1.9, z: 0, reach2: 81, tint: new T.Color(14, 3, 0) }
+  function measure(layout) {
+    const grid = diffuseLayout(layout, true)
+    const { nx, ny, nz, data, index } = grid
+    grid.solve([source])
+    let left = 0,
+      right = 0
+    for (let i = 0; i < nz; ++i)
+      for (let y = 0; y < ny; ++y)
+        for (let x = 0; x < nx; ++x) {
+          const n = index(x, y, i) * 4
+          assert.equal(data[n + 2], 0)
+          assert.ok(data[n] >= data[n + 1])
+          // Undo the square-root encoding before integrating light across cells.
+          if (x < nx / 2) left += data[n] ** 2
+          else right += data[n] ** 2
+        }
+    const before = data.slice()
+    grid.solve([])
+    assert.ok(data.every((n, i) => i % 4 === 3 || n === 0))
+    assert.deepEqual(grid.solve([source]), before)
+    return { left, right }
+  }
+  const closed = measure(plan)
+  assert.ok(closed.left > 0)
+  assert.equal(closed.right, 0)
+  const open = measure({
+    ...plan,
+    blocks: [
+      [-0.02, 0, -3, 0.02, 4, -0.92],
+      [-0.02, 0, 0.92, 0.02, 4, 3],
+    ],
+  })
+  assert.ok(open.right > 0 && open.left > open.right)
+  const empty = measure({ ...plan, blocks: [] })
+  assert.ok(empty.right > open.right)
+})
+
+test('Un changement de lampe renouvelle le volume, la caméra et le reflet le partagent', () => {
+  const cache = lightCache()
+  const scene = new T.Scene()
+  const lamp = new T.PointLight(0xff9331, 8, 7.2)
+  lamp.position.set(1, 1, 1)
+  scene.add(lamp)
+  const count = (t, q = 1) => cache.update(scene, [lamp], { indirect: true }, q, true, t)
+  const get = () => cache.uniforms.roomEnergy.value
+  assert.equal(count(0, 0.8), 0)
+  assert.equal(get(), null)
+  const n = count(0)
+  const tex = get()
+  assert.ok(n > 0 && n <= 36 ** 3)
+  assert.ok(tex.image.data.some((v, i) => i % 4 === 0 && v > 0))
+  const version = tex.version
+  assert.equal(count(0.3), n)
+  assert.equal(tex.version, version)
+  lamp.intensity = 4
+  count(0.36)
+  assert.equal(tex.version, version)
+  count(0.5)
+  assert.equal(tex.version, version + 1)
+  assert.equal(get(), tex)
+  let disposed = 0
+  tex.addEventListener('dispose', () => disposed++)
+  assert.ok(count(0.6, 1.25) > n)
+  assert.equal(disposed, 1)
+  assert.notEqual(get(), tex)
+  assert.equal(cache.update(scene, [lamp], { indirect: false }, 1, true, 0.77), 0)
+  assert.equal(get(), null)
+  assert.equal(cache.uniforms.roomStep.value, 0)
+  cache.dispose()
+})
+
+test('Le raccourci de la flamme fixe suit le calcul complet à un niveau de quantification près', () => {
+  const plan = { lower: [-6, 0, -6], upper: [6, 5, 6], blocks: [[-0.12, 0, -6, 0.12, 4, 0]] }
+  const cache = diffuseLayout(plan)
+  const full = diffuseLayout(plan)
+  const fixture = { x: -1.09, y: 2.08, z: 1, reach2: 32, tint: new T.Color(0.7, 3, 7.2) }
+  const pulse = { x: 0.046, y: 0.58, z: 1.123, reach2: 24, tint: new T.Color() }
+  for (let i = 0; i < 42; i++) {
+    pulse.tint.setRGB(0.42 * i, 0.17 * (i % 9), 2 * Math.sin(i * 0.22) ** 2)
+    if (i === 14) pulse.x = 2.19
+    if (i === 28) fixture.y = 0.7
+    const a = cache.relight([fixture], Math.floor(i / 28), pulse)
+    const b = full.solve([fixture, pulse])
+    assert.ok(a.every((v, k) => Math.abs(v - b[k]) <= 1))
+  }
 })

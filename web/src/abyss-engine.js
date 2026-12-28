@@ -1,3 +1,4 @@
+import { lightCache } from './radiosity.js'
 import { precipitation } from './precipitation.js'
 import { cumulus } from './cumulus.js'
 import * as T from 'three'
@@ -60,8 +61,10 @@ export function binder(uniforms, dark) {
 export async function environment(renderer, dark, quality, signal) {
   const maps = await atmosphereMaps(dark, quality, signal)
   const clouds = cumulus(maps)
+  const bounced = lightCache()
   const uniforms = {
     ...clouds.uniforms,
+    ...bounced.uniforms,
     pigmentBank: { value: maps.base },
     reliefBank: { value: maps.finish },
     oldVault: { value: maps.vault },
@@ -131,6 +134,7 @@ export async function environment(renderer, dark, quality, signal) {
         scene.environmentIntensity = exposed ? 0.19 + 0.18 * air.light : 0.28
       }
     }
+    const cells = dark ? bounced.update(scene, patches, options, q, cinema, context.time || 0) : 0
     const drops = rain.visit(scene, place, air, q, options)
     if (sun) {
       for (const key in lightSource) if (!(key in sun)) delete lightSource[key]
@@ -146,6 +150,7 @@ export async function environment(renderer, dark, quality, signal) {
       sun: sun ? lightSource : null,
       materials: bank.count,
       drops,
+      cells,
       cloudSteps: sky && cinema ? clouds.uniforms.cloudSteps.value : 0,
       restore() {
         rain.restore()
@@ -165,6 +170,7 @@ export async function environment(renderer, dark, quality, signal) {
     dispose() {
       bank.release()
       rain.dispose()
+      bounced.dispose()
       clouds.dispose()
       maps.dispose()
     },

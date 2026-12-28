@@ -40,3 +40,22 @@ La pluie se règle avec le volume d’ambiance. Deux nappes de bruit filtré et 
 L’orage produit une variation lente de la lumière puis un grondement après 1,36 seconde. **Flashs atténués** supprime cette variation lumineuse. Le réglage sans mouvement et le mode Photo figent la lumière. Une légende d’ambiance laisse toujours la priorité aux indications d’action et de dialogue.
 
 Depuis `web`, `python -B audio_smoke.py --weather Tempete.wav` produit un essai stéréo de 22 secondes à 48 kHz. Le contrôle compare les deux canaux à gauche et à droite, la pluie en extérieur et à couvert, le tonnerre, la neige et la coupure du volume d’ambiance.
+
+## Le rebond hors champ
+
+Dans Abîme, **Lumière indirecte** à partir de Haute ajoute un [volume de lumière diffuse](../../web/src/radiosity.js) au rebond de proximité en espace écran. Il est lié à la salle. Une source qui sort de l’image continue ainsi à éclairer le sol. Les visages, les matériaux physiques standard, le dallage du sanctuaire et la serre utilisent le même volume que la caméra réfléchie. Cette approximation WebGL 2 a ses propres limites. Elle ne contient aucun composant de Lumen d’Epic.
+
+Le calcul teste la visibilité entre une source et les faces du sol, des murs et des obstacles déclarés. Après modulation par la couleur des surfaces, six ou neuf itérations propagent la lumière dans les cases libres. La texture 3D RGBA8 stocke la racine carrée de l’énergie et la fraction de voisinage obstrué. Les détails plus fins que la grille restent à la charge de l’occlusion ambiante et des cartes de matière. La grille ignore la géométrie des personnages. Les projecteurs contribuent comme des sources ponctuelles.
+
+Par défaut un sol ouvert reçoit les sources ponctuelles des nouvelles scènes. Pour une salle fermée, renseigner `scene.userData.diffusion` comme dans [le sanctuaire](../../web/src/hall-surface.js). Les limites `lower` et `upper` sont deux coins en mètres. Chaque obstacle dans `blocks` fournit six coordonnées, minimum puis maximum. Augmenter `revision` après déplacement d’une paroi. Les sources émissives faisant partie des décors groupés rejoignent `fixtures`. Un seul volume par vue est conservé. La désactivation de l’effet libère sa texture.
+
+**Mesure du 28 décembre 2026.** Le laboratoire de rendu instancie le sanctuaire et ses 55 sources fixes et alterne la puissance du rituel. Quatre changements de chauffe précèdent les 25 mesures. L’empreinte ci-dessous est celle de la texture, hors tableaux de travail sur le processeur.
+
+| Qualité | Cases | Texture | Premier calcul | Médiane des mises à jour | 95ᵉ percentile |
+|---|---:|---:|---:|---:|---:|
+| Haute | 4 896 | 19 584 octets | 25,9 ms | 0,1 ms | 0,2 ms |
+| Très haute | 12 144 | 48 576 octets | 42,0 ms | 0,6 ms | 0,8 ms |
+
+Ces durées proviennent d’un passage sous Chromium avec SwiftShader dans le conteneur. Elles concernent uniquement le travail du processeur sur le volume. Une lampe fixe qui change de couleur ou d’intensité réutilise ses trajets. Les contrôles comparent 42 états au calcul intégral avec un écart maximal admis de 1 sur 255. Un autre contrôle ferme une cloison, ouvre une porte, puis retire la cloison. L’énergie transmise côté opposé est nulle dans le premier cas et augmente ensuite.
+
+Depuis `web`, `python -B optics_smoke.py` mesure aussi le flou sur une mire en mouvement, vérifie son absence sur une photo et contrôle les reflets, le rebond de proximité et la restauration des matrices de caméra.

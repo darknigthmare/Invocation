@@ -24,6 +24,15 @@ function canWalk(x, z) {
 
 export function createGarden() {
   const scene = new T.Scene()
+  scene.userData.diffusion = {
+    lower: [-6.32, 0, -10.7],
+    upper: [6.32, 9.89, 10.7],
+    open: true,
+    wall: [0.168, 0.288, 0.22],
+    floor: [0.218, 0.326, 0.32],
+    fixtures: [{ x: 0, y: 3.58, z: -7.9, reach2: 57, tint: new T.Color(0.89, 8.72, 7.23) }],
+    blocks: beds.map(([x, z]) => [x - 0.58, 0, z - 0.58, x + 0.58, 1.14, z + 0.58]),
+  }
   let seed = 87383
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const { time, day, billboard, finish, batch, flush, glow } = lightGarden(scene, rand)
@@ -105,6 +114,7 @@ export function createGarden() {
   }
 
   function lamp(x, y, z) {
+    scene.userData.diffusion.fixtures.push({ x, y, z, reach2: 23, tint: new T.Color(5.4, 2.1, 0.77) })
     cylinder(x, y, z, 0.139, 0.41, 0xff9831, 0.165, 8, 5, 4.18)
     cylinder(x, y + 0.28, z, 0.237, 0.16, bronze, 0.047, 8, 2)
     cylinder(x, y - 0.27, z, 0.087, 0.15, bronze, 0.224, 8, 2)
