@@ -144,6 +144,7 @@ export function currentStage(_, wake) {
   const stone = new T.Group()
   scene.add(stone)
   const backdrop = grotto(stone, m, phase, waves)
+  scene.userData.patina = { key: 'grotto', mount: () => backdrop }
   const field = new T.Group(),
     preview = new T.Group()
   stone.add(field, preview)

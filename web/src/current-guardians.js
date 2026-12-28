@@ -59,6 +59,12 @@ const nacre = `
     float s=uv0.x,a=uv0.y,t=seconds;
     bool metal=kind>4.5;
     bool membrane=abs(kind-1.)<.1||abs(kind-2.)<.1||abs(kind-4.)<.1;
+    #ifdef ABYSS_SURFACE
+    vec2 wetUV=p.xy*1.72+p.z*vec2(.34,.538);
+    Quarry pores=specimen(wetUV,metal?2.:4.);
+    vec3 warp=toolMark(n,-viewPosition,wetUV,pores.slope);
+    n=normalize(n+warp*(metal?.33:membrane?.069:.186));
+    #endif
     float ndv=clamp(dot(n,v),0.,1.);
     float edge=pow(1.-ndv,2.4);
     vec3 lamp=normalize(vec3(-.571,.856,.467));
@@ -91,7 +97,15 @@ const nacre = `
       dermis=mix(dermis,vec3(.09,.009,.007),min(.77,.55*aorta+.231*rib));
       dermis*=.9+.2*sin(39.*p.y+sin(44.*p.x+19.*p.z))-.61*spots;
       color=metal?mix(vec3(.19,.109,.042),vec3(.013,.052,.044),speck+.214*folds):dermis;
-      color*=.039+1.22*lambert*lambert;
+      color*=.093+1.42*lambert*lambert;
+      float blood=pow(max(0.,1.-ndv),2.);
+      color+=blood*dermis*vec3(.57,.357,.17)*(.21+.79*scatter);
+      #ifdef ABYSS_SURFACE
+      vec3 warmth=mix(vec3(.111,.029,.035),vec3(.33,.178,.161),pores.height);
+      if(!metal)color=mix(color,warmth,.22*(1.-pores.occlusion));
+      color*=clamp(pores.occlusion*1.17,.23,1.)*(.9+.35*pores.height);
+      color+=membrane?vec3(.054,.114,.081)*scatter:vec3(0.);
+      #endif
       color+=vec3(.043,.144,.165)*edge;
       if(!metal)color+=tint*(.32*scatter+.11*border+.31*answer*speck);
     }
@@ -122,6 +136,15 @@ const cornea = `
     vec3 c=vec3(.003,.008,.016);
     float ring=smoothstep(.601,.679,r)*(1.-smoothstep(.811,.919,r))*max(0.,p.z);
     c+=iris*ring*(.69+.38*streak+.314*answer);
+    #ifdef ABYSS_SURFACE
+      float a=atan(p.y,p.x);
+      float streaks=.71+.27*sin(a*37.+5.81*r)+.094*sin(a*111.-12.*r);
+      float pupil=1.-smoothstep(.341,.412,length(p.xy*vec2(2.23,.618)));
+      vec3 ink=mix(vec3(.073,.123,.082),vec3(.571,.29,.097),iris.r);
+      c=(ink+.119*iris)*streaks*smoothstep(-.17,.327,p.z)*(.79+.31*sin(r*7.9));
+      c=mix(c,vec3(.002,.003,.006),pupil);
+      c+=iris*ring*(.179+.471*answer);
+    #endif
     c+=vec3(.148,.406,.605)*pow(1.-f,3.8);
     c+=vec3(2.04,2.138,2.57)*pow(max(0.,dot(n,normalize(v+vec3(-.64,.844,.42)))),134.);
     c+=vec3(.743,1.29,1.82)*pow(max(0.,dot(n,normalize(v+vec3(.82,.43,-.11)))),94.);

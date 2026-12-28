@@ -1,3 +1,5 @@
+import { darkReef } from './dark-reef.js'
+import { darkHall } from './dark-hall.js'
 import { lightCache } from './radiosity.js'
 import { precipitation } from './precipitation.js'
 import { cumulus } from './cumulus.js'
@@ -75,6 +77,7 @@ export async function environment(renderer, dark, quality, signal) {
   const rain = precipitation(uniforms)
   const fogColor = new T.Color(),
     mist = new T.Color(0.033, 0.06, 0.073)
+  let room, decor
   const lamps = []
   const patches = []
   const cooler = new T.Color(0.54, 0.767, 0.89),
@@ -119,6 +122,13 @@ export async function environment(renderer, dark, quality, signal) {
       fog.color.lerp(mist, exposed ? 0.81 : 0.51)
       fog.color.multiplyScalar(0.41 + air.light * 0.86)
     }
+    if (dark && room !== scene) {
+      decor?.dispose()
+      room = scene
+      const plan = scene.userData.patina
+      decor = plan?.key === 'hall' ? darkHall(plan.candles) : plan?.key === 'grotto' ? darkReef() : null
+    }
+    const cellsInView = decor?.visit(scene.userData.patina?.mount?.() || scene, view, options, q)
     let sky = false
     scene.traverseVisible((node) => {
       if (dark && node.isLight) lamp(node, air, exposed, flash)
@@ -149,10 +159,12 @@ export async function environment(renderer, dark, quality, signal) {
       air,
       sun: sun ? lightSource : null,
       materials: bank.count,
+      cellsInView,
       drops,
       cells,
       cloudSteps: sky && cinema ? clouds.uniforms.cloudSteps.value : 0,
       restore() {
+        decor?.restore()
         rain.restore()
         if (fog) fog.color.copy(fogColor)
         scene.environment = oldEnv
@@ -168,6 +180,7 @@ export async function environment(renderer, dark, quality, signal) {
   return {
     visit,
     dispose() {
+      decor?.dispose()
       bank.release()
       rain.dispose()
       bounced.dispose()

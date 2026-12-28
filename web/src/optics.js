@@ -131,6 +131,8 @@ export function createOptics(renderer, context, changed) {
       passes.cloudSteps = style.cloudSteps
       passes.precipitation = style.drops
       passes.diffuseCells = style.cells
+      if (style.cellsInView) passes.sectors = style.cellsInView
+      else delete passes.sectors
     } else if (passes.artDirection) {
       delete passes.weather
       delete passes.artDirection
@@ -138,6 +140,7 @@ export function createOptics(renderer, context, changed) {
       delete passes.cloudSteps
       delete passes.precipitation
       delete passes.diffuseCells
+      delete passes.sectors
     }
     delete passes.shutter
     display.uniforms.printAbyss.value = !!style?.dark

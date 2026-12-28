@@ -92,6 +92,7 @@ const stain = `
 export function stock(material) {
   const kind = material.userData.rock
   if (kind === 'skin') return [4, 2.73, 0.98]
+  if (kind === 'wax') return [1, 3.54, 0.18]
   if (kind === 'bone') return [1, 1.43, 0.74]
   if (kind === 'stone') return [0, 0.83, 0.94]
   if (kind === 'frame' || material.metalness > 0.54) return [2, 1.48, 0.93]

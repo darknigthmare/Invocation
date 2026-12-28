@@ -105,7 +105,16 @@ function tideSkin(phase, hue, metallic, roughness, glow, ripples) {
         `
        float fresnel=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.);
        #ifdef ABYSS_SURFACE
-       outgoingLight=outgoingLight*.61+poolGlint*(.076*fresnel+.255*iceTrace);
+       vec2 hinge=inPool.xy+vec2(0.,1.34);
+       float ring=length(hinge*vec2(.92,.97));
+       float lip=abs(sin(ring*23.4-1.42*sin(hinge.x*11.)+.43*sin(35.*hinge.y)));
+       float streak=smoothstep(.84,.99,lip);
+       vec3 opal=.5+.5*cos(vec3(.413,1.329,3.911)+ring*15.246+fresnel*6.28);
+       float patina=specimen(inPool.xy*.611,5.).height;
+       float worn=.24+.39*patina+.075*streak;
+       outgoingLight=outgoingLight*worn+poolGlint*(.098*fresnel+.226*iceTrace)+opal*.021*streak;
+       outgoingLight*=vec3(.787,1.,.945);
+       outgoingLight+=poolGlint*.095*pow(fresnel,2.1)*(.5+opal);
        #else
        outgoingLight+=poolGlint*(.226*fresnel+.53*iceTrace);
        #endif
@@ -128,6 +137,41 @@ function gulf(parent, phase) {
     fragmentShader: `
    uniform float phase;
    varying vec2 reef;
+   #ifdef ABYSS_SURFACE
+     uniform highp sampler3D cloudMass;
+     vec3 trench(vec2 q){
+       vec2 opening=vec2(2.28,9.42);
+       vec2 ray=q-opening;
+       vec3 scatter=vec3(0.);
+       float fill=0.;
+       float time=phase*.042;
+       for(int i=0;i<9;++i){
+         float z=(float(i)+.5)/9.;
+         vec3 p=vec3(q*.17+z*vec2(.13,.33),z*.49+time*.07);
+         vec2 drift=vec2(.033*sin(6.11*z+time),-.913*z);
+         float u=ray.x/(.53+abs(ray.y)*.236);
+         float c=texture(cloudMass,vec3(u*.421+time,.267*z,.44*z)+vec3(drift,0.)).r;
+         float mask=texture(cloudMass,p*2.7+time*.54).r;
+         float lo=texture(cloudMass,p*.79).r;
+         float line=smoothstep(.417,.718,c*.619+.271*mask+lo*.11);
+         float medium=lo*.2+.18*mask;
+         scatter+=exp(-fill)*medium*line*vec3(.039,.201,.154);
+         fill+=medium;
+       }
+       float v=smoothstep(-3.,8.,q.y+.25*sin(q.x));
+       float aperture=exp(-.027*dot(ray,ray));
+       vec3 water=vec3(.002,.011,.014)+scatter*(.165+.76*v)+vec3(.07,.24,.192)*aperture;
+       float prof=0.;
+       for(int j=0;j<3;j++){
+         float side=abs(q.x+.19*sin(1.7*q.y));
+         float s=float(j);
+         float fold=texture(cloudMass,vec3(q*.076,.31*s)).r+.34*texture(cloudMass,vec3(q*.571,.32*s)).r;
+         float cliff=smoothstep(5.83+s*.871,6.27+s*.871,side+2.35*fold-.34*q.y);
+         prof=max(prof,cliff*(.27+.29*s));
+       }
+       return mix(water,vec3(.002,.006,.007),prof);
+     }
+   #endif
    float haze(float x,float t){
      return .48*sin(x+.44*t)+.287*sin(2.03*x+t)+.146*cos(4.27*x-t*.38)+.087*sin(8.13*x+t*.61);
    }
@@ -141,6 +185,9 @@ function gulf(parent, phase) {
      vec3 shade=mix(vec3(.009,.014,.043),vec3(.034,.49,.59),pow(rise,1.81)*mist);
      shade+=vec3(.321,.82,.914)*(beam*.189+fan*.53*rise+halo*.526);
      shade+=vec3(.244,.062,.141)*exp(-length(reef-vec2(-7.3,-1.44))*.381);
+     #ifdef ABYSS_SURFACE
+       shade=trench(reef);
+     #endif
      gl_FragColor=vec4(shade,1.);
      #include <tonemapping_fragment>
      #include <colorspace_fragment>

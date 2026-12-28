@@ -100,7 +100,10 @@ export function createHall(scene) {
     billboard(x, y + 0.055 * s, z, 0.46 * s, 0.59 * s, 0xff942e, 0.32, 1)
     billboard(x, y + 0.055 * s, z, 1.3 * s, 1.43 * s, 0xff762c, 0.07, 1)
   }
+  const candles = []
+  scene.userData.patina = { key: 'hall', candles }
   function candle(x, y, z, h, r = 0.049) {
+    candles.push({ x, y, z, h, r })
     const wax = new T.CylinderGeometry(r * 0.92, r, h, 10, 2)
     const p = wax.attributes.position
     for (let i = 0; i < p.count; i++) {
@@ -118,8 +121,20 @@ export function createHall(scene) {
     // A fluted collar and one cooled trail on the wax.
     const a = 5 * x + 9 * z
     const wick = new T.SphereGeometry(1, 7, 6).scale(0.17 * r, 0.206 * h, 0.17 * r)
-    put(wick, 0xe0bb84, x + Math.cos(a) * r * 0.94, y + 0.77 * h, z + Math.sin(a) * r * 0.94)
-    put(new T.TorusGeometry(r * 0.88, r * 0.128, 5, 14).rotateX(pi / 2), 0xe2be8b, x, y + h - 0.009, z)
+    put(
+      wick,
+      { color: 0xe0bb84, finish: 'COLLAR' },
+      x + Math.cos(a) * r * 0.94,
+      y + 0.77 * h,
+      z + Math.sin(a) * r * 0.94,
+    )
+    put(
+      new T.TorusGeometry(r * 0.88, r * 0.128, 5, 14).rotateX(pi / 2),
+      { color: 0xe2be8b, finish: 'COLLAR' },
+      x,
+      y + h - 0.009,
+      z,
+    )
     column(x, y + h + 0.009, z, 0.004, 0.021, iron, 0.003, 4)
     fire(x, y + h, z)
     shadow(x, z, r * 6, r * 6, y + 0.003)

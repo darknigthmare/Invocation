@@ -16,6 +16,7 @@ const finishes = {
   VIAL: 7,
   CRYSTAL: 8,
   LABEL: 9,
+  COLLAR: 10,
 }
 
 // Small lights are baked per vertex. A single shader adds moving light and
@@ -170,6 +171,11 @@ export function surfaces(scene, rand, time, magic, daylight, slope) {
           float dist=length(cameraPosition-pos);
           vec3 n=normalize(norm);
           int kind=int(base.a+.5);
+          #ifdef ABYSS_SURFACE
+            // The dark stage supplies fitted replacement sleeves and pools.
+            if(kind==WAX||kind==COLLAR)discard;
+          #endif
+          if(kind==COLLAR)kind=0;
           bool floorTile=kind==PAVING, block=kind==MASONRY;
           bool metal=kind==GILT, timber=kind==TIMBER, leather=kind==LEATHER, vial=kind==VIAL;
           float polish=metal ? 1. : (vial ? .86 : (timber || leather ? .12 : 0.));
@@ -472,7 +478,18 @@ export function atmospherics(scene, map, rand, time, magic) {
             alpha=1.-smoothstep(.20,1.,length(p));
           }
           #ifdef ABYSS_SURFACE
-            vec3 dim=flame>.5?vec3(1.6,1.1,.68):vec3(.49,.51,.42);
+            vec3 dim=vec3(.41,.44,.38);
+            if(flame>.5){
+              vec2 q=vec2((tex.x-.5)*(2.18+tex.y*2.71),tex.y*2.-.91);
+              float body=length(q);
+              float tip=1.-smoothstep(.436,1.14,body);
+              vec3 core=vec3(2.954,1.984,1.04);
+              vec3 orange=vec3(1.51,.364,.089);
+              dim=mix(orange,core,tip*tip);
+              float oxygen=exp(-78.*(tex.y-.164)*(tex.y-.164));
+              dim=mix(dim,vec3(.29,.489,1.14),oxygen*.86);
+              alpha=1.-smoothstep(.5,.998,body);
+            }
             gl_FragColor=vec4(shade*dim,alpha);
           #else
             gl_FragColor=vec4(shade,alpha);

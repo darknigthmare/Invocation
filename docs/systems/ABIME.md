@@ -59,3 +59,17 @@ Par défaut un sol ouvert reçoit les sources ponctuelles des nouvelles scènes.
 Ces durées proviennent d’un passage sous Chromium avec SwiftShader dans le conteneur. Elles concernent uniquement le travail du processeur sur le volume. Une lampe fixe qui change de couleur ou d’intensité réutilise ses trajets. Les contrôles comparent 42 états au calcul intégral avec un écart maximal admis de 1 sur 255. Un autre contrôle ferme une cloison, ouvre une porte, puis retire la cloison. L’énergie transmise côté opposé est nulle dans le premier cas et augmente ensuite.
 
 Depuis `web`, `python -B optics_smoke.py` mesure aussi le flou sur une mire en mouvement, vérifie son absence sur une photo et contrôle les reflets, le rebond de proximité et la restauration des matrices de caméra.
+
+## Détails de proximité
+
+Le sanctuaire ajoute à Abîme des grappes de bougies coulées, des chaînes à maillons alternés et des racines sur les chapelles. Dans la chambre sous-marine, un dépôt irisé, des balanes, du basalte et des algues suivent la position de la valve. Le corail, la charnière et les reflets restent derrière le plateau.
+
+Le [chargement par zones](../../web/src/sectors.js) sépare trois décisions.
+
+- Le module graphique est demandé lors de l’activation du style. Les salles optionnelles gardent leur propre chargement à la première visite.
+- La caméra et son reflet sélectionnent les volumes utiles. Un constructeur ne produit sa géométrie qu’au premier passage. Les volumes doivent englober toute la course d’un objet animé. Les formes et les matériaux communs sont réutilisés.
+- Les objets répétés utilisent des lots instanciés. Les seuils de détail diffèrent à l’aller et au retour pour éviter les basculements répétés. Une zone hors champ devient invisible immédiatement. Ses tampons sont libérés après 65 images hors champ ou dès qu’elle est trop éloignée. Changer de pièce libère également les ressources partagées.
+
+Le navigateur fournit les fichiers à la demande. Les zones ne téléchargent aucune texture supplémentaire à chaque mouvement. Pour une nouvelle salle, déclarer les volumes dans le constructeur de décor, choisir la hauteur du miroir éventuel, puis enregistrer le constructeur dans [le moteur de style](../../web/src/abyss-engine.js). Le relevé de performances distingue zones visibles, résidentes, détaillées et nombre d’objets proposés au rendu. Le pilote peut encore écarter des lots entiers.
+
+Les [tests des zones](../../web/test_sectors.js) simulent un demi-tour, un objet visible uniquement dans l’eau et l’éviction après sortie du champ. Ils vérifient les matrices d’instance, la géométrie des deux niveaux et la profondeur du décor de la Chambre de nacre.

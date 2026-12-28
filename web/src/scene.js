@@ -1069,7 +1069,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       const reset = () => detailCreatures(dial.scene, dial.camera, q, !settings.meshLOD)
       if (photo) restoreDetail = reset
       detailCreatures(dial.scene, lens, q, photo || !settings.meshLOD)
-      return renderStage(dial.scene, lens, q, { ...settings, freeze: true })
+      return renderStage(dial.scene, lens, q, { ...settings, freeze: true, capture: photo })
     }
     if (dial) {
       // The board lives in the hall. Preserve the walking camera and keep
@@ -1083,7 +1083,14 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
         camera.visible = false
         if (beast) beast.group.visible = false
         acousticFrame(lens, stand.position, game.state.clock.daylight)
-        return optics.render(scene, lens, 0.105, q, { ...settings, freeze: true }, sources.hall)
+        return optics.render(
+          scene,
+          lens,
+          0.105,
+          q,
+          { ...settings, freeze: true, capture: photo },
+          sources.hall,
+        )
       } finally {
         if (beast) beast.group.visible = show
         camera.visible = visible
@@ -1135,7 +1142,7 @@ export function createScene(viewport, onFocus, onError, onDial, onChest, onPan, 
       game.state.clock.daylight,
       aisle?.glazing,
     )
-    const opticsOptions = photo || paused ? { ...settings, freeze: true } : settings
+    const opticsOptions = photo || paused ? { ...settings, freeze: true, capture: photo } : settings
     if (studio) return optics.render(studio.scene, studio.camera, 0.115, q, opticsOptions)
     if (inDream()) return optics.render(dream.scene, dream.camera, 0.096, q, opticsOptions, sources.dream)
     if (
