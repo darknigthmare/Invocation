@@ -3,14 +3,15 @@ import assert from 'node:assert/strict'
 import { createCreature } from './src/creatures.js'
 import { Vector3 } from 'three'
 import { weavers } from './src/weavers.js'
+import { effigies } from './src/effigies.js'
 
 for (const [family, rig, legs] of [
   ['ARA-101', 'arachnid', 8],
   ...Object.keys(weavers).map((id) => [id, 'arachnid', 8]),
-  ['ART-103', 'articulated_object', 4],
+  ...Object.keys(effigies).flatMap((id) => [2, 4].map((legs) => [id, 'articulated_object', legs])),
   ['JOK-2', 'articulated_object', 2],
 ]) {
-  test(family + ' keeps its supporting feet planted through the turn', () => {
+  test(family + ' (' + legs + ') keeps its supporting feet planted through the turn', () => {
     let contacts = 0
     const pad = rig === 'arachnid' ? (family === 'ARA-101' ? 0.013 : 0.019) : 0.056
     const p = new Vector3()

@@ -1,3 +1,4 @@
+import { effigy, effigies } from './effigies.js'
 import { weavers, weaver } from './weavers.js'
 import { flights, flyer } from './flyers.js'
 import { swimmers, swimmer } from './serpents.js'
@@ -16,6 +17,7 @@ register('quadruped', reptile, reptiles)
 register('serpentine', swimmer, swimmers)
 register('flying', flyer, flights)
 register('arachnid', weaver, weavers)
+register('articulated_object', effigy, effigies)
 
 export function lookupBody(id, rig) {
   const anatomy = book.get(id)

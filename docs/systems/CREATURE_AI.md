@@ -217,3 +217,20 @@ node belfry-audit.mjs --rig=arachnid --dense
 ```
 
 Les [soies](../../web/src/bristles.js) de la mygale et du solifuge prennent racine sur les triangles des pattes et de l’abdomen. Chaque surface reçoit des brins en proportion de son aire. Les 5 655 brins de chaque animal donnent 1 528 poils de garde à distance. Le changement de détail conserve les deux racines et la pointe de chaque brin retenu, avec les poids des os de la patte. Le second contrôle des deux espèces couvre 105 077 952 sommets sur 3 456 poses.
+
+## Dix-huit effigies de cuivre, de papier et de cire
+
+Les [neuf biomécaniques](../../web/src/mechanisms.js) ont chacune une source de mouvement. Le troisième battement trahit le stress de la machine vivante. L’aiguille du manomètre suit la pression dans l’automate de cuivre. Les vérins se décalent au rythme de la pompe hydraulique. Les [neuf objets possédés](../../web/src/relic-shell.js) plient leurs éventails, agitent leurs mèches ou tendent leurs bandes. Les [finitions](../../web/src/effigy-finish.js) partagent un matériau par squelette. Les UV distinguent la cire, le papier, la céramique, le vitrail, les fils et le cuivre tourné.
+
+Le [porteur](../../web/src/clockwork.js) conserve les deux ou quatre pieds du génome. Sans pied, il met un régulateur en rotation sous la coque. À l’essai sur les 36 combinaisons de marche, sept familles glissaient en virage. La limite du [vérin](../../web/src/stilt.js) se calcule maintenant à partir de la portée de ses deux bielles, de sa hauteur et de sa position de repos. Les 55 [essais de marche](../../web/test_stilt.js) passent aux deux tailles extrêmes et dans les deux enclos. Les [autres tests](../../web/test_effigies.js) incluent les 162 appels et la continuité des cinq maillons du câble. Le maximum relevé en portrait est de 60 maillages et 56 318 triangles.
+
+Le passage dense couvre 31 104 poses et 473 043 024 sommets, dont 5 760 contrôles d’appui. Les 2 790 vérifications d’attaches, les 930 contacts et les 6 912 rayons du regard ont abouti sans erreur. Au beffroi, le test des 94 spécimens mécaniques couvre 15 228 poses.
+
+```sh
+cd web
+ids=BIO-1,BIO-2,BIO-3,BIO-101,BIO-102,BIO-103,BIO-104,BIO-105,BIO-106,ART-102,ART-103,ART-104,ART-105,ART-106,ART-107,ART-108,ART-109,ART-110
+node rig-audit.mjs --only="$ids"
+node contact-audit.mjs --only="$ids" --dense
+EYE_FRAMES=96 node gaze-audit.mjs ${ids//,/ }
+node belfry-audit.mjs --rig=articulated_object --dense
+```

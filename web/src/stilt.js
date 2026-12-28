@@ -12,6 +12,13 @@ export function bindStilt(geometry, material, { origin, knee, tip, yaw = 0, offs
     lower = foot.clone().sub(bend)
   const a = upper.length(),
     b = lower.length()
+  // The foot may travel anywhere inside this circle before the two
+  // bars straighten. Subtract the resting radius so a turn in the most
+  // demanding direction still preserves the exact link lengths.
+  const horizontal = Math.sqrt(Math.max(0, (a + b - 1e-5) ** 2 - (root.y - foot.y) ** 2))
+  const excursion = mechanical
+    ? Math.max(1e-6, horizontal - Math.hypot(root.x - foot.x, root.z - foot.z))
+    : 0.68
   upper.normalize()
   lower.normalize()
   const at = new T.Vector3(),
@@ -110,7 +117,7 @@ export function bindStilt(geometry, material, { origin, knee, tip, yaw = 0, offs
       tz = (z - pz) / size
     const dx = c * tx - s * tz - foot.x,
       dz = s * tx + c * tz - foot.z
-    const reach = Math.max(1, Math.hypot(dx, dz) / (mechanical ? 0.288 : 0.68))
+    const reach = Math.max(1, Math.hypot(dx, dz) / excursion)
     ankle.position.set(foot.x + dx / reach, foot.y + lift, foot.z + dz / reach)
     axis.subVectors(ankle.position, root)
     const length = axis.length()

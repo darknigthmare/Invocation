@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { patinate } from './effigy-finish.js'
 import { plumage } from './plumage.js'
 import { lookupBody } from './bestiary.js'
 import { littoral, pearlFinish } from './nacre.js'
@@ -310,6 +311,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     }
     if (mark) paintMark(shader, mark)
     if (specimen && avian) plumage(shader)
+    if (specimen && rig === 'articulated_object') patinate(shader)
     if (colonyPlan) pearlFinish(shader, new T.Color(fire))
     if (machine) inductor(shader, phaseLight, new T.Color(fire))
     if (visitor) visitorFinish(shader)
@@ -328,6 +330,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   if (guard) surface.defines.WATCH = 1
   if (mark) surface.defines.SPECIES_INK = 1
   if (specimen && avian) surface.defines.PLUMAGE = 1
+  if (specimen && rig === 'articulated_object') surface.defines.EFFIGY = 1
   if (specimen && (rig === 'quadruped' || (rig === 'serpentine' && specimen.shape.scales)) && !metallic)
     surface.defines.REPTILE = 1
   const lit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide })
