@@ -183,3 +183,20 @@ node rig-audit.mjs --only="$ids"
 node contact-audit.mjs --only="$ids" --dense
 EYE_FRAMES=96 node gaze-audit.mjs ${ids//,/ }
 ```
+
+## Rémiges, élytres et membranes
+
+Le [second groupe de vol](../../web/src/flyers.js) comprend les deux anges déchus, le dragon de braise, le démon dragon, la guêpe de cendre, la luciole du néant et le papillon des cauchemars. Leurs [ailes](../../web/src/flight-feathers.js) combinent un mouvement d’épaule, une flexion déphasée de l’extrémité et un repli propre aux espaces étroits. Le rythme et le plan de battement varient par espèce. Les voiles des dragons épousent leurs doigts et les yeux composés des insectes gardent leur point de regard. Les [motifs de surface](../../web/src/plumage.js) restent attachés aux rémiges, aux membranes et aux ocelles pendant le vol.
+
+Les [deux tests](../../web/test_flyers.js) couvrent les 63 appels et les passages entre deux ou quatre ailes, deux ou quatre yeux, bras présents ou absents, hall, galerie et portrait. Le maximum observé est de 37 maillages et 69 956 triangles en plein détail. Aux deux tailles extrêmes, 1 608 vérifications d’attaches, 536 mesures de contact et 4 032 rayons de visée passent. Le contrôle aux trois niveaux de détail a relevé 253 339 488 sommets sur 12 096 poses sans franchir le sol, le cadre ou la voûte.
+
+Au beffroi, l’aile basse du papillon pouvait traverser la scène de 4,3 cm. La hauteur de projection tient désormais compte de la descente de l’aile. Le second contrôle des trois types de corps sur 80 spécimens a couvert 12 960 poses et 212 766 780 sommets sans contact interdit avec la scène, la cire ou les cloches.
+
+```sh
+cd web
+ids=DLC05-A1,DLC05-A6,DLC07-A5,DLC07-A6,INS-103,INS-107,ONI-102
+node rig-audit.mjs --only="$ids"
+node contact-audit.mjs --only="$ids" --dense
+EYE_FRAMES=96 node gaze-audit.mjs ${ids//,/ }
+node belfry-audit.mjs --rig=flying,serpentine,quadruped --dense
+```

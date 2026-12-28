@@ -1,3 +1,4 @@
+import { flights, flyer } from './flyers.js'
 import { swimmers, swimmer } from './serpents.js'
 import { reptiles, reptile } from './reptiles.js'
 
@@ -12,6 +13,7 @@ function register(rig, builder, species) {
 }
 register('quadruped', reptile, reptiles)
 register('serpentine', swimmer, swimmers)
+register('flying', flyer, flights)
 
 export function lookupBody(id, rig) {
   const anatomy = book.get(id)

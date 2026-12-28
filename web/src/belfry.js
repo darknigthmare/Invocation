@@ -133,6 +133,8 @@ export function belfry(_, wake, mask = glowMap) {
       group.scale.setScalar(scale)
       // Feet and the bottom of the hover cycle are authored relative to
       // the ground. A frame taken at the top of a bob must not move this origin.
+      // Leave space for the downward stroke, including the two trailing
+      // sails of four-winged forms. Their rest bounds omit the lower arc.
       const wings = ['serpentine', 'flying'].includes(g.rig)
       const airborne =
         wings ||
@@ -141,7 +143,9 @@ export function belfry(_, wake, mask = glowMap) {
         (g.rig === 'articulated_object' && !anatomy.legs)
       group.position.set(
         spider ? 0 : -scale * centre.x,
-        airborne ? (g.rig === 'articulated_object' ? 0.421 : 0.323) - scale * bounds.min.y : 0.103,
+        airborne
+          ? (g.rig === 'articulated_object' || g.rig === 'flying' ? 0.421 : 0.323) - scale * bounds.min.y
+          : 0.103,
         spider ? 0.25 : (wings ? 0.72 : 0.37) - scale * centre.z,
       )
     }

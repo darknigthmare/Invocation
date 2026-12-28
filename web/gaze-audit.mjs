@@ -23,6 +23,7 @@ const report = { subjects: 0, poses: 0, tests: 0, blocked: 0, bySpecies: {} }
 for (const family of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(littoral)) {
   const rig = registry.get(family)
   if (!rig) throw Error(family)
+  const flying = rig === 'flying'
   const serpent = rig === 'serpentine'
   const reptile = rig === 'quadruped' || serpent
   for (const [eyes, heads] of reptile
@@ -37,11 +38,22 @@ for (const family of process.argv.length > 2 ? process.argv.slice(2) : Object.ke
         [6, 1],
       ]) {
     const anatomy = {
-      eyes: serpent && eyes === 6 ? 4 : eyes,
-      arms: reptile ? 0 : eyes === 2 ? 2 : 4,
-      legs: reptile && !serpent ? 4 : 0,
-      tail: reptile ? 'spined' : 'tendril',
-      head: reptile ? (heads === 3 ? 'triple' : 'reptilian') : eyes === 2 ? 'none' : 'cluster',
+      eyes: (serpent || flying) && eyes === 6 ? 4 : eyes,
+      arms: reptile ? 0 : flying ? 2 : eyes === 2 ? 2 : 4,
+      legs: flying ? 2 : reptile && !serpent ? 4 : 0,
+      wings: flying ? (eyes === 2 ? 2 : 4) : 0,
+      tail: reptile || flying ? 'spined' : 'tendril',
+      head: flying
+        ? eyes === 2
+          ? 'avian'
+          : 'horned'
+        : reptile
+          ? heads === 3
+            ? 'triple'
+            : 'reptilian'
+          : eyes === 2
+            ? 'none'
+            : 'cluster',
       scale_percent: eyes === 2 ? 75 : 150,
     }
     const actor = createCreature(rig, 42, anatomy, family)

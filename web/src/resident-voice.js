@@ -15,6 +15,13 @@ const throats = {
 // The first portrait for each silhouette has a dedicated throat. Keep the
 // rig guard so that an echo from an older catalogue retains a valid register.
 const organs = {
+  'DLC05-A1': ['flying', 'Froissement de suie', 126, 560, 1417, 0.889, 8, 0.582, 1.128],
+  'DLC05-A6': ['flying', 'Souffle de braise', 98, 617, 1976, 0.754, 23, 0.643, 0.975],
+  'DLC07-A5': ['flying', 'Plainte de nacre', 373, 1178, 2917, 0.536, 7, 0.297, 1.104],
+  'DLC07-A6': ['flying', 'Rugissement du firmament', 151, 642, 1543, 0.68, 27, 0.695, 1.117],
+  'INS-103': ['flying', 'Bourdonnement de cendre', 218, 789, 2803, 0.377, 63, 0.734, 0.82],
+  'INS-107': ['flying', 'Vibration du fanal', 613, 1562, 3124, 0.234, 11, 0.449, 0.62],
+  'ONI-102': ['flying', 'Chuchotis de phalène', 422, 1458, 3679, 0.897, 8, 0.661, 0.94],
   'DLC02-A6': ['serpentine', 'Murmure de serpents', 183, 849, 2577, 0.908, 38, 0.416, 1.176],
   'DLC07-A1': ['serpentine', 'Crécelle du désert', 381, 1759, 3301, 0.964, 53, 0.914, 0.934],
   'AQU-101': ['serpentine', 'Appel des eaux noires', 421, 971, 2349, 0.415, 5, 0.284, 1.284],
