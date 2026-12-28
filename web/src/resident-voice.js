@@ -15,6 +15,22 @@ const throats = {
 // The first portrait for each silhouette has a dedicated throat. Keep the
 // rig guard so that an echo from an older catalogue retains a valid register.
 const organs = {
+  'DLC02-A6': ['serpentine', 'Murmure de serpents', 183, 849, 2577, 0.908, 38, 0.416, 1.176],
+  'DLC07-A1': ['serpentine', 'Crécelle du désert', 381, 1759, 3301, 0.964, 53, 0.914, 0.934],
+  'AQU-101': ['serpentine', 'Appel des eaux noires', 421, 971, 2349, 0.415, 5, 0.284, 1.284],
+  'AQU-102': ['serpentine', 'Craquement de polypes', 89, 658, 1098, 0.763, 33, 0.831, 0.695],
+  'AQU-103': ['serpentine', 'Coassement des tourbières', 117, 521, 1412, 0.416, 15, 0.784, 0.814],
+  'AQU-104': ['serpentine', 'Pulsation sous la cloche', 266, 347, 844, 0.848, 4, 0.919, 1.213],
+  'AQU-106': ['serpentine', 'Écume des lagunes', 534, 1208, 2941, 0.715, 11, 0.316, 1.153],
+  'AQU-107': ['serpentine', 'Crépitement de décharge', 587, 1517, 4086, 0.893, 52, 0.935, 0.581],
+  'AQU-108': ['serpentine', 'Pincement de reliquaire', 329, 832, 3439, 0.951, 34, 0.986, 0.641],
+  'AQU-109': ['serpentine', 'Trille de salamandre', 486, 1874, 3872, 0.444, 20, 0.721, 0.759],
+  'AQU-110': ['serpentine', 'Souffle de conque', 251, 479, 1253, 0.491, 6, 0.533, 1.131],
+  'REP-103': ['serpentine', 'Sifflement sidéral', 661, 1862, 3415, 0.71, 10, 0.42, 1.05],
+  'REP-109': ['serpentine', 'Grondement de trois gosiers', 88, 336, 1428, 0.736, 18, 0.785, 1.118],
+  'ELE-109': ['serpentine', 'Claquement de plasma', 547, 2174, 4217, 0.884, 49, 0.725, 0.627],
+  'MIN-107': ['serpentine', 'Frottement de mica', 397, 1021, 3412, 0.813, 31, 0.777, 0.844],
+  'DLC05-B5': ['serpentine', 'Bouillonnement de lave', 104, 405, 1149, 0.924, 25, 0.627, 1.016],
   'REP-101': ['quadruped', 'Sifflement de jade', 532, 1507, 3885, 0.884, 15, 0.31, 1.083],
   'REP-102': ['quadruped', 'Râle de fournaise', 89, 445, 1248, 0.815, 22, 0.58, 0.896],
   'REP-104': ['quadruped', 'Claquement d’obsidienne', 63, 307, 1152, 0.39, 19, 0.912, 0.681],

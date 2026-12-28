@@ -169,3 +169,17 @@ node rig-audit.mjs --only="$ids"
 node contact-audit.mjs --only="$ids" --dense
 EYE_FRAMES=96 node gaze-audit.mjs REP-101 REP-102 REP-104 REP-105 REP-106 REP-107 REP-108
 ```
+
+## Anneaux, ouïes et nageoires
+
+Les [seize corps serpentins](../../web/src/serpents.js) complètent la raie manta. La spirale souple, les nageoires médianes, le fouet de la méduse et les plaques du crabe répondent à deux déformations déphasées d’un quart de cycle. Les photophores reçoivent le même déplacement que la peau. La souplesse varie avec le jeu et le sommeil. Les [têtes](../../web/src/branchial-head.js) articulent un bec, des mandibules, des crocs, un masque ou un pavillon buccal. Les onze serpents de la gorgone n’ajoutent aucun œil au génome. Chez l’hydre à quatre yeux, les deux regards latéraux disposent chacun d’une cornée.
+
+Les [tests](../../web/test_serpents.js) parcourent 64 variantes avec deux ou quatre yeux, les deux types de queue, les bras présents ou absents et les changements de détail. Les seize identités produisent 144 réactions sonores sous-titrées. Le maximum relevé est de 46 maillages et 64 210 triangles. Les 32 génomes aux tailles extrêmes ont passé 2 820 vérifications d’attaches et 940 contacts. Le contrôle dans les deux salles a parcouru 408 314 736 sommets sur 27 648 poses sans franchir le sol, le cadre ou la voûte. Sur 6 144 poses, les 18 432 rayons de visée atteignent une cornée en premier.
+
+```sh
+cd web
+ids=DLC02-A6,DLC07-A1,AQU-101,AQU-102,AQU-103,AQU-104,AQU-106,AQU-107,AQU-108,AQU-109,AQU-110,REP-103,REP-109,ELE-109,MIN-107,DLC05-B5
+node rig-audit.mjs --only="$ids"
+node contact-audit.mjs --only="$ids" --dense
+EYE_FRAMES=96 node gaze-audit.mjs ${ids//,/ }
+```

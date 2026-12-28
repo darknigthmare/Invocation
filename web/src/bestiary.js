@@ -1,3 +1,4 @@
+import { swimmers, swimmer } from './serpents.js'
 import { reptiles, reptile } from './reptiles.js'
 
 // Keep the family and rig guard together. Historical saves and optional
@@ -10,6 +11,7 @@ function register(rig, builder, species) {
   }
 }
 register('quadruped', reptile, reptiles)
+register('serpentine', swimmer, swimmers)
 
 export function lookupBody(id, rig) {
   const anatomy = book.get(id)

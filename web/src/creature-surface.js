@@ -169,6 +169,19 @@ export function cornea(shader) {
         } else outgoingLight = lid*(glow+liquid);
         #endif
       }
+      #ifdef ABYSS_SURFACE
+      else {
+        // The small lights under a cuticle have a dark rim and a reflected
+        // sky. Their colour remains usable as an identifier in the dark.
+        vec3 n=normalize(eyeCurve+vec3(0.,0.,1.e-6));
+        vec3 view=normalize(eyeView);
+        vec3 ray=reflect(-view,n);
+        float centre=pow(abs(dot(n,view)),2.);
+        float flash=pow(saturate(dot(ray,eyeLamp)),64.);
+        float focus=.173+.467*centre+.21*max(0.,n.y);
+        outgoingLight=outgoingLight*focus+vec3(1.,.876,.63)*flash+.113*vaultReflection(ray);
+      }
+      #endif
       #include <opaque_fragment>
     `,
     )

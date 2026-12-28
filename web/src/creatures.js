@@ -15,7 +15,7 @@ import { growCrest, bendCrest } from './creature-anatomy.js'
 import { speciesMark, speciesForm } from './heraldry.js'
 import { paintMark, cornea, ruff, stratify } from './creature-surface.js'
 import { microSurface, paintDermis } from './dermis.js'
-import { bindLeg, inhale, flexArm } from './creature-motion.js'
+import { bindLeg, inhale, flexArm, shape } from './creature-motion.js'
 import { detailRig, registerBatch, registerPanel } from './creature-detail.js'
 import {
   contactMaterial,
@@ -128,6 +128,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     legs = new Map(),
     stilts = new Map(),
     torsos = new Map(),
+    flexures = new Map(),
     faces = new Map(),
     arms = new Map(),
     wingsAt = new Set()
@@ -324,7 +325,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   if (toy) surface.defines.WOVEN = 1
   if (guard) surface.defines.WATCH = 1
   if (mark) surface.defines.SPECIES_INK = 1
-  if (specimen && rig === 'quadruped' && !metallic) surface.defines.REPTILE = 1
+  if (specimen && (rig === 'quadruped' || (rig === 'serpentine' && specimen.shape.scales)) && !metallic)
+    surface.defines.REPTILE = 1
   const lit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide })
   // Emissive tiles separate the corneas of the central and side heads.
   // Three blink clocks still share the same material and draw per joint.
@@ -462,7 +464,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     batches.get(parent)[Number(glow)].push(geo)
   }
   function orb(parent, color, x, y, z, w, h = w, d = w, tilt = 0, glow = false) {
-    const geo = ornament ? new T.SphereGeometry(1, 9, 7) : new T.SphereGeometry(1, 14, 10)
+    const carved = specimen && rig !== 'quadruped' && Math.max(w, h, d) > 0.068
+    const geo = ornament && !carved ? new T.SphereGeometry(1, 9, 7) : new T.SphereGeometry(1, 14, 10)
     geo.scale(w, h, d).rotateZ(tilt).translate(x, y, z)
     bake(parent, geo, color, glow)
   }
@@ -505,8 +508,9 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   // bases of the horns taper off towards the tips.
   function sweep(parent, color, points, radii, ridged = false, glow = false) {
     const path = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)))
-    const steps = ridged ? 42 : points.length * (ornament ? 2 : points.length <= 3 ? 3 : 6)
-    const sides = ridged || (!ornament && radii[0] > 0.1) ? 12 : 7
+    const carved = specimen && rig !== 'quadruped' && radii[0] > 0.057
+    const steps = ridged ? 42 : points.length * (carved ? 4 : ornament ? 2 : points.length <= 3 ? 3 : 6)
+    const sides = carved || ridged || (!ornament && radii[0] > 0.1) ? 12 : 7
     const geo = new T.TubeGeometry(path, steps, 1, sides, false)
     const pos = geo.attributes.position,
       normal = geo.attributes.normal
@@ -2056,6 +2060,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       black,
       random,
       enclosure: () => boundary.room,
+      flex: (parent, name, deform, weight) => {
+        if (!flexures.has(parent)) flexures.set(parent, [])
+        flexures.get(parent).push({ name, deform, weight })
+      },
       live: (chest) => torsos.set(chest, rig === 'quadruped'),
     })
     ornament = false
@@ -2327,7 +2335,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   // Distinguish variants sharing an onBeforeCompile callback in Three's
   // program cache. Metallic mutations have no transmitting tissue.
   if (!metallic) {
-    if (manta || flower || colonyPlan || rig === 'biped' || (avian && !butterfly))
+    if (manta || flower || colonyPlan || specimen || rig === 'biped' || (avian && !butterfly))
       surface.defines.THIN_MEMBRANE = 1
     if (mantle) mantle.defines.THIN_MEMBRANE = 1
   }
@@ -2412,6 +2420,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       if (hair) comb(geometry, chest)
       const crown = parent === mount && !i
       if (crown) bendCrest(geometry, form)
+      // A bend can drive several merged opaque and emissive batches. Build
+      // identical displacement fields before LOD reduction to avoid drift.
+      const fields = flexures.get(parent)
+      if (fields) for (const { name, deform } of fields) shape(geometry, deform, name)
       const leg = !i && legs.has(parent) ? bindLeg(geometry, surface, legs.get(parent)) : null
       const hinge = stilts.get(parent)
       // The luminous stud travels with the spinner's knee. Reuse that
@@ -2425,6 +2437,13 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       const stilt = hinge && bindStilt(geometry, surface, hinge)
       if (stilt) hinge.bone = stilt.mesh.skeleton.bones[1]
       const mesh = leg?.mesh ?? stilt?.mesh ?? new T.Mesh(geometry, i ? lit : surface)
+      if (fields)
+        for (const { name, weight } of fields) {
+          const index = mesh.morphTargetDictionary[name]
+          moves.push((t, b, m) => {
+            mesh.morphTargetInfluences[index] = weight(t, b, m)
+          })
+        }
       if (stilt) moves.push(() => stilt.solve(body, stride, pace, boundary))
       if (!i) mesh.castShadow = mesh.receiveShadow = true
       if (crown)
