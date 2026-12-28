@@ -200,3 +200,18 @@ node contact-audit.mjs --only="$ids" --dense
 EYE_FRAMES=96 node gaze-audit.mjs ${ids//,/ }
 node belfry-audit.mjs --rig=flying,serpentine,quadruped --dense
 ```
+
+## Dix-sept familles sur huit appuis
+
+La [charpente](../../web/src/weavers.js) et les [carapaces](../../web/src/elytra.js) séparent l’abdomen, la prise et la marche. La mante déplie ses faucilles, la cigale ouvre ses élytres et la fileuse tend ses fils. L’horlogère porte deux aiguilles et trois rouages. Les variantes à dard portent une chaîne de six segments solidaires de l’abdomen. Chaque pied se verrouille pendant son appui, y compris au demi-tour. Le geste de prise garde les poignets sous les yeux du groupe central.
+
+Les [deux tests](../../web/test_weavers.js) suivent les 153 appels, les huit genoux, la continuité du dard et les passages entre trois niveaux de détail. Les [marches](../../web/test_stilt.js) couvrent les virages dans les deux enclos. Aux tailles extrêmes, le contrôle a compté 4 974 vérifications d’attaches et 1 658 contacts. Le passage dense couvre 29 376 poses et 9 792 contrôles d’appui. Après correction de la hauteur de l’acarien et de l’approche des pinces, aucune traversée des limites et aucune occultation sur les 26 112 rayons de face. Le passage des 38 spécimens du beffroi couvre 6 156 poses.
+
+```sh
+cd web
+ids=INS-101,INS-102,INS-104,INS-106,INS-108,INS-109,INS-110,ARA-102,ARA-103,ARA-104,ARA-105,ARA-106,ARA-107,ARA-108,ARA-109,ARA-110,MIN-103
+node rig-audit.mjs --only="$ids"
+node contact-audit.mjs --only="$ids" --dense
+EYE_FRAMES=96 node gaze-audit.mjs ${ids//,/ }
+node belfry-audit.mjs --rig=arachnid --dense
+```

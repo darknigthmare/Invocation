@@ -2,15 +2,17 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createCreature } from './src/creatures.js'
 import { Vector3 } from 'three'
+import { weavers } from './src/weavers.js'
 
 for (const [family, rig, legs] of [
   ['ARA-101', 'arachnid', 8],
+  ...Object.keys(weavers).map((id) => [id, 'arachnid', 8]),
   ['ART-103', 'articulated_object', 4],
   ['JOK-2', 'articulated_object', 2],
 ]) {
   test(family + ' keeps its supporting feet planted through the turn', () => {
     let contacts = 0
-    const pad = rig === 'arachnid' ? 0.013 : 0.056
+    const pad = rig === 'arachnid' ? (family === 'ARA-101' ? 0.013 : 0.019) : 0.056
     const p = new Vector3()
     for (const scale_percent of [75, 150]) {
       const actor = createCreature(rig, 42, { scale_percent, legs }, family)

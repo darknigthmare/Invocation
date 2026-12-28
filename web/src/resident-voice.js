@@ -15,6 +15,23 @@ const throats = {
 // The first portrait for each silhouette has a dedicated throat. Keep the
 // rig guard so that an echo from an older catalogue retains a valid register.
 const organs = {
+  'INS-101': ['arachnid', 'Choc de deux lames', 422, 2216, 4227, 0.857, 29, 0.884, 0.681],
+  'INS-102': ['arachnid', 'Cliquetis de scarabée', 288, 1324, 3132, 0.68, 22, 0.756, 0.81],
+  'INS-104': ['arachnid', 'Craquement de plastron', 76, 413, 1161, 0.856, 18, 0.693, 0.991],
+  'INS-106': ['arachnid', 'Frottement de mandibules', 537, 1853, 3749, 0.951, 34, 0.743, 0.734],
+  'INS-108': ['arachnid', 'Brindille rompue', 312, 1745, 3924, 0.967, 13, 0.951, 0.604],
+  'INS-109': ['arachnid', 'Cymbalisation de crypte', 656, 2327, 4156, 0.489, 51, 0.967, 1.083],
+  'INS-110': ['arachnid', 'Frôlement des élytres', 316, 631, 2151, 0.812, 9, 0.586, 1.163],
+  'ARA-102': ['arachnid', 'Stridulation de basalte', 191, 1084, 2391, 0.826, 37, 0.893, 0.912],
+  'ARA-103': ['arachnid', 'Tic de balancier', 431, 1765, 3958, 0.478, 4, 0.981, 0.751],
+  'ARA-104': ['arachnid', 'Tambour de guet', 102, 361, 986, 0.317, 18, 0.901, 1.041],
+  'ARA-105': ['arachnid', 'Tintement du fuseau', 729, 2136, 4355, 0.257, 17, 0.768, 0.667],
+  'ARA-106': ['arachnid', 'Souffle de mygale', 192, 756, 2012, 0.939, 7, 0.263, 1.112],
+  'ARA-107': ['arachnid', 'Vibration de fil tendu', 382, 1195, 2921, 0.226, 16, 0.531, 1.091],
+  'ARA-108': ['arachnid', 'Grincement de sable', 271, 1443, 3612, 0.924, 43, 0.946, 0.65],
+  'ARA-109': ['arachnid', 'Battement du rostre', 172, 843, 2365, 0.71, 25, 0.858, 0.878],
+  'ARA-110': ['arachnid', 'Entrechoc des pinces', 204, 657, 1841, 0.811, 9, 0.984, 0.587],
+  'MIN-103': ['arachnid', 'Carillon de fluorite', 617, 1543, 3909, 0.226, 26, 0.496, 1.08],
   'DLC05-A1': ['flying', 'Froissement de suie', 126, 560, 1417, 0.889, 8, 0.582, 1.128],
   'DLC05-A6': ['flying', 'Souffle de braise', 98, 617, 1976, 0.754, 23, 0.643, 0.975],
   'DLC07-A5': ['flying', 'Plainte de nacre', 373, 1178, 2917, 0.536, 7, 0.297, 1.104],

@@ -2063,6 +2063,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       black,
       random,
       enclosure: () => boundary.room,
+      stilt: (leg, plan) => stilts.set(leg, plan),
       flex: (parent, name, deform, weight) => {
         if (!flexures.has(parent)) flexures.set(parent, [])
         flexures.get(parent).push({ name, deform, weight })
