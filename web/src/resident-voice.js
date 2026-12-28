@@ -15,6 +15,21 @@ const throats = {
 // The first portrait for each silhouette has a dedicated throat. Keep the
 // rig guard so that an echo from an older catalogue retains a valid register.
 const organs = {
+  'FON-1': ['amorphous', 'Fourmillement de la colonie', 302, 997, 2549, 0.91, 47, 0.627, 1.121],
+  'FON-2': ['amorphous', 'Souffle des lamelles', 168, 622, 1398, 0.68, 9, 0.311, 0.921],
+  'VEG-1': ['amorphous', 'Craquement du vieux saule', 91, 372, 1362, 0.336, 34, 0.871, 1.164],
+  'VEG-2': ['amorphous', 'Claquement de mâchoire végétale', 256, 714, 2627, 0.797, 8, 0.943, 0.701],
+  'FON-101': ['amorphous', 'Rappel du semeur', 361, 1286, 2710, 0.521, 12, 0.791, 0.88],
+  'FON-102': ['amorphous', 'Ruissellement bleu', 492, 1874, 3752, 0.87, 39, 0.659, 0.912],
+  'FON-103': ['amorphous', 'Grincement de croûte', 117, 443, 971, 0.381, 42, 0.851, 1.107],
+  'FON-104': ['amorphous', 'Frôlement de mousse', 223, 767, 2561, 0.928, 24, 0.623, 0.793],
+  'FON-105': ['amorphous', 'Chuintement du sous-bois', 379, 1513, 3547, 0.927, 27, 0.487, 1.13],
+  'FON-106': ['amorphous', 'Bruit de spores en suspension', 417, 1437, 2859, 0.889, 57, 0.863, 0.91],
+  'VEG-101': ['amorphous', 'Frottement d’épines', 244, 1178, 2785, 0.918, 43, 0.712, 0.821],
+  'VEG-103': ['amorphous', 'Clapotement de mangrove', 153, 534, 1512, 0.394, 9, 0.981, 0.875],
+  'VEG-104': ['amorphous', 'Frisson de vrilles', 309, 1108, 1764, 0.707, 17, 0.468, 0.867],
+  'VEG-105': ['amorphous', 'Fracture du bois', 73, 361, 1149, 0.61, 36, 0.957, 1.13],
+  'VEG-106': ['amorphous', 'Exsudation de résine', 428, 1454, 2667, 0.51, 12, 0.436, 0.928],
   'BIO-1': ['articulated_object', 'Battement de membrane', 98, 356, 1122, 0.36, 9, 0.971, 1.12],
   'BIO-2': ['articulated_object', 'Chaînettes du captif', 527, 1765, 4381, 0.951, 34, 0.834, 0.873],
   'BIO-3': ['articulated_object', 'Raclement de plaques', 134, 521, 959, 0.824, 42, 0.61, 0.981],

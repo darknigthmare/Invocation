@@ -1,3 +1,4 @@
+import { plant, wilds } from './undergrowth.js'
 import { effigy, effigies } from './effigies.js'
 import { weavers, weaver } from './weavers.js'
 import { flights, flyer } from './flyers.js'
@@ -18,6 +19,7 @@ register('serpentine', swimmer, swimmers)
 register('flying', flyer, flights)
 register('arachnid', weaver, weavers)
 register('articulated_object', effigy, effigies)
+register('amorphous', plant, wilds)
 
 export function lookupBody(id, rig) {
   const anatomy = book.get(id)

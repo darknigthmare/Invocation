@@ -234,3 +234,20 @@ node contact-audit.mjs --only="$ids" --dense
 EYE_FRAMES=96 node gaze-audit.mjs ${ids//,/ }
 node belfry-audit.mjs --rig=articulated_object --dense
 ```
+
+## Racines, lames et dispersion des spores
+
+Les [quinze silhouettes du sous-bois](../../web/src/undergrowth.js) rassemblent huit [espèces fongiques](../../web/src/mycelium.js) et sept [espèces végétales](../../web/src/grove.js). Les rhizomes ondulent sous le corps, les feuilles se plient avec leurs nervures et un insectivore ouvre deux mâchoires garnies de treize dents chacune. Le bord d’un chapeau et celui de sa face inférieure suivent la même courbe. [Cinq surfaces](../../web/src/botany.js) partagent un lot de rendu, avec transmission dans les feuilles et les lamelles fines. Le gradient de lumière suit la plante même lorsque le vent courbe le tronc.
+
+Un test frontal a révélé que le chapeau, les polypores et les lèvres de l’essaim cachaient certains petits yeux. L’inclinaison du chapeau, l’ouverture de la collerette avant et la course de la lèvre supérieure dégagent le regard. Les 11 520 rayons des 30 sujets passent dans les trois niveaux de détail. Les [tests automatisés](../../web/test_wilds.js) couvrent aussi 135 appels et les transitions entre portrait, galerie et hall. Jusqu’à 53 maillages et 60 248 triangles sur les formes testées.
+
+Les deux enclos passent les 25 920 poses et 456 545 808 sommets, les 2 562 vérifications d’attaches et les 854 contacts. Au beffroi, la hauteur du socle tient compte du flottement et du facteur d’agrandissement. Le colosse de lichen garde 2,9 cm de marge dans le cas le plus bas. Sur les 126 spécimens amorphes, les 20 412 poses ont respecté la scène et les cloches.
+
+```sh
+cd web
+ids=FON-1,FON-2,VEG-1,VEG-2,FON-101,FON-102,FON-103,FON-104,FON-105,FON-106,VEG-101,VEG-103,VEG-104,VEG-105,VEG-106
+node rig-audit.mjs --only="$ids"
+node contact-audit.mjs --only="$ids" --dense
+EYE_FRAMES=96 node gaze-audit.mjs ${ids//,/ }
+node belfry-audit.mjs --rig=amorphous --dense
+```

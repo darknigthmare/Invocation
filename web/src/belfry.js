@@ -141,11 +141,13 @@ export function belfry(_, wake, mask = glowMap) {
         g.rig === 'amorphous' ||
         g.rig === 'floating' ||
         (g.rig === 'articulated_object' && !anatomy.legs)
+      const floor = g.rig === 'articulated_object' || g.rig === 'flying' ? 0.421 : 0.323
+      // An idle specimen can be near the top of its 13.8 cm vertical
+      // cycle when measured. Reserve that stroke after fitting its size.
+      const lift = g.rig === 'amorphous' ? Math.max(0.407, 0.282 + 0.138 * scale) : floor
       group.position.set(
         spider ? 0 : -scale * centre.x,
-        airborne
-          ? (g.rig === 'articulated_object' || g.rig === 'flying' ? 0.421 : 0.323) - scale * bounds.min.y
-          : 0.103,
+        airborne ? lift - scale * bounds.min.y : 0.103,
         spider ? 0.25 : (wings ? 0.72 : 0.37) - scale * centre.z,
       )
     }
