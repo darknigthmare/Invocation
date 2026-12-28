@@ -15,11 +15,21 @@ export const expressions = [
 // Fit the mesh, excluding the shadow planes, glow sprites and loose props.
 // A stable framing prevents a blink or breath from pumping the camera.
 export function portraitBounds(group) {
+  const p = new T.Vector3()
   const bounds = new T.Box3(),
     box = new T.Box3()
   group.updateWorldMatrix(true, true)
   group.traverseVisible((node) => {
     if (!node.isMesh || !node.material.depthWrite || node.name === 'Ground contact') return
+    if (node.userData.articulatedCluster) {
+      // Long chains can curl far from the bind pose. Sample once when
+      // framing the portrait, without fixing a stale box on the moving rig.
+      for (let j = 0; j < node.geometry.attributes.position.count; j++) {
+        node.getVertexPosition(j, p).applyMatrix4(node.matrixWorld)
+        bounds.expandByPoint(p)
+      }
+      return
+    }
     const geometry = node.isInstancedMesh ? node : node.geometry
     if (!geometry.boundingBox) geometry.computeBoundingBox()
     bounds.union(box.copy(geometry.boundingBox).applyMatrix4(node.matrixWorld))

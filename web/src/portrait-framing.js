@@ -20,7 +20,9 @@ export function orbitProfile(root, bounds, count = 40) {
         matrix.multiplyMatrices(node.matrixWorld, instance)
       } else matrix.copy(node.matrixWorld)
       for (let j = 0; j < pos.count; j++) {
-        p.fromBufferAttribute(pos, j).applyMatrix4(matrix)
+        if (node.userData.articulatedCluster) node.getVertexPosition(j, p)
+        else p.fromBufferAttribute(pos, j)
+        p.applyMatrix4(matrix)
         const k = T.MathUtils.clamp(Math.floor((p.y - bounds.min.y) * rate), 0, count - 1)
         const slice = (profile[k] ??= { lo: Infinity, hi: -Infinity, r2: 0 })
         slice.lo = Math.min(slice.lo, p.y)

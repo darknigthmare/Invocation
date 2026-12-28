@@ -251,3 +251,20 @@ node contact-audit.mjs --only="$ids" --dense
 EYE_FRAMES=96 node gaze-audit.mjs ${ids//,/ }
 node belfry-audit.mjs --rig=amorphous --dense
 ```
+
+## Les dix habitants des fosses
+
+Les [gueules](../../web/src/hadal.js) s’ouvrent autour d’une gorge qui porte la ration. Les dents de la baudroie et du grand avaleur se courbent vers l’intérieur. Le calmar et le nautile ont deux pièces de bec, des bras de prise et une couronne de filaments indépendante. Le [manteau](../../web/src/bathyal.js) du nautile suit une spirale logarithmique. Les panaches du gardien hydrothermal se rétractent sous la contrainte. Les neuf cloches du siphonophore et les onze anneaux du ver propagent une onde le long de leur chaîne.
+
+Les groupes rigides confiés à [un squelette commun](../../web/src/limb-batch.js) gardent leurs propres pivots. Le corps et les points lumineux utilisent les mêmes os et au plus deux lots pour l’ensemble des pièces inscrites par racine avec `c.cluster(racine, pièce)`. Un maillage avec ses propres cibles de déformation, une paupière ou une jambe déjà pondérée reste en dehors de ce regroupement. La caméra lit la pose lors du cadrage. Les niveaux de détail conservent les poids. Chaque nouveau groupe emploie la même procédure, sans dessin propre à une espèce dans le moteur.
+
+Sur les 30 variantes des [tests](../../web/test_hadal.js), le maximum est passé de 85 à 31 maillages opaques ou lumineux écrivant la profondeur, avec un maximum de 57 152 triangles avant et après. Le contrôle numérique d’une chaîne de onze articulations sur 24 instants compare 78 144 positions. L’écart maximal est de 0,000060 mm à l’arrondi supérieur. Les tests couvrent les 90 appels, 1 758 vérifications d’attaches, 586 contacts, 7 680 rayons du regard et 17 280 poses dans les deux enclos. Les 316 119 024 sommets testés avant et après le regroupement respectent les limites.
+
+```sh
+cd web
+ids=ABY-101,ABY-102,ABY-103,ABY-104,ABY-105,ABY-106,ABY-107,ABY-108,ABY-109,ABY-110
+node rig-audit.mjs --only="$ids"
+node contact-audit.mjs --only="$ids" --dense
+EYE_FRAMES=96 node gaze-audit.mjs ${ids//,/ }
+node belfry-audit.mjs --rig=amorphous --dense
+```

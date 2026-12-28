@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { photophores } from './hadal.js'
 import { botany } from './botany.js'
 import { patinate } from './effigy-finish.js'
 import { plumage } from './plumage.js'
@@ -12,6 +13,7 @@ import { company, cabaretFinish, castCurio } from './cabaret.js'
 import { polish } from './polish.js'
 import { articulation, avoidFrame, expression, comb } from './creature-fold.js'
 import { attachmentList } from './sockets.js'
+import { bindCluster } from './limb-batch.js'
 import { bindStilt } from './stilt.js'
 import { habitat } from './creature-habitat.js'
 import { growCrest, bendCrest } from './creature-anatomy.js'
@@ -132,6 +134,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     stilts = new Map(),
     torsos = new Map(),
     flexures = new Map(),
+    clusters = new Map(),
     faces = new Map(),
     arms = new Map(),
     wingsAt = new Set()
@@ -314,6 +317,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
     if (specimen && avian) plumage(shader)
     if (specimen && rig === 'articulated_object') patinate(shader)
     if (specimen?.shape.botanical) botany(shader)
+    if (specimen?.shape.hadal) photophores(shader, phaseLight)
     if (colonyPlan) pearlFinish(shader, new T.Color(fire))
     if (machine) inductor(shader, phaseLight, new T.Color(fire))
     if (visitor) visitorFinish(shader)
@@ -334,6 +338,7 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   if (specimen && avian) surface.defines.PLUMAGE = 1
   if (specimen && rig === 'articulated_object') surface.defines.EFFIGY = 1
   if (specimen?.shape.botanical) surface.defines.BOTANICAL = 1
+  if (specimen?.shape.hadal) surface.defines.HADAL = 1
   if (specimen && (rig === 'quadruped' || (rig === 'serpentine' && specimen.shape.scales)) && !metallic)
     surface.defines.REPTILE = 1
   const lit = new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide })
@@ -2071,6 +2076,10 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
       random,
       enclosure: () => boundary.room,
       stilt: (leg, plan) => stilts.set(leg, plan),
+      cluster: (root, part) => {
+        if (!clusters.has(root)) clusters.set(root, new Set())
+        clusters.get(root).add(part)
+      },
       flex: (parent, name, deform, weight) => {
         if (!flexures.has(parent)) flexures.set(parent, [])
         flexures.get(parent).push({ name, deform, weight })
@@ -2410,6 +2419,8 @@ export function createCreature(rig, seed = 0, anatomy = {}, family) {
   const boundary = habitat(group, paws, rig, family)
   // Only articulated joints need separate draws, irrespective of how many
   // teeth, fingers, spines or other surface details were generated.
+  for (const [root, links] of clusters) bindCluster(root, links, batches, [surface, lit])
+  clusters.clear()
   for (const [parent, parts] of batches) {
     for (const [i, geometries] of parts.entries()) {
       if (!geometries.length) continue

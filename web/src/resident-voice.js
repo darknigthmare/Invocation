@@ -15,6 +15,16 @@ const throats = {
 // The first portrait for each silhouette has a dedicated throat. Keep the
 // rig guard so that an echo from an older catalogue retains a valid register.
 const organs = {
+  'ABY-101': ['amorphous', 'Tressaillement de leurre', 178, 514, 1706, 0.661, 8, 0.793, 0.931],
+  'ABY-102': ['amorphous', 'Décrochage de ventouses', 272, 1203, 2436, 0.463, 27, 0.942, 0.892],
+  'ABY-103': ['amorphous', 'Sifflement de fumerolle', 425, 1608, 3721, 0.984, 12, 0.314, 1.121],
+  'ABY-104': ['amorphous', 'Contraction de cloches', 328, 944, 2170, 0.601, 21, 0.967, 0.886],
+  'ABY-105': ['amorphous', 'Écrasement de cuirasse', 71, 287, 941, 0.28, 32, 0.747, 1.29],
+  'ABY-106': ['amorphous', 'Battement des lanternes', 483, 1103, 2981, 0.744, 7, 0.682, 0.847],
+  'ABY-107': ['amorphous', 'Crissement annelé', 297, 1580, 3638, 0.932, 58, 0.746, 0.797],
+  'ABY-108': ['amorphous', 'Soupir de la spirale', 201, 477, 982, 0.478, 6, 0.371, 1.151],
+  'ABY-109': ['amorphous', 'Déglutition de la fosse', 106, 274, 1041, 0.741, 8, 0.928, 1.021],
+  'ABY-110': ['amorphous', 'Fracture des plaques hadales', 129, 594, 1613, 0.93, 34, 0.729, 0.953],
   'FON-1': ['amorphous', 'Fourmillement de la colonie', 302, 997, 2549, 0.91, 47, 0.627, 1.121],
   'FON-2': ['amorphous', 'Souffle des lamelles', 168, 622, 1398, 0.68, 9, 0.311, 0.921],
   'VEG-1': ['amorphous', 'Craquement du vieux saule', 91, 372, 1362, 0.336, 34, 0.871, 1.164],
