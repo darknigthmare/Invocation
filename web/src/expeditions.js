@@ -1,5 +1,5 @@
 import { summary } from './crossing.js'
-import { islands, paths } from './bridges.js'
+import { levelFor } from './levels.js'
 import { game, settings, read, keyHint } from './game.js'
 import { btn, cap, icon, ib, escape } from './ui.js'
 
@@ -9,21 +9,21 @@ export const realms = {
     theme: 'Vide astral',
     glyph: 'Orbit',
     story:
-      'Les arches du vieux sanctuaire dérivent au-dessus du vide. Suivez les ponts jusqu’aux trois éclats de matière stellaire.',
+      'Les arches du vieux sanctuaire dérivent au-dessus du vide. Les ponts forment une ronde : au carrefour, choisissez votre sens. L’éclat du fond se voit de loin, mais aucun pont n’y mène tout droit.',
   },
   inferno: {
     title: 'Les Forges écarlates',
     theme: 'Enfer organique',
     glyph: 'Flame',
     story:
-      'Sous l’éclipse, le feu remonte entre les dalles. Les anciennes forges abritent encore un cœur magmatique.',
+      'Sous l’éclipse, le feu remonte entre les dalles. Une longue nef mène au cœur magmatique, entre deux chapelles où dorment les autres éclats.',
   },
   frost: {
     title: 'Le Givre éternel',
     theme: 'Glace spectrale',
     glyph: 'Snowflake',
     story:
-      'Quand l’aurore s’étend sur les ruines, la lumière se fige. Récoltez ses fragments dans les hauteurs.',
+      'Quand l’aurore s’étend sur les ruines, la lumière se fige. Un sentier en lacets passe d’arche en arche, puis s’ouvre sur une boucle au-dessus de la brume.',
   },
 }
 const roman = ['I', 'II', 'III']
@@ -60,6 +60,11 @@ export function expeditionHud(focus) {
   const loot = game.catalog.realms[theme]
   const near = focus.startsWith('shard') ? Number(focus.slice(5)) : -1
   const { fork } = game.state.expedition
+  const { paths, shards, islands, bounds } = levelFor(theme, !!fork)
+  // Keep the marks readable when a longer plan fills the same dial.
+  const width = bounds[2] - bounds[0] + 8,
+    depth = bounds[3] - bounds[1] + 7
+  const mark = Math.max(width / 26, depth / 22).toFixed(3)
   const total = fork ? 1 : 3
   const complete = collected.length === total
   const action =
@@ -84,17 +89,16 @@ export function expeditionHud(focus) {
     <div class="reticle"></div>
     ${
       settings.hints
-        ? `<div class="map" aria-label="Plan de l’expédition"><svg viewBox="-13 -12 26 22">
-      <path d="${paths.map((p) => `M${p.x} ${p.z}L${p.tx} ${p.tz}`).join(' ')}" fill="none" stroke="#cfb38a" stroke-width=".65"/>
-      <circle cx="0" cy="7" r="1.3" stroke="#cfb38a" stroke-width=".3" fill="#121619"/>
-      ${islands
-        .slice(1)
+        ? `<div class="map" aria-label="Plan de l’expédition"><svg viewBox="${bounds[0] - 4} ${bounds[1] - 4} ${width} ${depth}">
+      <path d="${paths.map((p) => `M${p.x} ${p.z}L${p.tx} ${p.tz}`).join(' ')}" fill="none" stroke="#cfb38a" stroke-width="${0.65 * mark}"/>
+      <circle cx="${islands[0][0]}" cy="${islands[0][1]}" r="${1.3 * mark}" stroke="#cfb38a" stroke-width=".3" fill="#121619"/>
+      ${shards
         .map(
           ([x, z], i) =>
-            `<path d="M0 -1.5L1.2 0L0 1.5L-1.2 0Z" fill="${collected.includes(i) || (fork?.side && fork.side !== i) ? '#777' : 'var(--hue)'}" transform="translate(${x} ${z})"/>`,
+            `<path d="M0 -1.5L1.2 0L0 1.5L-1.2 0Z" fill="${collected.includes(i) || (fork?.side && fork.side !== i) ? '#777' : 'var(--hue)'}" transform="translate(${x} ${z}) scale(${mark})"/>`,
         )
         .join('')}
-      <path id="pin" d="M0 -1.5L1 1L0 .65L-1 1Z" stroke="#19120d" stroke-width=".21" fill="white"/>
+      <path id="pin" data-scale="${mark}" d="M0 -1.5L1 1L0 .65L-1 1Z" stroke="#19120d" stroke-width=".21" fill="white"/>
     </svg></div>`
         : ''
     }

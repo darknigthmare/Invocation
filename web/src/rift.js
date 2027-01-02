@@ -1,5 +1,5 @@
 import { causeways } from './causeway.js'
-import { islands, paths, canWalk } from './bridges.js'
+import { levelFor, openSides } from './levels.js'
 import * as T from 'three'
 import { glowMap, sigil } from './hall-art.js'
 import { addSky, noiseMap } from './rift-sky.js'
@@ -126,7 +126,7 @@ function sparks(scene, random, flare) {
   }
 }
 
-function collectible(scene, x, z, index, flare, material) {
+function collectible(scene, x, z, index, flare, material, height) {
   const y = 1.48
   const group = new T.Group()
   group.position.set(x, y, z)
@@ -159,7 +159,8 @@ function collectible(scene, x, z, index, flare, material) {
   halo.scale.set(2.62, 3.36, 1)
   group.add(halo)
   const shaft = halo.clone()
-  shaft.scale.set(0.36, 6.6, 1)
+  // The shaft is the landmark seen over the haze from the previous island.
+  shaft.scale.set(0.36 * (height / 6.6), height, 1)
   group.add(shaft)
   const update = (t) => {
     group.position.y = y + 0.083 * Math.sin(t * 1.94 + index)
@@ -170,9 +171,11 @@ function collectible(scene, x, z, index, flare, material) {
   return { x, y, z, group, update }
 }
 
-function driftingMotes(scene, uniforms, rand) {
+function driftingMotes(scene, uniforms, rand, back) {
   const stars = []
-  for (let i = 0; i < 910; i++) stars.push(rand() * 34 - 17, rand() * 12, rand() * 26 - 15)
+  const depth = 26 - back,
+    count = Math.round(35 * depth)
+  for (let i = 0; i < count; i++) stars.push(rand() * 34 - 17, rand() * 12, rand() * depth - 15 + back)
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(stars, 3))
   const material = new T.ShaderMaterial({
@@ -213,6 +216,13 @@ function driftingMotes(scene, uniforms, rand) {
 export function createRift(theme = 'void', forks = false) {
   const palette = Object.hasOwn(realms, theme) ? realms[theme] : realms.void
   const { id, crystal } = palette
+  const level = levelFor(theme, forks)
+  const { islands, paths, loot, arches, vista } = level
+  // The original scenery surrounds a small junction. Longer plans push the
+  // horizon back and recentre it, the junction keeps its first composition.
+  const back = vista + 18,
+    middle = back / 2,
+    grown = -back / 2
   let seed = palette.seed
   const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const scene = new T.Scene()
@@ -269,7 +279,7 @@ export function createRift(theme = 'void', forks = false) {
 
   // Stone platforms with staggered radial joints. The inverted rock needles
   // are visible from the opposite island and continue beneath the fog.
-  function island(x, z, spawn) {
+  function island(x, z, role) {
     // Keep the hidden base cap off the exact horizontal camera plane at
     // spawn. SwiftShader clips centred triangle fans poorly at w = 0.
     pillar(x, -0.34, z + 0.009, 3.16, 0.6, iron, 3.28, 48)
@@ -306,14 +316,19 @@ export function createRift(theme = 'void', forks = false) {
       }
     }
     for (const r of [1.052, 2, 3.16]) ring(x, -0.006, z, r, 0.026, trim)
-    if (!spawn) {
+    if (role === 'loot') {
       pillar(x, 0.065, z, 0.71, 0.13, iron, 0.63, 16)
       pillar(x, 0.165, z, 0.58, 0.063, pale, 0.61, 16)
       ring(x, 0.218, z, 0.51, 0.024, trim)
       inscription(x, z, 3.69, 0xffac34)
+    } else if (role === 'way') {
+      // Crossroads stay bare at the centre, an inlaid compass marks them.
+      for (const r of [0.44, 1.52]) ring(x, 0.006, z, r, 0.022, trim)
+      inscription(x, z, 2.52, palette.crystal)
     } else inscription(x, z, 3.79, palette.crystal)
   }
-  for (const [i, [x, z]] of islands.entries()) island(x, z, i === 0)
+  for (const [i, [x, z]] of islands.entries())
+    island(x, z, i === 0 ? 'spawn' : loot.includes(i) ? 'loot' : 'way')
 
   function crystalSpire(x, y, z, h, spread = 0) {
     const tilt = [spread * (random() - 0.5), 0, spread * (random() - 0.5)]
@@ -450,9 +465,10 @@ export function createRift(theme = 'void', forks = false) {
       }
     }
   }
-  ruin(0, -0.21, 0.48, 2.64, 3.45, true)
-  ruin(0, -8, -18, 8.35, 12.25, true)
-  for (const side of sides) ruin(side * 9.34, -0.16, -9.41, 2.9, 3.87, false, -side * 0.39)
+  arches.forEach(([x, z, w, h, broken, angle], i) => {
+    ruin(x, i ? -0.16 : -0.21, z, w, h, broken, angle)
+    if (!i) ruin(0, -8, vista, 8.35, 12.25, true)
+  })
 
   function rubble(x, y, z, r) {
     add(
@@ -483,11 +499,11 @@ export function createRift(theme = 'void', forks = false) {
   }
   for (let i = 0; i < 31; i++) {
     const a = (2 * pi * (i + 0.33)) / 31,
-      d = 23 + random() * 25
+      d = 23 + grown + random() * 25
     const x = Math.sin(a) * d,
-      z = -Math.cos(a) * d
+      z = middle - Math.cos(a) * d
     const h = 12 + random() * 17
-    if (z < 0 && Math.abs(x) < 0.41 * d) continue
+    if (z < middle && Math.abs(x) < 0.41 * d) continue
     for (let k = 0; k < 8; k++) {
       const height = h * (0.35 + 0.76 * random())
       const xx = x + random() * 7 - 3.5,
@@ -511,51 +527,70 @@ export function createRift(theme = 'void', forks = false) {
   }
   for (const side of sides) {
     for (let i = 0; i < 4; i++) {
-      const x = side * (15 + random() * 4),
-        z = -16 + i * 9
+      const x = side * (15 + grown * 0.6 + random() * 4),
+        z = back - 16 + i * (9 + grown * 0.66)
       tower(x, -5, z, 1.21 + random(), 9 + random() * 11)
     }
-    tower(side * 9.8, -7, -19, 1.9, 17 + side * 2.1)
-    for (let i = 0; i < 5; i++) {
-      const x = side * (5.42 + i * 0.47),
-        z = -0.28 - i * 0.33
-      if (id === 2) {
-        crystalSpire(x, -1, z, 3.25 + random() * 2.2, 0.67)
-      } else if (id === 1) {
-        const h = 7.1 + 3.4 * random()
-        pillar(x, -5.7 + h * 0.5, z, 0.64, h, iron, 0.55, 6)
-        pillar(x, -5.67 + h, z, 0.53, 0.092, crystal, 0.52, 6, 3)
-        pillar(x, -5.52 + h, z, 0.55, 0.21, rock, 0.51, 6)
-      } else {
-        rubble(x, -0.6, z, 0.6 + random() * 0.6)
-        crystalSpire(x, 0.18, z, 1.38 + random() * 2, 0.53)
-      }
+    tower(side * 9.8, -7, vista - 1, 1.9, 17 + side * 2.1)
+  }
+  function outcrop(x, z) {
+    if (id === 2) {
+      crystalSpire(x, -1, z, 3.25 + random() * 2.2, 0.67)
+    } else if (id === 1) {
+      const h = 7.1 + 3.4 * random()
+      pillar(x, -5.7 + h * 0.5, z, 0.64, h, iron, 0.55, 6)
+      pillar(x, -5.67 + h, z, 0.53, 0.092, crystal, 0.52, 6, 3)
+      pillar(x, -5.52 + h, z, 0.55, 0.21, rock, 0.51, 6)
+    } else {
+      rubble(x, -0.6, z, 0.6 + random() * 0.6)
+      crystalSpire(x, 0.18, z, 1.38 + random() * 2, 0.53)
     }
+  }
+  function debris(x, z, side) {
+    for (let i = 0; i < 7; i++) {
+      const xx = x + side * 0.5 * random()
+      rubble(xx, -0.15, z + 0.68 * random(), 0.23 + random() * 0.46)
+      crystalSpire(xx, 0.03, z + 0.52 * random(), 0.47 + random() * 1.34, 0.84)
+    }
+    halo(x, 0.74, z, 2.27, 2.62, palette.glow, 0.36)
+  }
+  for (const side of sides) {
     for (const [x, z] of [
       [side * 3.09, 5.08],
       [side * 3.15, 8.35],
-      [side * 11.37, -5.68],
-      [side * 7.52, -11.65],
-    ]) {
-      for (let i = 0; i < 7; i++) {
-        const xx = x + side * 0.5 * random()
-        rubble(xx, -0.15, z + 0.68 * random(), 0.23 + random() * 0.46)
-        crystalSpire(xx, 0.03, z + 0.52 * random(), 0.47 + random() * 1.34, 0.84)
-      }
-      halo(x, 0.74, z, 2.27, 2.62, palette.glow, 0.36)
+    ])
+      if (level.clear(x, z, 0.2)) debris(x, z, side)
+    if (forks) {
+      for (let i = 0; i < 5; i++) outcrop(side * (5.42 + i * 0.47), -0.28 - i * 0.33)
+      debris(side * 11.37, -5.68, side)
+      debris(side * 7.52, -11.65, side)
     }
   }
+  // Elsewhere, scenery gathers behind each island, where no bridge leaves.
+  if (!forks)
+    for (const { x: ix, z: iz, angle } of openSides(level)) {
+      const c = Math.cos(angle),
+        s = Math.sin(angle)
+      debris(ix + 3.3 * c, iz + 3.3 * s, Math.sign(c) || 1)
+      for (let i = 0; i < 5; i++) {
+        const a = angle + (i - 2) * 0.16,
+          r = 5 + i * 0.42
+        const px = ix + r * Math.cos(a),
+          pz = iz + r * Math.sin(a)
+        if (level.clear(px, pz, 0.7)) outcrop(px, pz)
+      }
+    }
   for (let i = 0; i < 152; i++) {
     const a = i * 2.4,
-      r = 17 + random() * 14
+      r = 17 + grown + random() * 14
     const h = random() * 18 - 8
     if (Math.cos(a) > 0.91 && h > 0) continue
-    rubble(Math.sin(a) * r, h, -Math.cos(a) * r, 0.06 + random() ** 3 * 1.4)
+    rubble(Math.sin(a) * r, h, middle - Math.cos(a) * r, 0.06 + random() ** 3 * 1.4)
   }
   finish()
-  driftingMotes(scene, uniforms, random)
+  driftingMotes(scene, uniforms, random, back)
   const material = amber(uniforms)
-  const nodes = islands.slice(1).map(([x, z], i) => collectible(scene, x, z, i, flare, material))
+  const nodes = level.shards.map(([x, z], i) => collectible(scene, x, z, i, flare, material, forks ? 6.6 : 11))
   const dust = sparks(scene, random, flare)
   const gates = forks ? causeways(scene) : null
   function collect(i) {
@@ -580,5 +615,5 @@ export function createRift(theme = 'void', forks = false) {
     for (const texture of [flare, seal, noise]) texture.dispose()
     scene.clear()
   }
-  return { scene, update, gates, canWalk: gates?.walk || canWalk, nodes, collect, dispose }
+  return { scene, update, gates, level, canWalk: gates?.walk || level.canWalk, nodes, collect, dispose }
 }
