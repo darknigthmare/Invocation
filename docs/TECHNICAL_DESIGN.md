@@ -84,3 +84,39 @@ Mesures sur le build HTTP de la version 0.19.0 avec Chromium et les mêmes modè
 Le menu demande 66,4 % de JavaScript en moins avant compression. Au premier rituel, la baisse cumulée est de 16,1 %, pour trois requêtes supplémentaires. Les tailles des fichiers évoluent à chaque ajout de contenu. Il reste à chronométrer le lancement avec une vraie connexion mobile.
 
 Dans `web/`, lancer `npm run build` puis `python -B arrivals_smoke.py`. Le scénario vérifie le menu, interrompt deux téléchargements, recharge la sauvegarde et visite les onze pièces avec une seconde entrée dans l’aile. `node --test test_room_loader.js` contrôle le partage de requêtes, les refus et la reprise.
+
+## Plans de niveau pilotés par les données
+
+[levels.js](../web/src/levels.js) décrit chaque dimension par ses îlots, ses liaisons, ses îlots à butin et ses arches. Le module n’importe pas Three.js. La collision, la piste assistée, la mini-carte, la maçonnerie et les tests lisent cette même source, ce qui exclut un pont visible mais infranchissable. La piste suit les distances les plus courtes du graphe, calculées une fois au chargement.
+
+**Compatibilité.** Le format de sauvegarde et le serveur ne changent pas. La simulation ne connaît que trois indices d’éclats. La position de la caméra, conservée par le client, n’est reprise que si elle reste praticable.
+
+**Coût.** L’horizon recule avec la longueur du plan et la poussière garde sa densité. Ces scènes contiennent donc plus de géométrie que l’ancien plan. Aucun relevé sur GPU physique n’a encore été fait, à ajouter au protocole de G05.
+
+## Intégration continue
+
+| Contrôle | Commande | Quand |
+| --- | --- | --- |
+| Règles de simulation | `python -m unittest discover -s prototype` | Chaque push |
+| Catalogues, capacités, recettes | `tools/validate_*.py` | Chaque push |
+| Cohérence de l’avancement | `python tools/avancement.py` | Chaque push |
+| Règles et géométrie du client | `npm run test:client` dans `web/` | Chaque push |
+| Serveur, relais et parité des tracés | `npm run test:server` dans `web/` | Chaque push |
+| Édition publiée sur Vercel | `npm run build:static` dans `web/` | Chaque push |
+| Traversées en navigateur | `npm run build` puis `npm run audit:levels` | À la main, Playwright requis |
+| Autres parcours `*_smoke.py` | Voir le [guide web](../web/README.md) | À la main |
+
+Les trois contrôles web s’exécutent en parallèle dans [web-tests.yml](../.github/workflows/web-tests.yml). Tout fichier `web/test_*.js` est découvert automatiquement : la liste tenue à la main dans `package.json` pouvait oublier un test.
+
+## Registre des décisions
+
+| Sujet | Décision | Statut | Ce qui la ferait changer |
+| --- | --- | --- | --- |
+| Simulation | Python pur, déterministe, sans dépendance au rendu | Testé | Un moteur cible incapable de l’embarquer ou de la porter |
+| Client jouable | Three.js et WebGL 2 | Testé sous Chromium logiciel | Un budget d’image intenable sur l’appareil minimal |
+| Édition autonome | Pyodide et WebAssembly, même simulation | Testé | Un temps de chargement mobile trop long, à mesurer |
+| Moteur cible | Unreal Engine 5.6 | **Proposé** | La scène de réception [G06](../unreal/CONTROLE.md), non exécutée |
+| Plans de niveau | Données communes au jeu et aux tests | Testé | Un besoin de relief ou d’étages que ce format ne décrit pas |
+| Binaires volumineux | Hors de Git standard, pipeline LFS à définir avant import | Proposé | Le premier import de sculptures ou d’animations sources |
+
+Tant que G06 reste ouvert, toute nouvelle règle va d’abord dans la simulation, jamais seulement dans un client. C’est ce qui garde le choix du moteur réversible.
