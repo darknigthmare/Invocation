@@ -1,5 +1,4 @@
 import { inaccessible } from './oaths.js'
-import { route } from './bridges.js'
 import { game, settings } from './game.js'
 
 // Free movement and assisted movement share the collision map. Never put
@@ -19,7 +18,7 @@ export function navigateRift(T, rift, camera, onFocus) {
   }
   function toggle() {
     if (steering) return cancel()
-    path = route(p, rift.nodes, unavailable)
+    path = rift.level.route(p, rift.nodes, unavailable)
     steering = !!path.length
   }
   function refresh() {
@@ -44,8 +43,9 @@ export function navigateRift(T, rift, camera, onFocus) {
       p.set(saved.x, 1.65, saved.z)
       camera.rotation.set(T.MathUtils.clamp(saved.pitch, -1.47, 1.47), saved.yaw, 0, 'YXZ')
     } else {
-      p.set(0, 1.65, 7)
-      camera.rotation.set(0, 0, 0, 'YXZ')
+      const [x, z] = rift.level.islands[0]
+      p.set(x, 1.65, z)
+      camera.rotation.set(0, rift.level.yaw, 0, 'YXZ')
     }
     refresh()
   }
@@ -91,7 +91,7 @@ export function navigateRift(T, rift, camera, onFocus) {
     if (pin)
       pin.setAttribute(
         'transform',
-        `translate(${p.x} ${p.z}) rotate(${(-camera.rotation.y * 180) / Math.PI})`,
+        `translate(${p.x} ${p.z}) rotate(${(-camera.rotation.y * 180) / Math.PI}) scale(${pin.dataset.scale || 1})`,
       )
     const trail = document.querySelector('.trail')
     if (trail) {
